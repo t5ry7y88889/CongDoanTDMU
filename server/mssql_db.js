@@ -2236,6 +2236,7 @@ async function getBannersFromDb(onlyActive = true) {
           DuongDanLienKet AS linkUrl,
           ThuTu AS orderIndex,
           IsActive AS isActive,
+          MaNguoiCapNhat AS updatedBy,
           CONVERT(VARCHAR(19), NgayTao, 120) AS createdAt
         FROM dbo.BANNERS
       `;
@@ -2265,6 +2266,7 @@ async function insertBannerToDb(data) {
   const linkUrl = data.linkUrl || data.duong_dan_lien_ket || '/tin-tuc';
   const orderIndex = parseInt(data.orderIndex) || 1;
   const isActive = data.isActive !== undefined ? Boolean(data.isActive) : true;
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
 
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2276,13 +2278,14 @@ async function insertBannerToDb(data) {
       req.input('linkUrl', sql.NVarChar, linkUrl);
       req.input('orderIndex', sql.Int, orderIndex);
       req.input('isActive', sql.Bit, isActive ? 1 : 0);
+      req.input('updatedBy', sql.Int, updatedBy);
 
       const res = await req.query(`
-        INSERT INTO dbo.BANNERS (TieuDe, PhuDe, HinhAnhUrl, DuongDanLienKet, ThuTu, IsActive, NgayTao)
+        INSERT INTO dbo.BANNERS (TieuDe, PhuDe, HinhAnhUrl, DuongDanLienKet, ThuTu, IsActive, NgayTao, MaNguoiCapNhat)
         OUTPUT INSERTED.BannerId AS id
-        VALUES (@title, @subtitle, @image, @linkUrl, @orderIndex, @isActive, GETDATE())
+        VALUES (@title, @subtitle, @image, @linkUrl, @orderIndex, @isActive, GETDATE(), @updatedBy)
       `);
-      return { id: res.recordset[0].id, title, subtitle, image, linkUrl, orderIndex, isActive };
+      return { id: res.recordset[0].id, title, subtitle, image, linkUrl, orderIndex, isActive, updatedBy };
     } catch (err) {
       console.error("MSSQL insertBannerToDb error:", err.message);
     }
@@ -2299,6 +2302,7 @@ async function insertBannerToDb(data) {
     linkUrl,
     orderIndex,
     isActive,
+    updatedBy,
     createdAt: new Date().toISOString()
   };
   db.banners.push(newBanner);
@@ -2308,6 +2312,7 @@ async function insertBannerToDb(data) {
 
 async function updateBannerInDb(id, data) {
   const bannerId = parseInt(id);
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
   if (isMssqlConnected && mssqlPool) {
     try {
       const sql = require('mssql');
@@ -2319,6 +2324,7 @@ async function updateBannerInDb(id, data) {
       req.input('linkUrl', sql.NVarChar, data.linkUrl);
       req.input('orderIndex', sql.Int, parseInt(data.orderIndex) || 1);
       req.input('isActive', sql.Bit, data.isActive ? 1 : 0);
+      req.input('updatedBy', sql.Int, updatedBy);
 
       await req.query(`
         UPDATE dbo.BANNERS
@@ -2327,7 +2333,8 @@ async function updateBannerInDb(id, data) {
             HinhAnhUrl = COALESCE(@image, HinhAnhUrl),
             DuongDanLienKet = COALESCE(@linkUrl, DuongDanLienKet),
             ThuTu = COALESCE(@orderIndex, ThuTu),
-            IsActive = COALESCE(@isActive, IsActive)
+            IsActive = COALESCE(@isActive, IsActive),
+            MaNguoiCapNhat = COALESCE(@updatedBy, MaNguoiCapNhat)
         WHERE BannerId = @id
       `);
     } catch (err) {
@@ -2395,7 +2402,8 @@ async function getSiteSettingsFromDb() {
   };
 }
 
-async function updateSiteSettingsInDb(newSettings) {
+async function updateSiteSettingsInDb(newSettings, updatedBy = null) {
+  const updaterId = updatedBy ? parseInt(updatedBy) : null;
   if (isMssqlConnected && mssqlPool) {
     try {
       const sql = require('mssql');
@@ -2403,11 +2411,17 @@ async function updateSiteSettingsInDb(newSettings) {
         const req = mssqlPool.request();
         req.input('key', sql.NVarChar, k);
         req.input('val', sql.NVarChar, String(v));
+        req.input('updatedBy', sql.Int, updaterId);
         await req.query(`
           IF EXISTS (SELECT 1 FROM dbo.SITE_SETTINGS WHERE SettingKey = @key)
-            UPDATE dbo.SITE_SETTINGS SET SettingValue = @val WHERE SettingKey = @key
+            UPDATE dbo.SITE_SETTINGS
+            SET SettingValue = @val,
+                NgayCapNhat = SYSUTCDATETIME(),
+                MaNguoiCapNhat = COALESCE(@updatedBy, MaNguoiCapNhat)
+            WHERE SettingKey = @key
           ELSE
-            INSERT INTO dbo.SITE_SETTINGS (SettingKey, SettingValue) VALUES (@key, @val)
+            INSERT INTO dbo.SITE_SETTINGS (SettingKey, SettingValue, MaNguoiCapNhat)
+            VALUES (@key, @val, @updatedBy)
         `);
       }
     } catch (err) {
@@ -2427,7 +2441,7 @@ async function updateSiteSettingsInDb(newSettings) {
 async function getQuickNoticesFromDb(onlyActive = true) {
   if (isMssqlConnected && mssqlPool) {
     try {
-      let query = "SELECT NoticeId AS id, TieuDe AS title, NoiDung AS content, IconClass AS icon, DuongDanLienKet AS linkUrl, ThuTu AS orderIndex, IsActive AS isActive FROM dbo.QUICK_NOTICES";
+      let query = "SELECT NoticeId AS id, TieuDe AS title, NoiDung AS content, IconClass AS icon, DuongDanLienKet AS linkUrl, ThuTu AS orderIndex, IsActive AS isActive, MaNguoiCapNhat AS updatedBy FROM dbo.QUICK_NOTICES";
       if (onlyActive) query += " WHERE IsActive = 1";
       query += " ORDER BY ThuTu ASC, NoticeId DESC";
       const res = await mssqlPool.request().query(query);
@@ -2450,6 +2464,7 @@ async function insertQuickNoticeToDb(data) {
   const linkUrl = data.linkUrl || '/tin-tuc';
   const orderIndex = parseInt(data.orderIndex) || 1;
   const isActive = data.isActive !== undefined ? Boolean(data.isActive) : true;
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
 
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2461,12 +2476,13 @@ async function insertQuickNoticeToDb(data) {
       req.input('linkUrl', sql.NVarChar, linkUrl);
       req.input('orderIndex', sql.Int, orderIndex);
       req.input('isActive', sql.Bit, isActive ? 1 : 0);
+      req.input('updatedBy', sql.Int, updatedBy);
       const res = await req.query(`
-        INSERT INTO dbo.QUICK_NOTICES (TieuDe, NoiDung, IconClass, DuongDan, ThuTu, IsActive, NgayTao)
+        INSERT INTO dbo.QUICK_NOTICES (TieuDe, NoiDung, IconClass, DuongDanLienKet, ThuTu, IsActive, NgayTao, MaNguoiCapNhat)
         OUTPUT INSERTED.NoticeId AS id
-        VALUES (@title, @content, @icon, @linkUrl, @orderIndex, @isActive, GETDATE())
+        VALUES (@title, @content, @icon, @linkUrl, @orderIndex, @isActive, GETDATE(), @updatedBy)
       `);
-      return { id: res.recordset[0].id, title, content, icon, linkUrl, orderIndex, isActive };
+      return { id: res.recordset[0].id, title, content, icon, linkUrl, orderIndex, isActive, updatedBy };
     } catch (err) {
       console.error("MSSQL insertQuickNoticeToDb error:", err.message);
     }
@@ -2475,7 +2491,7 @@ async function insertQuickNoticeToDb(data) {
   const db = loadDB();
   db.quick_notices = db.quick_notices || [];
   const nextId = db.quick_notices.length > 0 ? Math.max(...db.quick_notices.map(n => n.id || 0)) + 1 : 1;
-  const item = { id: nextId, title, content, icon, linkUrl, orderIndex, isActive, createdAt: new Date().toISOString() };
+  const item = { id: nextId, title, content, icon, linkUrl, orderIndex, isActive, updatedBy, createdAt: new Date().toISOString() };
   db.quick_notices.push(item);
   saveDB(db);
   return item;
@@ -2483,19 +2499,59 @@ async function insertQuickNoticeToDb(data) {
 
 async function updateQuickNoticeInDb(id, data) {
   const noticeId = parseInt(id);
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
+  if (isMssqlConnected && mssqlPool) {
+    try {
+      const sql = require('mssql');
+      const req = mssqlPool.request();
+      req.input('id', sql.Int, noticeId);
+      req.input('title', sql.NVarChar, data.title ?? null);
+      req.input('content', sql.NVarChar, data.content ?? null);
+      req.input('icon', sql.NVarChar, data.icon ?? null);
+      req.input('linkUrl', sql.NVarChar, data.linkUrl ?? null);
+      req.input('orderIndex', sql.Int, data.orderIndex !== undefined ? parseInt(data.orderIndex) : null);
+      req.input('isActive', sql.Bit, data.isActive !== undefined ? (data.isActive ? 1 : 0) : null);
+      req.input('updatedBy', sql.Int, updatedBy);
+      await req.query(`
+        UPDATE dbo.QUICK_NOTICES
+        SET TieuDe = COALESCE(@title, TieuDe),
+            NoiDung = COALESCE(@content, NoiDung),
+            IconClass = COALESCE(@icon, IconClass),
+            DuongDanLienKet = COALESCE(@linkUrl, DuongDanLienKet),
+            ThuTu = COALESCE(@orderIndex, ThuTu),
+            IsActive = COALESCE(@isActive, IsActive),
+            MaNguoiCapNhat = COALESCE(@updatedBy, MaNguoiCapNhat)
+        WHERE NoticeId = @id
+      `);
+    } catch (err) {
+      console.error("MSSQL updateQuickNoticeInDb error:", err.message);
+    }
+  }
+
   const db = loadDB();
   db.quick_notices = db.quick_notices || [];
   const idx = db.quick_notices.findIndex(n => n.id === noticeId);
   if (idx !== -1) {
-    db.quick_notices[idx] = { ...db.quick_notices[idx], ...data, id: noticeId };
+    db.quick_notices[idx] = { ...db.quick_notices[idx], ...data, id: noticeId, updatedBy };
     saveDB(db);
     return db.quick_notices[idx];
   }
-  return null;
+  return { id: noticeId, ...data, updatedBy };
 }
 
 async function deleteQuickNoticeFromDb(id) {
   const noticeId = parseInt(id);
+  if (isMssqlConnected && mssqlPool) {
+    try {
+      const sql = require('mssql');
+      const req = mssqlPool.request();
+      req.input('id', sql.Int, noticeId);
+      await req.query("DELETE FROM dbo.QUICK_NOTICES WHERE NoticeId = @id");
+    } catch (err) {
+      console.error("MSSQL deleteQuickNoticeFromDb error:", err.message);
+    }
+  }
+
   const db = loadDB();
   db.quick_notices = (db.quick_notices || []).filter(n => n.id !== noticeId);
   saveDB(db);
@@ -2508,7 +2564,7 @@ async function deleteQuickNoticeFromDb(id) {
 async function getExternalLinksFromDb(onlyActive = true) {
   if (isMssqlConnected && mssqlPool) {
     try {
-      let query = "SELECT LinkId AS id, TenLienKet AS title, DuongDanUrl AS url, ThuTu AS orderIndex, IsActive AS isActive FROM dbo.EXTERNAL_LINKS";
+      let query = "SELECT LinkId AS id, TenLienKet AS title, DuongDanUrl AS url, ThuTu AS orderIndex, IsActive AS isActive, MaNguoiCapNhat AS updatedBy FROM dbo.EXTERNAL_LINKS";
       if (onlyActive) query += " WHERE IsActive = 1";
       query += " ORDER BY ThuTu ASC, LinkId ASC";
       const res = await mssqlPool.request().query(query);
@@ -2529,11 +2585,32 @@ async function insertExternalLinkToDb(data) {
   const url = (data.url || '#').trim();
   const orderIndex = parseInt(data.orderIndex) || 1;
   const isActive = data.isActive !== undefined ? Boolean(data.isActive) : true;
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
+
+  if (isMssqlConnected && mssqlPool) {
+    try {
+      const sql = require('mssql');
+      const req = mssqlPool.request();
+      req.input('title', sql.NVarChar, title);
+      req.input('url', sql.NVarChar, url);
+      req.input('orderIndex', sql.Int, orderIndex);
+      req.input('isActive', sql.Bit, isActive ? 1 : 0);
+      req.input('updatedBy', sql.Int, updatedBy);
+      const res = await req.query(`
+        INSERT INTO dbo.EXTERNAL_LINKS (TenLienKet, DuongDanUrl, ThuTu, IsActive, NgayTao, MaNguoiCapNhat)
+        OUTPUT INSERTED.LinkId AS id
+        VALUES (@title, @url, @orderIndex, @isActive, GETDATE(), @updatedBy)
+      `);
+      return { id: res.recordset[0].id, title, url, orderIndex, isActive, updatedBy };
+    } catch (err) {
+      console.error("MSSQL insertExternalLinkToDb error:", err.message);
+    }
+  }
 
   const db = loadDB();
   db.external_links = db.external_links || [];
   const nextId = db.external_links.length > 0 ? Math.max(...db.external_links.map(l => l.id || 0)) + 1 : 1;
-  const item = { id: nextId, title, url, orderIndex, isActive };
+  const item = { id: nextId, title, url, orderIndex, isActive, updatedBy };
   db.external_links.push(item);
   saveDB(db);
   return item;
@@ -2541,23 +2618,90 @@ async function insertExternalLinkToDb(data) {
 
 async function updateExternalLinkInDb(id, data) {
   const linkId = parseInt(id);
+  const updatedBy = data.updatedBy || data.userId ? parseInt(data.updatedBy || data.userId) : null;
+  if (isMssqlConnected && mssqlPool) {
+    try {
+      const sql = require('mssql');
+      const req = mssqlPool.request();
+      req.input('id', sql.Int, linkId);
+      req.input('title', sql.NVarChar, data.title ?? null);
+      req.input('url', sql.NVarChar, data.url ?? null);
+      req.input('orderIndex', sql.Int, data.orderIndex !== undefined ? parseInt(data.orderIndex) : null);
+      req.input('isActive', sql.Bit, data.isActive !== undefined ? (data.isActive ? 1 : 0) : null);
+      req.input('updatedBy', sql.Int, updatedBy);
+      await req.query(`
+        UPDATE dbo.EXTERNAL_LINKS
+        SET TenLienKet = COALESCE(@title, TenLienKet),
+            DuongDanUrl = COALESCE(@url, DuongDanUrl),
+            ThuTu = COALESCE(@orderIndex, ThuTu),
+            IsActive = COALESCE(@isActive, IsActive),
+            MaNguoiCapNhat = COALESCE(@updatedBy, MaNguoiCapNhat)
+        WHERE LinkId = @id
+      `);
+    } catch (err) {
+      console.error("MSSQL updateExternalLinkInDb error:", err.message);
+    }
+  }
+
   const db = loadDB();
   db.external_links = db.external_links || [];
   const idx = db.external_links.findIndex(l => l.id === linkId);
   if (idx !== -1) {
-    db.external_links[idx] = { ...db.external_links[idx], ...data, id: linkId };
+    db.external_links[idx] = { ...db.external_links[idx], ...data, id: linkId, updatedBy };
     saveDB(db);
     return db.external_links[idx];
   }
-  return null;
+  return { id: linkId, ...data, updatedBy };
 }
 
 async function deleteExternalLinkFromDb(id) {
   const linkId = parseInt(id);
+  if (isMssqlConnected && mssqlPool) {
+    try {
+      const sql = require('mssql');
+      const req = mssqlPool.request();
+      req.input('id', sql.Int, linkId);
+      await req.query("DELETE FROM dbo.EXTERNAL_LINKS WHERE LinkId = @id");
+    } catch (err) {
+      console.error("MSSQL deleteExternalLinkFromDb error:", err.message);
+    }
+  }
+
   const db = loadDB();
   db.external_links = (db.external_links || []).filter(l => l.id !== linkId);
   saveDB(db);
   return true;
+}
+
+// =========================================================================
+// 20. VISITOR SESSIONS (dbo.VISITOR_SESSIONS)
+// =========================================================================
+async function upsertVisitorSessionInDb({ sessionId, ipAddress, userAgent, userId = null }) {
+  if (!sessionId || !isMssqlConnected || !mssqlPool) return false;
+  try {
+    const sql = require('mssql');
+    const req = mssqlPool.request();
+    req.input('sessionId', sql.VarChar(100), String(sessionId).slice(0, 100));
+    req.input('ipAddress', sql.VarChar(50), ipAddress ? String(ipAddress).slice(0, 50) : null);
+    req.input('userAgent', sql.NVarChar(500), userAgent ? String(userAgent).slice(0, 500) : null);
+    req.input('userId', sql.Int, userId ? parseInt(userId) : null);
+    await req.query(`
+      IF EXISTS (SELECT 1 FROM dbo.VISITOR_SESSIONS WHERE SessionId = @sessionId)
+        UPDATE dbo.VISITOR_SESSIONS
+        SET IpAddress = COALESCE(@ipAddress, IpAddress),
+            UserAgent = COALESCE(@userAgent, UserAgent),
+            UserId = COALESCE(@userId, UserId),
+            LastActive = SYSUTCDATETIME()
+        WHERE SessionId = @sessionId
+      ELSE
+        INSERT INTO dbo.VISITOR_SESSIONS (SessionId, IpAddress, UserAgent, UserId)
+        VALUES (@sessionId, @ipAddress, @userAgent, @userId)
+    `);
+    return true;
+  } catch (err) {
+    console.warn("MSSQL upsertVisitorSessionInDb warning:", err.message);
+    return false;
+  }
 }
 
 // =========================================================================
@@ -2830,6 +2974,7 @@ module.exports = {
   insertExternalLinkToDb,
   updateExternalLinkInDb,
   deleteExternalLinkFromDb,
+  upsertVisitorSessionInDb,
   insertCategoryToDb,
   updateCategoryInDb,
   deleteCategoryFromDb,

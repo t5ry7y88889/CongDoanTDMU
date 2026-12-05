@@ -32,17 +32,23 @@ const BookmarkEngine = {
       list = list.filter(item => (item.id != articleId && item.article_id != articleId));
       localStorage.setItem('tdmu_read_later', JSON.stringify(list));
       
-      // Async sync to server
+      // Async sync to server only when authenticated
       try {
-        await fetch('/api/bookmarks', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            article_id: articleId,
-            user_id: this.getUserId(),
-            user_name: this.getUserName()
-          })
-        });
+        const token = localStorage.getItem('tdmu_token');
+        if (token) {
+          await fetch('/api/bookmarks', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+              article_id: articleId,
+              user_id: this.getUserId(),
+              user_name: this.getUserName()
+            })
+          });
+        }
       } catch (err) {}
 
       return { saved: false, message: 'Đã bỏ lưu bài viết' };
@@ -59,18 +65,24 @@ const BookmarkEngine = {
       list.unshift(itemToSave);
       localStorage.setItem('tdmu_read_later', JSON.stringify(list));
 
-      // Async sync to server
+      // Async sync to server only when authenticated
       try {
-        await fetch('/api/bookmarks', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            article_id: articleId,
-            article_title: itemToSave.title,
-            user_id: this.getUserId(),
-            user_name: this.getUserName()
-          })
-        });
+        const token = localStorage.getItem('tdmu_token');
+        if (token) {
+          await fetch('/api/bookmarks', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+              article_id: articleId,
+              article_title: itemToSave.title,
+              user_id: this.getUserId(),
+              user_name: this.getUserName()
+            })
+          });
+        }
       } catch (err) {}
 
       return { saved: true, message: 'Đã lưu vào Tủ sách đọc sau' };
@@ -79,7 +91,11 @@ const BookmarkEngine = {
 
   syncWithServer: async function() {
     try {
-      const res = await fetch('/api/bookmarks?user_id=' + this.getUserId());
+      const token = localStorage.getItem('tdmu_token');
+      if (!token) return;
+      const res = await fetch('/api/bookmarks?user_id=' + this.getUserId(), {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
       const json = await res.json();
       if (json.success && json.data) {
         // Merge without duplicating

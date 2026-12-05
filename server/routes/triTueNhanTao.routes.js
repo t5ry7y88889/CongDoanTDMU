@@ -16,13 +16,11 @@ const { isLocalModelAvailable, MODEL_PATH } = require('../services/dongCoAiCucBo
 // Kiểm tra trạng thái Động cơ AI Local nhúng
 // Trạng thái cấu hình API Key máy chủ
 
-// Helper xác thực và bảo vệ API Key chống rò rỉ / thu hồi
+// Helper đọc API Key ưu tiên khóa từ môi trường (.env) hoặc khóa người dùng nhập hợp lệ
 function getValidGeminiKey(clientKey) {
   if (clientKey && typeof clientKey === 'string') {
     const k = clientKey.trim();
-    if (k.length > 20 && !k.startsWith('AIzaSyA7tvBzT_aJlxP7b0dONucQCbF8ckE5zlU')) {
-      return k;
-    }
+    if (k.length > 20) return k;
   }
   return process.env.GEMINI_API_KEY || '';
 }
@@ -30,9 +28,7 @@ function getValidGeminiKey(clientKey) {
 function getValidGroqKey(clientKey) {
   if (clientKey && typeof clientKey === 'string') {
     const k = clientKey.trim();
-    if (k.startsWith('gsk_') && !k.includes('Co2ceLAouIOJUblmnJl5')) {
-      return k;
-    }
+    if (k.startsWith('gsk_') && k.length > 20) return k;
   }
   return process.env.GROQ_API_KEY || '';
 }

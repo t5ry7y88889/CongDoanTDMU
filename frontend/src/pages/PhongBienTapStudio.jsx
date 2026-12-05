@@ -338,69 +338,40 @@ export default function AdminStudio() {
   const [inspectorTab, setInspectorTab] = useState('text');
 
   // ── AI Settings Modal ─────────────────────────────────────────────────────────
-  const DEFAULT_GEMINI_KEY = '';
-  const DEFAULT_GROQ_KEY = '';
-
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
   const [geminiKey, setGeminiKey] = useState(() => {
-    const k = localStorage.getItem('gemini_api_key');
-    if (!k || k.trim() === '' || k.includes('AIzaSyA7tv') || k.length < 15) {
-      localStorage.setItem('gemini_api_key', DEFAULT_GEMINI_KEY);
-      return DEFAULT_GEMINI_KEY;
-    }
-    return k.trim();
+    return (localStorage.getItem('gemini_custom_api_key') || '').trim();
   });
   const [groqKey, setGroqKey] = useState(() => {
-    const k = localStorage.getItem('groq_api_key');
-    if (!k || k.trim() === '' || k.includes('Co2ceLAou') || !k.startsWith('gsk_')) {
-      localStorage.setItem('groq_api_key', DEFAULT_GROQ_KEY);
-      return DEFAULT_GROQ_KEY;
-    }
-    return k.trim();
+    return (localStorage.getItem('groq_custom_api_key') || '').trim();
   });
   const [serverKeyInfo, setServerKeyInfo] = useState({ geminiAvailable: true, groqAvailable: true, geminiKey: '', groqKey: '' });
 
   useEffect(() => {
-    // Đảm bảo luôn tự dọn sạch khóa cũ bị rò rỉ và nạp khóa chuẩn vào localStorage
-    const curG = localStorage.getItem('gemini_api_key');
-    if (!curG || curG.includes('AIzaSyA7tv') || curG.length < 15) {
-      localStorage.setItem('gemini_api_key', DEFAULT_GEMINI_KEY);
-      setGeminiKey(DEFAULT_GEMINI_KEY);
-    }
-    const curQ = localStorage.getItem('groq_api_key');
-    if (!curQ || curQ.includes('Co2ceLAou') || !curQ.startsWith('gsk_')) {
-      localStorage.setItem('groq_api_key', DEFAULT_GROQ_KEY);
-      setGroqKey(DEFAULT_GROQ_KEY);
-    }
+    // Dọn khóa cũ lưu trong localStorage để luôn ưu tiên khóa cấu hình .env của máy chủ
+    localStorage.removeItem('gemini_api_key');
+    localStorage.removeItem('groq_api_key');
 
     fetch('/api/ai/key-status')
       .then(r => r.json())
       .then(d => {
         if (d.success) {
           setServerKeyInfo(d);
-          const gK = d.geminiKey || DEFAULT_GEMINI_KEY;
-          const qK = d.groqKey || DEFAULT_GROQ_KEY;
-          const storedG = localStorage.getItem('gemini_api_key');
-          if (!storedG || storedG.includes('AIzaSyA7tv') || storedG.length < 15) {
-            localStorage.setItem('gemini_api_key', gK);
-            setGeminiKey(gK);
-          }
-          const storedQ = localStorage.getItem('groq_api_key');
-          if (!storedQ || storedQ.includes('Co2ceLAou') || !storedQ.startsWith('gsk_')) {
-            localStorage.setItem('groq_api_key', qK);
-            setGroqKey(qK);
-          }
         }
       })
       .catch(() => {});
   }, []);
 
   const saveAiSettings = (gKey, qKey) => {
-    localStorage.setItem('gemini_api_key', (gKey || '').trim());
-    localStorage.setItem('groq_api_key', (qKey || '').trim());
-    setGeminiKey((gKey || '').trim());
-    setGroqKey((qKey || '').trim());
+    const cleanG = (gKey || '').trim();
+    const cleanQ = (qKey || '').trim();
+    if (cleanG) localStorage.setItem('gemini_custom_api_key', cleanG);
+    else localStorage.removeItem('gemini_custom_api_key');
+    if (cleanQ) localStorage.setItem('groq_custom_api_key', cleanQ);
+    else localStorage.removeItem('groq_custom_api_key');
+    setGeminiKey(cleanG);
+    setGroqKey(cleanQ);
     setSettingsOpen(false);
     alert('✅ Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
   };
@@ -917,8 +888,8 @@ export default function AdminStudio() {
               zaloText
             }
           },
-          apiKey: localStorage.getItem('gemini_api_key') || '',
-          groqApiKey: localStorage.getItem('groq_api_key') || ''
+          apiKey: localStorage.getItem('gemini_custom_api_key') || '',
+          groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
         })
       });
 
@@ -1728,8 +1699,8 @@ export default function AdminStudio() {
             imageBase64: photo.url,
             fileName: photo.fileName,
             context: title || 'Công đoàn Trường Đại học Thủ Dầu Một',
-            apiKey: localStorage.getItem('gemini_api_key') || '',
-            groqApiKey: localStorage.getItem('groq_api_key') || ''
+            apiKey: localStorage.getItem('gemini_custom_api_key') || '',
+            groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
           })
         });
         const data = await res.json();
@@ -1811,8 +1782,8 @@ export default function AdminStudio() {
           imageBase64: photo.url,
           fileName: photo.fileName,
           context: title || aiPrompt || 'Công đoàn Trường Đại học Thủ Dầu Một',
-          apiKey: localStorage.getItem('gemini_api_key') || '',
-          groqApiKey: localStorage.getItem('groq_api_key') || ''
+          apiKey: localStorage.getItem('gemini_custom_api_key') || '',
+          groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
         })
       });
       const data = await res.json();
@@ -1873,8 +1844,8 @@ export default function AdminStudio() {
         userPrompt: promptToUse || 'Lập bài báo website truyền thông Công Đoàn TDMU hoàn chỉnh, trang trọng từ hồ sơ tư liệu.',
         filesInfo: files.map(f => ({ name: f.name, size: f.size, type: f.type, text: f.text || '' })),
         photos,
-        apiKey: localStorage.getItem('gemini_api_key') || '',
-        groqApiKey: localStorage.getItem('groq_api_key') || ''
+        apiKey: localStorage.getItem('gemini_custom_api_key') || '',
+        groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
       };
       const response = await fetch('/api/ai/autopilot-generate', {
         method: 'POST',
@@ -5184,23 +5155,11 @@ export default function AdminStudio() {
                   placeholder="gsk_..."
                   style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #CBD5E1', borderRadius: '6px', fontSize: '12px', fontFamily: 'monospace', outline: 'none', boxSizing: 'border-box', background: '#F8FAFC' }}
                 />
-                <span style={{ fontSize: '10.5px', color: '#16A34A', marginTop: '4px', display: 'block', fontWeight: '600' }}>✓ Đã tự động điền khóa chuẩn Groq Neural Qwen của hệ thống.</span>
-              </div>
-
-              <div style={{ textAlign: 'center' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGeminiKey(DEFAULT_GEMINI_KEY);
-                    setGroqKey(DEFAULT_GROQ_KEY);
-                    localStorage.setItem('gemini_api_key', DEFAULT_GEMINI_KEY);
-                    localStorage.setItem('groq_api_key', DEFAULT_GROQ_KEY);
-                    alert('✅ Đã tự động điền đầy đủ cả 2 khóa AI chuẩn của hệ thống Nhà trường!');
-                  }}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1.5px dashed #2563EB', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                >
-                  <i className="fa-solid fa-wand-magic-sparkles" /> Tự Động Điền Lại Khóa Chuẩn Của Web
-                </button>
+                <span style={{ fontSize: '10.5px', color: '#16A34A', marginTop: '4px', display: 'block', fontWeight: '600' }}>
+                  {serverKeyInfo.groqAvailable
+                    ? '✓ Hệ thống máy chủ đã cấu hình sẵn Groq API Key bảo mật (.env). Chỉ cần nhập nếu muốn dùng khóa cá nhân.'
+                    : 'Chưa phát hiện Groq API Key trên máy chủ. Vui lòng nhập khóa cá nhân hoặc cấu hình .env.'}
+                </span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
@@ -5209,9 +5168,11 @@ export default function AdminStudio() {
                   onClick={() => {
                     localStorage.removeItem('gemini_api_key');
                     localStorage.removeItem('groq_api_key');
+                    localStorage.removeItem('gemini_custom_api_key');
+                    localStorage.removeItem('groq_custom_api_key');
                     setGeminiKey('');
                     setGroqKey('');
-                    alert('Đã khôi phục! Hệ thống sẽ dùng khóa AI công vụ mặc định từ máy chủ.');
+                    alert('Đã khôi phục! Hệ thống sẽ dùng khóa AI mặc định từ máy chủ (.env).');
                   }}
                   style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                 >

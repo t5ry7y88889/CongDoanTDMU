@@ -1365,9 +1365,9 @@ export default function AdminStudio() {
               pRes.images.forEach((img, imgIdx) => {
                 newPhotos.push({
                   url: img.url,
-                  caption: img.caption || Ảnh trích xuất từ tài liệu Word: ,
+                  caption: img.caption || `Ảnh trích xuất từ tài liệu Word: ${f.name}`,
                   isFeatured: false,
-                  fileName: img.fileName || ${f.name}_anh_.png,
+                  fileName: img.fileName || `${f.name}_anh_${imgIdx + 1}.png`,
                   isAnalyzingVision: false
                 });
               });

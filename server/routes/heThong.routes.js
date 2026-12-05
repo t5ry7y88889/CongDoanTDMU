@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs');
 const path = require('path');
+const jwt = require('jsonwebtoken');
 const {
   getBannersFromDb,
   insertBannerToDb,
@@ -22,6 +23,7 @@ const {
   insertExternalLinkToDb,
   updateExternalLinkInDb,
   deleteExternalLinkFromDb,
+  upsertVisitorSessionInDb,
   getCategoriesFromDb,
   insertCategoryToDb,
   updateCategoryInDb,
@@ -30,6 +32,20 @@ const {
   getArticlesFromDb
 } = require('../mssql_db');
 const { loadDB } = require('../db');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'TDMU_CONGDOAN_PORTAL_SECRET_KEY_2026_V2';
+
+function resolveOptionalUserId(req) {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(authHeader.slice(7), JWT_SECRET);
+      if (decoded && decoded.id) return parseInt(decoded.id) || null;
+    } catch (_) {}
+  }
+  const bodyUid = req.body && (req.body.updatedBy || req.body.userId);
+  return bodyUid ? (parseInt(bodyUid) || null) : null;
+}
 
 // =========================================================================
 // REAL-TIME ONLINE VISITOR TRACKER (SLIDING 5-MINUTE WINDOW)
@@ -40,6 +56,13 @@ function trackVisitor(req) {
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
   const sessionId = req.headers['x-session-id'] || req.query.session_id || ip;
   activeVisitors.set(sessionId, Date.now());
+  const userId = resolveOptionalUserId(req);
+  upsertVisitorSessionInDb({
+    sessionId,
+    ipAddress: ip,
+    userAgent: req.headers['user-agent'] || null,
+    userId
+  }).catch(() => {});
 }
 
 function getLiveOnlineCount() {
@@ -132,7 +155,8 @@ router.get('/banners', async (req, res) => {
 
 router.post('/banners', async (req, res) => {
   try {
-    const item = await insertBannerToDb(req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const item = await insertBannerToDb({ ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã thêm banner thành công', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -141,7 +165,8 @@ router.post('/banners', async (req, res) => {
 
 router.put('/banners/:id', async (req, res) => {
   try {
-    const updated = await updateBannerInDb(req.params.id, req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const updated = await updateBannerInDb(req.params.id, { ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã cập nhật banner', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -171,7 +196,9 @@ router.get('/settings', async (req, res) => {
 
 router.put('/settings', async (req, res) => {
   try {
-    const updated = await updateSiteSettingsInDb(req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const { userId, updatedBy: _u, ...settingsPayload } = req.body || {};
+    const updated = await updateSiteSettingsInDb(settingsPayload, updatedBy);
     res.json({ success: true, message: 'Đã lưu cấu hình hệ thống', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -193,7 +220,8 @@ router.get('/quick-notices', async (req, res) => {
 
 router.post('/quick-notices', async (req, res) => {
   try {
-    const item = await insertQuickNoticeToDb(req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const item = await insertQuickNoticeToDb({ ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã thêm thông báo nhanh', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -202,7 +230,8 @@ router.post('/quick-notices', async (req, res) => {
 
 router.put('/quick-notices/:id', async (req, res) => {
   try {
-    const updated = await updateQuickNoticeInDb(req.params.id, req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const updated = await updateQuickNoticeInDb(req.params.id, { ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã cập nhật thông báo nhanh', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -233,7 +262,8 @@ router.get('/external-links', async (req, res) => {
 
 router.post('/external-links', async (req, res) => {
   try {
-    const item = await insertExternalLinkToDb(req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const item = await insertExternalLinkToDb({ ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã thêm liên kết website', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -242,7 +272,8 @@ router.post('/external-links', async (req, res) => {
 
 router.put('/external-links/:id', async (req, res) => {
   try {
-    const updated = await updateExternalLinkInDb(req.params.id, req.body);
+    const updatedBy = resolveOptionalUserId(req);
+    const updated = await updateExternalLinkInDb(req.params.id, { ...req.body, updatedBy });
     res.json({ success: true, message: 'Đã cập nhật liên kết', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

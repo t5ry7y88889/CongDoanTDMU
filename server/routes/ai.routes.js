@@ -13,6 +13,22 @@ const {
 } = require('../services/aiService');
 const { isLocalModelAvailable, MODEL_PATH } = require('../services/localAiEngine');
 
+function getValidGeminiKey(clientKey) {
+  if (clientKey && typeof clientKey === 'string') {
+    const k = clientKey.trim();
+    if (k.length > 20) return k;
+  }
+  return process.env.GEMINI_API_KEY || '';
+}
+
+function getValidGroqKey(clientKey) {
+  if (clientKey && typeof clientKey === 'string') {
+    const k = clientKey.trim();
+    if (k.startsWith('gsk_') && k.length > 20) return k;
+  }
+  return process.env.GROQ_API_KEY || '';
+}
+
 // Kiểm tra trạng thái Động cơ AI Local nhúng
 router.get('/local-engine-status', (req, res) => {
   res.json({
