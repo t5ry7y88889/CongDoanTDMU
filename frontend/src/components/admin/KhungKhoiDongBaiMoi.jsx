@@ -68,25 +68,6 @@ export default function KhungKhoiDongBaiMoi({
   const [isDragOver, setIsDragOver] = useState(false);
   const attachedDocFiles = (attachedFiles || []).filter(f => f.type !== "image");
 
-  const samplePrompts = [
-    {
-      title: 'Chào mừng Ngày Nhà giáo Việt Nam 20/11',
-      desc: 'Tôn vinh các tấm gương giảng viên tiêu biểu và phong trào thi đua dạy tốt'
-    },
-    {
-      title: 'Kỷ niệm Ngày Phụ nữ Việt Nam 20/10',
-      desc: 'Hội thi Duyên dáng Áo dài, tọa đàm xây dựng gia đình hạnh phúc'
-    },
-    {
-      title: 'Giải Bóng đá Truyền thống TDMU',
-      desc: 'Sôi nổi tranh tài giữa các tổ công đoàn, rèn luyện thể lực và tinh thần đoàn kết'
-    },
-    {
-      title: 'Hội nghị Cán bộ Viên chức & Người lao động',
-      desc: 'Tổng kết phong trào công đoàn, thực hiện quy chế dân chủ và chăm lo đời sống'
-    }
-  ];
-
   const handleDragOver = (e) => {
     e.preventDefault();
     setIsDragOver(true);

@@ -32,34 +32,26 @@ async function readAsDataURL(file) {
   });
 }
 
-function isMachineGeneratedCaption(cap) {
-  if (!cap) return true;
-  const s = String(cap).trim().replace(/\.[a-zA-Z0-9]{2,5}$/, '');
-  if (s.length < 4) return true;
-  if (/^[0-9_a-fA-F\-]{8,}$/.test(s)) return true;
-  if (/^\d{8,}/.test(s)) return true;
-  if (/^(img|dsc|photo|image|pic|screenshot|zalo|fb|facebook|capture|media|file|unnamed)[\d_\-]/i.test(s)) return true;
-  if (/^\d+_[a-zA-Z0-9_]+$/.test(s)) return true;
-  if (s.includes('1789')) return true;
-  if (!/[a-zA-Z\u00C0-\u1EF9]/.test(s)) return true;
-  return false;
-}
-
-function resolveJournalisticPhotoCaption(photo, index = 0, eventTitle = '', genre = '') {
-  let cap = (typeof photo === 'string' ? photo : (photo?.caption || photo?.title || photo?.name || photo?.fileName || '')).trim();
-  cap = cap.replace(/\.[a-zA-Z0-9]{2,5}$/, '').trim();
-
-  // If already a valid, human or AI-generated caption with meaningful Vietnamese words
-  if (!isMachineGeneratedCaption(cap) && cap.length >= 6) {
-    return cap;
+async function requestVisionCaption({ imageUrl, fileName, context }) {
+  const res = await fetch('/api/ai/vision-caption', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      imageBase64: imageUrl,
+      fileName,
+      context: context || 'Công đoàn Trường Đại học Thủ Dầu Một',
+      apiKey: localStorage.getItem('gemini_custom_api_key') || '',
+      groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
+    })
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {}
+  if (!res.ok || !data.success || !data.caption) {
+    throw new Error(data.error || `AI Vision lỗi HTTP ${res.status}`);
   }
-
-  // Dynamic contextual fallback based on event title (ABSOLUTELY NO HARDCODED TEMPLATES)
-  const cleanContext = (eventTitle || genre || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (cleanContext) {
-    return `Hình ảnh hoạt động ghi nhận tại ${cleanContext.slice(0, 80)}`;
-  }
-  return 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một';
+  return data.caption;
 }
 
 async function getFilesFromDataTransferItems(items) {
@@ -893,24 +885,35 @@ export default function AdminStudio() {
         })
       });
 
+      if (!res.ok) {
+        let errText = `Máy chủ trả về lỗi HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error) errText = errJson.error;
+        } catch {}
+        throw new Error(errText);
+      }
       if (!res.body) throw new Error('Không nhận được stream từ Agent Server');
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let agentError = '';
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        if (value) buffer += decoder.decode(value, { stream: !done });
+        else if (done) buffer += decoder.decode();
         const lines = buffer.split('\n');
-        buffer = lines.pop();
+        buffer = done ? '' : (lines.pop() ?? '');
 
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           try {
             const ev = JSON.parse(line.slice(6));
-            if (ev.type === 'text-delta') {
+            if (ev.type === 'error' || ev.error) {
+              agentError = ev.error || 'Agent xử lý thất bại';
+            } else if (ev.type === 'text-delta') {
               setChatMessages(prev => prev.map(m => m.id === assistantMsgId ? {
                 ...m,
                 text: (m.text || '') + (ev.delta || '')
@@ -1123,12 +1126,15 @@ export default function AdminStudio() {
             }
           } catch {}
         }
+        if (done) break;
       }
+      if (agentError) throw new Error(agentError);
     } catch (err) {
       setChatMessages(p => p.map(m => m.id === assistantMsgId ? {
         ...m,
-        text: (m.text ? m.text + '\n\n' : '') + '⚠️ Lỗi Agent: ' + err.message
+        text: (m.text ? m.text + '\n\n' : '') + '⚠️ Lỗi Trợ lý AI: ' + err.message
       } : m));
+      showRollbackToast('❌ Lỗi Trợ lý AI: ' + err.message);
     } finally {
       setAiLoading(false);
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1692,26 +1698,16 @@ export default function AdminStudio() {
     // Tự động phân tích ảnh đa phương thức (Multimodal AI Vision) trong nền
     newPhotos.forEach(async (photo) => {
       try {
-        const res = await fetch('/api/ai/vision-caption', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageBase64: photo.url,
-            fileName: photo.fileName,
-            context: title || 'Công đoàn Trường Đại học Thủ Dầu Một',
-            apiKey: localStorage.getItem('gemini_custom_api_key') || '',
-            groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
-          })
+        const caption = await requestVisionCaption({
+          imageUrl: photo.url,
+          fileName: photo.fileName,
+          context: title || 'Công đoàn Trường Đại học Thủ Dầu Một'
         });
-        const data = await res.json();
-        if (data.success && data.caption) {
-          setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, caption: data.caption, isAnalyzingVision: false } : p)));
-        } else {
-          setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, caption: resolveJournalisticPhotoCaption({ caption: photo.fileName }, 0, title), isAnalyzingVision: false } : p)));
-        }
+        setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, caption, visionError: '', isAnalyzingVision: false } : p)));
       } catch (err) {
-        console.warn('[Vision Caption Frontend Error]:', err);
-        setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, caption: resolveJournalisticPhotoCaption({ caption: photo.fileName }, 0, title), isAnalyzingVision: false } : p)));
+        console.error('[Vision Caption Frontend Error]:', err);
+        setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, visionError: err.message, isAnalyzingVision: false } : p)));
+        showRollbackToast(`❌ AI Vision lỗi (${photo.fileName}): ${err.message}`);
       }
     });
 
@@ -1773,27 +1769,18 @@ export default function AdminStudio() {
   const triggerAiVision = async (idx) => {
     const photo = eventPhotos[idx];
     if (!photo) return;
-    setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, isAnalyzingVision: true } : p));
+    setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, isAnalyzingVision: true, visionError: '' } : p));
     try {
-      const res = await fetch('/api/ai/vision-caption', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: photo.url,
-          fileName: photo.fileName,
-          context: title || aiPrompt || 'Công đoàn Trường Đại học Thủ Dầu Một',
-          apiKey: localStorage.getItem('gemini_custom_api_key') || '',
-          groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
-        })
+      const caption = await requestVisionCaption({
+        imageUrl: photo.url,
+        fileName: photo.fileName,
+        context: title || aiPrompt || 'Công đoàn Trường Đại học Thủ Dầu Một'
       });
-      const data = await res.json();
-      if (data.success && data.caption) {
-        setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, caption: data.caption, isAnalyzingVision: false } : p));
-      } else {
-        setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, isAnalyzingVision: false } : p));
-      }
+      setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, caption, visionError: '', isAnalyzingVision: false } : p));
     } catch (e) {
-      setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, isAnalyzingVision: false } : p));
+      setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, visionError: e.message, isAnalyzingVision: false } : p));
+      showRollbackToast(`❌ AI Vision lỗi: ${e.message}`);
+      window.alert(`❌ Không thể phân tích ảnh bằng AI Vision:\n${e.message}`);
     }
   };
 
@@ -1853,7 +1840,14 @@ export default function AdminStudio() {
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) throw new Error(`Máy chủ trả về lỗi HTTP ${response.status}`);
+      if (!response.ok) {
+        let errText = `Máy chủ trả về lỗi HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error) errText = errJson.error;
+        } catch {}
+        throw new Error(errText);
+      }
       if (!response.body) throw new Error('Không nhận được stream từ server');
 
       const reader = response.body.getReader();
@@ -1875,10 +1869,10 @@ export default function AdminStudio() {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        if (value) buffer += decoder.decode(value, { stream: !done });
+        else if (done) buffer += decoder.decode();
         const lines = buffer.split('\n');
-        buffer = lines.pop();
+        buffer = done ? '' : (lines.pop() ?? '');
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           try {
@@ -1942,6 +1936,7 @@ export default function AdminStudio() {
             }
           } catch {}
         }
+        if (done) break;
       }
       if (streamError) throw new Error(streamError);
       if (!completed) throw new Error('Kết nối bị ngắt trước khi hoàn tất và lưu bài. Vui lòng thử lại.');
@@ -1950,10 +1945,12 @@ export default function AdminStudio() {
       setChatMessages(p => p.map(m => m.id === progressMsgId ? {
         ...m,
         steps: [
-          ...m.steps,
+          ...m.steps.map(s => s.status === 'running' ? { ...s, status: 'error' } : s),
           { id: 'err', text: 'Lỗi: ' + err.message, status: 'error' }
         ]
       } : m));
+      showRollbackToast('❌ Lỗi AI viết bài: ' + err.message);
+      window.alert('❌ Không thể tạo bài viết bằng AI:\n' + err.message);
     } finally {
       setAutopilotLoading(false);
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });

@@ -264,14 +264,17 @@ async function callGroqAPI(promptContent, systemPrompt = '', groqApiKey = '', op
 function handleAiError(err, res, engineName) {
   console.error(engineName + " Error:", err.message || err);
   let errorMsg = err.message || "Lỗi không xác định";
-  if (err.status === 429 || errorMsg.includes('quota') || errorMsg.includes('429')) {
-    errorMsg = "Khóa API của bạn đã hết lượt dùng miễn phí (Rate Limit). Vui lòng đợi khoảng 1 phút rồi thử lại!";
-  } else if (err.status === 400 || errorMsg.includes('API key not valid')) {
-    errorMsg = "Khóa API không hợp lệ. Vui lòng kiểm tra lại trong phần Cài đặt!";
+  let statusCode = 502;
+  if (err.status === 429 || errorMsg.includes('quota') || errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
+    statusCode = 429;
+    errorMsg = "Khóa API của bạn đã hết lượt dùng miễn phí (Rate Limit / Quota 429). Vui lòng đợi hoặc kiểm tra lại hạn mức!";
+  } else if (err.status === 401 || err.status === 403 || errorMsg.includes('API key not valid') || errorMsg.includes('Invalid API Key') || errorMsg.includes('PERMISSION_DENIED')) {
+    statusCode = 401;
+    errorMsg = "Khóa API không hợp lệ hoặc đã bị thu hồi. Vui lòng kiểm tra lại cấu hình API Key (.env hoặc Cài đặt)!";
   } else {
     errorMsg = `Lỗi kết nối ${engineName}: ` + errorMsg;
   }
-  return res.json({ success: false, error: errorMsg });
+  return res.status(statusCode).json({ success: false, error: errorMsg });
 }
 
 function normalizeAiGenerateOutput(parsed, defaultPrompt) {
@@ -324,7 +327,7 @@ function normalizeAiChatOutput(parsed) {
     target = {};
   }
 
-  const reply = fixVietnameseFont(target.reply || target.message || target.answer || target.text || "Dạ, em đã xử lý xong yêu cầu của thầy/cô rồi ạ!");
+  const reply = fixVietnameseFont(target.reply || target.message || target.answer || target.text || "");
   let editAction = target.editAction || target.action || target.edit_action || "NONE";
   let editContent = fixVietnameseFont(target.editContent || target.content || target.edit_content || target.html || "");
 
@@ -374,12 +377,16 @@ async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, conte
   }
 
   if (!finalBase64 || finalBase64.length < 20) {
-    const fallbackText = context ? `Hình ảnh hoạt động ghi nhận tại ${context.slice(0, 80)}` : 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một';
-    return { caption: fallbackText, source: 'Default' };
+    return {
+      success: false,
+      caption: '',
+      error: 'Không tìm thấy hoặc không đọc được tệp ảnh để AI Vision phân tích.',
+      source: 'error'
+    };
   }
 
   const activeGemini = apiKey || process.env.GEMINI_API_KEY;
-  const activeGroq = groqApiKey || process.env.GROQ_API_KEY;
+  let lastVisionError = '';
 
   const visionPrompt = `BẠN LÀ PHÓNG VIÊN ẢNH VÀ BIÊN TẬP VIÊN BÁO CHÍ CHUYÊN NGHIỆP CỦA BÁO CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT (TDMU).
 Nhiệm vụ: Hãy quan sát tỉ mỉ bức ảnh tư liệu thực tế này:
@@ -393,81 +400,48 @@ QUY ĐỊNH BẮT BUỘC:
 - Phản ánh trung thực, chính xác những gì bạn nhìn thấy trong ảnh.
 - TUYỆT ĐỐI KHÔNG thêm lời dẫn giải ("Đây là ảnh...", "Bức ảnh chụp..."), KHÔNG đặt trong dấu ngoặc kép. Chỉ trả về một câu chú thích duy nhất.`;
 
-  // 2. Try Gemini Vision (using our custom GoogleGenAI with multi-model fallback)
-  if (activeGemini && !isGeminiQuotaExhausted()) {
-    try {
-      const ai = new GoogleGenAI({ apiKey: activeGemini });
-      const res = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: [
-          {
-            inlineData: {
-              mimeType: finalMime,
-              data: finalBase64
-            }
-          },
-          visionPrompt
-        ]
-      });
-      let text = (res.text || '').trim();
-      text = text.replace(/^["'“](.*)["'”]$/, '$1').trim();
-      text = fixVietnameseFont(text);
-      if (text.length > 8) {
-        return { caption: text, source: 'Gemini Vision' };
-      }
-    } catch (gErr) {
-      console.warn('[Gemini Vision Warning]:', gErr.message?.slice(0, 120));
-    }
+  if (!activeGemini) {
+    return {
+      success: false,
+      caption: '',
+      error: 'Chưa cấu hình Gemini API Key để chạy AI Vision phân tích ảnh.',
+      source: 'error'
+    };
   }
 
-  // 3. Try Groq Vision Fallback (llama-3.2-11b-vision-preview)
-  if (activeGroq) {
-    try {
-      const fetch = (await import('node-fetch')).default || globalThis.fetch;
-      const groqPayload = {
-        model: 'llama-3.2-11b-vision-preview',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: visionPrompt },
-              { type: 'image_url', image_url: { url: `data:${finalMime};base64,${finalBase64}` } }
-            ]
+  // Try Gemini Vision (multi-model fallback inside GoogleGenAI wrapper)
+  try {
+    const ai = new GoogleGenAI({ apiKey: activeGemini });
+    const res = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          inlineData: {
+            mimeType: finalMime,
+            data: finalBase64
           }
-        ],
-        temperature: 0.2
-      };
-
-      const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${activeGroq}`,
-          'Content-Type': 'application/json'
         },
-        body: JSON.stringify(groqPayload)
-      });
-
-      if (groqRes.ok) {
-        const groqData = await groqRes.json();
-        let text = (groqData.choices?.[0]?.message?.content || '').trim();
-        text = text.replace(/^["'“](.*)["'”]$/, '$1').trim();
-        text = fixVietnameseFont(text);
-        if (text.length > 8) {
-          return { caption: text, source: 'Groq Vision' };
-        }
-      }
-    } catch (qErr) {
-      console.warn('[Groq Vision Warning]:', qErr.message?.slice(0, 120));
+        visionPrompt
+      ]
+    });
+    let text = (res.text || '').trim();
+    text = text.replace(/^["'“](.*)["'”]$/, '$1').trim();
+    text = fixVietnameseFont(text);
+    if (text.length > 8) {
+      return { success: true, caption: text, source: 'Gemini Vision' };
     }
+    lastVisionError = 'AI Vision trả về chú thích quá ngắn hoặc rỗng.';
+  } catch (gErr) {
+    console.warn('[Gemini Vision Error]:', gErr.message?.slice(0, 160));
+    lastVisionError = gErr.message || 'Lỗi kết nối Gemini Vision';
   }
 
-  // 4. Honest Contextual Dynamic Fallback (NO HARDCODED TEMPLATES)
-  const cleanContext = (context || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  const caption = cleanContext
-    ? `Hình ảnh ghi nhận tại hoạt động ${cleanContext.slice(0, 80)}`
-    : 'Hình ảnh hoạt động ghi nhận tại Trường Đại học Thủ Dầu Một';
-
-  return { caption, source: 'Dynamic Context Fallback' };
+  return {
+    success: false,
+    caption: '',
+    error: `AI Vision không phân tích được ảnh: ${lastVisionError}`,
+    source: 'error'
+  };
 }
 
 module.exports = {

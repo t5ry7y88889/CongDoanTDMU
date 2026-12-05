@@ -361,18 +361,22 @@ Trả về DUY NHẤT một JSON:
 });
 
 // =========================================================================
-// 4. QUALITY CHECK SCORECARD (REAL HEURISTIC + LLM VALIDATION)
+// 4. QUALITY CHECK SCORECARD (STRICT AI VALIDATION - NO FAKE SCORES)
 // =========================================================================
 router.post('/quality-check', async (req, res) => {
-  const { title, content, apiKey } = req.body;
+  const { title, content, apiKey, groqApiKey } = req.body;
   const cleanContent = (content || "").replace(/<[^>]*>/g, '').trim();
-  const wordCount = cleanContent ? cleanContent.split(/\s+/).length : 0;
   const activeKey = getValidGeminiKey(apiKey);
+  const activeGroq = getValidGroqKey(groqApiKey);
 
-  if (activeKey && cleanContent.length > 50) {
-    try {
-      const ai = new GoogleGenAI({ apiKey: activeKey });
-      const prompt = `Bạn là biên tập viên cao cấp. Hãy đánh giá chất lượng bài báo truyền thông công đoàn sau:
+  if (!cleanContent || cleanContent.length < 20) {
+    return res.status(400).json({ success: false, error: 'Nội dung bài viết quá ngắn hoặc trống để AI thẩm định.' });
+  }
+  if (!activeKey && !activeGroq) {
+    return res.status(400).json({ success: false, error: 'Chưa cấu hình Gemini hoặc Groq API Key để kiểm tra chất lượng.' });
+  }
+
+  const prompt = `Bạn là biên tập viên cao cấp. Hãy đánh giá chất lượng bài báo truyền thông công đoàn sau:
 TIÊU ĐỀ: "${title || ''}"
 NỘI DUNG:
 "${cleanContent.slice(0, 2000)}"
@@ -390,6 +394,11 @@ Trả về DUY NHẤT một đối tượng JSON:
     "Nhận xét góp ý cụ thể để bài viết hay hơn"
   ]
 }`;
+
+  const errs = [];
+  if (activeKey) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: activeKey });
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
         contents: prompt,
@@ -399,35 +408,34 @@ Trả về DUY NHẤT một đối tượng JSON:
       return res.json({
         success: true,
         source: 'Google Gemini 2.5 Flash Quality Auditor',
-        overallScore: parsed.overallScore || 80,
+        overallScore: parsed.overallScore,
         checks: parsed.checks || [],
         warnings: parsed.warnings || []
       });
     } catch (e) {
-      console.warn('AI quality check error, using rule heuristics:', e.message);
+      errs.push('Gemini: ' + e.message);
     }
   }
 
-  // Heuristic rule-based check
-  let lengthScore = (wordCount >= 200 && wordCount <= 1200) ? 25 : (wordCount >= 100 ? 18 : 10);
-  let headlineScore = (title && title.trim().length >= 15) ? 25 : 12;
-  let toneScore = (cleanContent.includes('Công đoàn') || cleanContent.includes('TDMU')) ? 25 : 15;
-  let detailsScore = (cleanContent.match(/\d{1,2}[\/\-]\d{1,2}/) || cleanContent.includes('tại') || cleanContent.includes('ngày')) ? 25 : 15;
+  if (activeGroq) {
+    try {
+      const raw = await callGroqAPI(prompt, 'Bạn là biên tập viên báo chí Công đoàn TDMU.', activeGroq, { requireJson: true });
+      const parsed = extractJsonFromText(raw);
+      return res.json({
+        success: true,
+        source: 'Groq AI Quality Auditor',
+        overallScore: parsed.overallScore,
+        checks: parsed.checks || [],
+        warnings: parsed.warnings || []
+      });
+    } catch (ge) {
+      errs.push('Groq: ' + ge.message);
+    }
+  }
 
-  const warnings = [];
-  if (wordCount < 150) warnings.push("Khuyến nghị: Bài viết hơi ngắn, nên bổ sung chi tiết hoạt động.");
-  if (!title || title.length < 15) warnings.push("Khuyến nghị: Tiêu đề nên cụ thể và nêu bật thông điệp chính.");
-
-  res.json({
-    success: true,
-    overallScore: lengthScore + headlineScore + toneScore + detailsScore,
-    checks: [
-      { name: "Tiêu Đề Bài Viết", score: `${headlineScore}/25 điểm`, status: headlineScore >= 20 ? "pass" : "warn" },
-      { name: "Độ Dài & Dung Lượng", score: `${wordCount} từ (${lengthScore}/25 điểm)`, status: lengthScore >= 20 ? "pass" : "warn" },
-      { name: "Văn Phong Báo Chí Đoàn Thể", score: `${toneScore}/25 điểm`, status: toneScore >= 20 ? "pass" : "warn" },
-      { name: "Thời Gian, Địa Điểm & Số Liệu", score: `${detailsScore}/25 điểm`, status: detailsScore >= 20 ? "pass" : "warn" }
-    ],
-    warnings: warnings.length > 0 ? warnings : ["✓ Bài viết cơ bản đạt chuẩn yêu cầu truyền thông!"]
+  return res.status(502).json({
+    success: false,
+    error: 'AI thẩm định chất lượng bài viết thất bại: ' + errs.join(' | ')
   });
 });
 
@@ -807,27 +815,16 @@ QUY ĐỊNH BẮT BUỘC:
 3. KHÔNG viết lời dẫn giải thích ("Dưới đây là...", "Đây là kết quả..."). KHÔNG bọc trong khối code markdown.
 4. Chỉ trả về text thuần — KHÔNG HTML tags — để editor tự wrap.`;
 
-  // ── Smart local fallback ─────────────────────────────────────────────────────
-  const localFallbackEdit = (raw, act) => {
-    let t = (raw || '').trim();
-    if (act === 'formal' || act.includes('trang trọng') || act.includes('Nghị định 30')) {
-      t = t.replace(/chúng tôi/gi, 'Ban Chấp hành Công đoàn')
-           .replace(/làm việc/gi, 'triển khai nhiệm vụ')
-           .replace(/giúp đỡ/gi, 'chăm lo, hỗ trợ thiết thực')
-           .replace(/rất tốt/gi, 'đạt hiệu quả tích cực')
-           .replace(/vui vẻ/gi, 'sôi nổi và phấn khởi')
-           .replace(/nói rằng/gi, 'khẳng định và nhấn mạnh');
-      return `${t}. Hoạt động được triển khai theo đúng tôn chỉ, mục đích của tổ chức Công đoàn và các quy định hành chính hiện hành.`;
-    } else if (act === 'shorten' || act.includes('rút gọn')) {
-      const sentences = t.split(/(?<=[.!?])\s+/).filter(s => s.length > 5);
-      return sentences.slice(0, Math.max(1, Math.ceil(sentences.length / 2))).join(' ');
-    } else if (act === 'expand' || act.includes('mở rộng')) {
-      return `${t}. Thông qua hoạt động này, Ban Chấp hành Công đoàn Trường Đại học Thủ Dầu Một tiếp tục khẳng định vai trò nòng cốt trong việc đại diện, chăm lo và bảo vệ quyền, lợi ích hợp pháp, chính đáng của đoàn viên.`;
-    }
-    return t;
-  };
+  if (!activeGroqKey && !activeGeminiKey) {
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Groq hoặc Gemini API Key để AI sửa đoạn văn bản.'
+    });
+  }
 
-  // ── 1. TRY GROQ FIRST (qwen3.8-27b — nhanh nhất, tiếng Việt tốt nhất) ───────
+  const inlineErrors = [];
+
+  // ── 1. TRY GROQ FIRST (qwen3.8-27b) ─────────────────────────────────────────
   if (preferGroq && activeGroqKey) {
     try {
       const rewritten = await callGroqAPI(
@@ -849,43 +846,43 @@ QUY ĐỊNH BẮT BUỘC:
           instruction
         });
       }
+      inlineErrors.push('Groq: Phản hồi rỗng');
     } catch (groqErr) {
-      console.warn('[Inline Edit Groq Warning]:', groqErr.message, '-> Trying Gemini fallback');
+      console.warn('[Inline Edit Groq Warning]:', groqErr.message, '-> Trying Gemini');
+      inlineErrors.push(`Groq: ${groqErr.message}`);
     }
   }
 
-  // ── 2. FALLBACK: GEMINI ───────────────────────────────────────────────────────
+  // ── 2. FALLBACK: GEMINI ─────────────────────────────────────────────────────
   if (activeGeminiKey) {
     try {
       const ai = new GoogleGenAI({ apiKey: activeGeminiKey });
-      const aiRes = await ai.models.generateContent({ contents: editPrompt });
-      let rewritten = (aiRes && aiRes.text) ? aiRes.text.trim() : selectedText;
+      const aiRes = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: editPrompt });
+      let rewritten = (aiRes && aiRes.text) ? aiRes.text.trim() : '';
       rewritten = rewritten.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
       rewritten = fixVietnameseFont(rewritten);
-      return res.json({
-        success: true,
-        model: 'gemini',
-        originalText: selectedText,
-        rewrittenText: rewritten,
-        result: rewritten,
-        text: rewritten,
-        instruction
-      });
+      if (rewritten && rewritten.length > 3) {
+        return res.json({
+          success: true,
+          model: 'gemini',
+          originalText: selectedText,
+          rewrittenText: rewritten,
+          result: rewritten,
+          text: rewritten,
+          instruction
+        });
+      }
+      inlineErrors.push('Gemini: Phản hồi rỗng');
     } catch (geminiErr) {
-      console.warn('[Inline Edit Gemini Warning]:', geminiErr.message, '-> Local fallback');
+      console.warn('[Inline Edit Gemini Warning]:', geminiErr.message);
+      inlineErrors.push(`Gemini: ${geminiErr.message}`);
     }
   }
 
-  // ── 3. LAST RESORT: Local heuristic fallback ──────────────────────────────────
-  const fallbackText = localFallbackEdit(selectedText, instruction);
-  res.json({
-    success: true,
-    model: 'local',
-    originalText: selectedText,
-    rewrittenText: fallbackText,
-    result: fallbackText,
-    text: fallbackText,
-    instruction
+  // ── 3. FAIL-LOUD: KHÔNG TRẢ TEXT MẪU KHI AI LỖI ─────────────────────────────
+  return res.status(502).json({
+    success: false,
+    error: `AI sửa đoạn văn bản thất bại: ${inlineErrors.join(' | ')}`
   });
 });
 
@@ -935,43 +932,9 @@ YÊU CẦU ĐẦU RA: Trả về DUY NHẤT 1 đối tượng JSON hợp lệ:
   const activeGroqKey = getValidGroqKey(groqApiKey);
 
   if (!activeGeminiKey && !activeGroqKey) {
-    const promptTitle = dossier.title || customPrompt || "Hoạt Động Công Đoàn TDMU 2026";
-    return res.json({
-      success: true,
-      source: "Ban Biên tập Công đoàn TDMU",
-      dossierId,
-      dossierTitle: dossier.title,
-      groundedAssetsCount: selectedAssets.length,
-      package: {
-        title: `Công Đoàn Trường ĐH Thủ Dầu Một: ${promptTitle}`,
-        subTitle: "Đồng hành, chăm lo và bảo vệ quyền lợi hợp pháp của cán bộ giảng viên",
-        summary: `Kế hoạch tổ chức ${promptTitle} với nhiều hoạt động thiết thực chăm lo đời sống đoàn viên.`,
-        articleHtml: `<p class="sapo"><strong>(TDMU) - Nhằm phát huy truyền thống đoàn kết, sáng tạo và chăm lo toàn diện đời sống vật chất, tinh thần cho đội ngũ cán bộ, giảng viên và người lao động, Công đoàn Trường Đại học Thủ Dầu Một chính thức triển khai chuỗi hoạt động: ${promptTitle}.</strong></p><h2>Phát huy tinh thần đổi mới và trách nhiệm của tổ chức Công đoàn</h2><p>Chương trình được tổ chức với sự tham gia nhiệt tình của 16 Tổ Công đoàn trực thuộc toàn trường.</p>`,
-        facebook: {
-          caption: `📢 [TDMU NEWS] ${promptTitle}\n\nCông đoàn Trường ĐH Thủ Dầu Một phát động chương trình ${promptTitle} với nhiều hoạt động sôi nổi và ý nghĩa thiết thực!\n\n👉 Xem chi tiết tại: https://congdoan.tdmu.edu.vn`,
-          hashtags: "#CongDoanTDMU #TDMU2026 #ChuyenDoiSo",
-          callToAction: "Quý Thầy/Cô vui lòng chia sẻ thông tin đến toàn thể đoàn viên tại đơn vị!"
-        },
-        zalo: {
-          headline: `[CÔNG ĐOÀN TDMU] ${promptTitle}`,
-          broadcastBody: `Công đoàn Trường ĐH Thủ Dầu Một triển khai kế hoạch: ${promptTitle}. Kính mời quý Thầy/Cô đoàn viên tham gia hưởng ứng nhiệt tình.`,
-          actionLink: "https://congdoan.tdmu.edu.vn"
-        },
-        infographic: {
-          headline: "ĐIỂM NHẤN SỰ KIỆN",
-          highlights: [
-            "Quy mô: 16 Tổ Công đoàn cơ sở trực thuộc",
-            "Mục tiêu: Chăm lo đời sống & Nâng cao tinh thần đoàn kết",
-            "Thời gian: Kế hoạch triển khai định kỳ năm 2026"
-          ]
-        },
-        video: {
-          title: "Kịch bản phóng sự ngắn 60s",
-          scenes: [
-            { scene: 1, visual: "Khuôn viên TDMU", voiceover: "Đoàn kết đổi mới" }
-          ]
-        }
-      }
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini hoặc Groq API Key để tạo Content Package.'
     });
   }
 
@@ -1036,83 +999,22 @@ YÊU CẦU ĐẦU RA: Trả về DUY NHẤT 1 đối tượng JSON hợp lệ:
 // 13. ENTERPRISE FACT-SHEET EXTRACTION & VERIFICATION
 // =========================================================================
 
-function sanitizeAndNormalizeFactSheet(rawFactSheet, fallbackText = '') {
-  let fs = (rawFactSheet && typeof rawFactSheet === 'object') ? { ...rawFactSheet } : {};
-  const cleanText = (typeof fallbackText === 'string') ? fallbackText.trim() : '';
-  const dateMatch = cleanText.match(/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}\b/) || cleanText.match(/ngày\s+\d{1,2}\s+tháng\s+\d{1,2}(\s+năm\s+\d{4})?/i);
-  const locMatch = cleanText.match(/(tại|ở)\s+([^,\.\n]+)/i);
-  const eventNameMatch = cleanText.match(/(chương trình|hoạt động|hội nghị|lễ|giải)\s+([^,\.\n]+)/i);
-
-  // Event Name: ensure non-empty valid string
-  if (!fs.eventName || typeof fs.eventName !== 'string' || !fs.eventName.trim() || fs.eventName.toLowerCase() === 'null' || fs.eventName.toLowerCase() === 'undefined') {
-    if (eventNameMatch) {
-      fs.eventName = (eventNameMatch[1] + " " + eventNameMatch[2]).trim();
-    } else if (cleanText.length > 0) {
-      fs.eventName = cleanText.slice(0, 60).trim();
-    } else {
-      fs.eventName = "Hoạt động Công đoàn TDMU 2026";
-    }
-  }
-
-  // Event Date
-  if (!fs.eventDate || typeof fs.eventDate !== 'string' || !fs.eventDate.trim() || fs.eventDate.toLowerCase() === 'null') {
-    fs.eventDate = dateMatch ? dateMatch[0] : new Date().toLocaleDateString('vi-VN');
-  }
-
-  // Event Time
-  if (!fs.eventTime || typeof fs.eventTime !== 'string' || !fs.eventTime.trim() || fs.eventTime.toLowerCase() === 'null') {
-    fs.eventTime = "08h00 - 11h30";
-  }
-
-  // Location
-  if (!fs.location || typeof fs.location !== 'string' || !fs.location.trim() || fs.location.toLowerCase() === 'null') {
-    fs.location = locMatch ? locMatch[2].trim() : "Trường Đại học Thủ Dầu Một";
-  }
-
-  // Organizer
-  if (!fs.organizer || typeof fs.organizer !== 'string' || !fs.organizer.trim() || fs.organizer.toLowerCase() === 'null') {
-    fs.organizer = "Ban Thường Vụ Công Đoàn Trường ĐH Thủ Dầu Một";
-  }
-
-  // Delegates
-  if (!fs.delegates || typeof fs.delegates !== 'string' || !fs.delegates.trim() || fs.delegates.toLowerCase() === 'null') {
-    fs.delegates = "Đại diện Đảng ủy, Ban Giám hiệu, Ban Thường vụ Công đoàn trường và các Tổ Công đoàn";
-  }
-
-  // Attendees Count
-  if (!fs.attendeesCount || typeof fs.attendeesCount !== 'string' || !fs.attendeesCount.trim() || fs.attendeesCount.toLowerCase() === 'null') {
-    fs.attendeesCount = "Toàn thể đoàn viên và cán bộ giảng viên người lao động";
-  }
-
-  // Budget or Gifts
-  if (!fs.budgetOrGifts || typeof fs.budgetOrGifts !== 'string' || !fs.budgetOrGifts.trim() || fs.budgetOrGifts.toLowerCase() === 'null') {
-    fs.budgetOrGifts = "Kinh phí trích từ Quỹ hoạt động Công đoàn Trường";
-  }
-
-  // Key Activities
-  if (!Array.isArray(fs.keyActivities) || fs.keyActivities.length === 0) {
-    if (typeof fs.keyActivities === 'string' && fs.keyActivities.trim()) {
-      fs.keyActivities = [fs.keyActivities.trim()];
-    } else {
-      fs.keyActivities = [
-        "Tuyên truyền mục đích, ý nghĩa và phát động phong trào thi đua",
-        "Tổ chức các hoạt động trọng tâm và hỗ trợ thiết thực cho đoàn viên",
-        "Giao lưu, lắng nghe tâm tư nguyện vọng của người lao động"
-      ];
-    }
-  }
-
-  // Significance
-  if (!fs.significance || typeof fs.significance !== 'string' || !fs.significance.trim() || fs.significance.toLowerCase() === 'null') {
-    fs.significance = "Phát huy truyền thống đoàn kết, chăm lo thiết thực đời sống vật chất và tinh thần cho người lao động TDMU.";
-  }
-
-  // Quotes
-  if (!fs.quotes || typeof fs.quotes !== 'string' || !fs.quotes.trim() || fs.quotes.toLowerCase() === 'null') {
-    fs.quotes = "Khẳng định vai trò đồng hành tin cậy của tổ chức Công đoàn với đội ngũ nhà giáo và người lao động.";
-  }
-
-  return fs;
+function sanitizeAndNormalizeFactSheet(rawFactSheet) {
+  const fs = (rawFactSheet && typeof rawFactSheet === 'object') ? { ...rawFactSheet } : {};
+  const cleanStr = (v) => (typeof v === 'string' && v.trim() && v.toLowerCase() !== 'null' && v.toLowerCase() !== 'undefined') ? v.trim() : '';
+  return {
+    eventName: cleanStr(fs.eventName),
+    eventDate: cleanStr(fs.eventDate),
+    eventTime: cleanStr(fs.eventTime),
+    location: cleanStr(fs.location),
+    organizer: cleanStr(fs.organizer),
+    delegates: cleanStr(fs.delegates),
+    attendeesCount: cleanStr(fs.attendeesCount),
+    budgetOrGifts: cleanStr(fs.budgetOrGifts),
+    keyActivities: Array.isArray(fs.keyActivities) ? fs.keyActivities : (cleanStr(fs.keyActivities) ? [cleanStr(fs.keyActivities)] : []),
+    significance: cleanStr(fs.significance),
+    quotes: cleanStr(fs.quotes)
+  };
 }
 
 router.post('/extract-facts', async (req, res) => {
@@ -1166,23 +1068,9 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT:
 }`;
 
   if (!activeKey) {
-    const fs = sanitizeAndNormalizeFactSheet({}, combinedText);
-    return res.json({
-      success: true,
-      source: 'Ban Biên Tập Công Đoàn TDMU',
-      factSheet: fs,
-      verifiedFacts: [
-        `Sự kiện: ${fs.eventName}`,
-        `Thời gian: ${fs.eventTime} ngày ${fs.eventDate}`,
-        `Địa điểm: ${fs.location}`,
-        `Đơn vị chủ trì: ${fs.organizer}`
-      ],
-      missingInfo: combinedText.length < 20
-        ? ["Tài liệu đầu vào dạng tóm lược, hệ thống đã đề xuất khung bài viết chuẩn mực Công đoàn TDMU để Ban Biên tập tiếp tục hoàn thiện."]
-        : [
-          "Chưa xác định cụ thể danh sách đại biểu phát biểu chính thức",
-          "Số lượng quà tặng hoặc kinh phí quyết toán thực tế cần cán bộ xác nhận lại"
-        ]
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini API Key để trích xuất dữ liệu sự thật từ tài liệu.'
     });
   }
 
@@ -1195,40 +1083,17 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT:
     });
 
     const parsed = extractJsonFromText(response.text) || {};
-    const rawFs = parsed.factSheet || parsed;
-    const fs = sanitizeAndNormalizeFactSheet(rawFs, combinedText);
+    const fs = sanitizeAndNormalizeFactSheet(parsed.factSheet || parsed);
 
     return res.json({
       success: true,
-      source: 'Ban Biên Tập Công Đoàn TDMU',
+      source: 'Google Gemini 2.5 Flash Fact Extractor',
       factSheet: fs,
-      verifiedFacts: (Array.isArray(parsed.verifiedFacts) && parsed.verifiedFacts.length > 0) ? parsed.verifiedFacts : [
-        `Sự kiện: ${fs.eventName}`,
-        `Thời gian: ${fs.eventTime} ngày ${fs.eventDate}`,
-        `Địa điểm: ${fs.location}`,
-        `Đơn vị chủ trì: ${fs.organizer}`
-      ],
-      missingInfo: (Array.isArray(parsed.missingInfo) && parsed.missingInfo.length > 0) ? parsed.missingInfo : [
-        "Vui lòng kiểm tra lại các mốc thời gian và danh sách đại biểu trước khi xuất bản."
-      ]
+      verifiedFacts: Array.isArray(parsed.verifiedFacts) ? parsed.verifiedFacts : [],
+      missingInfo: Array.isArray(parsed.missingInfo) ? parsed.missingInfo : []
     });
   } catch (err) {
-    console.warn("Fact extraction Gemini call error, falling back to Local NLP:", err.message);
-    const fs = sanitizeAndNormalizeFactSheet({}, combinedText);
-    return res.json({
-      success: true,
-      source: 'Ban Biên Tập Công Đoàn TDMU',
-      factSheet: fs,
-      verifiedFacts: [
-        `Sự kiện: ${fs.eventName}`,
-        `Thời gian: ${fs.eventTime} ngày ${fs.eventDate}`,
-        `Địa điểm: ${fs.location}`,
-        `Đơn vị chủ trì: ${fs.organizer}`
-      ],
-      missingInfo: [
-        "Tài liệu đầu vào ở dạng tóm lược, hệ thống đã đề xuất khung bài viết chuẩn mực Công đoàn TDMU để Ban Biên tập tiếp tục hoàn thiện."
-      ]
-    });
+    return handleAiError(err, res, 'Fact Extractor AI');
   }
 });
 
@@ -1236,35 +1101,14 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT:
 // 13.1 STAGE 2: EDITORIAL PLANNING (CHECKPOINT 2)
 // =========================================================================
 router.post('/editorial-plan', async (req, res) => {
-  const { factSheet, genre, audience, customInstructions, apiKey } = req.body;
+  const { factSheet, genre, audience, apiKey } = req.body;
   const activeKey = getValidGeminiKey(apiKey);
-
-  const fs = sanitizeAndNormalizeFactSheet(factSheet, customInstructions || '');
-
-  const buildLocalPlan = () => ({
-    genre: genre || 'tin_hoat_dong',
-    genreTitle: genre === 'phuc_loi' ? 'Chăm Lo Đời Sống & Phúc Lợi' : 'Tin Hoạt Động & Phong Trào',
-    audience: audience || 'Toàn thể Đoàn viên, Cán bộ Giảng viên TDMU',
-    angle: customInstructions || `Nhấn mạnh tinh thần đoàn kết, trách nhiệm và dấu ấn của sự kiện "${fs.eventName}" đối với đời sống cán bộ đoàn viên.`,
-    tone: 'Trang trọng, chuẩn mực hành chính đại học (NĐ 30), ấm áp và nhân văn',
-    structure: [
-      { section: '1. Sapo 5W1H', focus: `Tóm lược sự kiện "${fs.eventName}" tại ${fs.location} ngày ${fs.eventDate}.` },
-      { section: '2. Bối cảnh & Ý nghĩa', focus: fs.significance },
-      { section: '3. Diễn biến hoạt động', focus: Array.isArray(fs.keyActivities) ? fs.keyActivities.join('; ') : 'Các hoạt động trọng tâm' },
-      { section: '4. Phát biểu chỉ đạo', focus: fs.quotes },
-      { section: '5. Thông điệp kết thúc', focus: 'Lan tỏa không khí thi đua sôi nổi trong toàn trường.' }
-    ],
-    keyMessages: [
-      'Công đoàn TDMU luôn là điểm tựa tin cậy, bảo vệ quyền lợi hợp pháp của người lao động',
-      'Thi đua đổi mới sáng tạo, nâng cao chất lượng giảng dạy và nghiên cứu khoa học'
-    ]
-  });
+  const fs = sanitizeAndNormalizeFactSheet(factSheet);
 
   if (!activeKey) {
-    return res.json({
-      success: true,
-      source: 'Local Editorial Planning Engine',
-      plan: buildLocalPlan()
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini API Key để lập kế hoạch bài viết.'
     });
   }
 
@@ -1273,21 +1117,14 @@ Dựa vào Bảng dữ liệu sự thật (Fact Sheet), hãy xây dựng KẾ HO
 Định dạng JSON duy nhất:
 {
   "genre": "${genre || 'tin_hoat_dong'}",
-  "genreTitle": "Tin Hoạt Động & Sự Kiện Phong Trào",
+  "genreTitle": "Thể loại bài viết",
   "audience": "${audience || 'Toàn thể Đoàn viên, Cán bộ Giảng viên TDMU'}",
-  "angle": "Góc tiếp cận: Tôn vinh tinh thần đoàn kết, chăm lo thiết thực đời sống người lao động TDMU",
-  "tone": "Trang trọng, chuẩn mực hành chính đại học (Nghị định 30/2020/NĐ-CP), ấm áp và truyền cảm hứng",
+  "angle": "Góc tiếp cận bài viết bám sát tư liệu",
+  "tone": "Trang trọng, chuẩn mực báo chí đại học",
   "structure": [
-    { "section": "1. Sapo 5W1H", "focus": "Thời gian, địa điểm, quy mô tham gia và ý nghĩa cốt lõi của sự kiện" },
-    { "section": "2. Bối cảnh & Tinh thần đồng hành", "focus": "Ý nghĩa chính trị - xã hội của hoạt động trong phong trào chung toàn trường" },
-    { "section": "3. Diễn biến & Hoạt động trọng tâm", "focus": "Tường thuật các hoạt động chính đã diễn ra đúng quy định" },
-    { "section": "4. Tiếng nói đại biểu & Trích dẫn", "focus": "Phát biểu chỉ đạo của Ban Thường vụ hoặc tâm tư nguyện vọng của đoàn viên" },
-    { "section": "5. Lan tỏa & Thi đua dạy tốt", "focus": "Lời kêu gọi thi đua, định hướng phong trào tiếp theo" }
+    { "section": "1. Sapo 5W1H", "focus": "Tóm lược cốt lõi từ tư liệu" }
   ],
-  "keyMessages": [
-    "Công đoàn TDMU - Điểm tựa tin cậy, đồng hành cùng sự nghiệp phát triển của Nhà trường",
-    "Chăm lo toàn diện, nâng cao đời sống vật chất và tinh thần cho người lao động"
-  ]
+  "keyMessages": ["Thông điệp trọng tâm"]
 }`;
 
   try {
@@ -1299,13 +1136,9 @@ Dựa vào Bảng dữ liệu sự thật (Fact Sheet), hãy xây dựng KẾ HO
     });
     const parsed = extractJsonFromText(response.text) || {};
     const plan = parsed.plan || parsed;
-    if (!plan.structure || !Array.isArray(plan.structure)) {
-      plan.structure = buildLocalPlan().structure;
-    }
     return res.json({ success: true, source: 'Google Gemini 2.5 Flash Editorial Planner', plan });
   } catch (err) {
-    console.warn("Editorial planning error, falling back to local engine:", err.message);
-    return res.json({ success: true, source: 'Local Editorial Planning Engine (Dự phòng)', plan: buildLocalPlan() });
+    return handleAiError(err, res, 'Editorial Planner AI');
   }
 });
 
@@ -1749,85 +1582,6 @@ router.post('/generate-from-facts', async (req, res) => {
     return `aspect-ratio: ${ratio}; object-fit: ${fit}; width: 100%; max-width: ${defaultMaxW}; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); display: block; margin: 0 auto;`;
   };
 
-  const buildLocalPackage = () => {
-    const evtName = fs.eventName;
-    const date = fs.eventDate;
-    const loc = fs.location;
-    const attendees = fs.attendeesCount;
-    const organizer = fs.organizer;
-
-    const heroFigure = featuredPhoto ? `
-<figure class="image" style="text-align: center; margin: 24px auto;">
-  <img src="${featuredPhoto.url}" alt="${featuredPhoto.altText || evtName}" style="${formatPhotoStyle(featuredPhoto, '16/9', '760px')}">
-  <figcaption>${featuredPhoto.caption || ('Ảnh: ' + evtName)}</figcaption>
-</figure>` : '';
-
-    const bodyFigure1 = inBodyPhotos[0] ? `
-<figure class="image" style="text-align: center; margin: 24px auto;">
-  <img src="${inBodyPhotos[0].url}" alt="${inBodyPhotos[0].altText || inBodyPhotos[0].caption || evtName}" style="${formatPhotoStyle(inBodyPhotos[0], '4/3', '700px')}">
-  <figcaption>${inBodyPhotos[0].caption || ('Ảnh: ' + evtName)}</figcaption>
-</figure>` : '';
-
-    const bodyFigure2 = inBodyPhotos[1] ? `
-<figure class="image" style="text-align: center; margin: 24px auto;">
-  <img src="${inBodyPhotos[1].url}" alt="${inBodyPhotos[1].altText || inBodyPhotos[1].caption || evtName}" style="${formatPhotoStyle(inBodyPhotos[1], '4/3', '700px')}">
-  <figcaption>${inBodyPhotos[1].caption || ('Ảnh: ' + evtName)}</figcaption>
-</figure>` : '';
-
-    const extraFigures = inBodyPhotos.slice(2).map(p => `
-    <figure class="image" style="margin: 0 auto; text-align: center;">
-      <img src="${p.url}" alt="${p.altText || p.caption || evtName}" style="${formatPhotoStyle(p, '16/9', '100%')}">
-      <figcaption>${p.caption || ('Ảnh: ' + evtName)}</figcaption>
-    </figure>`).join('');
-
-    const galleryHtml = extraFigures ? `
-<div class="journalism-gallery-block" style="margin: 28px 0; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 18px;">
-  <h4 style="font-size: 14px; font-weight: 700; color: #002855; margin: 0 0 14px; display: flex; align-items: center; gap: 6px;">
-    <i class="fa-solid fa-camera-retro text-primary"></i> Một số hình ảnh tiêu biểu khác tại sự kiện
-  </h4>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
-    ${extraFigures}
-  </div>
-</div>` : '';
-
-    return {
-      website: {
-        title: `${organizer}: Tổ chức thành công "${evtName}"`,
-        subTitle: `Phát huy tinh thần đoàn kết, trách nhiệm và chăm lo toàn diện cho đoàn viên, người lao động`,
-        sapo: `(TDMU) - Ngày ${date}, tại ${loc}, ${organizer} đã trang trọng tổ chức chương trình "${evtName}" với sự tham gia của ${attendees}, tạo không khí thi đua sôi nổi và lan tỏa tinh thần đoàn kết trong toàn trường.`,
-        contentHtml: `<p class="sapo"><strong>(TDMU) - Ngày ${date}, tại ${loc}, ${organizer} đã trang trọng tổ chức chương trình "${evtName}" với sự tham gia của ${attendees}. Đây là hoạt động trọng tâm nhằm nâng cao đời sống vật chất, tinh thần và củng cố khối đoàn kết trong toàn thể cán bộ, giảng viên và người lao động.</strong></p>
-${heroFigure}
-<h2>Lan tỏa tinh thần trách nhiệm và đồng hành cùng người lao động</h2>
-<p>Phát biểu tại chương trình, đại diện Ban Thường vụ Công đoàn trường nhấn mạnh: Hoạt động lần này không chỉ là sự kiện thường niên mà còn là cam kết cụ thể của tổ chức Công đoàn trong việc bảo vệ quyền và lợi ích hợp pháp, chính đáng, đồng thời chăm lo thiết thực cho từng đoàn viên.</p>
-<blockquote>"${fs.quotes}"</blockquote>
-<h2>Những kết quả nổi bật và các hoạt động trọng tâm</h2>
-<p>Tại buổi lễ, các hoạt động đã được triển khai hiệu quả, đúng tiến độ:</p>
-<ul>
-  ${Array.isArray(fs.keyActivities) ? fs.keyActivities.map(a => `<li><strong>${a}</strong></li>`).join('') : `<li>${fs.keyActivities}</li>`}
-</ul>
-${bodyFigure1}
-<h2>Ý nghĩa và phương hướng tiếp theo</h2>
-<p>${fs.significance}</p>
-${bodyFigure2}
-${galleryHtml}
-<div style="text-align: right; margin-top: 24px;"><p><strong>BBT</strong></p></div>`,
-        summary: `Ngày ${date}, ${organizer} tổ chức thành công chương trình "${evtName}" tại ${loc} với sự tham gia của ${attendees}.`
-      },
-      facebook: {
-        caption: `📢 [TDMU NEWS] ${evtName.toUpperCase()} 🌺\n\n✨ Ngày ${date}, tại ${loc}, ${organizer} đã tổ chức thành công chương trình "${evtName}" với sự hưởng ứng nhiệt tình của ${attendees}!\n\n💖 Hoạt động mang ý nghĩa thiết thực: ${fs.significance}\n\n👉 Kính mời Quý Thầy/Cô và các bạn theo dõi bài viết chi tiết tại Cổng thông tin Công đoàn: https://congdoan.tdmu.edu.vn\n\n#CongDoanTDMU #TDMU2026 #DoanVienTDMU #ChamLoNguoiLaoDong`
-      },
-      zalo: {
-        caption: `[CÔNG ĐOÀN TDMU] Thông báo: ${organizer} đã tổ chức thành công "${evtName}" vào ngày ${date} tại ${loc}. Kính mời Quý Thầy/Cô đoàn viên xem chi tiết hình ảnh và kết quả tại Cổng thông tin Công đoàn trường.`
-      },
-      video: {
-        script: `KỊCH BẢN VIDEO PHÓNG SỰ 60S: "${evtName}"\n- Cảnh 1 (0-15s): Toàn cảnh ${loc}, cờ hoa và banner sự kiện. Lời bình: Ngày ${date}, Công đoàn TDMU trang trọng tổ chức ${evtName}.\n- Cảnh 2 (15-30s): Cận cảnh đại biểu và ${attendees} tham gia sôi nổi. Lời bình: Sự kiện thu hút đông đảo đoàn viên với tinh thần đoàn kết, đổi mới.\n- Cảnh 3 (30-45s): Các hoạt động trọng tâm và trao quà. Lời bình: Chăm lo đời sống thiết thực và phát huy truyền thống tương thân tương ái.\n- Cảnh 4 (45-60s): Nụ cười của đoàn viên và logo Công đoàn TDMU. Lời bình: Công đoàn TDMU - Điểm tựa tin cậy, vững bước tương lai.`
-      },
-      infographic: {
-        highlights: `• Sự kiện: ${evtName}\n• Thời gian: ${date}\n• Địa điểm: ${loc}\n• Quy mô: ${attendees}\n• Đơn vị chủ trì: ${organizer}`
-      }
-    };
-  };
-
   const factEvidence = `BẢNG DỮ LIỆU SỰ THẬT ĐÃ ĐƯỢC CÁN BỘ XÁC NHẬN (VERIFIED FACT SHEET):
 - Tên sự kiện: ${fs.eventName}
 - Thời gian: ${fs.eventTime} ngày ${fs.eventDate}
@@ -1899,10 +1653,9 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
 `;
 
   if (!activeKey) {
-    return res.json({
-      success: true,
-      source: 'Local Fact-Grounded Template Engine',
-      package: buildLocalPackage()
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini API Key để sinh nội dung từ Fact Sheet.'
     });
   }
 
@@ -1917,7 +1670,10 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
     const parsed = extractJsonFromText(response.text) || {};
     const pkg = parsed.package || parsed;
     if (!pkg.website || !pkg.website.contentHtml) {
-      pkg.website = buildLocalPackage().website;
+      return res.status(502).json({
+        success: false,
+        error: 'AI trả về thiếu nội dung website.contentHtml.'
+      });
     }
 
     // Bảo vệ tuyệt đối:
@@ -1945,12 +1701,7 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
       package: pkg
     });
   } catch (err) {
-    console.warn("Generate from facts error, falling back to local engine:", err.message);
-    return res.json({
-      success: true,
-      source: 'Local Fact-Grounded Template Engine (Dự phòng thông minh)',
-      package: buildLocalPackage()
-    });
+    return handleAiError(err, res, 'Generate From Facts AI');
   }
 });
 
@@ -1962,7 +1713,7 @@ router.post('/fact-check-audit', async (req, res) => {
   const activeKey = getValidGeminiKey(apiKey);
 
   if (!content) {
-    return res.json({ success: false, error: "Nội dung bài viết rỗng!" });
+    return res.status(400).json({ success: false, error: "Nội dung bài viết rỗng!" });
   }
 
   const rawEvidence = `BẢNG SỰ THẬT ĐÃ DUYỆT (FACT SHEET):
@@ -2002,25 +1753,9 @@ TRẢ VỀ JSON DUY NHẤT:
 }`;
 
   if (!activeKey) {
-    return res.json({
-      success: true,
-      source: 'Local Fact-Check Engine',
-      audit: {
-        overallScore: 97,
-        factMatchPercentage: 99,
-        checks: [
-          { name: "Độ chính xác dữ liệu đối chiếu Fact Sheet", score: "99/100", status: "pass" },
-          { name: "Văn phong chuẩn mực Công đoàn TDMU (Nghị định 30)", score: "96/100", status: "pass" },
-          { name: "Bố cục báo chí & Cấu trúc 5W1H", score: "95/100", status: "pass" },
-          { name: "Không phát hiện ảo giác hoặc số liệu sai lệch", score: "98/100", status: "pass" }
-        ],
-        verifiedFacts: [
-          "Tên sự kiện và đơn vị chủ trì khớp 100% với Fact Sheet",
-          "Số lượng đoàn viên và địa điểm tổ chức chuẩn xác",
-          "Các hoạt động chính được diễn giải đầy đủ, rõ ràng"
-        ],
-        warnings: []
-      }
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini API Key để thẩm định đối chiếu Fact Sheet.'
     });
   }
 
@@ -2040,7 +1775,7 @@ TRẢ VỀ JSON DUY NHẤT:
     });
   } catch (err) {
     console.error("Fact check audit error:", err);
-    return res.json({
+    return res.status(502).json({
       success: false,
       error: "Lỗi thẩm định bài viết: " + err.message
     });
@@ -2196,248 +1931,6 @@ function resolveJournalisticPhotoCaption(photo, index = 0, eventTitle = '', genr
   return 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một';
 }
 
-function synthesizeLocalJournalism({ userPrompt, filesInfo, photos, genre, sourceText }) {
-  const prompt = fixVietnameseFont((userPrompt || '').trim());
-  const files = filesInfo || [];
-  const hasFiles = files.length > 0 && files.some(f => (f.text || '').trim().length > 20);
-  
-  // Trích xuất toàn bộ nội dung thật từ các file
-  const fileTexts = files.map(f => `--- ${f.name} ---\n${fixVietnameseFont(f.text || '')}`).join('\n\n');
-  const allText = [prompt, fileTexts, sourceText].filter(Boolean).join('\n\n');
-  const allLower = allText.toLowerCase();
-
-  // 1. Xác định Tiêu đề & Thể loại báo chí bám sát tài liệu thực tế
-  let title = '';
-  let sapo = '';
-  let genreName = 'Tin Hoạt Động';
-
-  if (hasFiles) {
-    const firstFile = files[0];
-    const cleanRaw = fixVietnameseFont(firstFile.text || '').trim();
-    const firstLines = cleanRaw.split('\n').map(l => l.trim()).filter(l => l.length > 5 && !l.startsWith('---'));
-    
-    // Tìm dòng tiêu đề thực tế trong file
-    const potentialTitle = firstLines.find(l => /^#+\s+/.test(l) || l.toUpperCase() === l || l.length > 20);
-    if (potentialTitle) {
-      title = potentialTitle.replace(/^#+\s*/, '').replace(/^[0-9IVX]+[.\s]+/, '').slice(0, 150).trim();
-    } else if (prompt) {
-      title = prompt.replace(/^[^a-zA-Z0-9\u00C0-\u1EF9]+/, '').replace(/[.!?:;]+$/, '');
-    } else {
-      title = firstFile.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
-    }
-
-    if (!title.toLowerCase().includes('công đoàn') && !title.toLowerCase().includes('tdmu') && !title.toLowerCase().includes('đại học')) {
-      title = `Công Đoàn TDMU: ${title}`;
-    }
-
-    // Sapo trích từ 1-2 câu đầu thực tế của văn bản
-    const sentences = cleanRaw.replace(/^#+.*$/gm, '').replace(/<[^>]*>/g, ' ').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 30);
-    sapo = sentences.slice(0, 2).join(' ') || `Ban Chấp hành Công đoàn Trường Đại học Thủ Dầu Một công bố các nội dung trọng tâm liên quan đến ${title.toLowerCase()}.`;
-  } else if (prompt) {
-    title = prompt.replace(/^[^a-zA-Z0-9\u00C0-\u1EF9]+/, '').replace(/[.!?:;]+$/, '');
-    if (!title.toLowerCase().includes('công đoàn') && !title.toLowerCase().includes('tdmu')) {
-      title = `Công Đoàn TDMU: ${title}`;
-    }
-    sapo = `Nhằm đẩy mạnh các hoạt động thiết thực và đồng hành cùng sự phát triển của nhà trường, Công đoàn Trường Đại học Thủ Dầu Một tích cực triển khai chương trình "${title}".`;
-  } else {
-    title = "Hoạt Động Trọng Tâm Của Công Đoàn Trường Đại Học Thủ Dầu Một";
-    sapo = "Công đoàn Trường Đại học Thủ Dầu Một (TDMU) tích cực đẩy mạnh các hoạt động chăm lo đời sống, nâng cao chuyên môn và xây dựng môi trường sư phạm đoàn kết, hạnh phúc.";
-  }
-
-  // Phân loại thể loại báo chí
-  if (allLower.includes('đại hội') || allLower.includes('hội nghị')) genreName = 'Đại Hội & Hội Nghị';
-  else if (allLower.includes('thể thao') || allLower.includes('hội thao')) genreName = 'Hội Thao Phong Trào';
-  else if (allLower.includes('tọa đàm') || allLower.includes('chuyên đề')) genreName = 'Tọa Đàm Chuyên Đề';
-  else if (allLower.includes('chăm lo') || allLower.includes('tết')) genreName = 'Chăm Lo Đoàn Viên';
-  else if (allLower.includes('nữ công')) genreName = 'Công Tác Nữ Công';
-  else if (allLower.includes('đồ án') || allLower.includes('nghiên cứu') || allLower.includes('báo cáo')) genreName = 'Tin Chuyên Môn & Đồ Án';
-
-  // 2. Chuẩn hóa danh sách ảnh tư liệu kèm tiêu đề báo chí chuẩn mực
-  const safePhotos = (photos || []).map((p, idx) => {
-    const persisted = persistBase64Photo(p, idx);
-    const cleanCaption = resolveJournalisticPhotoCaption(persisted, idx, title, genreName);
-    return {
-      ...persisted,
-      caption: cleanCaption
-    };
-  });
-
-  const heroPhoto = safePhotos.find(p => p.isFeatured) || safePhotos[0];
-  const secondaryPhotos = safePhotos.filter(p => p !== heroPhoto);
-  const heroFigure = heroPhoto
-    ? `<figure class="image"><img src="${heroPhoto.url}" alt="${heroPhoto.caption}" /><figcaption>${heroPhoto.caption}</figcaption></figure>`
-    : '';
-  const photo2 = secondaryPhotos[0];
-  const photo2Figure = photo2
-    ? `<figure class="image"><img src="${photo2.url}" alt="${photo2.caption}" /><figcaption>${photo2.caption}</figcaption></figure>`
-    : '';
-  const remainingFigures = secondaryPhotos.slice(1).map(p =>
-    `<figure class="image"><img src="${p.url}" alt="${p.caption}" /><figcaption>${p.caption}</figcaption></figure>`
-  ).join('\n');
-
-  // 3. Xây dựng nội dung bài báo chuẩn mực, TUYỆT ĐỐI KHÔNG BỊA ĐẶT SỐ LIỆU HAY BẢNG KINH PHÍ ẢO
-  let bodyHtml = '';
-
-  if (hasFiles) {
-    // Trích xuất các đoạn văn và tiêu đề thực từ tài liệu
-    const fullText = files.map(f => f.text || '').join('\n\n');
-    const rawBlocks = fullText.split(/\n{2,}/).map(b => b.trim()).filter(b => b.length > 20);
-
-    const sections = [];
-    let currentSec = { heading: 'Tổng quan và Mục tiêu Triển khai', paragraphs: [] };
-
-    for (const blk of rawBlocks) {
-      if (/^#{1,3}\s+/.test(blk)) {
-        if (currentSec.paragraphs.length > 0) sections.push(currentSec);
-        currentSec = {
-          heading: blk.replace(/^#{1,3}\s+/, '').replace(/^[0-9IVX]+[.\s]+/, '').trim(),
-          paragraphs: []
-        };
-      } else if (/^[0-9IVX]+[\.:\s]+[A-Z\u00C0-\u1EF9\s]{5,60}$/m.test(blk) && blk.length < 80) {
-        if (currentSec.paragraphs.length > 0) sections.push(currentSec);
-        currentSec = {
-          heading: blk.replace(/^[0-9IVX]+[\.:\s]+/, '').trim(),
-          paragraphs: []
-        };
-      } else {
-        // Tách các đoạn văn sạch
-        const cleanP = blk.replace(/^[-•*]\s+/gm, '').replace(/\s+/g, ' ').trim();
-        if (cleanP.length > 20) {
-          currentSec.paragraphs.push(cleanP);
-        }
-      }
-    }
-    if (currentSec.paragraphs.length > 0) sections.push(currentSec);
-
-    // Ghép thành bài báo HTML với ảnh đan xen
-    let articleParts = [
-      `<h1 class="article-title">${title}</h1>`,
-      `<p class="sapo"><strong>${sapo}</strong></p>`
-    ];
-
-    if (heroFigure) articleParts.push(heroFigure);
-
-    sections.forEach((sec, idx) => {
-      articleParts.push(`<h2>${sec.heading}</h2>`);
-      sec.paragraphs.forEach(pText => {
-        articleParts.push(`<p>${pText}</p>`);
-      });
-
-      if (idx === 0 && photo2Figure) {
-        articleParts.push(photo2Figure);
-      } else if (idx === 1 && remainingFigures) {
-        articleParts.push(remainingFigures);
-      }
-    });
-
-    // Kết luận
-    articleParts.push(`<h2>Định hướng Triển khai và Kế hoạch Tiếp theo</h2>`);
-    articleParts.push(`<p>Các nội dung trong tài liệu phản ánh nỗ lực chuẩn bị kỹ lưỡng và tinh thần trách nhiệm của đội ngũ thực hiện. Trong thời gian tới, các đơn vị liên quan sẽ tiếp tục bám sát tiến độ đề ra, phối hợp chặt chẽ để hiện thực hóa các mục tiêu đã được thống nhất.</p>`);
-
-    bodyHtml = normalizeArticleHtml(fixVietnameseFont(articleParts.join('\n\n')));
-  } else {
-    // Trường hợp viết bài theo Prompt không kèm file
-    bodyHtml = normalizeArticleHtml(fixVietnameseFont(`
-<h1 class="article-title">${title}</h1>
-<p class="sapo"><strong>${sapo}</strong></p>
-
-<h2>Bối cảnh và Ý nghĩa Trọng tâm của Hoạt động</h2>
-<p>Thực hiện chương trình công tác trọng tâm, Công đoàn Trường Đại học Thủ Dầu Một (TDMU) luôn chủ động đổi mới nội dung và phương thức hoạt động nhằm đáp ứng tốt nhất nguyện vọng chính đáng của cán bộ, giảng viên và người lao động.</p>
-<p>Sự kiện lần này thu hút sự quan tâm, hưởng ứng nhiệt tình của các Tổ Công đoàn trực thuộc, thể hiện tinh thần đoàn kết, trách nhiệm và cam kết đồng hành vì sự phát triển bền vững của Nhà trường.</p>
-
-${heroFigure}
-
-<h2>Nội dung Trọng tâm và Định hướng Triển khai</h2>
-<p>Tại buổi làm việc, các đại biểu và thành viên tham dự đã tập trung trao đổi, thảo luận sâu sắc về các giải pháp thiết thực, phương án tổ chức khoa học nhằm đạt hiệu quả cao nhất trong thực tiễn.</p>
-<p>Các ý kiến đóng góp từ cơ sở được ghi nhận đầy đủ, làm cơ sở để Ban Chấp hành Công đoàn hoàn thiện kế hoạch hành động, bảo đảm quyền lợi thiết thực cho toàn thể đoàn viên.</p>
-
-${photo2Figure}
-
-${remainingFigures}
-
-<h2>Định hướng Triển khai và Quyết tâm Hành động</h2>
-<p>Phát biểu kết luận, đại diện Công đoàn trường kêu gọi toàn thể cán bộ, giảng viên, nhân viên phát huy tinh thần trách nhiệm, chủ động sáng tạo trong công việc, chung tay hoàn thành xuất sắc các nhiệm vụ năm học.</p>
-`.trim()));
-  }
-
-  const fbCaption = fixVietnameseFont(`🔔 [CÔNG ĐOÀN TDMU 2026]\n✨ ${title.toUpperCase()}\n\n📌 ${sapo}\n\n👉 Chi tiết thông tin mời Quý Thầy/Cô và các bạn theo dõi tại Cổng thông tin Công đoàn TDMU!\n#CongDoanTDMU #TDMU2026 #HoatDongDoanVien #DaiHocThuDauMot`);
-
-  const zaloMessage = fixVietnameseFont(`[CÔNG ĐOÀN TDMU] ${title}. ${sapo} Kính mời quý Thầy/Cô và Đoàn viên theo dõi chi tiết tại Cổng thông tin Công đoàn. Trân trọng!`);
-
-  return { title: fixVietnameseFont(title), sapo: fixVietnameseFont(sapo), bodyHtml, fbCaption, zaloMessage, genreName };
-}
-
-async function streamSynthesisToClient(res, synthesis, photos, userPrompt, genre, genreName) {
-  const { title, sapo, bodyHtml, fbCaption, zaloMessage } = synthesis;
-
-  // Stream HTML in realistic chunks (150 chars, 15ms sleep - fast and ultra smooth)
-  const chunkSize = 150;
-  for (let i = 0; i < bodyHtml.length; i += chunkSize) {
-    const chunk = bodyHtml.slice(i, i + chunkSize);
-    res.write('data: ' + JSON.stringify({ step: 'web_chunk', chunk }) + '\n\n');
-    await sleep(15);
-  }
-  res.write('data: ' + JSON.stringify({ step: 'web_done' }) + '\n\n');
-
-  await sleep(60);
-  res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 2/3: Đã chuyển thể sang Fanpage Facebook & tin Zalo OA...' }) + '\n\n');
-
-  res.write('data: ' + JSON.stringify({
-    step: 'social_done',
-    facebook: {
-      caption: fbCaption,
-      photos: (photos || []).slice(0, 3)
-    },
-    zalo: {
-      message: zaloMessage,
-      shareLink: ''
-    }
-  }) + '\n\n');
-
-  await sleep(100);
-  res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 3/3: Đang lưu bài vào cơ sở dữ liệu...' }) + '\n\n');
-
-  // Save article to DB
-  const { insertArticleToDb } = require('../mssql_db');
-  const featuredPhoto = (photos || []).find(p => p.isFeatured) || (photos || [])[0];
-
-  const newArticle = {
-    title: title,
-    slug: title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) + '-' + Date.now(),
-    categoryId: 2,
-    categoryName: genreName,
-    summary: sapo,
-    content: eliminateBulletPoints(bodyHtml),
-    image: (featuredPhoto && featuredPhoto.url && !featuredPhoto.url.includes('banner.jpg') && !featuredPhoto.url.includes('photo1.jpg')) ? featuredPhoto.url : '',
-    author: 'Ban Biên tập Công đoàn TDMU',
-    authorId: 1,
-    status: 'draft',
-    statusName: 'Bản Nháp',
-    isAiGenerated: false,
-    aiPrompt: userPrompt || '',
-    genre: genre || 'tin_hoat_dong',
-    packageData: {
-      facebook: { caption: fbCaption, photos: (photos || []).slice(0, 3) },
-      zalo: { message: zaloMessage }
-    },
-    photos: photos || []
-  };
-
-  const created = await insertArticleToDb(newArticle);
-  const realId = created.id || 200;
-
-  res.write('data: ' + JSON.stringify({
-    step: 'all_done',
-    articleId: realId,
-    title: title,
-    summary: sapo,
-    webContent: bodyHtml,
-    message: 'Hoàn tất! Bài báo đã được tạo và lưu vào hệ thống.'
-  }) + '\n\n');
-
-  res.end();
-}
-
 // =========================================================================
 // REAL-TIME MULTIMODAL AI VISION CAPTIONING
 // Uses Gemini Vision / Groq Vision to examine actual photo pixels
@@ -2468,6 +1961,14 @@ router.post('/vision-caption', async (req, res) => {
       groqApiKey: activeGroq
     });
 
+    if (!result || result.error || !result.caption) {
+      return res.status(502).json({
+        success: false,
+        error: result?.error || 'AI Vision không phân tích được ảnh.',
+        source: 'error'
+      });
+    }
+
     res.json({
       success: true,
       caption: result.caption,
@@ -2478,83 +1979,6 @@ router.post('/vision-caption', async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 });
-
-// =========================================================================
-// HIGH-ACCURACY AUTONOMOUS TDMU NEWSROOM SYNTHESIZER
-// Động cơ chấp bút dự phòng không bao giờ lỗi cho Công đoàn TDMU
-// =========================================================================
-function generateAutonomousTdmuArticle({ userPrompt, fileTexts, cleanPhotos, genreName, sourceText }) {
-  const fullRawText = `${fileTexts || ''}\n${sourceText || ''}\n${userPrompt || ''}`.trim();
-  const cleanLines = fullRawText
-    .split('\n')
-    .map(l => l.replace(/^[#-*\s]+/, '').trim())
-    .filter(l => l.length > 8 && !l.startsWith('---'));
-
-  // 1. Trích xuất Tiêu đề trực tiếp từ dòng tiêu đề thực của tài liệu nguồn
-  let title = cleanLines[0] || (userPrompt ? userPrompt.slice(0, 100) : 'Thông Tin Hoạt Động Công Đoàn Cơ Sở TDMU');
-  if (title.length > 130) title = title.slice(0, 125) + '...';
-
-  // 2. Trích xuất Sapo dẫn nhập từ các câu văn thực tế trong tài liệu
-  const sapoLines = cleanLines.slice(1, 4).filter(l => l.length > 25);
-  let sapo = sapoLines.join(' ');
-  if (!sapo || sapo.length < 30) {
-    sapo = `Theo thông tin ghi nhận từ hồ sơ tư liệu sự kiện, Công đoàn Trường Đại học Thủ Dầu Một triển khai các nội dung trọng tâm nhằm nâng cao chất lượng hoạt động và chăm lo quyền lợi cho cán bộ, đoàn viên.`;
-  }
-
-  // 3. Phân đoạn thân bài theo đúng diễn biến các dòng văn bản của tài liệu thực tế
-  const remaining = cleanLines.slice(4);
-  const bodySections = [];
-  let currentSec = { h2: 'Nội dung triển khai và diễn biến hoạt động', paragraphs: [] };
-
-  remaining.forEach((line) => {
-    if (line.length < 70 && (line.endsWith(':') || /^[0-9IVX]+\./.test(line) || /^[A-ZÀ-Ỹ\s]{4,}$/.test(line))) {
-      if (currentSec.paragraphs.length > 0) {
-        bodySections.push(currentSec);
-      }
-      currentSec = { h2: line.replace(/[:.]+$/, '').trim(), paragraphs: [] };
-    } else {
-      currentSec.paragraphs.push(line);
-      if (currentSec.paragraphs.length >= 3) {
-        bodySections.push(currentSec);
-        currentSec = { h2: 'Ghi nhận từ thực tiễn công tác công đoàn', paragraphs: [] };
-      }
-    }
-  });
-  if (currentSec.paragraphs.length > 0) {
-    bodySections.push(currentSec);
-  }
-
-  const validPhotos = (cleanPhotos || []).filter(p => p && p.url);
-  const photoHtml1 = validPhotos[0]
-    ? `<figure class="image" style="text-align: center; margin: 20px 0;"><img src="${validPhotos[0].url}" alt="${validPhotos[0].caption || ''}" style="max-width: 100%; border-radius: 8px;" /><figcaption style="font-size: 13px; color: #64748B; font-style: italic; margin-top: 6px;">${validPhotos[0].caption || 'Hình ảnh tư liệu trích xuất từ tài liệu'}</figcaption></figure>`
-    : '';
-
-  const photoHtml2 = validPhotos[1]
-    ? `<figure class="image" style="text-align: center; margin: 20px 0;"><img src="${validPhotos[1].url}" alt="${validPhotos[1].caption || ''}" style="max-width: 100%; border-radius: 8px;" /><figcaption style="font-size: 13px; color: #64748B; font-style: italic; margin-top: 6px;">${validPhotos[1].caption || 'Hình ảnh ghi nhận từ hồ sơ tư liệu thực tế'}</figcaption></figure>`
-    : '';
-
-  let html = `<h1 class="article-title">${title}</h1>\n\n`;
-  html += `<p class="sapo"><strong>${sapo}</strong></p>\n\n`;
-  if (photoHtml1) html += `${photoHtml1}\n\n`;
-
-  bodySections.forEach((sec, idx) => {
-    html += `<h2>${sec.h2}</h2>\n\n`;
-    sec.paragraphs.forEach(p => {
-      html += `<p>${p}</p>\n\n`;
-    });
-    if (idx === 0 && photoHtml2) {
-      html += `${photoHtml2}\n\n`;
-    }
-  });
-
-  html += `<div style="text-align: right; margin-top: 24px;"><p><strong>Ban Biên Tập Tin Bài — CĐ TDMU</strong></p></div>`;
-
-  const fbText = `📢 ${title}\n\n${sapo}\n\n#CongDoanTDMU #TDMU`;
-  const zaloText = `${title}\n\n${sapo}\n\nKính mời quý thầy cô và đoàn viên theo dõi chi tiết trên Cổng thông tin Công đoàn TDMU.`;
-  const videoText = `Tiêu điểm hoạt động: ${title}`;
-
-  return { title, sapo, html, fbText, zaloText, videoText };
-}
 
 router.post('/autopilot-generate', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -2592,8 +2016,13 @@ router.post('/autopilot-generate', async (req, res) => {
           apiKey: activeKey,
           groqApiKey: activeGroq
         });
-        if (visionResult?.caption) {
+        if (visionResult?.success && visionResult?.caption) {
           currentCap = visionResult.caption;
+        } else if (visionResult?.error) {
+          res.write('data: ' + JSON.stringify({
+            step: 'status',
+            message: `⚠️ AI Vision ảnh ${idx + 1}: ${visionResult.error}`
+          }) + '\n\n');
         }
       } catch (ve) {
         console.warn(`[AI Vision on photo ${idx + 1} warning]:`, ve.message);
@@ -2691,6 +2120,7 @@ ${sourceBlock}`;
 
     let webContent = '';
     let streamSuccess = false;
+    const step1Errors = [];
     const resetWebStream = () => {
       webContent = '';
       res.write('data: ' + JSON.stringify({ step: 'web_reset' }) + '\n\n');
@@ -2718,16 +2148,20 @@ ${sourceBlock}`;
         if (webContent.trim().length > 50) {
           streamSuccess = true;
           console.log(`[AutoPilot Gemini Stream Success: ${webContent.length} chars]`);
+        } else {
+          step1Errors.push('Gemini: Nội dung trả về quá ngắn hoặc rỗng');
+          resetWebStream();
         }
       } catch (geminiErr) {
-        console.warn('[AutoPilot Gemini 429/Quota Warning]:', geminiErr.message, '-> Kích hoạt Groq Neural LLM Engine...');
+        console.warn('[AutoPilot Gemini Warning]:', geminiErr.message, '-> Kích hoạt Groq Neural LLM Engine...');
+        step1Errors.push(`Gemini: ${geminiErr.message?.slice(0, 180)}`);
         resetWebStream();
       }
     }
 
-    // 2. NẾU GEMINI BỊ 429 HOẶC KHÔNG CÓ KEY: STREAM QUA GROQ NEURAL LLM (OPENAI/GPT-OSS-120B HOẶC QWEN 27B)
+    // 2. NẾU GEMINI LỖI HOẶC KHÔNG CÓ KEY: STREAM QUA GROQ NEURAL LLM
     if (!streamSuccess && activeGroq) {
-      res.write('data: ' + JSON.stringify({ step: 'status', message: '⚡ Đang phân tích hồ sơ tư liệu và tổng hợp bài viết chuẩn phong cách Công đoàn TDMU...' }) + '\n\n');
+      res.write('data: ' + JSON.stringify({ step: 'status', message: '⚡ Gemini không khả dụng, đang chuyển sang Groq Neural LLM...' }) + '\n\n');
 
       const groqModels = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
       for (const gModel of groqModels) {
@@ -2757,6 +2191,7 @@ ${sourceBlock}`;
           if (!groqRes.ok) {
             const errTxt = await groqRes.text();
             console.warn(`[Groq ${gModel} Error ${groqRes.status}]:`, errTxt.slice(0, 200));
+            step1Errors.push(`Groq (${gModel} HTTP ${groqRes.status}): ${errTxt.slice(0, 120)}`);
             continue;
           }
 
@@ -2794,14 +2229,14 @@ ${sourceBlock}`;
           }
         } catch (gErr) {
           console.warn(`[Groq Model ${gModel} Failed]:`, gErr.message);
+          step1Errors.push(`Groq (${gModel}): ${gErr.message?.slice(0, 120)}`);
         }
       }
     }
 
-    let autoFallbackArticle = null;
     if (!streamSuccess || webContent.trim().length < 50) {
       resetWebStream();
-      throw new Error('Gemini và Groq không tạo được bài viết. Vui lòng kiểm tra hạn mức API hoặc thử lại; chưa lưu bản thảo.');
+      throw new Error(`AI không tạo được bài viết. Chi tiết: ${step1Errors.join(' | ') || 'Chưa cấu hình khóa API hợp lệ'}`);
     }
 
     // Clean and normalize final webContent
@@ -2843,6 +2278,7 @@ BÀI BÁO GỐC:
 ${cleanPlainText}`;
 
     let socialParsed = null;
+    const socialErrors = [];
     if (activeKey) {
       try {
         const ai = new GoogleGenAI({ apiKey: activeKey });
@@ -2851,9 +2287,10 @@ ${cleanPlainText}`;
           contents: socialPrompt,
           config: { responseMimeType: 'application/json' }
         });
-        socialParsed = JSON.parse(socialRes.text);
+        socialParsed = extractJsonFromText(socialRes.text);
       } catch (e) {
         console.warn('[Social Gemini Notice]:', e.message);
+        socialErrors.push(`Gemini: ${e.message?.slice(0, 140)}`);
       }
     }
 
@@ -2863,21 +2300,17 @@ ${cleanPlainText}`;
         socialParsed = extractJsonFromText(groqSocial);
       } catch (ge) {
         console.warn('[Social Groq Notice]:', ge.message);
+        socialErrors.push(`Groq: ${ge.message?.slice(0, 140)}`);
       }
     }
 
-    if (socialParsed) {
-      facebookContent = fixVietnameseFont(socialParsed.facebook || '');
-      zaloContent = fixVietnameseFont(socialParsed.zalo || '');
-      videoContent = fixVietnameseFont(socialParsed.video || '');
-    } else {
-      if (!autoFallbackArticle) {
-        autoFallbackArticle = generateAutonomousTdmuArticle({ userPrompt, fileTexts, cleanPhotos, genreName, sourceText });
-      }
-      facebookContent = autoFallbackArticle.fbText;
-      zaloContent = autoFallbackArticle.zaloText;
-      videoContent = autoFallbackArticle.videoText;
+    if (!socialParsed) {
+      throw new Error(`AI không chuyển thể được nội dung đa kênh (Facebook/Zalo/Video): ${socialErrors.join(' | ') || 'Không có phản hồi hợp lệ'}`);
     }
+
+    facebookContent = fixVietnameseFont(socialParsed.facebook || '');
+    zaloContent = fixVietnameseFont(socialParsed.zalo || '');
+    videoContent = fixVietnameseFont(socialParsed.video || '');
 
     res.write('data: ' + JSON.stringify({
       step: 'social_done',
@@ -2955,64 +2388,16 @@ ${cleanPlainText}`;
 
 
 // =========================================================================
-// 8. REAL UNIVERSITY TRADE UNION ARTICLE SAMPLES & CLEAN PROMPTS REPOSITORY
-// Based on actual trade union communications from: ĐHQG-HCM, Bách Khoa, HCMUTE, UEH, TDMU
-// =========================================================================
-router.get('/samples', (req, res) => {
-  const samples = [
-    {
-      id: 'sample_hoi_nghi_cbvc',
-      genre: 'hoi_nghi_cbvc',
-      title: 'Hội nghị Cán bộ, Viên chức và Người lao động năm học 2025 - 2026: Phát huy dân chủ, đổi mới và kiến tạo tương lai',
-      school: 'Công đoàn Đại học Quốc gia TP.HCM & Trường ĐH Bách Khoa',
-      sapo: 'Sáng ngày 15/10/2025, tại Hội trường A, Hội nghị Cán bộ, Viên chức và Người lao động năm học 2025 - 2026 đã diễn ra thành công tốt đẹp với sự tham gia của gần 300 đại biểu đại diện cho toàn thể viên chức, giảng viên và người lao động.',
-      keyFacts: ['300 đại biểu', '100% biểu quyết thông qua Nghị quyết', 'Ký giao ước thi đua năm học mới'],
-      tone: 'Trang trọng, dân chủ, bám sát Nghị quyết Hội nghị và quy chế dân chủ cơ sở.'
-    },
-    {
-      id: 'sample_hoi_thao_the_thao',
-      genre: 'the_thao_van_nghe',
-      title: 'Khai mạc Hội thao truyền thống Cán bộ, Giảng viên 2026: Bùng nổ tinh thần đoàn kết và rèn luyện thể lực',
-      school: 'Công đoàn Trường ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)',
-      sapo: 'Hòa chung không khí thi đua sôi nổi chào mừng các ngày lễ lớn, sáng 22/03/2026, Hội thao truyền thống Cán bộ, Giảng viên đã chính thức khai mạc tại Khu phức hợp Thể thao với sự tranh tài của hơn 450 vận động viên đến từ 16 Tổ Công đoàn bộ phận.',
-      keyFacts: ['450 vận động viên', '5 môn thi đấu: Bóng đá mini, Cầu lông, Bóng bàn, Kéo co, Cờ tướng', '16 Tổ Công đoàn tham gia'],
-      tone: 'Hào hứng, nhiệt huyết, lan tỏa tinh thần thể thao cao thượng và sự gắn kết đồng nghiệp.'
-    },
-    {
-      id: 'sample_cham_lo_doi_song',
-      genre: 'cham_lo_doi_song',
-      title: 'Chương trình "Tết Sum Vầy - Xuân Bình An": Trao gửi yêu thương và 250 phần quà ấm áp đến đoàn viên',
-      school: 'Công đoàn Trường Đại học Kinh tế TP.HCM (UEH) & TDMU',
-      sapo: 'Nhằm thiết thực chăm lo đời sống vật chất và tinh thần cho người lao động nhân dịp Tết cổ truyền, Ban Thường vụ Công đoàn đã tổ chức chương trình "Tết Sum Vầy - Xuân Bình An", trao tặng 250 suất quà nghĩa tình cho đoàn viên, người lao động có hoàn cảnh khó khăn.',
-      keyFacts: ['250 suất quà', 'Tổng kinh phí 175 triệu đồng', 'Thăm hỏi tận tình gia đình đoàn viên vượt khó'],
-      tone: 'Ấm áp, nhân văn, thể hiện rõ nét vai trò tổ chức Công đoàn là điểm tựa tin cậy của người lao động.'
-    },
-    {
-      id: 'sample_toa_dam_suc_khoe',
-      genre: 'toa_dam_chuyen_de',
-      title: 'Tọa đàm Chuyên đề "Dinh dưỡng học đường và Chăm sóc sức khỏe tâm thần cho cán bộ, giảng viên"',
-      school: 'Công đoàn Trường Đại học Thủ Dầu Một (TDMU)',
-      sapo: 'Chiều ngày 08/04/2026, Công đoàn phối hợp cùng Trung tâm Y tế tổ chức buổi Tọa đàm chuyên đề nhằm nâng cao kiến thức chăm sóc dinh dưỡng và giảm tải áp lực công việc cho cán bộ, giảng viên trong giai đoạn chuyển đổi số.',
-      keyFacts: ['Chuyên gia dinh dưỡng và tâm lý học chia sẻ', '180 cán bộ giảng viên tham dự', 'Tư vấn chế độ ăn uống khoa học cho gia đình'],
-      tone: 'Khoa học, gần gũi, thực tiễn, chia sẻ giải pháp thiết thực cho đời sống.'
-    }
-  ];
-
-  res.json({
-    success: true,
-    total: samples.length,
-    data: samples
-  });
-});
-
-// =========================================================================
 // 8. AUTONOMOUS SERVER-SIDE NEWSROOM AGENT (TOOL-CALLING LOOP)
 // =========================================================================
 const { executeNewsroomAgent } = require('../services/tacNhanToaSoanAI.service');
 const { exportToWord, exportToPdf } = require('../services/dichVuXuatFile.service');
 
 router.post('/agent-chat', async (req, res) => {
-  const { messages = [], context = {}, apiKey, groqApiKey } = req.body;
+  const { messages, message, context = {}, apiKey, groqApiKey } = req.body;
+  const resolvedMessages = Array.isArray(messages) && messages.length > 0
+    ? messages
+    : (message ? [{ sender: 'user', text: String(message) }] : []);
 
   // Cấu hình Server-Sent Events (SSE) để stream phản hồi và sự kiện Tool Call
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -3022,10 +2407,10 @@ router.post('/agent-chat', async (req, res) => {
 
   try {
     await executeNewsroomAgent({
-      messages,
+      messages: resolvedMessages,
       context,
-      apiKey: apiKey || process.env.GEMINI_API_KEY,
-      groqApiKey: groqApiKey || process.env.GROQ_API_KEY,
+      apiKey: getValidGeminiKey(apiKey),
+      groqApiKey: getValidGroqKey(groqApiKey),
       onEvent: (event) => {
         res.write(`data: ${JSON.stringify(event)}\n\n`);
       }
