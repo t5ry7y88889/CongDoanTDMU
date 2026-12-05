@@ -344,26 +344,35 @@ async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, conte
   let finalBase64 = '';
   let finalMime = mimeType || 'image/jpeg';
 
-  // 1. Extract base64 and mimeType
-  if (imageBase64) {
-    if (typeof imageBase64 === 'string' && imageBase64.startsWith('data:image/')) {
-      const match = imageBase64.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+  // 1. Extract base64 and mimeType (treat path strings as filePath instead of raw base64)
+  const isPathLike = (s) => typeof s === 'string' && !s.startsWith('data:') && (
+    s.startsWith('/') ||
+    /^(uploads|images|Ho_So_)/i.test(s) ||
+    /\.(jpe?g|png|webp|gif)$/i.test(s.trim())
+  );
+  const resolvedPath = filePath || (isPathLike(imageBase64) ? imageBase64 : '');
+  const rawBase64 = isPathLike(imageBase64) ? '' : imageBase64;
+
+  if (rawBase64) {
+    if (typeof rawBase64 === 'string' && rawBase64.startsWith('data:image/')) {
+      const match = rawBase64.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
       if (match) {
         finalMime = `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`;
         finalBase64 = match[2];
       } else {
-        finalBase64 = imageBase64.replace(/^data:.*?;base64,/, '');
+        finalBase64 = rawBase64.replace(/^data:.*?;base64,/, '');
       }
     } else {
-      finalBase64 = imageBase64;
+      finalBase64 = rawBase64;
     }
-  } else if (filePath) {
-    let cleanRel = (filePath || '').replace(/^\//, '');
-    let candidates = [
-      path.join(__dirname, '../../public', cleanRel),
-      path.join(__dirname, '../../frontend/public', cleanRel),
-      path.join(__dirname, '../..', cleanRel)
-    ];
+  } else if (resolvedPath) {
+    const cleanRel = resolvedPath.replace(/^\/+/, '');
+    const candidates = path.isAbsolute(resolvedPath) && fs.existsSync(resolvedPath)
+      ? [resolvedPath]
+      : [
+          path.join(__dirname, '../../public', cleanRel),
+          path.join(__dirname, '../..', cleanRel)
+        ];
     for (const c of candidates) {
       if (fs.existsSync(c)) {
         try {

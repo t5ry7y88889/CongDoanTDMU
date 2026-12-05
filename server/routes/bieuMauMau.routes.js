@@ -64,13 +64,9 @@ router.post('/', async (req, res) => {
       const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '');
       const buffer = Buffer.from(cleanBase64, 'base64');
       const safeFileName = `BM_${id}_${(fileName || 'Mau.docx').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const targetPath1 = path.join(__dirname, '../../public/uploads/templates', safeFileName);
-      const targetPath2 = path.join(__dirname, '../../frontend/public/uploads/templates', safeFileName);
-
-      fs.writeFileSync(targetPath1, buffer);
-      if (fs.existsSync(path.dirname(targetPath2))) {
-        fs.writeFileSync(targetPath2, buffer);
-      }
+      const targetDir = path.join(__dirname, '../../public/uploads/templates');
+      if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(path.join(targetDir, safeFileName), buffer);
 
       fileUrl = `uploads/templates/${safeFileName}`;
       sizeStr = (buffer.length / 1024).toFixed(1) + ' KB';

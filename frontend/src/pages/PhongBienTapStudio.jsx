@@ -42,11 +42,13 @@ async function readAsDataURL(file) {
 }
 
 async function requestVisionCaption({ imageUrl, fileName, context }) {
+  const isDataUri = typeof imageUrl === 'string' && imageUrl.startsWith('data:');
   const res = await fetch('/api/ai/vision-caption', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      imageBase64: imageUrl,
+      imageBase64: isDataUri ? imageUrl : '',
+      photoUrl: isDataUri ? '' : imageUrl,
       fileName,
       context: context || 'Công đoàn Trường Đại học Thủ Dầu Một',
       apiKey: localStorage.getItem('gemini_custom_api_key') || '',
@@ -200,7 +202,6 @@ export default function AdminStudio() {
   const [recipientPhoneInput, setRecipientPhoneInput] = useState('0386543483');
   const [zaloTargetMode, setZaloTargetMode] = useState('group'); // 'group' | 'personal'
   const [zaloGroupLink, setZaloGroupLink] = useState('https://zalo.me/g/wdhpzaoap7wkxb074exv');
-  const [zaloGroupName, setZaloGroupName] = useState('Nhóm Công Đoàn TDMU');
   const [zaloBotStatus, setZaloBotStatus] = useState({ isConnected: false, botInfo: null });
   const [zaloQrModalOpen, setZaloQrModalOpen] = useState(false);
   const [zaloQrImage, setZaloQrImage] = useState('');
@@ -275,6 +276,7 @@ export default function AdminStudio() {
   const [rightWidth, setRightWidth] = useState(360);
   const [rightPinned, setRightPinned] = useState(true);
   const [rightHovered, setRightHovered] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
   const isDragging = useRef(false);
 
   // ── Autosave ──────────────────────────────────────────────────────────────────
@@ -283,7 +285,6 @@ export default function AdminStudio() {
 
   // ── Selection + AI ────────────────────────────────────────────────────────────
   const [selectedText, setSelectedText] = useState('');
-  const [selectionRange, setSelectionRange] = useState(null);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiInlineLoading, setAiInlineLoading] = useState(false); // Bubble Menu loading state
@@ -319,16 +320,11 @@ export default function AdminStudio() {
   const [attachedFiles, setAttachedFiles] = useState([]);
   const [eventPhotos, setEventPhotos] = useState([]); // [{url, caption, isFeatured}]
   const featuredPhoto = eventPhotos.find(p => p.isFeatured) || eventPhotos[0];
-  const [activeDossier, setActiveDossier] = useState(null);
+  const activeDossier = draftsList.find(d => d.id === activeArticleId) || null;
 
   // ── Autopilot ─────────────────────────────────────────────────────────────────
   const [autopilotPrompt, setAutopilotPrompt] = useState('');
   const [autopilotLoading, setAutopilotLoading] = useState(false);
-  const [activityLog, setActivityLog] = useState([]);
-
-  // ── Inspector modal ───────────────────────────────────────────────────────────
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState('text');
 
   // ── AI Settings Modal ─────────────────────────────────────────────────────────
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -429,7 +425,7 @@ export default function AdminStudio() {
   // ACTIVITY LOG
   // ═══════════════════════════════════════════════════════════════════════════
   const log = useCallback((text, status = 'done') => {
-    setActivityLog(prev => [...prev.slice(-29), { text, status, id: Date.now() }]);
+    if (status === 'error') console.warn('[Studio]', text);
   }, []);
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -518,12 +514,6 @@ export default function AdminStudio() {
     syncPortalTab(id);
   };
 
-  const handlePortalIframeLoad = () => {
-    if (activeNav !== 'ai-creator') {
-      syncPortalTab(activeNav);
-    }
-  };
-
   const newArticle = async () => {
     // Giống ChatGPT: lưu bản hiện tại vào DB trước khi tạo mới
     if (title.trim() || bodyHtml.trim()) {
@@ -551,43 +541,12 @@ export default function AdminStudio() {
     setTitle(''); setSapo(''); setBodyHtml(''); setActiveArticleId(null);
     setActiveArticleStatus('draft'); setActiveArticleReviewNotes('');
     setSelectedText(''); setActiveDiff(null); setAttachedFiles([]); setEventPhotos([]);
-    setFbCaption(''); setZaloText(''); setActivityLog([]);
+    setFbCaption(''); setZaloText('');
     if (editorRef.current) {
       if (editorRef.current.setData) editorRef.current.setData('');
       else editorRef.current.innerHTML = '';
     }
     localStorage.removeItem('tdmu_react_studio_draft');
-  };
-
-  const resetArticle = () => {
-    if (!window.confirm('Bạn có chắc muốn xóa trắng toàn bộ bài viết để làm lại từ đầu không? Mọi nội dung chưa lưu sẽ bị xóa.')) return;
-    setTitle('');
-    setSapo('');
-    setBodyHtml('');
-    setActiveArticleId(null);
-    setActiveArticleStatus('draft');
-    setActiveArticleReviewNotes('');
-    setSelectedText('');
-    setActiveDiff(null);
-    setAttachedFiles([]);
-    setEventPhotos([]);
-    setFbCaption('');
-    setZaloText('');
-    setActivityLog([]);
-    setIsStartingNewArticle(true);
-    if (editorRef.current) {
-      if (editorRef.current.setData) editorRef.current.setData('');
-      else editorRef.current.innerHTML = '';
-    }
-    localStorage.removeItem('tdmu_react_studio_draft');
-    setChatMessages([
-      {
-        id: Date.now(),
-        sender: 'ai',
-        text: 'Trợ lý Biên tập sẵn sàng hỗ trợ. Quý Thầy/Cô có thể nạp hồ sơ tư liệu hoặc nhập yêu cầu biên tập tin bài!',
-        ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }
-    ]);
   };
 
   const loadArticleToEditor = async (article) => {
@@ -665,19 +624,6 @@ export default function AdminStudio() {
       alert('Lỗi nạp hồ sơ: ' + err.message);
     } finally {
       setAutopilotLoading(false);
-    }
-  };
-
-  const formatDateTime = (val) => {
-    if (!val) return 'Chưa ghi nhận';
-    try {
-      const d = new Date(val);
-      if (isNaN(d.getTime())) return 'Bản nháp';
-      const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-      const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      return `${time} ${date}`;
-    } catch {
-      return 'Bản nháp';
     }
   };
 
@@ -764,33 +710,23 @@ export default function AdminStudio() {
   // SPLIT-PANE RESIZER
   // ═══════════════════════════════════════════════════════════════════════════
   const startResize = (e) => {
-    e.preventDefault(); isDragging.current = true;
+    e.preventDefault(); isDragging.current = true; setIsResizing(true);
     document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none';
     const onMove = ev => { if (!isDragging.current) return; const w = window.innerWidth - ev.clientX; if (w >= 260 && w <= 700) setRightWidth(w); };
-    const onUp = () => { isDragging.current = false; document.body.style.cursor = 'default'; document.body.style.userSelect = 'auto'; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    const onUp = () => { isDragging.current = false; setIsResizing(false); document.body.style.cursor = 'default'; document.body.style.userSelect = 'auto'; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
   // SELECTION
   // ═══════════════════════════════════════════════════════════════════════════
-  const handleEditorSelection = () => {
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) return;
-    const text = sel.toString().trim();
-    if (text.length > 2 && editorRef.current && editorRef.current.contains(sel.anchorNode)) {
-      setSelectedText(text);
-      try { setSelectionRange(sel.getRangeAt(0).cloneRange()); } catch {}
-    }
-  };
-  const clearSelection = () => {
+  const clearSelection = useCallback(() => {
     setSelectedText('');
-    setSelectionRange(null);
     if (editorRef.current?.clearSelection) {
       try { editorRef.current.clearSelection(); } catch {}
     }
     window.getSelection()?.removeAllRanges();
-  };
+  }, []);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // AI COPILOT
@@ -1195,27 +1131,6 @@ export default function AdminStudio() {
       else editorRef.current.innerHTML = html;
     }
   };
-
-  // ── Rollback từ Snapshot Stack (nút Hoàn tác toàn cầu) ──────────────────────
-  const rollbackFromStack = useCallback(() => {
-    if (snapshotStack.length === 0) return;
-    const prev = snapshotStack[snapshotStack.length - 1];
-    setSnapshotStack(s => s.slice(0, -1));
-    // Restore
-    if (prev.title !== undefined) {
-      setTitle(prev.title);
-      if (titleRef.current) { titleRef.current.value = prev.title; titleRef.current.style.height = 'auto'; titleRef.current.style.height = `${Math.max(54, titleRef.current.scrollHeight)}px`; }
-    }
-    if (prev.sapo !== undefined) {
-      setSapo(prev.sapo);
-      if (sapoRef.current) { sapoRef.current.value = prev.sapo; sapoRef.current.style.height = 'auto'; sapoRef.current.style.height = `${Math.max(68, sapoRef.current.scrollHeight)}px`; }
-    }
-    if (prev.bodyHtml !== undefined) restoreEditorHTML(prev.bodyHtml);
-    const byLabel = { groq: '⚡ Groq', gemini: '🧠 Gemini', user: '✏️ Bạn', autopilot: '🤖 Autopilot' }[prev.by] || prev.by;
-    setRollbackNotification(`↩️ Đã hoàn tác về "${prev.label}" (${byLabel} · ${prev.ts})`);
-    setTimeout(() => setRollbackNotification(''), 4000);
-    log(`↩️ Hoàn tác về: ${prev.label}`, 'done');
-  }, [snapshotStack, log]);
 
   // ── AI Inline Edit (Bubble Menu → Groq qwen3.8-27b) ─────────────────────────
   const handleAiInlineEdit = useCallback(async (selectedText, instruction) => {
@@ -2093,7 +2008,7 @@ export default function AdminStudio() {
 
   // ═══════════════════════════════════════════════════════════════════════════
   // METRICS
-  const bodyText = (editorRef.current?.innerText || (bodyHtml ? bodyHtml.replace(/<[^>]*>/g, ' ') : '')).trim();
+  const bodyText = (bodyHtml ? bodyHtml.replace(/<[^>]*>/g, ' ') : '').trim();
   const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
   const effectiveRightWidth = rightPinned ? rightWidth : (rightHovered ? Math.max(340, rightWidth) : 48);
@@ -2163,17 +2078,6 @@ export default function AdminStudio() {
       }
     } catch {}
   }, [selectedZaloAccId]);
-
-  const handleSelectZaloAcc = (id) => {
-    setSelectedZaloAccId(id);
-    const found = channelAccounts.zalo?.find(a => a.id === id);
-    if (found?.recipientPhone) {
-      setRecipientPhoneInput(found.recipientPhone);
-    }
-    if (found?.senderPhone) {
-      setSenderPhoneInput(found.senderPhone);
-    }
-  };
 
   useEffect(() => {
     fetchSchedulesList();
@@ -2267,36 +2171,6 @@ export default function AdminStudio() {
       }
     } catch (e) {
       alert('Lỗi xóa: ' + e.message);
-    }
-  };
-
-  const handleQuickSavePhone = async () => {
-    const phoneToSave = recipientPhoneInput.trim();
-    const sPhone = senderPhoneInput.trim();
-    if (!phoneToSave) {
-      alert('Vui lòng nhập số điện thoại Zalo của bạn!');
-      return;
-    }
-    const currentAcc = channelAccounts.zalo?.find(a => a.id === selectedZaloAccId) || channelAccounts.zalo?.[0] || {};
-    const updated = { 
-      ...currentAcc, 
-      recipientPhone: phoneToSave,
-      senderPhone: sPhone || '0912345678',
-      type: 'personal',
-      name: `Zalo Cá Nhân (${sPhone || 'Biên tập'})`
-    };
-    try {
-      const res = await fetch('/api/publish/accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel: 'zalo', account: updated })
-      }).then(r => r.json());
-      if (res.success) {
-        showRollbackToast(`✅ Đã lưu SĐT gửi (${sPhone}) & SĐT nhận (${phoneToSave})`);
-        await fetchChannelAccounts();
-      }
-    } catch (e) {
-      alert('Lỗi lưu số điện thoại: ' + e.message);
     }
   };
 
@@ -2495,76 +2369,6 @@ export default function AdminStudio() {
     alert(`🎉 ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
 
-  const sendZaloP2P = sendZaloMessage;
-
-  const testSendToMyZalo = sendZaloP2P;
-  const openDirectZaloShare = sendZaloP2P;
-
-  const publishToFacebookDirect = async () => {
-    if (!title.trim() && !fbCaption.trim()) { alert('Vui lòng nhập tiêu đề hoặc caption Facebook!'); return; }
-    setIsPublishingNow(true);
-    try {
-      const currentAcc = channelAccounts.facebook?.find(a => a.id === selectedFbAccId) || {};
-      const allPhotos = fbSelectedPhotos.length > 0 
-        ? fbSelectedPhotos 
-        : (eventPhotos.map(p => p.url).filter(Boolean));
-
-      const res = await fetch('/api/publish/facebook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          caption: fbCaption || `${title}\n\n${sapo}\n\n#CongDoanTDMU #TDMU`,
-          imageUrl: allPhotos[0] || '',
-          imageUrls: allPhotos,
-          articleTitle: title,
-          articleId: activeArticleId,
-          accountId: selectedFbAccId
-        })
-      }).then(r => r.json());
-
-      if (res.success) {
-        alert(`🎉 ${res.message}\n\nTài khoản: ${res.data?.accountName || currentAcc.name}\nMã bài đăng: ${res.data?.postId || 'Thành công'}\nLink: ${res.data?.permalinkUrl || ''}`);
-      } else {
-        alert('Lỗi đăng Facebook: ' + (res.error || 'Không xác định'));
-      }
-    } catch (e) {
-      alert('Lỗi kết nối Facebook: ' + e.message);
-    } finally {
-      setIsPublishingNow(false);
-    }
-  };
-
-  const publishToZaloDirect = async () => {
-    if (!title.trim() && !zaloText.trim()) { alert('Vui lòng nhập nội dung bản tin Zalo OA!'); return; }
-    setIsPublishingNow(true);
-    try {
-      const currentAcc = channelAccounts.zalo?.find(a => a.id === selectedZaloAccId) || {};
-      const res = await fetch('/api/publish/zalo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: zaloText || `[BẢN TIN CÔNG ĐOÀN TDMU]\n${title}\n\n${sapo}`,
-          title: title,
-          articleId: activeArticleId,
-          imageUrl: zaloPhoto || (eventPhotos[0]?.url) || '',
-          accountId: selectedZaloAccId,
-          recipientPhone: recipientPhoneInput.trim() || currentAcc.recipientPhone || '',
-          recipientUserId: currentAcc.recipientUserId || ''
-        })
-      }).then(r => r.json());
-
-      if (res.success) {
-        alert(`🎉 ${res.message}\n\nTài khoản: ${res.data?.accountName || currentAcc.name}\nMã tin nhắn Zalo: ${res.data?.messageId || 'Thành công'}`);
-      } else {
-        alert('Lỗi gửi Zalo: ' + (res.error || 'Không xác định'));
-      }
-    } catch (e) {
-      alert('Lỗi kết nối Zalo: ' + e.message);
-    } finally {
-      setIsPublishingNow(false);
-    }
-  };
-
   const testChannelConnection = async (ch) => {
     try {
       const accId = ch === 'facebook' ? selectedFbAccId : selectedZaloAccId;
@@ -2708,12 +2512,6 @@ export default function AdminStudio() {
     } finally {
       setIsPublishingNow(false);
     }
-  };
-
-  const publishLive = () => {
-    if (!title.trim()) { alert('Vui lòng nhập tiêu đề bài viết!'); return; }
-    setPublishResult(null);
-    setOmnichannelModalOpen(true);
   };
 
   const submitForReview = async () => {
@@ -3514,7 +3312,7 @@ export default function AdminStudio() {
             activeChannel={activeChannel}
             effectiveRightWidth={effectiveRightWidth}
             rightWidth={rightWidth}
-            isDraggingRef={isDragging}
+            isResizing={isResizing}
             rightPinned={rightPinned}
             setRightPinned={setRightPinned}
             rightHovered={rightHovered}

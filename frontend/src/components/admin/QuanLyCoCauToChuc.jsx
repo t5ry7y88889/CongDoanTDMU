@@ -577,10 +577,9 @@ export default function QuanLyCoCauToChuc() {
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                         <img
                           src={c.photo || c.HinhAnh || 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'}
-                        onError={(e) => { e.target.onerror = null; e.target.src = '/images/default_avatar.png'; }}
+                          onError={(e) => { e.target.onerror = null; e.target.src = '/images/default_avatar.png'; }}
                           alt={c.name}
                           style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #E2E8F0' }}
-                          onError={(e) => { e.target.src = 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'; }}
                         />
                       </td>
                       <td style={{ padding: '14px 16px' }}>

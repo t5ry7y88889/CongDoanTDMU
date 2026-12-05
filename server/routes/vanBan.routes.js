@@ -164,10 +164,6 @@ router.post('/', (req, res) => {
       if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
       fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
 
-      const uploadDir2 = path.join(__dirname, '../../frontend/public/uploads/documents');
-      if (!fs.existsSync(uploadDir2)) fs.mkdirSync(uploadDir2, { recursive: true });
-      fs.writeFileSync(path.join(uploadDir2, safeName), buffer);
-
       savedFileUrl = `uploads/documents/${safeName}`;
       calculatedSize = (buffer.length / 1024 > 1024)
         ? (buffer.length / (1024 * 1024)).toFixed(1) + ' MB'

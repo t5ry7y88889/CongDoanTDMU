@@ -1881,14 +1881,6 @@ function persistBase64Photo(p, idx = 0) {
       if (!fs.existsSync(target1)) {
         fs.writeFileSync(target1, buf);
       }
-
-      const dir2 = path.join(__dirname, '../../frontend/public/uploads');
-      if (fs.existsSync(dir2)) {
-        const target2 = path.join(dir2, filename);
-        if (!fs.existsSync(target2)) {
-          fs.writeFileSync(target2, buf);
-        }
-      }
       return {
         ...p,
         url: `/uploads/${filename}`
@@ -1941,14 +1933,16 @@ router.post('/vision-caption', async (req, res) => {
     const activeGemini = getValidGeminiKey(apiKey);
     const activeGroq = getValidGroqKey(groqApiKey);
 
-    let targetBase64 = imageBase64;
-    let targetPath = filePath;
-    if (!targetBase64 && photoUrl) {
-      if (photoUrl.startsWith('data:image/')) {
-        targetBase64 = photoUrl;
-      } else if (photoUrl.startsWith('/uploads/') || photoUrl.startsWith('/demo_samples/') || photoUrl.startsWith('images/') || photoUrl.startsWith('/images/')) {
-        const path = require('path');
-        targetPath = path.join(__dirname, '../../public', photoUrl.startsWith('/') ? photoUrl : '/' + photoUrl);
+    const rawSource = imageBase64 || photoUrl || '';
+    let targetBase64 = '';
+    let targetPath = filePath || '';
+    if (rawSource) {
+      if (typeof rawSource === 'string' && rawSource.startsWith('data:')) {
+        targetBase64 = rawSource;
+      } else if (typeof rawSource === 'string' && (rawSource.startsWith('/') || /^(uploads|images|Ho_So_)/i.test(rawSource))) {
+        targetPath = rawSource;
+      } else {
+        targetBase64 = rawSource;
       }
     }
 

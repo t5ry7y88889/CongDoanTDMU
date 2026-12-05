@@ -357,20 +357,9 @@ router.post(['/upload/image', '/upload', '/upload-image'], (req, res) => {
 
     const buffer = Buffer.from(base64Content, 'base64');
 
-    const destDirs = [
-      path.join(__dirname, '../../public/uploads'),
-      path.join(__dirname, '../../frontend/public/uploads'),
-      path.join(__dirname, '../../frontend/dist/uploads')
-    ];
-
-    destDirs.forEach(dir => {
-      try {
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, uniqueFileName), buffer);
-      } catch (err) {
-        console.error(`Lỗi lưu ảnh vào ${dir}:`, err.message);
-      }
-    });
+    const destDir = path.join(__dirname, '../../public/uploads');
+    if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+    fs.writeFileSync(path.join(destDir, uniqueFileName), buffer);
 
     const fileUrl = `/uploads/${uniqueFileName}`;
     console.log(`📸 Uploaded image successfully: ${fileUrl} (${buffer.length} bytes)`);

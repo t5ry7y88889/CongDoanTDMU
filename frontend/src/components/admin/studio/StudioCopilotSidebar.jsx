@@ -39,7 +39,7 @@ export default function StudioCopilotSidebar({
   activeChannel,
   effectiveRightWidth,
   rightWidth,
-  isDraggingRef,
+  isResizing,
   rightPinned,
   setRightPinned,
   rightHovered,
@@ -105,7 +105,7 @@ export default function StudioCopilotSidebar({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        transition: isDraggingRef.current ? 'none' : 'width 0.2s ease',
+        transition: isResizing ? 'none' : 'width 0.2s ease',
         flexShrink: 0,
         zIndex: rightPinned ? 10 : 30,
         boxShadow: !rightPinned && rightHovered ? '-6px 0 20px rgba(0,0,0,0.1)' : 'none'

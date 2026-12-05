@@ -194,22 +194,16 @@ function saveExtractedImage(imageBuffer, ext = 'png', prefix = 'doc') {
   try {
     const crypto = require('crypto');
     const uploadsDir1 = path.join(__dirname, '../../public/uploads');
-    const uploadsDir2 = path.join(__dirname, '../../frontend/public/uploads');
     if (!fs.existsSync(uploadsDir1)) fs.mkdirSync(uploadsDir1, { recursive: true });
-    if (!fs.existsSync(uploadsDir2)) fs.mkdirSync(uploadsDir2, { recursive: true });
 
     const cleanExt = (ext || 'png').replace(/^\./, '').toLowerCase();
     const hash = crypto.createHash('md5').update(imageBuffer).digest('hex').slice(0, 16);
     const fileName = `${prefix}_${hash}.${cleanExt}`;
     const targetFile1 = path.join(uploadsDir1, fileName);
-    const targetFile2 = path.join(uploadsDir2, fileName);
 
     // Reuse existing file if identical hash already exists!
     if (!fs.existsSync(targetFile1)) {
       fs.writeFileSync(targetFile1, imageBuffer);
-    }
-    if (fs.existsSync(path.join(__dirname, '../../frontend/public')) && !fs.existsSync(targetFile2)) {
-      fs.writeFileSync(targetFile2, imageBuffer);
     }
 
     return {

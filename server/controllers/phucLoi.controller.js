@@ -98,10 +98,6 @@ async function createWelfarePost(req, res) {
         if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
         fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
 
-        const uploadDir2 = path.join(__dirname, '../../frontend/public/uploads/welfare');
-        if (!fs.existsSync(uploadDir2)) fs.mkdirSync(uploadDir2, { recursive: true });
-        fs.writeFileSync(path.join(uploadDir2, safeName), buffer);
-
         savedFileUrl = `/uploads/welfare/${safeName}`;
         calculatedSize = (buffer.length / 1024 > 1024)
           ? (buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
@@ -156,10 +152,6 @@ async function updateWelfarePost(req, res) {
         const uploadDir1 = path.join(__dirname, '../../public/uploads/welfare');
         if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
         fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
-
-        const uploadDir2 = path.join(__dirname, '../../frontend/public/uploads/welfare');
-        if (!fs.existsSync(uploadDir2)) fs.mkdirSync(uploadDir2, { recursive: true });
-        fs.writeFileSync(path.join(uploadDir2, safeName), buffer);
 
         data.file_url = `/uploads/welfare/${safeName}`;
         data.file_size = (buffer.length / 1024 > 1024)
@@ -230,9 +222,6 @@ async function downloadWelfareFile(req, res) {
     let rawFile = ((item && item.file_url) || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf').replace(/^\/+/, '');
     let filePath = path.join(__dirname, '../../public', rawFile);
 
-    if (!fs.existsSync(filePath)) {
-      filePath = path.join(__dirname, '../../frontend/public', rawFile);
-    }
     if (!fs.existsSync(filePath)) {
       const welfareDir = path.join(__dirname, '../../public/uploads/welfare');
       if (fs.existsSync(welfareDir)) {
