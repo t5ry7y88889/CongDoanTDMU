@@ -413,7 +413,6 @@ const getDashboardStats = async (req, res) => {
 
 router.get('/analytics', getDashboardStats);
 router.get('/dashboard', getDashboardStats);
-router.get('/stats', getDashboardStats);
 
 // Hiệu quả truyền thông đa kênh theo tháng (Media Analytics By Month)
 router.get('/analytics/monthly', (req, res) => {
@@ -450,7 +449,7 @@ router.post('/facebook/publish', async (req, res) => {
     const finalCaption = caption || `📢 [TDMU NEWS] ${finalTitle}\n\n${finalSummary}\n\n👉 Chi tiết xem tại Website Công đoàn TDMU!\n#CongDoanTDMU #TDMU2026 #ChuyenDoiSo`;
     const finalImage = imageUrl || art.image || art.hinh_anh_url || '';
 
-    const { publishToFacebook } = require('../services/multiChannelService');
+    const { publishToFacebook } = require('../services/dichVuFacebook.service');
     const fbResult = await publishToFacebook({
       caption: finalCaption,
       imageUrl: finalImage,

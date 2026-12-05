@@ -10,7 +10,7 @@
 
 const https = require('https');
 const { getChannelCredentials, getAccountById } = require('./dichVuCauHinhKenh.service');
-const zaloBotService = require('./zaloBotService');
+const zaloBotService = require('./dichVuZaloBot.service');
 
 /**
  * Gửi tin nhắn qua Zalo Open API (OA)

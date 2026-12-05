@@ -4,7 +4,6 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BookmarksDrawer from './components/BookmarksDrawer';
 import Home from './pages/Home';
-import TrangChu from './pages/TrangChu';
 import GioiThieu from './pages/GioiThieu';
 import CoCauToChuc from './pages/CoCauToChuc';
 import TinTuc from './pages/TinTuc';

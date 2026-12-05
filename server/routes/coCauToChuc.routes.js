@@ -221,11 +221,6 @@ router.get('/trade-unions', async (req, res) => {
   res.json({ success: true, data: org.units || [] });
 });
 
-router.get('/categories', async (req, res) => {
-  const list = await getCategoriesFromDb();
-  res.json({ success: true, count: list.length, data: list });
-});
-
 router.get('/users', async (req, res) => {
   try {
     const list = await getUsersFromDb();

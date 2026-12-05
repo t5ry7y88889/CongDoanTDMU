@@ -9,16 +9,26 @@ const {
   getChannelAccounts,
   saveChannelAccount,
   deleteChannelAccount,
-  getAccountById,
-  resolveFacebookPageAccessToken,
-  testChannelConnection,
+  getAccountById
+} = require('../services/dichVuCauHinhKenh.service');
+
+const {
   publishToFacebook,
+  testFacebookConnection,
+  resolveFacebookPageAccessToken
+} = require('../services/dichVuFacebook.service');
+
+const {
   publishToZaloOA,
+  testZaloConnection
+} = require('../services/dichVuZalo.service');
+
+const {
   publishMultiChannel,
   createScheduledPost,
   getScheduledPosts,
   cancelScheduledPost
-} = require('../services/multiChannelService');
+} = require('../services/dichVuDaKenh.service');
 
 const dichVuZaloBot = require('../services/dichVuZaloBot.service');
 
@@ -92,9 +102,10 @@ function deleteAccount(req, res) {
 async function testConnection(req, res) {
   const channel = req.body?.channel || req.query?.channel;
   const accountId = req.body?.accountId || req.query?.accountId;
-  const credentials = req.body?.credentials;
-  const result = await testChannelConnection(channel, credentials || getAccountById(channel, accountId));
-  res.json(result);
+  const creds = req.body?.credentials || getAccountById(channel, accountId);
+  if (channel === 'facebook') return res.json(await testFacebookConnection(creds));
+  if (channel === 'zalo') return res.json(await testZaloConnection(creds));
+  return res.json({ success: false, message: `Kênh không xác định: ${channel}` });
 }
 
 // 2. Xuất bản trực tiếp Facebook & Zalo
