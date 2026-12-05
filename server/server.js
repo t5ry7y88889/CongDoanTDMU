@@ -53,13 +53,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 app.use('/Ho_So_Mau_Tu_Lieu', express.static(path.join(__dirname, '../public/Ho_So_Mau_Tu_Lieu')));
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
 app.use('/css', express.static(path.join(__dirname, '../public/css')));
-app.use('/js', express.static(path.join(__dirname, '../public/js')));
 app.use(express.static(path.join(__dirname, '../frontend/dist'), { etag: false, maxAge: 0 }));
-
-// Route dự phòng nếu cần xem bản HTML cũ
-app.get(['/legacy-portal', '/admin-portal.html', '/admin-portal'], (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/admin.html'));
-});
 
 // Đường dẫn file bundle React SPA
 const spaHtml = path.join(__dirname, '../frontend/dist/index.html');

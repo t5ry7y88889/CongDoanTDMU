@@ -1,0 +1,774 @@
+import React from 'react';
+
+const AGENT_PROFILES = {
+  web: {
+    name: 'Tổng Biên Tập AI',
+    badge: 'Tòa Soạn Số',
+    sub: 'Biên tập chính luận · Xuất bản tin bài',
+    icon: 'fa-solid fa-newspaper',
+    iconColor: '#F59E0B',
+    gradient: 'linear-gradient(135deg,#002855,#001A38)'
+  },
+  fb: {
+    name: 'Trợ Lý Facebook Fanpage AI',
+    badge: 'Social Media',
+    sub: 'Viral Hooks · Hashtags · Tự động gắn Link',
+    icon: 'fa-brands fa-facebook',
+    iconColor: '#60A5FA',
+    gradient: 'linear-gradient(135deg,#1877F2,#0F172A)'
+  },
+  zalo: {
+    name: 'Trợ Lý Zalo Công Đoàn AI',
+    badge: 'Nhóm Công Đoàn',
+    sub: 'Soạn tin cô đọng · Đăng tự động vào Nhóm Zalo Công Đoàn',
+    icon: 'fa-solid fa-comment-dots',
+    iconColor: '#38BDF8',
+    gradient: 'linear-gradient(135deg,#0068FF,#0369A1)'
+  },
+  schedule: {
+    name: 'Điều Phối Viên Lập Lịch AI',
+    badge: 'Dispatcher',
+    sub: 'Lập lịch phát hành đa kênh tự động',
+    icon: 'fa-solid fa-calendar-check',
+    iconColor: '#34D399',
+    gradient: 'linear-gradient(135deg,#047857,#064E3B)'
+  }
+};
+
+export default function StudioCopilotSidebar({
+  activeChannel,
+  effectiveRightWidth,
+  rightWidth,
+  isDraggingRef,
+  rightPinned,
+  setRightPinned,
+  rightHovered,
+  setRightHovered,
+  autopilotLoading,
+  aiLoading,
+  chatMessages,
+  setChatMessages,
+  fileInputRef,
+  folderInputRef,
+  attachedFiles,
+  eventPhotos,
+  handlePickFolderStudio,
+  autopilotPrompt,
+  setAutopilotPrompt,
+  runAutopilot,
+  processFiles,
+  rollbackNotification,
+  clearAllAttachments,
+  removeAttachedFile,
+  updatePhotoCaption,
+  insertPhoto,
+  triggerAiVision,
+  setFeaturedPhoto,
+  removePhoto,
+  acceptDiff,
+  setActiveDiff,
+  editingMsgId,
+  editPromptText,
+  setEditPromptText,
+  cancelEditUserPrompt,
+  submitEditUserPrompt,
+  navigateUserPromptVersion,
+  startEditUserPrompt,
+  rollbackToTurn,
+  navigateAiResponseVersion,
+  regenerateAiResponse,
+  showRollbackToast,
+  chatBottomRef,
+  selectedText,
+  clearSelection,
+  aiInlineLoading,
+  handleAiInlineEdit,
+  generateFbWithAi,
+  generateZaloWithAi,
+  insertArticleLinkToChannel,
+  insertDocLinksToChannel,
+  insertPhotoLinksToChannel,
+  runAi,
+  aiPrompt,
+  setAiPrompt
+}) {
+  const currentAgent = AGENT_PROFILES[activeChannel] || AGENT_PROFILES.web;
+
+  return (
+    <aside
+      onMouseEnter={() => setRightHovered(true)}
+      onMouseLeave={() => setRightHovered(false)}
+      style={{
+        width: `${effectiveRightWidth}px`,
+        background: '#FFF',
+        borderLeft: '1px solid #E2E8F0',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        transition: isDraggingRef.current ? 'none' : 'width 0.2s ease',
+        flexShrink: 0,
+        zIndex: rightPinned ? 10 : 30,
+        boxShadow: !rightPinned && rightHovered ? '-6px 0 20px rgba(0,0,0,0.1)' : 'none'
+      }}
+    >
+      {!rightPinned && !rightHovered ? (
+        <div style={{ width: '48px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 0', gap: '14px', background: '#FAFAFA' }}>
+          <div style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#002855', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+            <i className="fa-solid fa-wand-magic-sparkles" />
+          </div>
+          <button onClick={() => setRightPinned(true)} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '13px' }} title="Ghim mở Trợ lý AI">
+            <i className="fa-solid fa-thumbtack" />
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: `${Math.max(280, rightWidth)}px` }}>
+          <div style={{ padding: '10px 14px', borderBottom: '1px solid #E2E8F0', background: currentAgent.gradient, color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className={currentAgent.icon} style={{ color: currentAgent.iconColor, fontSize: '15px' }} />
+              <div>
+                <div style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span>{currentAgent.name}</span>
+                  <span style={{ fontSize: '8.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '3px', fontWeight: '700' }}>{currentAgent.badge}</span>
+                </div>
+                <div style={{ fontSize: '9px', color: '#93C5FD', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: autopilotLoading || aiLoading ? '#F59E0B' : '#10B981', display: 'inline-block' }} />
+                  <span>{autopilotLoading ? 'Đang viết bài...' : aiLoading ? 'Đang phân tích...' : currentAgent.sub}</span>
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button onClick={() => setChatMessages([{ id: Date.now(), sender: 'ai', text: `Trợ lý AI (${currentAgent.name}) sẵn sàng hỗ trợ bạn tác nghiệp kênh ${currentAgent.badge}!`, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }])} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#94A3B8', borderRadius: '4px', padding: '3px 6px', fontSize: '10px', cursor: 'pointer' }} title="Làm mới đoạn chat">
+                <i className="fa-solid fa-arrow-rotate-right" />
+              </button>
+              <button onClick={() => setRightPinned(!rightPinned)} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: rightPinned ? '#38BDF8' : '#94A3B8', borderRadius: '4px', padding: '3px 6px', cursor: 'pointer', fontSize: '11px' }} title={rightPinned ? 'Bỏ ghim' : 'Ghim thanh công cụ'}>
+                <i className="fa-solid fa-thumbtack" />
+              </button>
+            </div>
+          </div>
+
+          <div style={{ padding: '10px 12px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                id="btn-upload-files"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  background: '#FFFFFF',
+                  color: '#0284C7',
+                  border: '1.5px dashed #38BDF8',
+                  borderRadius: '8px',
+                  padding: '8px 8px',
+                  fontSize: '11.5px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  boxShadow: '0 1px 2px rgba(2, 132, 199, 0.06)'
+                }}
+                title="Nạp tệp Word, PDF, Excel hoặc ảnh chụp sự kiện"
+              >
+                <i className="fa-solid fa-file-arrow-up" style={{ color: '#0284C7' }} />
+                <span>Chọn Tệp {attachedFiles.length > 0 ? `(${attachedFiles.length})` : ''}</span>
+              </button>
+              <button
+                id="btn-upload-folder"
+                type="button"
+                onClick={handlePickFolderStudio}
+                style={{
+                  background: '#FFFFFF',
+                  color: '#D97706',
+                  border: '1.5px dashed #FBBF24',
+                  borderRadius: '8px',
+                  padding: '8px 8px',
+                  fontSize: '11.5px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  boxShadow: '0 1px 2px rgba(217, 119, 6, 0.06)'
+                }}
+                title="Mở hộp thoại chọn cả thư mục hồ sơ tư liệu"
+              >
+                <i className="fa-solid fa-folder-open" style={{ color: '#F59E0B' }} />
+                <span>Chọn Thư Mục</span>
+              </button>
+            </div>
+
+            <textarea
+              id="autopilot-custom-direction"
+              value={autopilotPrompt}
+              onChange={e => setAutopilotPrompt(e.target.value)}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              rows={2}
+              placeholder="💡 Định hướng bài viết (tùy chọn: ví dụ 'Tập trung trận chung kết bóng đá nam', 'Nhấn mạnh chào mừng 16 năm thành lập TDMU')..."
+              style={{
+                width: '100%',
+                minHeight: '48px',
+                maxHeight: '80px',
+                padding: '6px 10px',
+                border: '1px solid #BAE6FD',
+                borderRadius: '6px',
+                fontSize: '11.5px',
+                lineHeight: '1.45',
+                background: '#FFFFFF',
+                resize: 'none',
+                fontFamily: 'inherit',
+                boxSizing: 'border-box',
+                color: '#0F172A',
+                outline: 'none'
+              }}
+            />
+
+            <button
+              id="btn-autopilot-start"
+              onClick={() => runAutopilot()}
+              disabled={autopilotLoading}
+              style={{
+                width: '100%',
+                background: autopilotLoading
+                  ? '#94A3B8'
+                  : 'linear-gradient(135deg, #002855 0%, #0284C7 50%, #2563EB 100%)',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '11px 14px',
+                fontSize: '12.5px',
+                fontWeight: '800',
+                letterSpacing: '0.3px',
+                cursor: autopilotLoading ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 4px 12px rgba(2,132,199,0.25)',
+                transition: 'all 0.15s ease'
+              }}
+              title="Phân tích hồ sơ tư liệu và tổng hợp bài viết hoàn chỉnh"
+            >
+              {autopilotLoading ? (
+                <>
+                  <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '13px' }} />
+                  <span>Đang Tổng Hợp Bài Viết...</span>
+                </>
+              ) : (
+                <>
+                  <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#FCD34D', fontSize: '14px' }} />
+                  <span>⚡ TỔNG HỢP &amp; SOẠN THẢO BÀI VIẾT</span>
+                </>
+              )}
+            </button>
+
+            {(attachedFiles.length > 0 || eventPhotos.length > 0) && (
+              <div style={{ padding: '2px 4px', fontSize: '10.5px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>📂 Hồ sơ sẵn sàng:</span>
+                <strong style={{ color: '#0284C7' }}>{attachedFiles.length} tệp</strong>
+                <span>•</span>
+                <strong style={{ color: '#2563EB' }}>{eventPhotos.length} ảnh sự kiện</strong>
+              </div>
+            )}
+
+            <input ref={fileInputRef} type="file" multiple accept="image/*,.docx,.doc,.pdf,.xlsx,.pptx,.txt" style={{ display: 'none' }} onChange={e => processFiles(e.target.files, true)} />
+            <input
+              ref={(el) => {
+                folderInputRef.current = el;
+                if (el) {
+                  try {
+                    el.setAttribute('webkitdirectory', '');
+                    el.setAttribute('directory', '');
+                    el.setAttribute('mozdirectory', '');
+                    el.webkitdirectory = true;
+                  } catch {}
+                }
+              }}
+              type="file"
+              multiple
+              style={{ display: 'none' }}
+              onChange={e => processFiles(e.target.files, true)}
+            />
+          </div>
+
+          <div style={{ flex: 1, overflowY: 'auto', padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {rollbackNotification && (
+              <div style={{ background: rollbackNotification.startsWith('❌') ? '#FEF2F2' : '#EFF6FF', color: rollbackNotification.startsWith('❌') ? '#B91C1C' : '#1D4ED8', border: rollbackNotification.startsWith('❌') ? '1px solid #FECACA' : '1px solid #BFDBFE', borderRadius: '6px', padding: '6px 10px', fontSize: '11px', fontWeight: '700', textAlign: 'center', boxShadow: '0 2px 6px rgba(37,99,235,0.08)' }}>
+                {rollbackNotification}
+              </div>
+            )}
+            {chatMessages.map(msg => {
+              if (msg.type === 'dossier') {
+                return (
+                  <div key={msg.id} style={{ background: '#FFF', border: '1px solid #BAE6FD', borderRadius: '8px', padding: '10px 12px', boxShadow: '0 2px 8px rgba(2,132,199,0.08)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', borderBottom: '1px solid #E0F2FE', paddingBottom: '6px' }}>
+                      <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <i className="fa-solid fa-folder-open" style={{ color: '#0284C7' }} />
+                        <span>Hồ Sơ Tư Liệu ({attachedFiles.length} tệp • {eventPhotos.length} ảnh)</span>
+                      </div>
+                      {attachedFiles.length > 0 && (
+                        <button onClick={clearAllAttachments} style={{ background: '#FFF1F2', color: '#E11D48', border: '1px solid #FECDD3', borderRadius: '4px', padding: '3px 8px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }} title="Xóa toàn bộ hồ sơ đã nạp">
+                          🗑️ Xóa hết hồ sơ
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: eventPhotos.length > 0 ? '8px' : '0' }}>
+                      {attachedFiles.filter(f => f.type !== 'image').length === 0 && eventPhotos.length === 0 ? (
+                        <div style={{ fontSize: '11px', color: '#94A3B8', textAlign: 'center', padding: '10px 0', lineHeight: '1.5' }}>
+                          Chưa có tài liệu. Bấm <strong>&quot;Nạp tài liệu &amp; ảnh sự kiện&quot;</strong> ở trên hoặc kéo thả tệp vào đây.
+                        </div>
+                      ) : attachedFiles.filter(f => f.type !== 'image').map((f, fi) => (
+                        <div key={fi} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '4px', padding: '4px 8px', fontSize: '10.5px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+                            <span style={{ background: f.name.endsWith('.xlsx') ? '#16A34A' : f.name.endsWith('.pdf') ? '#DC2626' : f.name.endsWith('.pptx') ? '#EA580C' : '#2563EB', color: 'white', fontSize: '8px', fontWeight: '900', padding: '1px 4px', borderRadius: '2px' }}>
+                              {f.name.split('.').pop().toUpperCase()}
+                            </span>
+                            <span style={{ color: '#1E293B', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '140px' }} title={f.name}>{f.name}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontSize: '9.5px', color: '#15803D', fontWeight: '700' }}>✓ Sẵn sàng</span>
+                            <button onClick={() => removeAttachedFile(f.name)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', fontSize: '12px', padding: '0 3px', fontWeight: 'bold', lineHeight: '1' }} title="Xóa tệp này khỏi hồ sơ" onMouseEnter={e => e.target.style.color = '#DC2626'} onMouseLeave={e => e.target.style.color = '#94A3B8'}>✕</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {eventPhotos.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '10px', fontWeight: '700', color: '#64748B', marginBottom: '5px' }}>📸 ẢNH SỰ KIỆN SẴN SÀNG CHÈN:</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
+                          {eventPhotos.map((p, pidx) => (
+                            <div key={pidx} style={{ border: p.isFeatured ? '1.5px solid #2563EB' : p.visionError ? '1px solid #FCA5A5' : '1px solid #E2E8F0', borderRadius: '6px', overflow: 'hidden', background: '#FFF', position: 'relative' }}>
+                              <div style={{ position: 'relative' }}>
+                                <img src={p.url} alt={p.caption} style={{ width: '100%', height: '64px', objectFit: 'cover', display: 'block' }} />
+                                {p.isAnalyzingVision && (
+                                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(2,132,199,0.78)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white', gap: '2px', fontSize: '8.5px', fontWeight: '800' }}>
+                                    <i className="fa-solid fa-eye fa-bounce" style={{ fontSize: '13px' }} />
+                                    <span>AI Vision đang xem...</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div style={{ padding: '2px 3px' }}>
+                                <input
+                                  type="text"
+                                  value={p.caption || ''}
+                                  onChange={e => updatePhotoCaption(pidx, e.target.value)}
+                                  style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    border: '1px solid #E2E8F0',
+                                    borderRadius: '3px',
+                                    padding: '2px 4px',
+                                    fontSize: '8.5px',
+                                    fontWeight: '600',
+                                    color: '#1E293B',
+                                    background: '#F8FAFC'
+                                  }}
+                                  title="Bấm để chỉnh sửa tiêu đề chú thích ảnh"
+                                  placeholder="AI Vision đang đặt tiêu đề..."
+                                />
+                                {p.visionError && (
+                                  <div style={{ fontSize: '8px', color: '#DC2626', fontWeight: '700', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.visionError}>
+                                    ⚠ {p.visionError}
+                                  </div>
+                                )}
+                              </div>
+                              <div style={{ display: 'flex', gap: '2px', padding: '2px 4px', background: '#F8FAFC', borderTop: '1px solid #F1F5F9' }}>
+                                <button onClick={() => insertPhoto(p.url, p.caption)} style={{ flex: 1, background: '#EFF6FF', color: '#1D4ED8', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px', cursor: 'pointer' }} title="Chèn vào CKEditor 5">+ Chèn</button>
+                                <button onClick={() => triggerAiVision(pidx)} disabled={p.isAnalyzingVision} style={{ background: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 4px', cursor: 'pointer' }} title="Nhờ AI Vision nhìn lại ảnh này và tự đặt tiêu đề mới">👁️ AI</button>
+                                <button onClick={() => setFeaturedPhoto(pidx)} style={{ background: p.isFeatured ? '#2563EB' : '#F1F5F9', color: p.isFeatured ? 'white' : '#64748B', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 4px', cursor: 'pointer' }} title={p.isFeatured ? 'Ảnh đại diện' : 'Đặt làm ảnh đại diện'}>★</button>
+                                <button onClick={() => removePhoto(pidx)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 5px', cursor: 'pointer' }} title="Xóa ảnh này khỏi hồ sơ">✕</button>
+                              </div>
+                              {p.isFeatured && <span style={{ position: 'absolute', top: '2px', left: '2px', background: '#2563EB', color: 'white', fontSize: '7px', fontWeight: '800', padding: '1px 3px', borderRadius: '2px' }}>Đại diện</span>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              if (msg.type === 'progress') {
+                return (
+                  <div key={msg.id} style={{ background: '#0F172A', color: 'white', borderRadius: '8px', padding: '10px 12px', fontSize: '11px', lineHeight: '1.6', boxShadow: '0 4px 16px rgba(0,0,0,0.2)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#38BDF8', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <i className="fa-solid fa-wand-magic-sparkles" />
+                      <span>{msg.title || 'Tiến độ xử lý AI'}</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                      {msg.steps.map((st, si) => (
+                        <div key={si} style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                          {st.status === 'running' ? (
+                            <i className="fa-solid fa-circle-notch fa-spin" style={{ color: '#38BDF8', fontSize: '10px' }} />
+                          ) : st.status === 'done' ? (
+                            <i className="fa-solid fa-circle-check" style={{ color: '#34D399', fontSize: '10px' }} />
+                          ) : (
+                            <i className="fa-solid fa-circle-xmark" style={{ color: '#F87171', fontSize: '10px' }} />
+                          )}
+                          <span style={{ color: st.status === 'running' ? '#38BDF8' : st.status === 'done' ? '#E2E8F0' : '#F87171' }}>
+                            {st.text}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
+              if (msg.type === 'diff') {
+                return (
+                  <div key={msg.id} style={{ background: '#FFF', border: '1.5px solid #38BDF8', borderRadius: '8px', padding: '10px 12px', boxShadow: '0 4px 12px rgba(56,189,248,0.15)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <i className="fa-solid fa-code-compare" />
+                        <span>So sánh thay đổi ({msg.isSelection ? 'Đoạn bôi đen' : 'Toàn bài'})</span>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '9.5px', color: '#64748B', marginBottom: '6px' }}>
+                      <span style={{ color: '#DC2626', fontWeight: '700' }}>Đỏ: Đã xóa</span> • <span style={{ color: '#15803D', fontWeight: '700' }}>Xanh: Viết mới</span>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '8px 10px', borderRadius: '6px', border: '1px solid #E2E8F0', fontSize: '11.5px', lineHeight: '1.6', maxHeight: '160px', overflowY: 'auto', marginBottom: '8px' }}>
+                      {msg.diffParts.map((part, pi) => {
+                        if (part.added) return <ins key={pi} style={{ background: '#DCFCE7', color: '#15803D', textDecoration: 'none', fontWeight: '600', padding: '1px 2px', borderRadius: '2px' }}>{part.value}</ins>;
+                        if (part.removed) return <del key={pi} style={{ background: '#FEE2E2', color: '#B91C1C', padding: '1px 2px', borderRadius: '2px' }}>{part.value}</del>;
+                        return <span key={pi}>{part.value}</span>;
+                      })}
+                    </div>
+                    {msg.isAccepted ? (
+                      <div style={{ background: '#DCFCE7', color: '#15803D', padding: '6px 10px', borderRadius: '5px', fontSize: '11px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <i className="fa-solid fa-circle-check" /> Đã áp dụng vào bài viết
+                      </div>
+                    ) : msg.isDiscarded ? (
+                      <div style={{ background: '#F1F5F9', color: '#64748B', padding: '6px 10px', borderRadius: '5px', fontSize: '11px', fontWeight: '700' }}>
+                        ✕ Đã bỏ qua thay đổi
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button onClick={() => acceptDiff(msg)} style={{ flex: 1, background: '#16A34A', color: 'white', border: 'none', borderRadius: '5px', padding: '6px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>✓ Chấp nhận áp dụng</button>
+                        <button onClick={() => { setChatMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isDiscarded: true } : m)); setActiveDiff(null); }} style={{ background: '#FFF', color: '#64748B', border: '1px solid #CBD5E1', borderRadius: '5px', padding: '6px 10px', fontSize: '11px', cursor: 'pointer' }}>✕ Bỏ qua</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              if (msg.sender === 'user') {
+                if (editingMsgId === msg.id) {
+                  return (
+                    <div key={msg.id} style={{ alignSelf: 'flex-end', width: '94%', background: '#F0F9FF', border: '1.5px solid #0284C7', borderRadius: '10px', padding: '10px 12px', boxShadow: '0 4px 12px rgba(2,132,199,0.15)' }}>
+                      <div style={{ fontSize: '10.5px', fontWeight: '800', color: '#0369A1', marginBottom: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <i className="fa-solid fa-pen-to-square" />
+                          <span>Chỉnh sửa câu lệnh</span>
+                        </div>
+                        <span style={{ fontSize: '9px', color: '#64748B' }}>Nhánh mới sẽ được tạo</span>
+                      </div>
+                      <textarea
+                        value={editPromptText}
+                        onChange={e => setEditPromptText(e.target.value)}
+                        rows={3}
+                        style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #BAE6FD', borderRadius: '6px', padding: '8px', fontSize: '12px', outline: 'none', resize: 'vertical', fontFamily: 'inherit' }}
+                        autoFocus
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '8px' }}>
+                        <button onClick={cancelEditUserPrompt} style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '4px', padding: '4px 10px', fontSize: '11px', color: '#64748B', cursor: 'pointer', fontWeight: '600' }}>Hủy</button>
+                        <button onClick={() => submitEditUserPrompt(msg.id)} style={{ background: '#0284C7', border: 'none', borderRadius: '4px', padding: '4px 12px', fontSize: '11px', color: '#FFF', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <i className="fa-solid fa-paper-plane" /> Lưu &amp; Chạy lại
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={msg.id} style={{ alignSelf: 'flex-end', maxWidth: '92%', background: '#002855', color: '#FFF', padding: '9px 12px', borderRadius: '12px 12px 2px 12px', fontSize: '11.5px', lineHeight: '1.5', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px' }}>
+                      {msg.scope ? <div style={{ fontSize: '9.5px', color: '#93C5FD' }}>📍 {msg.scope}</div> : <div />}
+
+                      {msg.versions && msg.versions.length > 1 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'rgba(255,255,255,0.18)', borderRadius: '10px', padding: '1px 6px', fontSize: '9px' }}>
+                          <button onClick={() => navigateUserPromptVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'default' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh trước">
+                            <i className="fa-solid fa-chevron-left" />
+                          </button>
+                          <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
+                          <button onClick={() => navigateUserPromptVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'default' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh sau">
+                            <i className="fa-solid fa-chevron-right" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.12)', fontSize: '9.5px', color: '#93C5FD' }}>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button onClick={() => startEditUserPrompt(msg)} style={{ background: 'none', border: 'none', color: '#93C5FD', cursor: 'pointer', padding: 0, fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Chỉnh sửa lệnh này">
+                          <i className="fa-solid fa-pen" /> Sửa
+                        </button>
+                        <button onClick={() => rollbackToTurn(msg.id)} style={{ background: 'none', border: 'none', color: '#93C5FD', cursor: 'pointer', padding: 0, fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Rollback cuộc trò chuyện và Canvas về lượt này">
+                          <i className="fa-solid fa-clock-rotate-left" /> Rollback
+                        </button>
+                      </div>
+                      <div>{msg.ts}</div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={msg.id} style={{ alignSelf: 'flex-start', maxWidth: '92%', background: '#F1F5F9', color: '#0F172A', padding: '9px 12px', borderRadius: '12px 12px 12px 2px', fontSize: '11.5px', lineHeight: '1.5', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
+                  {msg.toolCalls && msg.toolCalls.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
+                      {msg.toolCalls.map((tc, tci) => (
+                        <div key={tci} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '6px', padding: '5px 8px', fontSize: '10.5px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+                            {tc.status === 'running' ? (
+                              <i className="fa-solid fa-gear fa-spin" style={{ color: '#0284C7', fontSize: '10px' }} />
+                            ) : (
+                              <i className="fa-solid fa-circle-check" style={{ color: '#16A34A', fontSize: '10px' }} />
+                            )}
+                            <span style={{ fontWeight: '600', color: tc.status === 'running' ? '#0369A1' : '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {tc.statusText || tc.toolName}
+                            </span>
+                          </div>
+                          {tc.result?.action === 'export_ready' && (
+                            <a href={tc.result.downloadUrl} download style={{ background: tc.result.format === 'docx' ? '#15803D' : '#DC2626', color: 'white', padding: '2px 8px', borderRadius: '4px', textDecoration: 'none', fontSize: '10px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                              <i className={tc.result.format === 'docx' ? 'fa-solid fa-file-word' : 'fa-solid fa-file-pdf'} /> Tải {tc.result.format.toUpperCase()}
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '4px', borderTop: '1px solid #E2E8F0', fontSize: '9.5px', color: '#64748B' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {msg.versions && msg.versions.length > 1 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#E2E8F0', borderRadius: '10px', padding: '1px 5px', fontSize: '8.5px', color: '#334155' }}>
+                          <button onClick={() => navigateAiResponseVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'default' : 'pointer', padding: '0 2px' }} title="Câu trả lời trước">
+                            <i className="fa-solid fa-chevron-left" />
+                          </button>
+                          <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
+                          <button onClick={() => navigateAiResponseVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'default' : 'pointer', padding: '0 2px' }} title="Câu trả lời sau">
+                            <i className="fa-solid fa-chevron-right" />
+                          </button>
+                        </div>
+                      )}
+
+                      <button onClick={() => regenerateAiResponse(msg.id)} disabled={aiLoading} style={{ background: 'none', border: 'none', color: '#2563EB', cursor: 'pointer', padding: 0, fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Tạo lại câu trả lời khác cho lệnh này">
+                        <i className="fa-solid fa-rotate-right" /> Tạo lại
+                      </button>
+
+                      <button onClick={() => { navigator.clipboard.writeText(msg.text); showRollbackToast('Đã sao chép nội dung!'); }} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: 0, fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Sao chép nội dung">
+                        <i className="fa-regular fa-copy" />
+                      </button>
+
+                      <button onClick={() => rollbackToTurn(msg.id)} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', borderRadius: '4px', padding: '2px 7px', fontSize: '9.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Hoàn tác toàn bộ thay đổi do AI thực hiện ở lượt này và quay lại trước đó">
+                        <i className="fa-solid fa-clock-rotate-left" /> Hoàn tác
+                      </button>
+                    </div>
+                    <div>{msg.ts}</div>
+                  </div>
+                </div>
+              );
+            })}
+            {aiLoading && (
+              <div style={{ alignSelf: 'flex-start', background: '#F1F5F9', padding: '6px 10px', borderRadius: '6px', fontSize: '11px', color: '#64748B' }}>
+                <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '5px' }} />Đang phân tích &amp; xử lý...
+              </div>
+            )}
+            <div ref={chatBottomRef} />
+          </div>
+
+          <div style={{ borderTop: '1px solid #E2E8F0', background: '#FAFAFA', flexShrink: 0 }}>
+            {selectedText ? (
+              <div style={{ padding: '10px 12px', background: '#F0F9FF', borderBottom: '1px solid #BFDBFE' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ background: '#2563EB', color: 'white', fontWeight: '800', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px' }}>⚡ GROQ QWEN</span>
+                    <span style={{ fontSize: '11px', fontWeight: '700', color: '#0369A1' }}>Biên tập nhanh đoạn chọn</span>
+                    <span style={{ color: '#64748B', fontSize: '10px' }}>({selectedText.length} ký tự)</span>
+                  </div>
+                  <button
+                    onClick={clearSelection}
+                    style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', padding: '0 4px' }}
+                    title="Bỏ chọn"
+                  >✕</button>
+                </div>
+
+                <div style={{ fontSize: '11px', color: '#334155', fontStyle: 'italic', background: '#FFFFFF', padding: '6px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', marginBottom: '8px', maxHeight: '48px', overflowY: 'auto', lineHeight: '1.4' }}>
+                  &quot;{selectedText}&quot;
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  {[
+                    { label: '✨ Sửa tự nhiên', prompt: 'Viết lại đoạn văn này tự nhiên, hấp dẫn, giữ nguyên ý nghĩa cốt lõi' },
+                    { label: '✂️ Rút gọn súc tích', prompt: 'Rút ngắn đoạn này còn 1-2 câu thật súc tích, giữ các số liệu và thông tin quan trọng' },
+                    { label: '🏛️ Chuẩn trang trọng', prompt: 'Biên tập lại đoạn này theo văn phong báo chí hành chính trang trọng của Công đoàn' },
+                    { label: '✏️ Sửa chính tả & câu', prompt: 'Sửa toàn bộ lỗi chính tả, ngữ pháp và trau chuốt câu từ mượt mà' },
+                    { label: '📢 Nhấn mạnh khí thế', prompt: 'Diễn đạt lại đoạn này nhấn mạnh tinh thần nhiệt huyết, đoàn kết và lan tỏa', span: true }
+                  ].map(chip => (
+                    <button
+                      key={chip.label}
+                      disabled={aiInlineLoading}
+                      onClick={() => handleAiInlineEdit(selectedText, chip.prompt)}
+                      style={{
+                        gridColumn: chip.span ? 'span 2' : 'auto',
+                        background: aiInlineLoading ? '#F1F5F9' : '#FFFFFF',
+                        border: '1px solid #93C5FD',
+                        borderRadius: '8px',
+                        padding: '6px 8px',
+                        fontSize: '11px',
+                        color: aiInlineLoading ? '#94A3B8' : '#1E40AF',
+                        cursor: aiInlineLoading ? 'wait' : 'pointer',
+                        fontWeight: '700',
+                        textAlign: 'center',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                        transition: 'all 0.15s'
+                      }}
+                      onMouseEnter={e => { if (!aiInlineLoading) { e.currentTarget.style.background = '#2563EB'; e.currentTarget.style.color = '#FFF'; } }}
+                      onMouseLeave={e => { if (!aiInlineLoading) { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.color = '#1E40AF'; } }}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                {aiInlineLoading && (
+                  <div style={{ marginTop: '8px', textAlign: 'center', fontSize: '11px', color: '#2563EB', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <i className="fa-solid fa-spinner fa-spin" /> Đang sửa bằng Groq Qwen3.8-27B...
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ padding: '5px 8px', background: '#F8FAFC', display: 'flex', gap: '4px', overflowX: 'auto', borderBottom: '1px solid #F1F5F9' }}>
+                {activeChannel === 'fb' && [
+                  { label: '✨ Soạn Caption Viral', action: () => generateFbWithAi() },
+                  { label: '🔗 Chèn Link Bài', action: () => insertArticleLinkToChannel('fb') },
+                  { label: '📎 Link Tài Liệu', action: () => insertDocLinksToChannel('fb') },
+                  { label: '🏷️ Thêm Hashtags', action: () => runAi('Thêm các hashtag nhận diện thương hiệu Công đoàn TDMU') },
+                  { label: '🖼️ Link Album Ảnh', action: () => insertPhotoLinksToChannel() }
+                ].map(chip => (
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#1D4ED8', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                ))}
+
+                {activeChannel === 'zalo' && [
+                  { label: '📢 Soạn Thông Báo OA', action: () => generateZaloWithAi() },
+                  { label: '📋 Tóm tắt 3 Ý Chính', action: () => runAi('Tóm tắt 3 ý chính súc tích nhất từ bài báo cho Zalo OA') },
+                  { label: '📎 Chèn Link Tài Liệu', action: () => insertDocLinksToChannel('zalo') },
+                  { label: '🔗 Chèn Link Bài', action: () => insertArticleLinkToChannel('zalo') }
+                ].map(chip => (
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#0369A1', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                ))}
+
+                {(activeChannel === 'web' || activeChannel === 'schedule') && [
+                  { label: '✍️ Rà soát chính tả', action: () => runAi('Rà soát chuẩn mực ngữ pháp và chính tả toàn bài') },
+                  { label: '📄 Xuất Word', action: () => runAi('Xuất bài ra file Word (.docx)') },
+                  { label: '📑 Xuất PDF', action: () => runAi('Xuất bài ra file PDF') },
+                  { label: '📊 Đọc kinh phí Excel', action: () => runAi('Đọc file Excel dự toán kinh phí') }
+                ].map(chip => (
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#334155', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                ))}
+              </div>
+            )}
+
+            <div style={{ padding: '10px 12px', background: '#FFFFFF', borderTop: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <textarea
+                id="ai-prompt-input"
+                value={aiPrompt}
+                rows={3}
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
+                autoComplete="off"
+                onChange={e => setAiPrompt(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    runAi();
+                  }
+                }}
+                placeholder={
+                  selectedText
+                    ? '👉 Nhập yêu cầu chỉnh sửa đoạn văn đang bôi đen (ví dụ: rút gọn, đổi giọng văn, thêm số liệu...)...'
+                    : activeChannel === 'fb'
+                      ? '💬 Nhập yêu cầu cho Trợ lý Facebook: viết mở đầu thu hút, gắn hashtag, chèn liên kết...'
+                      : activeChannel === 'zalo'
+                        ? '📱 Nhập yêu cầu cho Trợ lý Zalo OA: soạn bản tin ngắn, điểm danh đại biểu, trích xuất thông báo...'
+                        : '💡 Nhập yêu cầu chỉ đạo cho Trợ lý AI (ví dụ: "Viết bài tập trung vào trận chung kết bóng đá nam", "Bổ sung danh sách khen thưởng...", "Rà soát lại chính tả toàn bài")...'
+                }
+                style={{
+                  width: '100%',
+                  minHeight: '80px',
+                  maxHeight: '180px',
+                  padding: '10px 12px',
+                  border: '1.5px solid #CBD5E1',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  lineHeight: '1.55',
+                  outline: 'none',
+                  background: '#F8FAFC',
+                  color: '#0F172A',
+                  resize: 'vertical',
+                  fontFamily: 'inherit',
+                  boxSizing: 'border-box',
+                  transition: 'border-color 0.2s, background 0.2s'
+                }}
+                onFocus={e => {
+                  e.target.style.borderColor = '#0284C7';
+                  e.target.style.background = '#FFFFFF';
+                }}
+                onBlur={e => {
+                  e.target.style.borderColor = '#CBD5E1';
+                  e.target.style.background = '#F8FAFC';
+                }}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ fontSize: '10px', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <i className="fa-regular fa-keyboard" /> Nhấn <strong>Enter</strong> để gửi • <strong>Shift + Enter</strong> xuống dòng
+                </span>
+                <button
+                  id="ai-send-btn"
+                  onClick={() => runAi()}
+                  disabled={aiLoading}
+                  style={{
+                    background: aiLoading ? '#94A3B8' : 'linear-gradient(135deg, #002855, #2563EB)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '7px 16px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    cursor: aiLoading ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
+                    transition: 'all 0.15s'
+                  }}
+                  title="Gửi chỉ đạo cho Trợ lý AI"
+                >
+                  {aiLoading ? (
+                    <>
+                      <i className="fa-solid fa-spinner fa-spin" />
+                      <span>Đang xử lý...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-paper-plane" />
+                      <span>Gửi Chỉ Đạo</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
