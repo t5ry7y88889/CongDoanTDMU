@@ -269,10 +269,10 @@ const BaiViet = () => {
             )}
 
             {/* Image */}
-            {article.image && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
+            {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
               <div className="mb-4 text-center">
                 <img
-                  src={article.image}
+                  src={article.thumbImage || article.image}
                   alt={article.title}
                   className="img-fluid rounded shadow-sm w-100"
                   style={{ maxHeight: '480px', objectFit: 'cover' }}

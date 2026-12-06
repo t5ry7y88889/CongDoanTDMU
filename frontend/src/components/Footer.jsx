@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const Footer = () => {
   const [settings, setSettings] = useState({
@@ -10,8 +11,7 @@ const Footer = () => {
   });
 
   useEffect(() => {
-    fetch('/api/settings')
-      .then(r => r.json())
+    getSiteSettings()
       .then(res => {
         if (res.success && res.data) {
           setSettings(prev => ({ ...prev, ...res.data }));

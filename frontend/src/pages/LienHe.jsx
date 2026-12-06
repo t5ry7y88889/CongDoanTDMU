@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const LienHe = () => {
   const [unionBranches, setUnionBranches] = useState([]);
@@ -75,9 +76,8 @@ const LienHe = () => {
       })
       .catch(() => {});
 
-    // 3. Fetch site settings từ DB
-    fetch('/api/settings')
-      .then(r => r.json())
+    // 3. Fetch site settings từ cache dùng chung
+    getSiteSettings()
       .then(res => {
         if (res.success && res.data) {
           setSiteSettings(prev => ({ ...prev, ...res.data }));

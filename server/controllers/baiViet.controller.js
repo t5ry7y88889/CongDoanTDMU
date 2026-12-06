@@ -56,6 +56,13 @@ async function getDrafts(req, res) {
   }
 }
 
+function rewriteBodyImagesToThumbs(html) {
+  if (!html || typeof html !== 'string') return html;
+  return html.replace(/(<img\b[^>]*\bsrc=["'])([^"']+)(["'][^>]*>)/gi, (_m, pre, src, post) => {
+    return `${pre}${resolveThumbUrl(src)}${post}`;
+  });
+}
+
 /**
  * Lấy chi tiết một bài viết theo ID
  */
@@ -69,7 +76,15 @@ async function getArticleById(req, res) {
     const list = await getArticlesFromDb('all', 'all');
     const item = list.find(a => String(a.id) === String(articleId));
     if (!item) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
-    res.json({ success: true, data: item });
+
+    const optimized = {
+      ...item,
+      thumbImage: resolveThumbUrl(item.image),
+      content: rewriteBodyImagesToThumbs(item.content),
+      content_web: rewriteBodyImagesToThumbs(item.content_web),
+      noi_dung_web: rewriteBodyImagesToThumbs(item.noi_dung_web)
+    };
+    res.json({ success: true, data: optimized });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -58,30 +58,50 @@ const defaultData = {
   publish_logs: []
 };
 
+let _cachedDb = null;
+let _cachedMtimeMs = -1;
+
 function initDB() {
   if (!fs.existsSync(dbFilePath)) {
     saveDB(defaultData);
   }
 }
 
+function normalizeDbAliases(data) {
+  data.organizations = data.organizations || data.to_chuc || [];
+  data.union_branches = data.union_branches || data.to_cong_doan || [];
+  data.members = data.members || data.nhan_su || [];
+  data.welfare_programs = data.welfare_programs || data.phuc_loi || [];
+  data.aid_requests = data.aid_requests || data.don_tro_cap || [];
+  return data;
+}
+
 function loadDB() {
   initDB();
   try {
+    const stat = fs.statSync(dbFilePath);
+    if (_cachedDb && stat.mtimeMs === _cachedMtimeMs) {
+      return _cachedDb;
+    }
     const raw = fs.readFileSync(dbFilePath, 'utf8');
-    const data = JSON.parse(raw);
-    data.organizations = data.organizations || data.to_chuc || [];
-    data.union_branches = data.union_branches || data.to_cong_doan || [];
-    data.members = data.members || data.nhan_su || [];
-    data.welfare_programs = data.welfare_programs || data.phuc_loi || [];
-    data.aid_requests = data.aid_requests || data.don_tro_cap || [];
+    const data = normalizeDbAliases(JSON.parse(raw));
+    _cachedDb = data;
+    _cachedMtimeMs = stat.mtimeMs;
     return data;
-  } catch (err) {
+  } catch {
     return defaultData;
   }
 }
 
 function saveDB(data) {
+  normalizeDbAliases(data);
   fs.writeFileSync(dbFilePath, JSON.stringify(data, null, 2), 'utf8');
+  _cachedDb = data;
+  try {
+    _cachedMtimeMs = fs.statSync(dbFilePath).mtimeMs;
+  } catch {
+    _cachedMtimeMs = Date.now();
+  }
 }
 
 module.exports = { loadDB, saveDB };

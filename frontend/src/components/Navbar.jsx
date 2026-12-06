@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const location = useLocation();
@@ -46,8 +47,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   }, []);
 
   useEffect(() => {
-    fetch('/api/settings')
-      .then(r => r.json())
+    getSiteSettings()
       .then(res => {
         if (res.success && res.data) {
           setSettings(prev => ({ ...prev, ...res.data }));
