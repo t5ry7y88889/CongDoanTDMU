@@ -1,18 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import * as Diff from 'diff';
-import CKArticleEditor from '../components/editor/CKArticleEditor';
-import QuanLyTinTuc from '../components/admin/QuanLyTinTuc';
-import QuanLyCanBo from '../components/admin/QuanLyCanBo';
-import QuanLyCoCauToChuc from '../components/admin/QuanLyCoCauToChuc';
-import QuanLyBanners from '../components/admin/QuanLyBanners';
-import QuanLyPhucLoi from '../components/admin/QuanLyPhucLoi';
-import QuanLyBangDieuHanh from '../components/admin/QuanLyBangDieuHanh';
-import QuanLyCauHinhHeThong from '../components/admin/QuanLyCauHinhHeThong';
-import QuanLyHomThuGopY from '../components/admin/QuanLyHomThuGopY';
-import QuanLyKhoVanBan from '../components/admin/QuanLyKhoVanBan';
-import QuanLyNhatKyTacNghiep from '../components/admin/QuanLyNhatKyTacNghiep';
-import QuanLyLichXuatBan from '../components/admin/QuanLyLichXuatBan';
 import KhungKhoiDongBaiMoi from '../components/admin/KhungKhoiDongBaiMoi';
 import HopThoaiDangNhap from '../components/admin/HopThoaiDangNhap.modal';
 import StudioDraftsDrawer from '../components/admin/studio/StudioDraftsDrawer';
@@ -24,127 +11,17 @@ import StudioAiSettingsModal from '../components/admin/studio/StudioAiSettingsMo
 import StudioOmnichannelModal from '../components/admin/studio/StudioOmnichannelModal';
 import StudioChannelConfigModal from '../components/admin/studio/StudioChannelConfigModal';
 import StudioZaloQrModal from '../components/admin/studio/StudioZaloQrModal';
-import { SAMPLE_DOSSIERS } from '../data/sampleDossiers';
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function escHtml(s) {
-  if (!s) return '';
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-async function readAsDataURL(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = e => res(e.target.result);
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
-
-async function requestVisionCaption({ imageUrl, fileName, context }) {
-  const isDataUri = typeof imageUrl === 'string' && imageUrl.startsWith('data:');
-  const res = await fetch('/api/ai/vision-caption', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      imageBase64: isDataUri ? imageUrl : '',
-      photoUrl: isDataUri ? '' : imageUrl,
-      fileName,
-      context: context || 'Công đoàn Trường Đại học Thủ Dầu Một',
-      apiKey: localStorage.getItem('gemini_custom_api_key') || '',
-      groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
-    })
-  });
-  let data = {};
-  try {
-    data = await res.json();
-  } catch {}
-  if (!res.ok || !data.success || !data.caption) {
-    throw new Error(data.error || `AI Vision lỗi HTTP ${res.status}`);
-  }
-  return data.caption;
-}
-
-async function getFilesFromDataTransferItems(items) {
-  const fileList = [];
-  const queue = [];
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (item.webkitGetAsEntry) {
-      const entry = item.webkitGetAsEntry();
-      if (entry) queue.push(entry);
-    } else if (item.kind === 'file') {
-      const f = item.getAsFile();
-      if (f) fileList.push(f);
-    }
-  }
-  async function traverse(entry) {
-    if (!entry) return;
-    if (entry.isFile) {
-      try {
-        const file = await new Promise((res, rej) => entry.file(res, rej));
-        if (!file.name.startsWith('.') && !file.name.startsWith('~$') && file.name !== 'Thumbs.db') fileList.push(file);
-      } catch {}
-    } else if (entry.isDirectory) {
-      const dr = entry.createReader();
-      const readE = () => new Promise((res, rej) => dr.readEntries(res, rej));
-      try {
-        let es = await readE();
-        while (es && es.length > 0) {
-          for (const ch of es) await traverse(ch);
-          es = await readE();
-        }
-      } catch {}
-    }
-  }
-  for (const e of queue) await traverse(e);
-  return fileList;
-}
-
-// ─── Nav items ────────────────────────────────────────────────────────────────
-const ROLE_PERMISSIONS = {
-  admin: ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'organization', 'feedback', 'welfare', 'users', 'audits', 'banners', 'settings'],
-  editor: ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'feedback', 'welfare', 'settings'],
-  contributor: ['dashboard', 'articles', 'ai-creator', 'documents', 'templates']
-};
-
-const navSections = [
-  { label: 'TỔNG QUAN', items: [
-    { id: 'dashboard', label: 'Bảng Điều Hành', icon: 'fa-solid fa-gauge-high', color: '#38BDF8' }
-  ]},
-  { label: 'TRUYỀN THÔNG ĐA KÊNH', items: [
-    { id: 'articles', label: 'Quản Lý Tin Tức', icon: 'fa-solid fa-newspaper', color: '#60A5FA' },
-    { id: 'ai-creator', label: 'Soạn Thảo & Biên Tập', icon: 'fa-solid fa-wand-magic-sparkles', color: '#F59E0B', badge: 'CMS' },
-    { id: 'schedule', label: 'Lịch Xuất Bản', icon: 'fa-solid fa-calendar-check', color: '#C084FC' },
-    { id: 'documents', label: 'Kho Văn Bản', icon: 'fa-solid fa-folder-open', color: '#34D399' },
-    { id: 'templates', label: 'Kho Biểu Mẫu', icon: 'fa-solid fa-file-word', color: '#0284C7', count: '5' }
-  ]},
-  { label: 'NGHIỆP VỤ CÔNG ĐOÀN', items: [
-    { id: 'organization', label: 'Cơ Cấu Tổ Chức', icon: 'fa-solid fa-sitemap', color: '#0EA5E9' },
-    { id: 'feedback', label: 'Hòm Thư Góp Ý', icon: 'fa-solid fa-envelope-open-text', color: '#EC4899' },
-    { id: 'welfare', label: 'Quản Lý Phúc Lợi', icon: 'fa-solid fa-hand-holding-heart', color: '#F59E0B' },
-    { id: 'users', label: 'Cán Bộ & Phân Quyền', icon: 'fa-solid fa-users-gear', color: '#F87171' },
-    { id: 'audits', label: 'Nhật Ký Tác Nghiệp', icon: 'fa-solid fa-clock-rotate-left', color: '#A78BFA' },
-    { id: 'banners', label: 'Quản Trị Banners', icon: 'fa-solid fa-images', color: '#F43F5E', count: '2' },
-    { id: 'settings', label: 'Cấu Hình & Tiện Ích', icon: 'fa-solid fa-sliders', color: '#10B981' }
-  ]}
-];
-
-const navTitles = {
-  'dashboard': 'Bảng Điều Hành & Thống Kê',
-  'articles': 'Quản Lý Tin Tức & Bài Viết',
-  'ai-creator': 'Soạn Thảo & Biên Tập',
-  'schedule': 'Lịch Xuất Bản Đa Kênh',
-  'documents': 'Kho Văn Bản Chỉ Đạo & Điều Hành',
-  'templates': 'Kho Biểu Mẫu Nghiệp Vụ Công Đoàn',
-  'feedback': 'Hòm Thư Góp Ý & Nguyện Vọng',
-  'organization': 'Quản Lý Cơ Cấu Tổ Chức & Cán Bộ',
-    'welfare': 'Quản Lý Văn Bản & Chính Sách Phúc Lợi',
-  'users': 'Cán Bộ & Phân Quyền',
-  'audits': 'Nhật Ký Tác Nghiệp Hệ Thống',
-  'banners': 'Quản Trị Banners & Slider Trình Chiếu Trang Chủ',
-  'settings': 'Cấu Hình Hệ Thống & Tiện Ích Động (Thông Báo Ticker, Liên Kết Ngoài, Chuyên Mục, Hotline)'
-};
+import StudioWebEditorCanvas from '../components/admin/studio/StudioWebEditorCanvas';
+import StudioAdminModulesRouter from '../components/admin/studio/StudioAdminModulesRouter';
+import {
+  escHtml,
+  readAsDataURL,
+  requestVisionCaption,
+  getFilesFromDataTransferItems,
+  ROLE_PERMISSIONS,
+  navSections,
+  navTitles
+} from '../components/admin/studio/studioHelpers';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -200,7 +77,7 @@ export default function AdminStudio() {
   const [zaloPhoto, setZaloPhoto] = useState(null);
   const [senderPhoneInput, setSenderPhoneInput] = useState('0912345678');
   const [recipientPhoneInput, setRecipientPhoneInput] = useState('0386543483');
-  const [zaloTargetMode, setZaloTargetMode] = useState('group'); // 'group' | 'personal'
+  const [zaloTargetMode] = useState('group'); // 'group' | 'personal'
   const [zaloGroupLink, setZaloGroupLink] = useState('https://zalo.me/g/wdhpzaoap7wkxb074exv');
   const [zaloBotStatus, setZaloBotStatus] = useState({ isConnected: false, botInfo: null });
   const [zaloQrModalOpen, setZaloQrModalOpen] = useState(false);
@@ -290,7 +167,7 @@ export default function AdminStudio() {
   const [aiInlineLoading, setAiInlineLoading] = useState(false); // Bubble Menu loading state
 
   // ── Unified Snapshot Stack (Rollback duy nhất cho cả Groq + Gemini + User) ──
-  const [snapshotStack, setSnapshotStack] = useState([]); // [{id, ts, label, by, title, sapo, bodyHtml}]
+  const [_snapshotStack, setSnapshotStack] = useState([]); // [{id, ts, label, by, title, sapo, bodyHtml}]
   const pushSnapshot = useCallback((label = 'Thay đổi', by = 'user') => {
     const snap = {
       id: Date.now(),
@@ -442,29 +319,36 @@ export default function AdminStudio() {
   }, []);
 
   useEffect(() => {
-    fetchDrafts();
-    try {
-      const saved = JSON.parse(localStorage.getItem('tdmu_react_studio_draft') || '{}');
-      if (saved.title || saved.bodyHtml) {
-        setTitle(saved.title || ''); setSapo(saved.sapo || ''); setBodyHtml(saved.bodyHtml || '');
-        if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
-        if (editorRef.current && saved.bodyHtml) editorRef.current.innerHTML = saved.bodyHtml;
-      }
-    } catch {}
-  }, []);
+    const t = setTimeout(() => {
+      fetchDrafts();
+      try {
+        const saved = JSON.parse(localStorage.getItem('tdmu_react_studio_draft') || '{}');
+        if (saved.title || saved.bodyHtml) {
+          setTitle(saved.title || '');
+          setSapo(saved.sapo || '');
+          setBodyHtml(saved.bodyHtml || '');
+          if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
+          if (saved.bodyHtml) editorRef.current?.setData?.(saved.bodyHtml);
+        }
+      } catch { /* ignore invalid local draft */ }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [fetchDrafts]);
 
   // Auto-expand Headline & Sapo textareas according to text content
   useEffect(() => {
-    if (titleRef.current && activeNav === 'ai-creator') {
-      titleRef.current.style.height = 'auto';
-      titleRef.current.style.height = `${Math.max(54, titleRef.current.scrollHeight)}px`;
+    const el = titleRef.current;
+    if (el && activeNav === 'ai-creator') {
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(54, el.scrollHeight)}px`;
     }
   }, [title, activeChannel, activeNav]);
 
   useEffect(() => {
-    if (sapoRef.current && activeNav === 'ai-creator') {
-      sapoRef.current.style.height = 'auto';
-      sapoRef.current.style.height = `${Math.max(80, sapoRef.current.scrollHeight)}px`;
+    const el = sapoRef.current;
+    if (el && activeNav === 'ai-creator') {
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(80, el.scrollHeight)}px`;
     }
   }, [sapo, activeChannel, activeNav]);
 
@@ -3010,216 +2894,27 @@ export default function AdminStudio() {
 
             {/* ── WEB CANVAS (DISTRACTION-FREE GOOGLE DOCS / NOTION STYLE) ── */}
             {activeChannel === 'web' && (
-              <div
-                style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '32px 24px 100px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}
-                onDragOver={e => { e.preventDefault(); setIsDraggingOver(true); }}
-                onDragLeave={() => setIsDraggingOver(false)}
-                onDrop={handleDrop}
-              >
-                {/* Drop overlay */}
-                {isDraggingOver && (
-                  <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(37,99,235,0.15)', border: '3px dashed #2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                    <div style={{ background: 'white', borderRadius: '16px', padding: '24px 40px', fontSize: '18px', fontWeight: '800', color: '#2563EB', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}>
-                      📂 Thả tài liệu hoặc ảnh vào đây để nạp vào Trợ lý Biên tập
-                    </div>
-                  </div>
-                )}
-
-                {/* World-Class Editorial Paper Canvas (Medium / Notion / Newsroom Style) */}
-                <div style={{
-                  width: '100%',
-                  maxWidth: '920px',
-                  minHeight: '100%',
-                  height: 'fit-content',
-                  background: '#FFFFFF',
-                  borderRadius: '12px',
-                  boxShadow: '0 4px 25px -4px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
-                  border: '1px solid #E2E8F0',
-                  padding: '36px 44px 60px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  boxSizing: 'border-box'
-                }}>
-                  {/* Banners thông báo trạng thái kiểm duyệt */}
-                  {activeArticleStatus === 'requires_revision' && (
-                    <div style={{
-                      background: '#FEF2F2',
-                      border: '1.5px solid #FCA5A5',
-                      borderRadius: '8px',
-                      padding: '12px 16px',
-                      marginBottom: '18px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '12px'
-                    }}>
-                      <i className="fa-solid fa-triangle-exclamation" style={{ color: '#DC2626', fontSize: '18px', marginTop: '2px' }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: '800', color: '#991B1B', fontSize: '13px', marginBottom: '2px' }}>
-                          BÀI VIẾT BỊ TRẢ VỀ YÊU CẦU CHỈNH SỬA
-                        </div>
-                        <div style={{ color: '#7F1D1D', fontSize: '12.5px', lineHeight: 1.4 }}>
-                          <strong>Ý kiến Ban Biên Tập:</strong> "{activeArticleReviewNotes || 'Cán bộ vui lòng rà soát và bổ sung hoàn thiện nội dung trước khi gửi lại thẩm định.'}"
-                        </div>
-                      </div>
-                      {currentUser?.role?.toLowerCase() === 'contributor' && (
-                        <button
-                          onClick={submitForReview}
-                          style={{
-                            background: '#DC2626',
-                            color: '#FFF',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontWeight: '700',
-                            fontSize: '11.5px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          <i className="fa-solid fa-paper-plane" /> Gửi lại thẩm định
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {activeArticleStatus === 'approved' && (
-                    <div style={{
-                      background: '#F0FDF4',
-                      border: '1.5px solid #86EFAC',
-                      borderRadius: '8px',
-                      padding: '10px 16px',
-                      marginBottom: '18px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}>
-                      <i className="fa-solid fa-circle-check" style={{ color: '#16A34A', fontSize: '16px' }} />
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#166534' }}>
-                        Bài viết đã được Ban Biên Tập phê duyệt đạt chuẩn! Vui lòng sang danh mục "Quản Lý Tin Tức" để tiến hành Xuất Bản Đa Kênh.
-                      </div>
-                    </div>
-                  )}
-
-                  {activeArticleStatus === 'pending_review' && (
-                    <div style={{
-                      background: '#FFFBEB',
-                      border: '1.5px solid #FCD34D',
-                      borderRadius: '8px',
-                      padding: '10px 16px',
-                      marginBottom: '18px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}>
-                      <i className="fa-solid fa-clock-rotate-left" style={{ color: '#D97706', fontSize: '16px' }} />
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#92400E' }}>
-                        Bài viết đang trong trạng thái chờ Ban Biên Tập thẩm định và phê duyệt.
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Seamless Headline (Title) */}
-                  <textarea
-                    id="article-title"
-                    ref={titleRef}
-                    value={title}
-                    spellCheck={false}
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    autoComplete="off"
-                    onChange={e => setTitle(e.target.value)}
-                    onInput={e => {
-                      e.target.style.height = 'auto';
-                      e.target.style.height = `${Math.max(48, e.target.scrollHeight)}px`;
-                    }}
-                    placeholder="Nhập tiêu đề bài báo..."
-                    style={{
-                      width: '100%',
-                      minHeight: '48px',
-                      fontSize: 'clamp(20px, 2.2vw, 26px)',
-                      fontWeight: '800',
-                      color: '#002855',
-                      border: 'none',
-                      borderBottom: '1px solid transparent',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                      padding: '0 0 10px 0',
-                      lineHeight: '1.35',
-                      background: 'transparent',
-                      boxSizing: 'border-box',
-                      resize: 'none',
-                      overflowY: 'hidden',
-                      transition: 'border-color 0.2s',
-                      marginBottom: '14px',
-                      wordBreak: 'normal',
-                      overflowWrap: 'break-word'
-                    }}
-                    onFocus={e => { e.target.style.borderBottomColor = '#BFDBFE'; }}
-                    onBlur={e => { e.target.style.borderBottomColor = 'transparent'; }}
-                  />
-
-                  {/* Seamless Sapo (Lead Deck) */}
-                  <div style={{
-                    background: '#F8FAFC',
-                    borderLeft: '4px solid #2563EB',
-                    borderRadius: '0 8px 8px 0',
-                    padding: '12px 18px',
-                    marginBottom: '20px',
-                    transition: 'background 0.2s'
-                  }}>
-                    <textarea
-                      id="article-sapo"
-                      ref={sapoRef}
-                      value={sapo}
-                      spellCheck={false}
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      autoComplete="off"
-                      onChange={e => setSapo(e.target.value)}
-                      onInput={e => {
-                        e.target.style.height = 'auto';
-                        e.target.style.height = `${Math.max(64, e.target.scrollHeight)}px`;
-                      }}
-                      placeholder="Tóm tắt ngắn gọn nội dung trọng tâm của sự kiện..."
-                      style={{
-                        width: '100%',
-                        minHeight: '64px',
-                        border: 'none',
-                        background: 'transparent',
-                        fontSize: 'clamp(13.5px, 1.1vw, 15px)',
-                        fontStyle: 'italic',
-                        lineHeight: '1.65',
-                        color: '#334155',
-                        outline: 'none',
-                        resize: 'none',
-                        overflowY: 'hidden',
-                        fontFamily: 'inherit',
-                        boxSizing: 'border-box',
-                        padding: '0',
-                        wordBreak: 'normal',
-                        overflowWrap: 'break-word'
-                      }}
-                    />
-                  </div>
-
-                  {/* CKEditor 5 Core Canvas */}
-                  <div id="article-content" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <CKArticleEditor
-                      ref={editorRef}
-                      value={bodyHtml}
-                      onChange={setBodyHtml}
-                      onSelectionChange={(text) => setSelectedText(text)}
-                      onAiInlineEdit={handleAiInlineEdit}
-                      aiLoading={aiInlineLoading}
-                      placeholder="Nhập nội dung chi tiết bài viết..."
-                    />
-                  </div>
-
-                </div>
-              </div>
+              <StudioWebEditorCanvas
+                isDraggingOver={isDraggingOver}
+                setIsDraggingOver={setIsDraggingOver}
+                handleDrop={handleDrop}
+                activeArticleStatus={activeArticleStatus}
+                activeArticleReviewNotes={activeArticleReviewNotes}
+                currentUser={currentUser}
+                submitForReview={submitForReview}
+                titleRef={titleRef}
+                title={title}
+                setTitle={setTitle}
+                sapoRef={sapoRef}
+                sapo={sapo}
+                setSapo={setSapo}
+                editorRef={editorRef}
+                bodyHtml={bodyHtml}
+                setBodyHtml={setBodyHtml}
+                setSelectedText={setSelectedText}
+                handleAiInlineEdit={handleAiInlineEdit}
+                aiInlineLoading={aiInlineLoading}
+              />
             )}
 
             {/* ── FACEBOOK CHANNEL ────────────────────────────────────────── */}
@@ -3378,56 +3073,30 @@ export default function AdminStudio() {
           position: 'relative',
           display: activeNav === 'ai-creator' ? 'none' : 'flex'
         }}>
-          {activeNav === 'articles' ? (
-            <QuanLyTinTuc
-              currentUser={currentUser}
-              onEditArticle={loadArticleToEditor}
-              onNewArticle={() => {
-                setTitle('');
-                setSapo('');
-                setBodyHtml('');
-                setActiveArticleId(null);
-                setActiveArticleStatus('draft');
-                setActiveArticleReviewNotes('');
-                setSelectedText('');
-                setActiveDiff(null);
-                setAttachedFiles([]);
-                setEventPhotos([]);
-                setFbCaption('');
-                setZaloText('');
-                if (editorRef.current) {
-                  if (editorRef.current.setData) editorRef.current.setData('');
-                  else editorRef.current.innerHTML = '';
-                }
-                setIsStartingNewArticle(true);
-                setActiveNav('ai-creator');
-              }}
-            />
-          ) : activeNav === 'dashboard' ? (
-            <QuanLyBangDieuHanh />
-          ) : activeNav === 'organization' ? (
-            <QuanLyCoCauToChuc currentUser={currentUser} />
-          ) : activeNav === 'users' ? (
-            <QuanLyCanBo onOpenAuthModal={() => setAuthModalOpen(true)} currentUser={currentUser} />
-          ) : activeNav === 'banners' ? (
-            <QuanLyBanners />
-          ) : activeNav === 'welfare' ? (
-            <QuanLyPhucLoi />
-          ) : activeNav === 'documents' ? (
-            <QuanLyKhoVanBan initialTab="documents" />
-          ) : activeNav === 'templates' ? (
-            <QuanLyKhoVanBan initialTab="templates" />
-          ) : activeNav === 'feedback' ? (
-            <QuanLyHomThuGopY />
-          ) : activeNav === 'schedule' ? (
-            <QuanLyLichXuatBan onGoToEditor={() => setActiveNav('ai-creator')} />
-          ) : activeNav === 'audits' ? (
-            <QuanLyNhatKyTacNghiep />
-          ) : activeNav === 'settings' ? (
-            <QuanLyCauHinhHeThong />
-          ) : (
-            <QuanLyBangDieuHanh />
-          )}
+          <StudioAdminModulesRouter
+            activeNav={activeNav}
+            currentUser={currentUser}
+            onEditArticle={loadArticleToEditor}
+            onNewArticle={() => {
+              setTitle('');
+              setSapo('');
+              setBodyHtml('');
+              setActiveArticleId(null);
+              setActiveArticleStatus('draft');
+              setActiveArticleReviewNotes('');
+              setSelectedText('');
+              setActiveDiff(null);
+              setAttachedFiles([]);
+              setEventPhotos([]);
+              setFbCaption('');
+              setZaloText('');
+              editorRef.current?.setData?.('');
+              setIsStartingNewArticle(true);
+              setActiveNav('ai-creator');
+            }}
+            onOpenAuthModal={() => setAuthModalOpen(true)}
+            onGoToEditor={() => setActiveNav('ai-creator')}
+          />
         </div>
       </div>
 

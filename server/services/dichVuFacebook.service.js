@@ -11,7 +11,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
 const { getChannelCredentials, getAccountById } = require('./dichVuCauHinhKenh.service');
 
 /**
@@ -20,7 +19,7 @@ const { getChannelCredentials, getAccountById } = require('./dichVuCauHinhKenh.s
 function resolveLocalImagePath(pUrl) {
   if (!pUrl || typeof pUrl !== 'string' || pUrl.startsWith('data:')) return null;
   // Bỏ tiền tố http://localhost:port hoặc tương đương
-  let clean = pUrl.replace(/^https?:\/\/[^\/]+/, '');
+  let clean = pUrl.replace(/^https?:\/\/[^/]+/, '');
   clean = clean.split('?')[0].replace(/^\/+/, '');
   if (!clean) return null;
 

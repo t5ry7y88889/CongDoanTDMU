@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 const VanBan = () => {
   const location = useLocation();
@@ -12,28 +12,26 @@ const VanBan = () => {
 
   useEffect(() => {
     const hash = location.hash.replace('#', '').replace('-', '');
-    if (hash) {
-      setSelectedCategory(hash);
-    }
+    if (!hash) return;
+    const t = setTimeout(() => setSelectedCategory(hash), 0);
+    return () => clearTimeout(t);
   }, [location.hash]);
 
   useEffect(() => {
-    fetchDocuments();
+    let active = true;
+    fetch('/api/documents')
+      .then(r => r.json())
+      .then(res => {
+        if (active && res.success && Array.isArray(res.data)) {
+          setDocuments(res.data);
+        }
+      })
+      .catch(err => console.error('Error fetching documents:', err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
-
-  const fetchDocuments = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/documents').then(r => r.json());
-      if (res.success && Array.isArray(res.data)) {
-        setDocuments(res.data);
-      }
-    } catch (err) {
-      console.error('Error fetching documents:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const strip = (str) =>
     (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();

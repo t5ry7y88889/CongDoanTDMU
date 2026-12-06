@@ -11,9 +11,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const { loadDB, saveDB } = require('../db');
 const {
-  getUsersFromDb,
   getUserByEmailFromDb,
   getUserByIdFromDb,
   createUserInDb,

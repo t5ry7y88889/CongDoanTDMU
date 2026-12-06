@@ -77,7 +77,7 @@ function fixVietnameseFont(str) {
   // Tilde: ~ (U+007E), ˜ (U+02DC)
   s = s.replace(/([aAăĂâÂeEêÊiIoOôÔơƠuUưƯyY])[~\u02DC]/g, (m, c) => tildeMap[c] || m);
   // Hook: ˀ (U+02C0), ̉ (U+0309)
-  s = s.replace(/([aAăĂâÂeEêÊiIoOôÔơƠuUưƯyY])[\u02C0\u0309]/g, (m, c) => hookMap[c] || m);
+  s = s.replace(/([aAăĂâÂeEêÊiIoOôÔơƠuUưƯyY])(?:\u02C0|\u0309)/g, (m, c) => hookMap[c] || m);
   // Dot: ̣ (U+0323)
   s = s.replace(/([aAăĂâÂeEêÊiIoOôÔơƠuUưƯyY])\u0323/g, (m, c) => dotMap[c] || m);
   // Circumflex: ^, ˆ (U+02C6)
@@ -98,7 +98,10 @@ function cleanAndFilterText(rawText) {
     .replace(/\r/g, '\n');
 
   // Strip null bytes and non-printable control characters (except tabs and newlines)
-  text = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+  text = [...text].filter((ch) => {
+    const code = ch.charCodeAt(0);
+    return (code >= 32 && code !== 127) || code === 9 || code === 10;
+  }).join('');
 
   // Strip common repetitive page headers / footers / page numbering
   // Examples: "Trang 1/5", "Page 2 of 10", "- 1 -", "Trang 2"
@@ -137,12 +140,12 @@ function extractMetadataAndFacts(text) {
   if (!text) return metadata;
 
   // Dates
-  const dateRegex = /\b(?:\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}|\d{1,2}\s+tháng\s+\d{1,2}(?:\s+năm\s+\d{4})?)\b/gi;
+  const dateRegex = /\b(?:\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}|\d{1,2}\s+tháng\s+\d{1,2}(?:\s+năm\s+\d{4})?)\b/gi;
   const foundDates = text.match(dateRegex) || [];
   metadata.dates = [...new Set(foundDates)].slice(0, 5);
 
   // Locations
-  const locRegex = /(?:tại|ở|địa điểm:?)\s+([A-ZÀ-Ỹ0-9][^,\.\n;\(\)]{3,60})/gi;
+  const locRegex = /(?:tại|ở|địa điểm:?)\s+([A-ZÀ-Ỹ0-9][^,.\n;()]{3,60})/gi;
   let match;
   while ((match = locRegex.exec(text)) !== null) {
     const loc = match[1].trim();

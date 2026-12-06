@@ -31,7 +31,7 @@ const {
   getArticleStatsFromDb,
   getArticlesFromDb
 } = require('../mssql_db');
-const { loadDB } = require('../db');
+const { resolveThumbUrl } = require('../utils/thumbResolver.util');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'TDMU_CONGDOAN_PORTAL_SECRET_KEY_2026_V2';
 
@@ -41,7 +41,7 @@ function resolveOptionalUserId(req) {
     try {
       const decoded = jwt.verify(authHeader.slice(7), JWT_SECRET);
       if (decoded && decoded.id) return parseInt(decoded.id) || null;
-    } catch (_) {}
+    } catch { /* ignore invalid jwt */ }
   }
   const bodyUid = req.body && (req.body.updatedBy || req.body.userId);
   return bodyUid ? (parseInt(bodyUid) || null) : null;
@@ -147,7 +147,12 @@ router.get('/banners', async (req, res) => {
   try {
     const onlyActive = req.query.all !== 'true';
     const list = await getBannersFromDb(onlyActive);
-    res.json({ success: true, count: list.length, data: list });
+    const enriched = list.map((b) => {
+      const img = b.image || b.HinhAnhUrl;
+      const thumbImage = resolveThumbUrl(img);
+      return thumbImage && thumbImage !== img ? { ...b, thumbImage } : b;
+    });
+    res.json({ success: true, count: enriched.length, data: enriched });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -197,7 +202,7 @@ router.get('/settings', async (req, res) => {
 router.put('/settings', async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
-    const { userId, updatedBy: _u, ...settingsPayload } = req.body || {};
+    const { userId: _userId, updatedBy: _u, ...settingsPayload } = req.body || {};
     const updated = await updateSiteSettingsInDb(settingsPayload, updatedBy);
     res.json({ success: true, message: 'Đã lưu cấu hình hệ thống', data: updated });
   } catch (err) {
@@ -351,7 +356,7 @@ router.post(['/upload/image', '/upload', '/upload-image'], (req, res) => {
       else if (parts[0].includes('svg')) ext = '.svg';
     }
 
-    const orig = (filename || name || 'upload').replace(/[^a-zA-Z0-9_\-\.]/g, '_');
+    const orig = (filename || name || 'upload').replace(/[^a-zA-Z0-9_.-]/g, '_');
     const safeBase = path.basename(orig, path.extname(orig)).slice(0, 30);
     const uniqueFileName = `${safeBase}_${Date.now()}${ext}`;
 

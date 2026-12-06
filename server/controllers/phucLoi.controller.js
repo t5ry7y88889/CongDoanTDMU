@@ -9,7 +9,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { loadDB, saveDB } = require('../db');
 const {
   getWelfareFromDb,
   insertWelfarePostToDb,

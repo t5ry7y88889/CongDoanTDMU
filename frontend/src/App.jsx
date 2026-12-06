@@ -1,24 +1,29 @@
-﻿import React, { useState, useEffect, createContext, useContext } from 'react';
+﻿import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BookmarksDrawer from './components/BookmarksDrawer';
 import Home from './pages/Home';
-import GioiThieu from './pages/GioiThieu';
-import CoCauToChuc from './pages/CoCauToChuc';
-import TinTuc from './pages/TinTuc';
-import PhucLoiDoanVien from './pages/PhucLoiDoanVien';
-import VanBan from './pages/VanBan';
-import BieuMau from './pages/BieuMau';
-import LienHe from './pages/LienHe';
-import BaiViet from './pages/BaiViet';
-import PhongBienTapStudio from './pages/PhongBienTapStudio';
-import DangNhap from './pages/DangNhap';
-import HoSoCaNhan from './pages/HoSoCaNhan';
+import { BookmarkProvider, useBookmarks } from './context/BookmarkContext';
 
-export const BookmarkContext = createContext();
+const GioiThieu = lazy(() => import('./pages/GioiThieu'));
+const CoCauToChuc = lazy(() => import('./pages/CoCauToChuc'));
+const TinTuc = lazy(() => import('./pages/TinTuc'));
+const PhucLoiDoanVien = lazy(() => import('./pages/PhucLoiDoanVien'));
+const VanBan = lazy(() => import('./pages/VanBan'));
+const BieuMau = lazy(() => import('./pages/BieuMau'));
+const LienHe = lazy(() => import('./pages/LienHe'));
+const BaiViet = lazy(() => import('./pages/BaiViet'));
+const PhongBienTapStudio = lazy(() => import('./pages/PhongBienTapStudio'));
+const DangNhap = lazy(() => import('./pages/DangNhap'));
+const HoSoCaNhan = lazy(() => import('./pages/HoSoCaNhan'));
 
-export const useBookmarks = () => useContext(BookmarkContext);
+const PageLoader = () => (
+  <div className="container py-5 my-4 text-center text-muted">
+    <i className="fa-solid fa-circle-notch fa-spin fa-2x text-primary mb-2"></i>
+    <div className="small">Đang tải nội dung...</div>
+  </div>
+);
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -96,94 +101,42 @@ const LinkInterceptor = ({ children }) => {
 
 function AppContent() {
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
-  const [bookmarks, setBookmarks] = useState([]);
+  const { bookmarks, removeBookmark } = useBookmarks();
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin') || location.pathname === '/admin.html';
 
-  // Load bookmarks from localStorage on initial render
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('tdmu_read_later') || '[]');
-      setBookmarks(saved);
-    } catch (e) {
-      setBookmarks([]);
-    }
-  }, []);
-
-  const saveBookmarksToStorage = (newList) => {
-    setBookmarks(newList);
-    try {
-      localStorage.setItem('tdmu_read_later', JSON.stringify(newList));
-    } catch (e) {
-      console.warn('LocalStorage save error:', e);
-    }
-  };
-
-  const toggleBookmark = (article) => {
-    if (!article) return false;
-    const articleId = parseInt(article.id || article.article_id);
-    const exists = bookmarks.some(b => (b.id == articleId || b.article_id == articleId));
-
-    if (exists) {
-      const updated = bookmarks.filter(b => (b.id != articleId && b.article_id != articleId));
-      saveBookmarksToStorage(updated);
-      return false;
-    } else {
-      const item = {
-        id: articleId,
-        article_id: articleId,
-        title: article.title || article.tieu_de || 'Bài viết Công đoàn',
-        thumbnail: article.image || article.thumbnail || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600',
-        date: article.createdAt || article.date || new Date().toISOString()
-      };
-      const updated = [item, ...bookmarks];
-      saveBookmarksToStorage(updated);
-      return true;
-    }
-  };
-
-  const removeBookmark = (articleId) => {
-    const updated = bookmarks.filter(b => (b.id != articleId && b.article_id != articleId));
-    saveBookmarksToStorage(updated);
-  };
-
-  const isBookmarked = (articleId) => {
-    if (!articleId) return false;
-    return bookmarks.some(b => (b.id == articleId || b.article_id == articleId));
-  };
-
-  // Dedicated clean layout for Admin Newsroom Studio
   if (isAdmin) {
     return (
-      <BookmarkContext.Provider value={{ bookmarks, toggleBookmark, removeBookmark, isBookmarked }}>
-        <ErrorBoundary>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/admin" element={<PhongBienTapStudio />} />
             <Route path="/admin/studio" element={<PhongBienTapStudio />} />
             <Route path="/admin.html" element={<PhongBienTapStudio />} />
             <Route path="*" element={<PhongBienTapStudio />} />
           </Routes>
-        </ErrorBoundary>
-      </BookmarkContext.Provider>
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
   return (
-    <BookmarkContext.Provider value={{ bookmarks, toggleBookmark, removeBookmark, isBookmarked }}>
-      <LinkInterceptor>
-        <div className="main-content-wrapper">
-          <Navbar
-            onOpenBookmarks={() => setIsBookmarksOpen(true)}
-            bookmarkCount={bookmarks.length}
-          />
+    <LinkInterceptor>
+      <div className="main-content-wrapper">
+        <Navbar
+          onOpenBookmarks={() => setIsBookmarksOpen(true)}
+          bookmarkCount={bookmarks.length}
+        />
 
-          <ErrorBoundary>
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/index" element={<Home />} />
               <Route path="/gioi-thieu" element={<GioiThieu />} />
               <Route path="/co-cau-to-chuc" element={<CoCauToChuc />} />
               <Route path="/tin-tuc" element={<TinTuc />} />
+              <Route path="/phuc-loi" element={<PhucLoiDoanVien />} />
               <Route path="/phuc-loi-doan-vien" element={<PhucLoiDoanVien />} />
               <Route path="/van-ban" element={<VanBan />} />
               <Route path="/bieu-mau" element={<BieuMau />} />
@@ -213,27 +166,29 @@ function AppContent() {
 
               <Route path="*" element={<Home />} />
             </Routes>
-          </ErrorBoundary>
-        </div>
+          </Suspense>
+        </ErrorBoundary>
+      </div>
 
-        <Footer />
+      <Footer />
 
-        <BookmarksDrawer
-          isOpen={isBookmarksOpen}
-          onClose={() => setIsBookmarksOpen(false)}
-          bookmarks={bookmarks}
-          onRemoveBookmark={removeBookmark}
-        />
-      </LinkInterceptor>
-    </BookmarkContext.Provider>
+      <BookmarksDrawer
+        isOpen={isBookmarksOpen}
+        onClose={() => setIsBookmarksOpen(false)}
+        bookmarks={bookmarks}
+        onRemoveBookmark={removeBookmark}
+      />
+    </LinkInterceptor>
   );
 }
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <BookmarkProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </BookmarkProvider>
   );
 }
 

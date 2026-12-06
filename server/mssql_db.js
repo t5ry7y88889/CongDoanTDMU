@@ -2430,7 +2430,7 @@ async function updateSiteSettingsInDb(newSettings, updatedBy = null) {
   }
 
   const db = loadDB();
-  db.site_settings = { ...(db.site_settings || {}), ...newSettings };
+  db.site_settings = { ...db.site_settings, ...newSettings };
   saveDB(db);
   return db.site_settings;
 }

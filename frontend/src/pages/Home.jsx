@@ -21,8 +21,8 @@ const Home = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    // 1. Fetch live articles from API
-    fetch('/api/articles?status=published')
+    // 1. Fetch live articles from API (chế độ summaryOnly tránh tải toàn bộ nội dung HTML lớn)
+    fetch('/api/articles?status=published&summaryOnly=1')
       .then((r) => r.json())
       .then((data) => {
         if (data && data.data && Array.isArray(data.data)) {
@@ -156,9 +156,14 @@ const Home = () => {
                         onClick={() => openQuickArticle(art)}
                       >
                         <img
-                          src={art.image ? (art.image.startsWith('http') || art.image.startsWith('/') ? art.image : '/' + art.image) : '/images/banner.jpg'}
+                          src={(() => {
+                            const raw = art.thumbImage || art.image;
+                            return raw ? (raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw) : '/images/banner.jpg';
+                          })()}
                           className="new_item_img"
                           alt={art.title}
+                          loading="lazy"
+                          decoding="async"
                           onError={(e) => { e.target.onerror = null; e.target.src = '/images/banner.jpg'; }}
                         />
                       </div>

@@ -1,4 +1,4 @@
-import React, { useRef, useImperativeHandle, forwardRef, useCallback, useState, useEffect } from 'react';
+import React, { useRef, useImperativeHandle, forwardRef, useCallback } from 'react';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import {
   ClassicEditor,
@@ -46,8 +46,8 @@ const CKArticleEditor = forwardRef(({
   value = '',
   onChange,
   onSelectionChange,
-  onAiInlineEdit,
-  aiLoading = false,
+  onAiInlineEdit: _onAiInlineEdit,
+  aiLoading: _aiLoading = false,
   onBlur,
   onFocus,
   placeholder = 'Nội dung bài báo viết văn xuôi chính luận, không gạch đầu dòng...',
@@ -145,7 +145,7 @@ const CKArticleEditor = forwardRef(({
           }
           editor.model.insertObject(imageElement, null, null, { setSelection: 'after' });
         });
-      } catch (err) {
+      } catch {
         // Fallback through view/model fragment conversion
         try {
           const viewFragment = editor.data.processor.toView(
@@ -153,7 +153,7 @@ const CKArticleEditor = forwardRef(({
           );
           const modelFragment = editor.data.toModel(viewFragment);
           editor.model.insertContent(modelFragment);
-        } catch (e2) {
+        } catch {
           editor.execute('insertImage', { source: url, alt: cleanCap });
         }
       }

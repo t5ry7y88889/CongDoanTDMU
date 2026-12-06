@@ -4,7 +4,7 @@
  * Kiến trúc: MVC (Model - View - Controller)
  */
 
-const { loadDB, saveDB } = require('../db');
+const { resolveThumbUrl } = require('../utils/thumbResolver.util');
 const {
   getArticlesFromDb,
   insertArticleToDb,
@@ -14,11 +14,11 @@ const {
 } = require('../mssql_db');
 
 /**
- * Lấy danh sách bài viết (Hỗ trợ lọc theo chuyên mục, trạng thái và tìm kiếm)
+ * Lấy danh sách bài viết (Hỗ trợ lọc theo chuyên mục, trạng thái, tìm kiếm và ?summaryOnly=1)
  */
 async function getAllArticles(req, res) {
   try {
-    const { category, status, search } = req.query;
+    const { category, status, search, summaryOnly, fields } = req.query;
     let list = await getArticlesFromDb(category, status, search);
     list.sort((a, b) => {
       const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
@@ -27,7 +27,17 @@ async function getAllArticles(req, res) {
       return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
     });
 
-    res.json({ success: true, count: list.length, data: list });
+    const isSummaryMode = summaryOnly === '1' || summaryOnly === 'true' || fields === 'list';
+    const enriched = list.map((item) => {
+      const thumbImage = resolveThumbUrl(item.image);
+      if (!isSummaryMode) {
+        return thumbImage && thumbImage !== item.image ? { ...item, thumbImage } : item;
+      }
+      const { content: _c, packageData: _p, photos: _ph, ...rest } = item;
+      return { ...rest, thumbImage };
+    });
+
+    res.json({ success: true, count: enriched.length, data: enriched });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -54,7 +64,7 @@ async function getArticleById(req, res) {
     const articleId = parseInt(req.params.id);
     try {
       await incrementArticleReactionInDb(articleId, 'view');
-    } catch (e) {}
+    } catch { /* ignore view counter error */ }
 
     const list = await getArticlesFromDb('all', 'all');
     const item = list.find(a => String(a.id) === String(articleId));
@@ -126,7 +136,7 @@ async function updateArticle(req, res) {
 async function reviewArticle(req, res) {
   try {
     const { id } = req.params;
-    const { action, reviewNotes, reviewerName, reviewerId } = req.body;
+    const { action, reviewNotes, reviewerName: _reviewerName, reviewerId } = req.body;
     let targetStatus = 'approved';
     if (action === 'request_revision' || action === 'reject') {
       targetStatus = 'requires_revision';

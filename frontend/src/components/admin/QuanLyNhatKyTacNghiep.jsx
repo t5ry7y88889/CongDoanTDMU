@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 export default function QuanLyNhatKyTacNghiep() {
   const [logs, setLogs] = useState([]);
@@ -6,14 +6,13 @@ export default function QuanLyNhatKyTacNghiep() {
   const [search, setSearch] = useState('');
   const [filterAction, setFilterAction] = useState('all');
 
-  const loadLogs = async () => {
+  const loadLogs = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/audits').then(r => r.json());
       if (res.success && Array.isArray(res.data)) {
         setLogs(res.data);
       } else {
-        // Fallback or demo logs if database table is fresh
         setLogs([
           {
             id: 1,
@@ -49,11 +48,12 @@ export default function QuanLyNhatKyTacNghiep() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadLogs();
-  }, []);
+    const t = setTimeout(() => { loadLogs(); }, 0);
+    return () => clearTimeout(t);
+  }, [loadLogs]);
 
   const filteredLogs = logs.filter(log => {
     const text = ((log.user_name || '') + (log.user_email || '') + (log.target || '') + (log.details || '') + (log.action || '')).toLowerCase();
@@ -177,10 +177,10 @@ export default function QuanLyNhatKyTacNghiep() {
                   <tr key={log.id || idx} style={{ borderBottom: '1px solid #F1F5F9' }}>
                     <td style={{ padding: '14px 16px', color: '#64748B', whiteSpace: 'nowrap' }}>
                       <div style={{ fontWeight: '600', color: '#334155' }}>
-                        {new Date(log.created_at || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                        {log.created_at ? new Date(log.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
                       </div>
                       <div style={{ fontSize: '11px' }}>
-                        {new Date(log.created_at || Date.now()).toLocaleDateString('vi-VN')}
+                        {log.created_at ? new Date(log.created_at).toLocaleDateString('vi-VN') : '—'}
                       </div>
                     </td>
                     <td style={{ padding: '14px 16px' }}>

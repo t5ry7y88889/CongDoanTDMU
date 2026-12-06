@@ -14,8 +14,8 @@ require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
+const compression = require('compression');
 const { loadDB, saveDB } = require('./db');
-const { isMssqlConnected } = require('./mssql_db');
 
 // Khởi tạo các Route phân hệ chức năng (Đã chuẩn hóa danh xưng tiếng Việt)
 const triTueNhanTaoRoutes = require('./routes/triTueNhanTao.routes');
@@ -34,26 +34,27 @@ const heThongRoutes = require('./routes/heThong.routes');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// 1. Cấu hình Middleware cơ bản
+// 1. Cấu hình Middleware cơ bản & nén phản hồi HTTP (gzip)
+app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
-// Chống lưu bộ nhớ đệm (Cache-Control) đảm bảo dữ liệu thời gian thực
-app.use((req, res, next) => {
+// Chống lưu bộ nhớ đệm riêng cho /api/* để dữ liệu luôn là thời gian thực
+app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   next();
 });
 
-// 2. Phục vụ tài nguyên tĩnh (Static Assets)
-app.use('/assets', express.static(path.join(__dirname, '../frontend/dist/assets')));
-app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
-app.use('/Ho_So_Mau_Tu_Lieu', express.static(path.join(__dirname, '../public/Ho_So_Mau_Tu_Lieu')));
-app.use('/images', express.static(path.join(__dirname, '../public/images')));
-app.use('/css', express.static(path.join(__dirname, '../public/css')));
-app.use(express.static(path.join(__dirname, '../frontend/dist'), { etag: false, maxAge: 0 }));
+// 2. Phục vụ tài nguyên tĩnh với Cache-Control tối ưu tốc độ tải trang
+app.use('/assets', express.static(path.join(__dirname, '../frontend/dist/assets'), { maxAge: '365d', immutable: true }));
+app.use('/uploads', express.static(path.join(__dirname, '../public/uploads'), { maxAge: '7d', etag: true }));
+app.use('/Ho_So_Mau_Tu_Lieu', express.static(path.join(__dirname, '../public/Ho_So_Mau_Tu_Lieu'), { maxAge: '1d', etag: true }));
+app.use('/images', express.static(path.join(__dirname, '../public/images'), { maxAge: '7d', etag: true }));
+app.use('/css', express.static(path.join(__dirname, '../public/css'), { maxAge: '1d', etag: true }));
+app.use(express.static(path.join(__dirname, '../frontend/dist'), { etag: true, maxAge: '1h' }));
 
 // Đường dẫn file bundle React SPA
 const spaHtml = path.join(__dirname, '../frontend/dist/index.html');

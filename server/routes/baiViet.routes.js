@@ -6,10 +6,15 @@
 const express = require('express');
 const router = express.Router();
 const baiVietController = require('../controllers/baiViet.controller');
+const docExportCtrl = require('../controllers/taiLieuXuatBanAI.controller');
 
 // Lấy danh sách bài viết & bản thảo
 router.get('/', baiVietController.getAllArticles);
 router.get('/drafts', baiVietController.getDrafts);
+
+// Xuất bản tệp Word / PDF từ nội dung bài viết
+router.post('/export/word', docExportCtrl.exportArticleToWord);
+router.post('/export/pdf', docExportCtrl.exportArticleToPdf);
 
 // Chi tiết, tạo mới, sửa, xóa
 router.get('/:id', baiVietController.getArticleById);

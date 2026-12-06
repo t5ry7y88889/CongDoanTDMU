@@ -32,10 +32,14 @@ public/uploads/pdf_*
 public/uploads/pptx_*
 public/uploads/docx_*
 public/uploads/studio_photo_*
+public/uploads/thumbs/
+public/images/thumbs/
 frontend/public/uploads/pdf_*
 frontend/public/uploads/pptx_*
 frontend/public/uploads/docx_*
 frontend/public/uploads/studio_photo_*
+public/uploads/thumbs/
+public/images/thumbs/
 
 # Exported documents & scratch
 public/exports/

@@ -76,9 +76,9 @@ function getChannelCredentials() {
   };
 
   return {
-    facebook: { ...defaultSettings.facebook, ...(saved.facebook || {}) },
-    zalo: { ...defaultSettings.zalo, ...(saved.zalo || {}) },
-    web: { ...defaultSettings.web, ...(saved.web || {}) }
+    facebook: { ...defaultSettings.facebook, ...saved.facebook },
+    zalo: { ...defaultSettings.zalo, ...saved.zalo },
+    web: { ...defaultSettings.web, ...saved.web }
   };
 }
 
@@ -87,9 +87,9 @@ function saveChannelCredentials(patch) {
   const creds = getChannelCredentials();
   const updated = {
     ...saved,
-    facebook: { ...creds.facebook, ...(patch.facebook || {}) },
-    zalo: { ...creds.zalo, ...(patch.zalo || {}) },
-    web: { ...creds.web, ...(patch.web || {}) }
+    facebook: { ...creds.facebook, ...patch.facebook },
+    zalo: { ...creds.zalo, ...patch.zalo },
+    web: { ...creds.web, ...patch.web }
   };
 
   saveRawConfig(updated);

@@ -81,7 +81,7 @@ function extractTfIdfKeywords(text, topN = 6) {
     'đó', 'thì', 'ở', 'lại', 'bởi', 'do', 'đã', 'sẽ', 'đang', 'phải', 'không'
   ]);
   const words = text.toLowerCase()
-    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"“”'’+–]/g, ' ')
+    .replace(/[.,/#!$%^&*;:{}=\-_`~()?"“”'’+–]/g, ' ')
     .split(/\s+/)
     .filter(w => w.length > 2 && !vietnameseStopWords.has(w));
 
@@ -94,7 +94,7 @@ function extractTfIdfKeywords(text, topN = 6) {
     .map(entry => entry[0]);
 }
 
-function summarizeTextNlp(text, targetWordLimit = 50) {
+function summarizeTextNlp(text, _targetWordLimit = 50) {
   if (!text) return "";
   const plainText = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   const sentences = plainText.split(/(?<=[.!?])\s+/).filter(s => s.length > 15);
@@ -338,7 +338,7 @@ function normalizeAiChatOutput(parsed) {
   return { reply, editAction, editContent };
 }
 
-async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, context = '', apiKey = '', groqApiKey = '' }) {
+async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, context = '', apiKey = '', groqApiKey: _groqApiKey = '' }) {
   const fs = require('fs');
   const path = require('path');
   let finalBase64 = '';

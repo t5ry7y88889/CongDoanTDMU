@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PaginationBar from '../components/PaginationBar';
-import { useBookmarks } from '../App';
+import { useBookmarks } from '../context/BookmarkContext';
 
 const TinTuc = () => {
   const navigate = useNavigate();
@@ -16,33 +16,39 @@ const TinTuc = () => {
   const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
 
   useEffect(() => {
-    fetchArticles();
+    let active = true;
+    fetch('/api/articles?status=published&summaryOnly=1')
+      .then(r => r.json())
+      .then(res => {
+        if (active && res.success && Array.isArray(res.data)) {
+          setArticles(res.data);
+        }
+      })
+      .catch(err => console.error('Error fetching articles:', err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
     fetch('/api/categories')
       .then(r => r.json())
       .then(res => {
-        if (res.success && Array.isArray(res.data)) {
+        if (active && res.success && Array.isArray(res.data)) {
           setCategories(res.data);
         }
       })
       .catch(() => {});
+
+    return () => { active = false; };
   }, []);
 
-  useEffect(() => {
+  const handleCategoryChange = (cat) => {
+    setCurrentCategory(cat);
     setCurrentPage(1);
-  }, [currentCategory, searchQuery]);
+  };
 
-  const fetchArticles = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/articles?status=published').then(r => r.json());
-      if (res.success && Array.isArray(res.data)) {
-        setArticles(res.data);
-      }
-    } catch (err) {
-      console.error('Error fetching articles:', err);
-    } finally {
-      setLoading(false);
-    }
+  const handleSearchChange = (val) => {
+    setSearchQuery(val);
+    setCurrentPage(1);
   };
 
   const handleBookmarkToggle = (e, article) => {
@@ -93,7 +99,7 @@ const TinTuc = () => {
             <div className="doc-filter-bar mb-0 border-0 pb-0 d-flex flex-wrap gap-2" id="articleCategoryFilter">
               <button
                 className={`doc-tab-btn ${currentCategory === 'all' ? 'active' : ''}`}
-                onClick={() => setCurrentCategory('all')}
+                onClick={() => handleCategoryChange('all')}
               >
                 <i className="fa-solid fa-newspaper text-primary me-1"></i> Tất cả ({articles.length})
               </button>
@@ -103,7 +109,7 @@ const TinTuc = () => {
                   <button
                     key={cat.id}
                     className={`doc-tab-btn ${currentCategory === cat.name ? 'active' : ''}`}
-                    onClick={() => setCurrentCategory(cat.name)}
+                    onClick={() => handleCategoryChange(cat.name)}
                   >
                     {cat.name} ({count})
                   </button>
@@ -111,7 +117,7 @@ const TinTuc = () => {
               })}
               <button
                 className={`doc-tab-btn ${currentCategory === 'saved' ? 'active' : ''}`}
-                onClick={() => setCurrentCategory('saved')}
+                onClick={() => handleCategoryChange('saved')}
               >
                 <i className="fa-solid fa-bookmark text-danger me-1"></i> Đã lưu ({bookmarks ? bookmarks.length : 0})
               </button>
@@ -127,7 +133,7 @@ const TinTuc = () => {
                 style={{ borderRadius: '20px', paddingLeft: '38px', fontSize: '13px', border: '1px solid #CBD5E1' }}
                 placeholder="Tìm kiếm bài viết, tác giả..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
           </div>
@@ -160,9 +166,10 @@ const TinTuc = () => {
                     <div className="col-md-7">
                       <div className="hero-img-wrap">
                         <img
-                          src={heroArticle.image || '/images/banner.jpg'}
+                          src={heroArticle.thumbImage || heroArticle.image || '/images/banner.jpg'}
                           className="hero-img"
                           alt={heroArticle.title}
+                          decoding="async"
                         />
                         <div className="live-reader-badge">
                           <span className="live-dot"></span> <span>24 cán bộ đang đọc</span>
@@ -228,9 +235,11 @@ const TinTuc = () => {
                     >
                       <div className="magazine-thumb-wrap">
                         <img
-                          src={a.image || '/images/banner.jpg'}
+                          src={a.thumbImage || a.image || '/images/banner.jpg'}
                           className="magazine-thumb"
                           alt={a.title}
+                          loading="lazy"
+                          decoding="async"
                         />
                         <div className="position-absolute bottom-0 start-0 m-2">
                           <span className="badge" style={{ background: 'rgba(0,40,85,0.88)', color: '#FEF08A', fontWeight: 700, fontSize: '11px' }}>

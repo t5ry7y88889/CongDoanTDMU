@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useBookmarks } from '../App';
+import { useBookmarks } from '../context/BookmarkContext';
 
 const BaiViet = () => {
   const location = useLocation();
@@ -22,54 +22,51 @@ const BaiViet = () => {
   const { toggleBookmark, isBookmarked } = useBookmarks();
 
   useEffect(() => {
-    fetchArticleDetails();
-    fetchComments();
-    fetchRelatedArticles();
-    window.scrollTo(0, 0);
-  }, [articleId]);
-
-  const fetchArticleDetails = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/articles/${articleId}`).then(r => r.json());
-      if (res.success && res.data) {
-        setArticle(res.data);
-      } else {
-        const fallbackRes = await fetch('/api/articles?status=published').then(r => r.json());
-        if (fallbackRes.success && Array.isArray(fallbackRes.data) && fallbackRes.data.length > 0) {
-          const found = fallbackRes.data.find(a => String(a.id) === String(articleId)) || fallbackRes.data[0];
-          setArticle(found);
+    let active = true;
+    const loadAll = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`/api/articles/${articleId}`).then(r => r.json());
+        if (active && res.success && res.data) {
+          setArticle(res.data);
+          setLikes(res.data.likes || res.data.likesCount || 0);
+          setClaps(res.data.claps || res.data.clapsCount || 0);
+        } else if (active) {
+          const fallbackRes = await fetch('/api/articles?status=published&summaryOnly=1').then(r => r.json());
+          if (active && fallbackRes.success && Array.isArray(fallbackRes.data) && fallbackRes.data.length > 0) {
+            const found = fallbackRes.data.find(a => String(a.id) === String(articleId)) || fallbackRes.data[0];
+            setArticle(found);
+          }
         }
+      } catch (err) {
+        console.error('Error loading article:', err);
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch (err) {
-      console.error('Error loading article:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  const fetchComments = async () => {
-    try {
-      const res = await fetch(`/api/comments?article_id=${articleId}`).then(r => r.json());
-      if (res.success && Array.isArray(res.data)) {
-        setComments(res.data.filter(c => String(c.article_id) === String(articleId)));
+      try {
+        const cRes = await fetch(`/api/comments?article_id=${articleId}`).then(r => r.json());
+        if (active && cRes.success && Array.isArray(cRes.data)) {
+          setComments(cRes.data.filter(c => String(c.article_id) === String(articleId)));
+        }
+      } catch (err) {
+        console.warn('Comments fetch error:', err);
       }
-    } catch (err) {
-      console.warn('Comments fetch error:', err);
-    }
-  };
 
-  const fetchRelatedArticles = async () => {
-    try {
-      const res = await fetch('/api/articles?status=published').then(r => r.json());
-      if (res.success && Array.isArray(res.data)) {
-        setRelatedArticles(res.data.filter(a => String(a.id) !== String(articleId)).slice(0, 4));
+      try {
+        const rRes = await fetch('/api/articles?status=published&summaryOnly=1').then(r => r.json());
+        if (active && rRes.success && Array.isArray(rRes.data)) {
+          setRelatedArticles(rRes.data.filter(a => String(a.id) !== String(articleId)).slice(0, 4));
+        }
+      } catch (err) {
+        console.warn('Related fetch error:', err);
       }
-    } catch (err) {
-      console.warn('Related fetch error:', err);
-    }
-  };
+    };
 
+    loadAll();
+    window.scrollTo(0, 0);
+    return () => { active = false; };
+  }, [articleId]);
 
   const handleLike = async () => {
     try {
@@ -79,12 +76,12 @@ const BaiViet = () => {
         body: JSON.stringify({ type: 'like' })
       }).then(r => r.json());
       if (res.success) {
-        setIsLiked(!isLiked);
+        setIsLiked(prev => !prev);
         if (res.likesCount !== undefined) setLikes(res.likesCount);
         else setLikes(prev => isLiked ? Math.max(0, prev - 1) : prev + 1);
       }
-    } catch (e) {
-      setIsLiked(!isLiked);
+    } catch {
+      setIsLiked(prev => !prev);
       setLikes(prev => isLiked ? Math.max(0, prev - 1) : prev + 1);
     }
   };
@@ -97,12 +94,12 @@ const BaiViet = () => {
         body: JSON.stringify({ type: 'clap' })
       }).then(r => r.json());
       if (res.success) {
-        setIsClapped(!isClapped);
+        setIsClapped(prev => !prev);
         if (res.clapsCount !== undefined) setClaps(res.clapsCount);
         else setClaps(prev => isClapped ? Math.max(0, prev - 1) : prev + 1);
       }
-    } catch (e) {
-      setIsClapped(!isClapped);
+    } catch {
+      setIsClapped(prev => !prev);
       setClaps(prev => isClapped ? Math.max(0, prev - 1) : prev + 1);
     }
   };
@@ -162,7 +159,7 @@ const BaiViet = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          article_id: parseInt(articleId),
+          article_id: parseInt(articleId, 10),
           author_name: newComment.author_name,
           content: newComment.content
         })
@@ -172,7 +169,7 @@ const BaiViet = () => {
         setComments(prev => [res.data, ...prev]);
         setNewComment(prev => ({ ...prev, content: '' }));
       }
-    } catch (err) {
+    } catch {
       alert('Lỗi gửi bình luận!');
     } finally {
       setSubmittingComment(false);
@@ -264,8 +261,6 @@ const BaiViet = () => {
               </span>
             </div>
 
-            
-
             {/* Sapo / Lead Paragraph */}
             {article.summary && (
               <div className="article-lead">
@@ -299,19 +294,13 @@ const BaiViet = () => {
               <div className="d-flex gap-2">
                 <button
                   className={`reaction-pill ${isLiked ? 'liked' : ''}`}
-                  onClick={() => {
-                    setLikes(prev => isLiked ? prev - 1 : prev + 1);
-                    setIsLiked(!isLiked);
-                  }}
+                  onClick={handleLike}
                 >
                   <i className="fa-solid fa-heart text-danger"></i> <span>{likes}</span> Thích
                 </button>
                 <button
                   className="reaction-pill"
-                  onClick={() => {
-                    setClaps(prev => isClapped ? prev - 1 : prev + 1);
-                    setIsClapped(!isClapped);
-                  }}
+                  onClick={handleClap}
                 >
                   <i className="fa-solid fa-hands-clapping text-warning"></i> <span>{claps}</span> Vỗ tay
                 </button>

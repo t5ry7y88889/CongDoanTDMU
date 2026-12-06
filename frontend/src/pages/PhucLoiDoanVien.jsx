@@ -9,22 +9,20 @@ const PhucLoiDoanVien = () => {
   const [selectedNotice, setSelectedNotice] = useState(null);
 
   useEffect(() => {
-    fetchNotices();
+    let active = true;
+    fetch('/api/welfare')
+      .then(r => r.json())
+      .then(res => {
+        if (active && res.success && Array.isArray(res.data)) {
+          setNotices(res.data);
+        }
+      })
+      .catch(err => console.error('Error fetching welfare notices:', err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
-
-  const fetchNotices = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/welfare').then(r => r.json());
-      if (res.success && Array.isArray(res.data)) {
-        setNotices(res.data);
-      }
-    } catch (err) {
-      console.error('Error fetching welfare notices:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredNotices = notices.filter(n => {
     const matchesCategory = currentCategory === 'all' || n.category === currentCategory;

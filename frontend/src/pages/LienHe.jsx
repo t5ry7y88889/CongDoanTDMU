@@ -86,7 +86,8 @@ const LienHe = () => {
       .catch(() => {});
 
     // 4. Fetch danh sách ý kiến góp ý & phản hồi công khai
-    loadPublicFeedbacks();
+    const t = setTimeout(() => { loadPublicFeedbacks(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const handleChange = (e) => {
@@ -115,7 +116,7 @@ const LienHe = () => {
       } else {
         setFeedbackError(data.error || 'Có lỗi xảy ra, vui lòng thử lại.');
       }
-    } catch (err) {
+    } catch {
       setFeedbackError('Lỗi kết nối tới máy chủ. Vui lòng kiểm tra lại mạng.');
     } finally {
       setLoading(false);

@@ -22,7 +22,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('tdmu_user') || 'null');
-    } catch (e) {
+    } catch {
       return null;
     }
   });
@@ -32,7 +32,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
       try {
         const u = JSON.parse(localStorage.getItem('tdmu_user') || 'null');
         setCurrentUser(u);
-      } catch (e) {
+      } catch {
         setCurrentUser(null);
       }
     };
@@ -73,10 +73,13 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   }, []);
 
   useEffect(() => {
-    setMobileMenuOpen(false);
-    setOrgDropdownOpen(false);
-    setDocDropdownOpen(false);
-    setUserDropdownOpen(false);
+    const timer = setTimeout(() => {
+      setMobileMenuOpen(false);
+      setOrgDropdownOpen(false);
+      setDocDropdownOpen(false);
+      setUserDropdownOpen(false);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [location.pathname]);
 
   const isActive = (path) => {

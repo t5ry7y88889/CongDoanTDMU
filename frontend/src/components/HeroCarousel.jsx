@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 const defaultSlides = [
   {
     id: 1,
-    image: '/images/banner.jpg',
+    image: '/images/thumbs/banner.jpg',
     title: 'CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT',
     subtitle: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi người lao động',
     linkUrl: '/gioi-thieu'
@@ -24,7 +24,7 @@ const HeroCarousel = () => {
         if (res.success && Array.isArray(res.data) && res.data.length > 0) {
           const formatted = res.data.map(b => ({
             id: b.id,
-            image: b.image || b.HinhAnhUrl || '/images/banner.jpg',
+            image: b.thumbImage || b.image || b.HinhAnhUrl || '/images/thumbs/banner.jpg',
             title: b.title || b.TieuDe || '',
             subtitle: b.subtitle || b.PhuDe || '',
             linkUrl: b.linkUrl || b.DuongDanLienKet || ''
@@ -32,7 +32,7 @@ const HeroCarousel = () => {
           setSlides(formatted);
         } else {
           // Fallback to top published articles if no custom banners
-          fetch('/api/articles?status=published')
+          fetch('/api/articles?status=published&summaryOnly=1')
             .then(r => r.json())
             .then(artRes => {
               if (artRes.success && Array.isArray(artRes.data) && artRes.data.length > 0) {
@@ -41,7 +41,7 @@ const HeroCarousel = () => {
                 const formatted = topList.map(a => ({
                   id: a.id,
                   articleId: a.id,
-                  image: a.image || '/images/banner.jpg',
+                  image: a.thumbImage || a.image || '/images/banner.jpg',
                   title: a.title,
                   subtitle: a.summary ? (a.summary.length > 140 ? a.summary.slice(0, 140) + '...' : a.summary) : 'Công đoàn Trường Đại học Thủ Dầu Một',
                   linkUrl: `/bai-viet?id=${a.id}`
