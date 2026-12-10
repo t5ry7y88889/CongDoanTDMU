@@ -18,16 +18,26 @@ const {
  */
 async function getAllArticles(req, res) {
   try {
-    const { category, status, search, summaryOnly, fields } = req.query;
-    let list = await getArticlesFromDb(category, status, search);
-    list.sort((a, b) => {
-      const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
-      const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
-      if (timeB !== timeA) return timeB - timeA;
-      return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
+    const { category, status, search, summaryOnly, fields, page, limit } = req.query;
+    const isSummaryMode = summaryOnly === '1' || summaryOnly === 'true' || fields === 'list';
+    const parsedPage = page ? Math.max(1, parseInt(page, 10) || 1) : null;
+    const parsedLimit = limit ? Math.min(100, Math.max(1, parseInt(limit, 10) || 12)) : null;
+
+    let list = await getArticlesFromDb(category, status, search, {
+      summaryOnly: isSummaryMode,
+      page: parsedPage,
+      limit: parsedLimit
     });
 
-    const isSummaryMode = summaryOnly === '1' || summaryOnly === 'true' || fields === 'list';
+    if (!parsedLimit) {
+      list.sort((a, b) => {
+        const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
+        const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
+      });
+    }
+
     const enriched = list.map((item) => {
       const thumbImage = resolveThumbUrl(item.image);
       if (!isSummaryMode) {
@@ -37,7 +47,12 @@ async function getAllArticles(req, res) {
       return { ...rest, thumbImage };
     });
 
-    res.json({ success: true, count: enriched.length, data: enriched });
+    res.json({
+      success: true,
+      count: enriched.length,
+      ...(parsedLimit ? { page: parsedPage || 1, limit: parsedLimit } : {}),
+      data: enriched
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

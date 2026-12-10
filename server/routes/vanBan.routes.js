@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { loadDB, saveDB } = require('../db');
 const { getDocumentsFromDb } = require('../mssql_db');
+const { requireStaff } = require('../middleware/auth.middleware');
 
 function stripVietnamese(str) {
   if (!str) return '';
@@ -127,7 +128,7 @@ router.get('/:id', (req, res) => {
   res.json({ success: true, data: doc });
 });
 
-router.post('/', (req, res) => {
+router.post('/', requireStaff, (req, res) => {
   const {
     so_hieu,
     tieu_de,
@@ -205,7 +206,7 @@ router.post('/', (req, res) => {
   res.json({ success: true, message: 'Đã đăng tải văn bản chỉ đạo thành công!', data: newDoc });
 });
 
-router.put('/:id', (req, res) => {
+router.put('/:id', requireStaff, (req, res) => {
   const db = loadDB();
   db.documents = db.documents || [];
   const id = parseInt(req.params.id);
@@ -268,7 +269,7 @@ router.put('/:id', (req, res) => {
   res.json({ success: true, message: 'Đã cập nhật văn bản thành công!', data: db.documents[idx] });
 });
 
-router.delete('/:id', (req, res) => {
+router.delete('/:id', requireStaff, (req, res) => {
   const db = loadDB();
   db.documents = db.documents || [];
   const id = parseInt(req.params.id);
@@ -333,7 +334,7 @@ router.get('/download/:id', (req, res) => {
 // UNIVERSAL MULTI-FORMAT DOCUMENT PARSER ENGINE (PDF, DOCX, XLSX, PPTX, CSV, TXT)
 // =========================================================================
 
-router.post('/parse-document', async (req, res) => {
+router.post('/parse-document', requireStaff, async (req, res) => {
   const { fileBase64, fileName } = req.body;
   if (!fileBase64) {
     return res.status(400).json({ success: false, error: 'Dữ liệu fileBase64 là bắt buộc!' });
@@ -369,7 +370,7 @@ router.post('/parse-document', async (req, res) => {
 });
 
 // Backward compatible docx endpoint
-router.post('/parse-docx', async (req, res) => {
+router.post('/parse-docx', requireStaff, async (req, res) => {
   const { fileBase64, fileName } = req.body;
   if (!fileBase64) {
     return res.status(400).json({ success: false, error: 'Dữ liệu fileBase64 là bắt buộc!' });

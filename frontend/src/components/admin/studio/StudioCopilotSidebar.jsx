@@ -645,33 +645,39 @@ export default function StudioCopilotSidebar({
                 )}
               </div>
             ) : (
-              <div style={{ padding: '5px 8px', background: '#F8FAFC', display: 'flex', gap: '4px', overflowX: 'auto', borderBottom: '1px solid #F1F5F9' }}>
+              <div style={{ padding: '6px 10px', background: '#F8FAFC', display: 'flex', flexWrap: 'wrap', gap: '5px', borderBottom: '1px solid #F1F5F9' }}>
                 {activeChannel === 'fb' && [
-                  { label: '✨ Soạn Caption Viral', action: () => generateFbWithAi() },
-                  { label: '🔗 Chèn Link Bài', action: () => insertArticleLinkToChannel('fb') },
-                  { label: '📎 Link Tài Liệu', action: () => insertDocLinksToChannel('fb') },
-                  { label: '🏷️ Thêm Hashtags', action: () => runAi('Thêm các hashtag nhận diện thương hiệu Công đoàn TDMU') },
-                  { label: '🖼️ Link Album Ảnh', action: () => insertPhotoLinksToChannel() }
+                  { icon: 'fa-wand-magic-sparkles', label: 'Soạn Caption', action: () => generateFbWithAi() },
+                  { icon: 'fa-link', label: 'Chèn Link Bài', action: () => insertArticleLinkToChannel('fb') },
+                  { icon: 'fa-paperclip', label: 'Link Tài Liệu', action: () => insertDocLinksToChannel('fb') },
+                  { icon: 'fa-hashtag', label: 'Thêm Hashtags', action: () => runAi('Thêm các hashtag nhận diện thương hiệu Công đoàn TDMU') },
+                  { icon: 'fa-images', label: 'Link Album Ảnh', action: () => insertPhotoLinksToChannel() }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#1D4ED8', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#1D4ED8', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  </button>
                 ))}
 
                 {activeChannel === 'zalo' && [
-                  { label: '📢 Soạn Thông Báo OA', action: () => generateZaloWithAi() },
-                  { label: '📋 Tóm tắt 3 Ý Chính', action: () => runAi('Tóm tắt 3 ý chính súc tích nhất từ bài báo cho Zalo OA') },
-                  { label: '📎 Chèn Link Tài Liệu', action: () => insertDocLinksToChannel('zalo') },
-                  { label: '🔗 Chèn Link Bài', action: () => insertArticleLinkToChannel('zalo') }
+                  { icon: 'fa-bullhorn', label: 'Soạn Thông Báo OA', action: () => generateZaloWithAi() },
+                  { icon: 'fa-list-check', label: 'Tóm tắt 3 Ý Chính', action: () => runAi('Tóm tắt 3 ý chính súc tích nhất từ bài báo cho Zalo OA') },
+                  { icon: 'fa-paperclip', label: 'Chèn Link Tài Liệu', action: () => insertDocLinksToChannel('zalo') },
+                  { icon: 'fa-link', label: 'Chèn Link Bài', action: () => insertArticleLinkToChannel('zalo') }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#0369A1', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#0369A1', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  </button>
                 ))}
 
                 {(activeChannel === 'web' || activeChannel === 'schedule') && [
-                  { label: '✍️ Rà soát chính tả', action: () => runAi('Rà soát chuẩn mực ngữ pháp và chính tả toàn bài') },
-                  { label: '📄 Xuất Word', action: () => runAi('Xuất bài ra file Word (.docx)') },
-                  { label: '📑 Xuất PDF', action: () => runAi('Xuất bài ra file PDF') },
-                  { label: '📊 Đọc kinh phí Excel', action: () => runAi('Đọc file Excel dự toán kinh phí') }
+                  { icon: 'fa-spell-check', label: 'Rà soát chính tả', action: () => runAi('Rà soát chuẩn mực ngữ pháp và chính tả toàn bài') },
+                  { icon: 'fa-file-word', label: 'Xuất Word', action: () => runAi('Xuất bài ra file Word (.docx)') },
+                  { icon: 'fa-file-pdf', label: 'Xuất PDF', action: () => runAi('Xuất bài ra file PDF') },
+                  { icon: 'fa-table', label: 'Đọc kinh phí Excel', action: () => runAi('Đọc file Excel dự toán kinh phí') }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '2px 8px', fontSize: '10px', color: '#334155', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600' }}>{chip.label}</button>
+                  <button key={chip.label} onClick={chip.action} style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#334155', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  </button>
                 ))}
               </div>
             )}
@@ -727,9 +733,10 @@ export default function StudioCopilotSidebar({
                   e.target.style.background = '#F8FAFC';
                 }}
               />
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                <span style={{ fontSize: '10px', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <i className="fa-regular fa-keyboard" /> Nhấn <strong>Enter</strong> để gửi • <strong>Shift + Enter</strong> xuống dòng
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                <span style={{ fontSize: '10px', color: '#64748B', whiteSpace: 'nowrap' }}>
+                  <i className="fa-regular fa-keyboard" style={{ marginRight: '3px' }} />
+                  <strong>Enter</strong> gửi · <strong>Shift+Enter</strong> dòng mới
                 </span>
                 <button
                   id="ai-send-btn"
@@ -740,13 +747,15 @@ export default function StudioCopilotSidebar({
                     color: 'white',
                     border: 'none',
                     borderRadius: '6px',
-                    padding: '7px 16px',
-                    fontSize: '12px',
+                    padding: '7px 12px',
+                    fontSize: '11.5px',
                     fontWeight: '800',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                     cursor: aiLoading ? 'not-allowed' : 'pointer',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '5px',
                     boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
                     transition: 'all 0.15s'
                   }}

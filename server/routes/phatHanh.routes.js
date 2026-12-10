@@ -7,13 +7,17 @@ const express = require('express');
 const router = express.Router();
 const kenhTruyenThongController = require('../controllers/kenhTruyenThong.controller');
 const zaloBotService = require('../services/dichVuZaloBot.service');
+const { requireStaff, requireAdmin } = require('../middleware/auth.middleware');
+
+// Toàn bộ phân hệ Phát hành đa kênh yêu cầu quyền Cán bộ / Biên tập viên
+router.use(requireStaff);
 
 // 1. Cấu hình & Quản lý danh sách tài khoản gửi
 router.get('/channel-settings', kenhTruyenThongController.getChannelSettings);
-router.post('/channel-settings', kenhTruyenThongController.updateChannelSettings);
+router.post('/channel-settings', requireAdmin, kenhTruyenThongController.updateChannelSettings);
 router.get('/accounts', kenhTruyenThongController.getAccounts);
-router.post('/accounts', kenhTruyenThongController.saveAccount);
-router.delete('/accounts/:channel/:id', kenhTruyenThongController.deleteAccount);
+router.post('/accounts', requireAdmin, kenhTruyenThongController.saveAccount);
+router.delete('/accounts/:channel/:id', requireAdmin, kenhTruyenThongController.deleteAccount);
 router.post('/test-connection', kenhTruyenThongController.testConnection);
 router.get('/test-connection', kenhTruyenThongController.testConnection);
 

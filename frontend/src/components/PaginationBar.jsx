@@ -27,8 +27,8 @@ const PaginationBar = ({
       </div>
 
       {/* Pagination Controls */}
-      <div className="d-flex align-items-center gap-2">
-        <ul className="pagination pagination-sm mb-0">
+      <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mw-100">
+        <ul className="pagination pagination-sm flex-wrap justify-content-center mb-0">
           {/* First page */}
           <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
             <button className="page-link" onClick={() => onPageChange(1)} disabled={currentPage === 1}>

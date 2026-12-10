@@ -15,7 +15,13 @@ const express = require('express');
 const path = require('path');
 const cors = require('cors');
 const compression = require('compression');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const { loadDB, saveDB } = require('./db');
+const { getJwtSecret } = require('./middleware/auth.middleware');
+
+// Kiểm tra sớm khóa JWT (fail-fast ở production nếu thiếu)
+getJwtSecret();
 
 // Khởi tạo các Route phân hệ chức năng (Đã chuẩn hóa danh xưng tiếng Việt)
 const triTueNhanTaoRoutes = require('./routes/triTueNhanTao.routes');
@@ -34,11 +40,50 @@ const heThongRoutes = require('./routes/heThong.routes');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// 1. Cấu hình Middleware cơ bản & nén phản hồi HTTP (gzip)
+// 1. Cấu hình Middleware bảo mật, nén HTTP & giới hạn tải
+app.disable('x-powered-by');
+app.use(helmet({
+  contentSecurityPolicy: false, // Cho phép CDN Bootstrap/Fonts/CKEditor hiện tại; sẽ siết CSP ở Phase 3
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 app.use(compression());
-app.use(cors());
-app.use(express.json({ limit: '100mb' }));
-app.use(express.urlencoded({ limit: '100mb', extended: true }));
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors(allowedOrigins.length > 0 ? { origin: allowedOrigins, credentials: true } : undefined));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ limit: '25mb', extended: true }));
+
+// Giới hạn tốc độ (Rate Limiting) cho các nhóm API nhạy cảm
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Quá nhiều yêu cầu xác thực, vui lòng thử lại sau 15 phút.' }
+});
+const aiLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Quá nhiều yêu cầu AI trong thời gian ngắn, vui lòng đợi giây lát.' }
+});
+const publicSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Bạn đã gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }
+});
+
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/xac-thuc/login', authLimiter);
+app.use('/api/xac-thuc/register', authLimiter);
+app.use('/api/ai', aiLimiter);
+app.use('/api/tri-tue-nhan-tao', aiLimiter);
+app.use('/api/feedback', (req, res, next) => req.method === 'POST' ? publicSubmitLimiter(req, res, next) : next());
+app.use('/api/comments', (req, res, next) => req.method === 'POST' ? publicSubmitLimiter(req, res, next) : next());
 
 // Chống lưu bộ nhớ đệm riêng cho /api/* để dữ liệu luôn là thời gian thực
 app.use('/api', (req, res, next) => {

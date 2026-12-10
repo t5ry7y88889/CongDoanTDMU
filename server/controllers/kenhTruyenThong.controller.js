@@ -167,24 +167,32 @@ async function publishOmnichannelNow(req, res) {
 }
 
 // 4. Lập lịch hẹn giờ
-function getSchedules(req, res) {
-  const list = getScheduledPosts();
-  res.json({ success: true, data: list });
+async function getSchedules(req, res) {
+  try {
+    const list = await getScheduledPosts();
+    res.json({ success: true, data: list });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 }
 
-function createSchedule(req, res) {
+async function createSchedule(req, res) {
   try {
-    const item = createScheduledPost(req.body);
+    const item = await createScheduledPost(req.body);
     res.json({ success: true, message: 'Đã lên lịch thành công', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 }
 
-function cancelSchedule(req, res) {
-  const ok = cancelScheduledPost(req.params.id);
-  if (!ok) return res.status(404).json({ success: false, message: 'Không tìm thấy lịch hẹn' });
-  res.json({ success: true, message: 'Đã hủy lịch hẹn thành công' });
+async function cancelSchedule(req, res) {
+  try {
+    const ok = await cancelScheduledPost(req.params.id);
+    if (!ok) return res.status(404).json({ success: false, message: 'Không tìm thấy lịch hẹn' });
+    res.json({ success: true, message: 'Đã hủy lịch hẹn thành công' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 }
 
 module.exports = {

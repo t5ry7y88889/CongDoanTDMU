@@ -6,6 +6,7 @@ vendor/
 ~$*
 backups/
 data/
+server/database.json
 
 # Project documentation & presentations (kept in local archive)
 docs/

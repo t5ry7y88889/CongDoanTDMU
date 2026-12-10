@@ -5,6 +5,7 @@
 
 const express = require('express');
 const router = express.Router();
+const { requireStaff } = require('../middleware/auth.middleware');
 const {
   getCommentsFromDb,
   insertCommentToDb,
@@ -58,8 +59,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// 3. Xóa bình luận (Quản trị viên)
-router.delete('/:id', async (req, res) => {
+// 3. Xóa bình luận (Quản trị viên / Biên tập viên)
+router.delete('/:id', requireStaff, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await deleteCommentFromDb(id);

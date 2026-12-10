@@ -104,6 +104,7 @@ function AppContent() {
   const { bookmarks, removeBookmark } = useBookmarks();
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin') || location.pathname === '/admin.html';
+  const isAuthStandalone = ['/dang-nhap', '/dangnhap', '/dang-ky', '/dangky'].includes(location.pathname);
 
   if (isAdmin) {
     return (
@@ -114,6 +115,18 @@ function AppContent() {
             <Route path="/admin/studio" element={<PhongBienTapStudio />} />
             <Route path="/admin.html" element={<PhongBienTapStudio />} />
             <Route path="*" element={<PhongBienTapStudio />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
+  if (isAuthStandalone) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="*" element={<DangNhap />} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

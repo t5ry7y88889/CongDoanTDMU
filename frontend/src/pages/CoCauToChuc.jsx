@@ -49,7 +49,7 @@ const CoCauToChuc = () => {
               return {
                 id: c.id,
                 name: c.name || c.HoVaTen,
-                photo: c.photo || c.AvatarUrl || 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg',
+                photo: c.photo || c.AvatarUrl || '/images/default-avatar.svg',
                 title: roleName,
                 degree: c.degree || c.HocHamHocVi || 'Cử nhân',
                 unit: c.unit_name || c.unit || c.ChucVuChuyenMon || 'Công đoàn Trường TDMU',
@@ -137,13 +137,13 @@ const CoCauToChuc = () => {
                 <span><i className="fa-solid fa-crown text-warning me-2"></i>BAN THƯỜNG VỤ CÔNG ĐOÀN KHÓA X (NHIỆM KỲ 2023 – 2028)</span>
               </div>
               <p className="text-muted small mb-3">
-                Ban Thường vụ là cơ quan lãnh đạo cao nhất giữa hai kỳ họp Ban Chấp hành, trực tiếp chỉ đạo và điều hành mọi hoạt động phong trào đoàn viên. <em>(Dữ liệu trực tiếp từ CSDL - Bấm vào thẻ để xem hồ sơ phân công chi tiết)</em>
+                Ban Thường vụ là cơ quan lãnh đạo cao nhất giữa hai kỳ họp Ban Chấp hành, trực tiếp chỉ đạo và điều hành mọi hoạt động phong trào đoàn viên.
               </p>
 
               {btvMembers.map(c => (
                 <div key={c.id} className="cadre-card-item" onClick={() => setSelectedCadre(c)} title="Xem hồ sơ phân công chi tiết">
                   <div className="d-flex align-items-center gap-3">
-                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'; }} />
+                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = '/images/default-avatar.svg'; }} />
                     <div>
                       <h5 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#002855' }}>{c.name}</h5>
                       <div className="text-muted small">
@@ -168,13 +168,13 @@ const CoCauToChuc = () => {
                 <span><i className="fa-solid fa-users text-primary me-2"></i>BAN CHẤP HÀNH CÔNG ĐOÀN KHÓA X (NHIỆM KỲ 2023 – 2028)</span>
               </div>
               <p className="text-muted small mb-3">
-                Ban Chấp hành Công đoàn Cơ sở gồm các đồng chí đại diện cho các khoa, phòng ban và viện nghiên cứu, phụ trách các ban chuyên môn vì quyền lợi đoàn viên. <em>(Dữ liệu trực tiếp từ CSDL bảng dbo.MEMBERS)</em>
+                Ban Chấp hành Công đoàn Cơ sở gồm các đồng chí đại diện cho các khoa, phòng ban và viện nghiên cứu, phụ trách các ban chuyên môn vì quyền lợi đoàn viên.
               </p>
 
               {bchMembers.map(c => (
                 <div key={c.id} className="cadre-card-item" onClick={() => setSelectedCadre(c)} title="Xem hồ sơ phân công chi tiết">
                   <div className="d-flex align-items-center gap-3">
-                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'; }} />
+                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = '/images/default-avatar.svg'; }} />
                     <div>
                       <h5 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#002855' }}>{c.name}</h5>
                       <div className="text-muted small">
@@ -199,13 +199,13 @@ const CoCauToChuc = () => {
                 <span><i className="fa-solid fa-shield-halved text-success me-2"></i>ỦY BAN KIỂM TRA CÔNG ĐOÀN KHÓA X (NHIỆM KỲ 2023 – 2028)</span>
               </div>
               <p className="text-muted small mb-3">
-                Ủy ban Kiểm tra Công đoàn chịu trách nhiệm giám sát tài chính, bảo vệ quyền lợi đoàn viên và kiểm tra việc thi hành Điều lệ Công đoàn Việt Nam. <em>(Dữ liệu trực tiếp từ CSDL)</em>
+                Ủy ban Kiểm tra Công đoàn chịu trách nhiệm giám sát tài chính, bảo vệ quyền lợi đoàn viên và kiểm tra việc thi hành Điều lệ Công đoàn Việt Nam.
               </p>
 
               {ubktMembers.map(c => (
                 <div key={c.id} className="cadre-card-item" onClick={() => setSelectedCadre(c)} title="Xem nhiệm vụ kiểm tra chi tiết">
                   <div className="d-flex align-items-center gap-3">
-                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'; }} />
+                    <img src={c.photo} className="cadre-real-avatar" alt={c.name} onError={e => { e.target.src = '/images/default-avatar.svg'; }} />
                     <div>
                       <h5 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#002855' }}>{c.name}</h5>
                       <div className="text-muted small">
@@ -298,7 +298,7 @@ const CoCauToChuc = () => {
                 </div>
                 <div className="modal-body p-4 bg-light">
                   <div className="text-center mb-3">
-                    <img src={selectedCadre.photo} className="profile-large-img" alt={selectedCadre.name} onError={e => { e.target.src = 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'; }} />
+                    <img src={selectedCadre.photo} className="profile-large-img" alt={selectedCadre.name} onError={e => { e.target.src = '/images/default-avatar.svg'; }} />
                     <h5 className="fw-bold mt-3 mb-1" style={{ color: '#002855' }}>{selectedCadre.name}</h5>
                     <span className={`cadre-role-tag ${selectedCadre.tag}`}>{selectedCadre.title}</span>
                   </div>

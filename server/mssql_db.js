@@ -39,11 +39,53 @@ initMssqlConnection();
 // =========================================================================
 // 1. ARTICLES (dbo.ARTICLES)
 // =========================================================================
-async function getArticlesFromDb(category = 'all', status = 'all', search = '') {
+async function getArticlesFromDb(category = 'all', status = 'all', search = '', options = {}) {
+  const summaryOnly = Boolean(options && options.summaryOnly);
+  const page = options && options.page ? Math.max(1, parseInt(options.page, 10) || 1) : null;
+  const limit = options && options.limit ? Math.min(100, Math.max(1, parseInt(options.limit, 10) || 12)) : null;
+
   if (isMssqlConnected && mssqlPool) {
     try {
       const sql = require('mssql');
-      let query = `
+      const bodyColumns = summaryOnly
+        ? ''
+        : `
+          a.NoiDung AS content,
+          a.NoiDungFB AS noi_dung_fb,
+          a.NoiDungFB AS fbCaption,
+          a.NoiDungZalo AS noi_dung_zalo,
+          a.NoiDungZalo AS zaloText,`;
+
+      let whereSql = ' WHERE a.DeletedAt IS NULL';
+      const request = mssqlPool.request();
+
+      if (category && category !== 'all' && typeof category === 'string') {
+        whereSql += " AND (c.TenChuyenMuc = @category OR c.Slug = @category OR a.CategoryId = TRY_CAST(@category AS INT))";
+        request.input('category', sql.NVarChar, String(category));
+      }
+      if (status && status !== 'all') {
+        if (status === 'drafts_drawer' || status === 'drafts') {
+          whereSql += " AND a.TrangThai IN ('draft', 'pending_review', 'requires_revision', 'approved')";
+        } else {
+          whereSql += " AND a.TrangThai = @status";
+          request.input('status', sql.NVarChar, status);
+        }
+      }
+      if (search) {
+        whereSql += " AND (a.TieuDe LIKE @search OR a.TomTat LIKE @search)";
+        request.input('search', sql.NVarChar, `%${search}%`);
+      }
+
+      const pagingSql = limit
+        ? ' OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY'
+        : '';
+      if (limit) {
+        const offset = ((page || 1) - 1) * limit;
+        request.input('offset', sql.Int, offset);
+        request.input('limit', sql.Int, limit);
+      }
+
+      const query = `
         SELECT 
           a.ArticleId AS id,
           a.TieuDe AS title,
@@ -52,8 +94,7 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '') 
           COALESCE(c.TenChuyenMuc, N'Chung') AS categoryName,
           a.MaTacGia AS authorId,
           COALESCE(ns.HoVaTen, u.HoTen, N'Ban Thường Vụ') AS author,
-          a.TomTat AS summary,
-          a.NoiDung AS content,
+          a.TomTat AS summary,${bodyColumns}
           COALESCE(a.HinhAnhDaiDien, 'images/banner.jpg') AS image,
           a.TrangThai AS status,
           CASE 
@@ -67,10 +108,6 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '') 
           a.IsAiGenerated AS isAiGenerated,
           a.FbPostId AS fbPostId,
           a.ZaloMsgId AS zaloMsgId,
-          a.NoiDungFB AS noi_dung_fb,
-          a.NoiDungFB AS fbCaption,
-          a.NoiDungZalo AS noi_dung_zalo,
-          a.NoiDungZalo AS zaloText,
           a.GhiChuKiemDuyet AS reviewNotes,
           a.GhiChuKiemDuyet AS ghi_chu_kiem_duyet,
           COALESCE(a.LuotXem, 0) AS viewsCount,
@@ -83,28 +120,10 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '') 
         LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
         LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
         LEFT JOIN dbo.USERS u ON u.MaNhanSu = ns.MaNhanSu
-        WHERE 1=1
+        ${whereSql}
+        ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC
+        ${pagingSql}
       `;
-      const request = mssqlPool.request();
-
-      if (category && category !== 'all' && typeof category === 'string') {
-        query += " AND (c.TenChuyenMuc = @category OR c.Slug = @category OR a.CategoryId = TRY_CAST(@category AS INT))";
-        request.input('category', sql.NVarChar, String(category));
-      }
-      if (status && status !== 'all') {
-        if (status === 'drafts_drawer' || status === 'drafts') {
-          query += " AND a.TrangThai IN ('draft', 'pending_review', 'requires_revision', 'approved')";
-        } else {
-          query += " AND a.TrangThai = @status";
-          request.input('status', sql.NVarChar, status);
-        }
-      }
-      if (search) {
-        query += " AND (a.TieuDe LIKE @search OR a.TomTat LIKE @search)";
-        request.input('search', sql.NVarChar, `%${search}%`);
-      }
-
-      query += " ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC";
       const result = await request.query(query);
       return result.recordset;
     } catch (err) {
@@ -189,13 +208,13 @@ async function insertArticleToDb(data) {
       else if (data.status === 'published') auditHanhDong = 'published';
 
       const reqA = new sql.Request(transaction);
-      reqA.input('articleId', sql.Int, newId);
+      reqA.input('entityId', sql.VarChar(64), String(newId));
       reqA.input('userId', sql.Int, authId);
-      reqA.input('hanhDong', sql.VarChar, auditHanhDong);
-      reqA.input('ghiChu', sql.NVarChar, `Tạo bài viết: ${cleanTitle}`);
+      reqA.input('hanhDong', sql.VarChar(60), auditHanhDong);
+      reqA.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({ note: `Tạo bài viết: ${cleanTitle}`, title: cleanTitle }));
       await reqA.query(`
-        INSERT INTO dbo.ARTICLE_AUDITS (ArticleId, UserId, HanhDong, GhiChu, NgayThucHien)
-        VALUES (@articleId, @userId, @hanhDong, @ghiChu, SYSDATETIME())
+        INSERT INTO dbo.AUDIT_LOGS (EntityType, EntityId, Action, ActorUserId, AfterJson, CreatedAt)
+        VALUES ('article', @entityId, @hanhDong, @userId, @afterJson, SYSUTCDATETIME())
       `);
       await transaction.commit();
       data.id = newId;
@@ -308,14 +327,14 @@ async function updateArticleInDb(id, data) {
 
       // Đảm bảo ArticleId đã tồn tại an toàn trong dbo.ARTICLES, tránh lỗi FK_Audits_Articles
       const reqA = new sql.Request(transaction);
-      reqA.input('articleId', sql.Int, numericId);
+      reqA.input('entityId', sql.VarChar(64), String(numericId));
       reqA.input('userId', sql.Int, data.authorId || 1);
-      reqA.input('hanhDong', sql.VarChar, hanhDong);
-      reqA.input('ghiChu', sql.NVarChar, ghiChuAudit.slice(0, 450));
+      reqA.input('hanhDong', sql.VarChar(60), hanhDong);
+      reqA.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({ note: ghiChuAudit.slice(0, 450) }));
 
       await reqA.query(`
-        INSERT INTO dbo.ARTICLE_AUDITS (ArticleId, UserId, HanhDong, GhiChu, NgayThucHien)
-        VALUES (@articleId, @userId, @hanhDong, @ghiChu, SYSDATETIME())
+        INSERT INTO dbo.AUDIT_LOGS (EntityType, EntityId, Action, ActorUserId, AfterJson, CreatedAt)
+        VALUES ('article', @entityId, @hanhDong, @userId, @afterJson, SYSUTCDATETIME())
       `);
 
       await transaction.commit();
@@ -341,16 +360,23 @@ async function deleteArticleFromDb(id) {
     const transaction = new sql.Transaction(mssqlPool);
     try {
       await transaction.begin();
-      const reqA = new sql.Request(transaction);
-      reqA.input('id', sql.Int, id);
-      await reqA.query(`DELETE FROM dbo.ARTICLE_AUDITS WHERE ArticleId = @id`);
-      await reqA.query(`DELETE FROM dbo.SCHEDULES WHERE ArticleId = @id`);
-      await reqA.query(`DELETE FROM dbo.COMMENTS WHERE ArticleId = @id`);
-      await reqA.query(`DELETE FROM dbo.BOOKMARKS WHERE ArticleId = @id`);
-
+      const numericId = parseInt(id, 10);
+      // Xóa mềm (Soft Delete) + ghi vết kiểm toán chuẩn Doanh nghiệp (không làm mất lịch sử)
       const reqD = new sql.Request(transaction);
-      reqD.input('id', sql.Int, id);
-      await reqD.query(`DELETE FROM dbo.ARTICLES WHERE ArticleId = @id`);
+      reqD.input('id', sql.Int, numericId);
+      await reqD.query(`
+        UPDATE dbo.ARTICLES
+        SET DeletedAt = SYSUTCDATETIME(), TrangThai = 'archived', NgayCapNhat = SYSUTCDATETIME()
+        WHERE ArticleId = @id
+      `);
+
+      const reqLog = new sql.Request(transaction);
+      reqLog.input('entityId', sql.VarChar(64), String(numericId));
+      reqLog.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({ note: `Xóa mềm bài viết ID #${numericId}` }));
+      await reqLog.query(`
+        INSERT INTO dbo.AUDIT_LOGS (EntityType, EntityId, Action, AfterJson, CreatedAt)
+        VALUES ('article', @entityId, 'deleted', @afterJson, SYSUTCDATETIME())
+      `);
 
       await transaction.commit();
       return true;
@@ -453,14 +479,26 @@ async function getOrgDataFromDb() {
   if (isMssqlConnected && mssqlPool) {
     try {
       const boards = (await mssqlPool.request().query("SELECT MaToChuc AS id, TenToChuc AS name, NhiemKy AS tenure, MoTaChucNang AS description FROM dbo.ORGANIZATIONS ORDER BY ThuTuHienThi")).recordset;
-      const units = (await mssqlPool.request().query("SELECT MaToCongDoan AS id, MaDinhDanh AS code, TenToCongDoan AS name, ToTruong AS leader, EmailLienHe AS email, SoDienThoai AS phone FROM dbo.UNION_BRANCHES ORDER BY MaToCongDoan")).recordset;
+      const units = (await mssqlPool.request().query("SELECT MaToCongDoan AS id, MaDinhDanh AS code, TenToCongDoan AS name, ToTruong AS leader, EmailLienHe AS email, SoDienThoai AS phone, ZaloGroupId AS zaloGroupId FROM dbo.UNION_BRANCHES ORDER BY MaToCongDoan")).recordset;
+      const memberBoards = (await mssqlPool.request().query(`
+        SELECT mb.MaNhanSu AS memberId, mb.MaToChuc AS boardId, o.TenToChuc AS boardName,
+               mb.ChucVuTrongBan AS boardRole, mb.NhiemKy AS tenure, mb.IsPrimary AS isPrimary
+        FROM dbo.MEMBER_BOARDS mb
+        JOIN dbo.ORGANIZATIONS o ON mb.MaToChuc = o.MaToChuc
+        ORDER BY mb.ThuTu ASC
+      `)).recordset;
+      const boardsByMember = new Map();
+      for (const mb of memberBoards) {
+        if (!boardsByMember.has(mb.memberId)) boardsByMember.set(mb.memberId, []);
+        boardsByMember.get(mb.memberId).push(mb);
+      }
       const cadres = (await mssqlPool.request().query(`
         SELECT 
           m.MaNhanSu AS id,
           m.MaCanBo AS code,
           m.HoVaTen AS name,
           m.Email AS email,
-          m.SoDienThoai AS phone,
+          CASE WHEN COALESCE(m.HidePublicPhone, 1) = 1 THEN NULL ELSE m.SoDienThoai END AS phone,
           COALESCE(m.HocHamHocVi, N'Cử nhân') AS degree,
           COALESCE(m.ChucVuCongDoan, N'Ủy viên') AS role,
           COALESCE(m.ChucVuChuyenMon, N'Cán bộ') AS unit,
@@ -468,15 +506,18 @@ async function getOrgDataFromDb() {
           tb.TenToCongDoan AS unit_name,
           m.MaToChuc AS board_id,
           o.TenToChuc AS board_name,
-          COALESCE(u.AvatarUrl, 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg') AS photo,
+          COALESCE(u.AvatarUrl, '/images/default-avatar.svg') AS photo,
           N'Tham gia công tác phong trào và thực hiện các nhiệm vụ do Ban Thường vụ phân công.' AS duties
         FROM dbo.MEMBERS m
         LEFT JOIN dbo.UNION_BRANCHES tb ON m.MaToCongDoan = tb.MaToCongDoan
         LEFT JOIN dbo.ORGANIZATIONS o ON m.MaToChuc = o.MaToChuc
         LEFT JOIN dbo.USERS u ON u.MaNhanSu = m.MaNhanSu
         ORDER BY m.MaNhanSu ASC
-      `)).recordset;
-      return { boards, units, cadres };
+      `)).recordset.map((c) => ({
+        ...c,
+        boards: boardsByMember.get(c.id) || []
+      }));
+      return { boards, units, cadres, memberBoards };
     } catch (err) {
       console.error("MSSQL Org Data Error:", err.message);
     }
@@ -2982,6 +3023,7 @@ module.exports = {
   getArticleStatsFromDb,
   sqlConfig,
   isMssqlConnected: () => isMssqlConnected,
+  getMssqlPool: () => mssqlPool,
   getArticlesFromDb,
   insertArticleToDb,
   updateArticleInDb,

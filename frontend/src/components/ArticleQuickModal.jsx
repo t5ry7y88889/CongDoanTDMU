@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const ArticleQuickModal = ({ article, isOpen, onClose }) => {
   const [fullArticle, setFullArticle] = useState(null);
@@ -105,7 +106,7 @@ const ArticleQuickModal = ({ article, isOpen, onClose }) => {
               <div
                 style={{ fontSize: '14.5px', lineHeight: 1.8, color: '#2d3748', textAlign: 'justify' }}
                 dangerouslySetInnerHTML={{
-                  __html: displayArticle.content || `<p>${displayArticle.summary || ''}</p>`
+                  __html: sanitizeHtml(displayArticle.content || `<p>${displayArticle.summary || ''}</p>`)
                 }}
               />
             </div>

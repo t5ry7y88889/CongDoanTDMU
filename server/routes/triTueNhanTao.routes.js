@@ -9,10 +9,39 @@ const router = express.Router();
 const aiCtrl = require('../controllers/triTueNhanTao.controller');
 const docExportCtrl = require('../controllers/taiLieuXuatBanAI.controller');
 const editorialCtrl = require('../controllers/tacNhanBienTapAI.controller');
+const { requireStaff } = require('../middleware/auth.middleware');
+const {
+  aiTelemetryMiddleware,
+  getAiTelemetrySummary,
+  getRecentAiRuns
+} = require('../services/aiTelemetry.service');
 
-// Trạng thái API Key & Động cơ AI cục bộ
+// Toàn bộ phân hệ AI Studio & Biên tập yêu cầu đăng nhập quyền Cán bộ / Biên tập viên
+router.use(requireStaff);
+// Tự động ghi nhật ký theo dõi (dbo.AI_RUNS) cho mọi tác vụ AI
+router.use(aiTelemetryMiddleware);
+
+// Thống kê & Nhật ký sử dụng AI thực tế (dbo.AI_RUNS)
+router.get('/telemetry', async (req, res) => {
+  try {
+    const summary = await getAiTelemetrySummary(req.query.days || 30);
+    res.json({ success: true, data: summary });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/runs', async (req, res) => {
+  try {
+    const runs = await getRecentAiRuns(req.query.limit || 30);
+    res.json({ success: true, count: runs.length, data: runs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Trạng thái API Key Cloud AI (Google Gemini & Groq)
 router.get('/key-status', aiCtrl.getKeyStatus);
-router.get('/local-engine-status', aiCtrl.getLocalEngineStatus);
 
 // Đọc hiểu tài liệu đa định dạng & Xuất bản Word / PDF
 router.post('/upload-and-parse', docExportCtrl.uploadAndParseDocument);

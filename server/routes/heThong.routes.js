@@ -32,19 +32,53 @@ const {
   getArticlesFromDb
 } = require('../mssql_db');
 const { resolveThumbUrl } = require('../utils/thumbResolver.util');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'TDMU_CONGDOAN_PORTAL_SECRET_KEY_2026_V2';
+const { getJwtSecret, requireStaff, requireAdmin } = require('../middleware/auth.middleware');
+const { writeAuditLog, getRecentAuditLogs } = require('../services/auditLog.service');
+const { registerMediaAsset, listMediaAssets } = require('../services/mediaAssets.service');
+const { getMssqlPool } = require('../mssql_db');
 
 function resolveOptionalUserId(req) {
+  if (req.user && req.user.id) return parseInt(req.user.id) || null;
   const authHeader = req.headers['authorization'];
   if (authHeader && authHeader.startsWith('Bearer ')) {
     try {
-      const decoded = jwt.verify(authHeader.slice(7), JWT_SECRET);
+      const decoded = jwt.verify(authHeader.slice(7), getJwtSecret());
       if (decoded && decoded.id) return parseInt(decoded.id) || null;
     } catch { /* ignore invalid jwt */ }
   }
-  const bodyUid = req.body && (req.body.updatedBy || req.body.userId);
-  return bodyUid ? (parseInt(bodyUid) || null) : null;
+  return null;
+}
+
+function detectSafeRasterImageExt(buffer) {
+  if (!buffer || buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return '.jpg';
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 &&
+    buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a
+  ) return '.png';
+  // GIF: GIF87a / GIF89a
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) return '.gif';
+  // WEBP: RIFF....WEBP
+  if (
+    buffer.slice(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.slice(8, 12).toString('ascii') === 'WEBP'
+  ) return '.webp';
+  return null;
+}
+
+function isAllowedProxyHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (!host || host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':')) {
+    return false;
+  }
+  return (
+    host === 'tdmu.edu.vn' ||
+    host.endsWith('.tdmu.edu.vn') ||
+    host === 'images.unsplash.com' ||
+    host.endsWith('.fbcdn.net')
+  );
 }
 
 // =========================================================================
@@ -56,14 +90,75 @@ function trackVisitor(req) {
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
   const sessionId = req.headers['x-session-id'] || req.query.session_id || ip;
   activeVisitors.set(sessionId, Date.now());
-  const userId = resolveOptionalUserId(req);
-  upsertVisitorSessionInDb({
-    sessionId,
-    ipAddress: ip,
-    userAgent: req.headers['user-agent'] || null,
-    userId
-  }).catch(() => {});
+  // Giới hạn kích thước Map trong RAM tránh memory leak khi có bot scan
+  if (activeVisitors.size > 10000) {
+    const cutoff = Date.now() - 5 * 60 * 1000;
+    for (const [k, ts] of activeVisitors.entries()) {
+      if (ts < cutoff) activeVisitors.delete(k);
+    }
+  }
 }
+
+// =========================================================================
+// 0. HEALTHZ / READYZ & SYSTEM AUDIT LOGS (SRE / ENTERPRISE OBSERVABILITY)
+// =========================================================================
+router.get('/healthz', (_req, res) => {
+  res.json({
+    status: 'ok',
+    uptimeSec: Math.round(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+});
+
+router.get('/readyz', async (_req, res) => {
+  try {
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (!pool || !pool.connected) {
+      return res.status(503).json({
+        status: 'degraded',
+        db: 'disconnected',
+        mode: 'json_fallback',
+        timestamp: new Date().toISOString()
+      });
+    }
+    const check = await pool.request().query(`
+      SELECT
+        DB_NAME() AS dbName,
+        (SELECT COUNT(*) FROM dbo.SCHEMA_MIGRATIONS) AS appliedMigrations,
+        (SELECT COUNT(*) FROM dbo.AI_RUNS) AS aiRunsCount
+    `);
+    return res.json({
+      status: 'ready',
+      db: 'mssql_connected',
+      details: check.recordset?.[0] || {},
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    return res.status(503).json({
+      status: 'error',
+      db: 'query_failed',
+      error: err.message
+    });
+  }
+});
+
+router.get('/audit-logs', requireAdmin, async (req, res) => {
+  try {
+    const logs = await getRecentAuditLogs(req.query.limit || 50, req.query.entityType || null);
+    res.json({ success: true, count: logs.length, data: logs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/media-assets', requireStaff, async (req, res) => {
+  try {
+    const assets = await listMediaAssets(req.query.limit || 60);
+    res.json({ success: true, count: assets.length, data: assets });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 function getLiveOnlineCount() {
   const now = Date.now();
@@ -158,7 +253,7 @@ router.get('/banners', async (req, res) => {
   }
 });
 
-router.post('/banners', async (req, res) => {
+router.post('/banners', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertBannerToDb({ ...req.body, updatedBy });
@@ -168,7 +263,7 @@ router.post('/banners', async (req, res) => {
   }
 });
 
-router.put('/banners/:id', async (req, res) => {
+router.put('/banners/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateBannerInDb(req.params.id, { ...req.body, updatedBy });
@@ -178,7 +273,7 @@ router.put('/banners/:id', async (req, res) => {
   }
 });
 
-router.delete('/banners/:id', async (req, res) => {
+router.delete('/banners/:id', requireStaff, async (req, res) => {
   try {
     await deleteBannerFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa banner' });
@@ -199,11 +294,19 @@ router.get('/settings', async (req, res) => {
   }
 });
 
-router.put('/settings', async (req, res) => {
+router.put('/settings', requireAdmin, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const { userId: _userId, updatedBy: _u, ...settingsPayload } = req.body || {};
     const updated = await updateSiteSettingsInDb(settingsPayload, updatedBy);
+    writeAuditLog({
+      entityType: 'site_settings',
+      entityId: 'global',
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: settingsPayload
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã lưu cấu hình hệ thống', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -223,7 +326,7 @@ router.get('/quick-notices', async (req, res) => {
   }
 });
 
-router.post('/quick-notices', async (req, res) => {
+router.post('/quick-notices', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertQuickNoticeToDb({ ...req.body, updatedBy });
@@ -233,7 +336,7 @@ router.post('/quick-notices', async (req, res) => {
   }
 });
 
-router.put('/quick-notices/:id', async (req, res) => {
+router.put('/quick-notices/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateQuickNoticeInDb(req.params.id, { ...req.body, updatedBy });
@@ -243,7 +346,7 @@ router.put('/quick-notices/:id', async (req, res) => {
   }
 });
 
-router.delete('/quick-notices/:id', async (req, res) => {
+router.delete('/quick-notices/:id', requireStaff, async (req, res) => {
   try {
     await deleteQuickNoticeFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa thông báo nhanh' });
@@ -265,7 +368,7 @@ router.get('/external-links', async (req, res) => {
   }
 });
 
-router.post('/external-links', async (req, res) => {
+router.post('/external-links', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertExternalLinkToDb({ ...req.body, updatedBy });
@@ -275,7 +378,7 @@ router.post('/external-links', async (req, res) => {
   }
 });
 
-router.put('/external-links/:id', async (req, res) => {
+router.put('/external-links/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateExternalLinkInDb(req.params.id, { ...req.body, updatedBy });
@@ -285,7 +388,7 @@ router.put('/external-links/:id', async (req, res) => {
   }
 });
 
-router.delete('/external-links/:id', async (req, res) => {
+router.delete('/external-links/:id', requireStaff, async (req, res) => {
   try {
     await deleteExternalLinkFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa liên kết' });
@@ -306,7 +409,7 @@ router.get('/categories', async (req, res) => {
   }
 });
 
-router.post('/categories', async (req, res) => {
+router.post('/categories', requireStaff, async (req, res) => {
   try {
     const item = await insertCategoryToDb(req.body);
     res.json({ success: true, message: 'Đã tạo chuyên mục mới', data: item });
@@ -315,7 +418,7 @@ router.post('/categories', async (req, res) => {
   }
 });
 
-router.put('/categories/:id', async (req, res) => {
+router.put('/categories/:id', requireStaff, async (req, res) => {
   try {
     const updated = await updateCategoryInDb(req.params.id, req.body);
     res.json({ success: true, message: 'Đã cập nhật chuyên mục', data: updated });
@@ -324,7 +427,7 @@ router.put('/categories/:id', async (req, res) => {
   }
 });
 
-router.delete('/categories/:id', async (req, res) => {
+router.delete('/categories/:id', requireStaff, async (req, res) => {
   try {
     await deleteCategoryFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa chuyên mục' });
@@ -338,29 +441,38 @@ router.delete('/categories/:id', async (req, res) => {
 // UNIVERSAL IMAGE UPLOAD (FILE / BASE64) & REVERSE PROXY
 // =========================================================================
 
-router.post(['/upload/image', '/upload', '/upload-image'], (req, res) => {
+router.post(['/upload/image', '/upload', '/upload-image'], requireStaff, (req, res) => {
   try {
-    const { data, filename, name } = req.body;
-    if (!data) {
-      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp dữ liệu hình ảnh (Base64 hoặc File)!' });
+    const { data, filename, name } = req.body || {};
+    if (!data || typeof data !== 'string') {
+      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp dữ liệu hình ảnh hợp lệ (Base64)!' });
     }
 
-    let ext = '.jpg';
     let base64Content = data;
-    if (typeof data === 'string' && data.includes(';base64,')) {
+    if (data.includes(';base64,')) {
       const parts = data.split(';base64,');
+      if (parts[0].toLowerCase().includes('svg')) {
+        return res.status(400).json({ success: false, message: 'Không cho phép tải lên tệp SVG vì lý do bảo mật (XSS).' });
+      }
       base64Content = parts[1];
-      if (parts[0].includes('png')) ext = '.png';
-      else if (parts[0].includes('webp')) ext = '.webp';
-      else if (parts[0].includes('gif')) ext = '.gif';
-      else if (parts[0].includes('svg')) ext = '.svg';
+    }
+
+    const buffer = Buffer.from(base64Content, 'base64');
+    if (buffer.length > 10 * 1024 * 1024) {
+      return res.status(413).json({ success: false, message: 'Kích thước ảnh vượt quá giới hạn 10MB.' });
+    }
+
+    const detectedExt = detectSafeRasterImageExt(buffer);
+    if (!detectedExt) {
+      return res.status(400).json({
+        success: false,
+        message: 'Định dạng ảnh không hợp lệ! Chỉ chấp nhận JPG, PNG, GIF hoặc WEBP.'
+      });
     }
 
     const orig = (filename || name || 'upload').replace(/[^a-zA-Z0-9_.-]/g, '_');
-    const safeBase = path.basename(orig, path.extname(orig)).slice(0, 30);
-    const uniqueFileName = `${safeBase}_${Date.now()}${ext}`;
-
-    const buffer = Buffer.from(base64Content, 'base64');
+    const safeBase = path.basename(orig, path.extname(orig)).slice(0, 30) || 'image';
+    const uniqueFileName = `${safeBase}_${Date.now()}${detectedExt}`;
 
     const destDir = path.join(__dirname, '../../public/uploads');
     if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
@@ -368,6 +480,17 @@ router.post(['/upload/image', '/upload', '/upload-image'], (req, res) => {
 
     const fileUrl = `/uploads/${uniqueFileName}`;
     console.log(`📸 Uploaded image successfully: ${fileUrl} (${buffer.length} bytes)`);
+
+    const mimeMap = { '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
+    registerMediaAsset({
+      fileName: uniqueFileName,
+      objectKey: fileUrl,
+      thumbKey: resolveThumbUrl(fileUrl),
+      mimeType: mimeMap[detectedExt] || 'image/jpeg',
+      sizeBytes: buffer.length,
+      buffer,
+      uploadedBy: req.user?.id || null
+    }).catch(() => {});
 
     res.json({
       success: true,
@@ -377,26 +500,53 @@ router.post(['/upload/image', '/upload', '/upload-image'], (req, res) => {
     });
   } catch (error) {
     console.error('Lỗi upload ảnh:', error);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Lỗi xử lý tải ảnh lên máy chủ.' });
   }
 });
 
 router.get('/proxy/image', (req, res) => {
-  const imageUrl = req.query.url;
-  if (!imageUrl) return res.status(400).send('Missing url parameter');
+  const imageUrl = String(req.query.url || '').trim();
+  if (!imageUrl) return res.status(400).json({ success: false, error: 'Missing url parameter' });
+
+  let parsed;
+  try {
+    parsed = new URL(imageUrl);
+  } catch {
+    return res.status(400).json({ success: false, error: 'URL không hợp lệ' });
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return res.status(400).json({ success: false, error: 'Chỉ hỗ trợ giao thức HTTP/HTTPS' });
+  }
+
+  if (!isAllowedProxyHost(parsed.hostname)) {
+    return res.status(403).json({ success: false, error: 'Tên miền hình ảnh không nằm trong danh sách cho phép.' });
+  }
+
   const https = require('https');
   const http = require('http');
-  const client = imageUrl.startsWith('https') ? https : http;
+  const client = parsed.protocol === 'https:' ? https : http;
 
-  const forwardReq = client.get(imageUrl, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
-    rejectUnauthorized: false
+  const forwardReq = client.get(parsed.toString(), {
+    headers: { 'User-Agent': 'TDMU-Portal-ImageProxy/1.0' },
+    timeout: 6000
   }, (remoteRes) => {
-    res.writeHead(remoteRes.statusCode, remoteRes.headers);
+    const contentType = String(remoteRes.headers['content-type'] || '');
+    if (remoteRes.statusCode !== 200 || !contentType.startsWith('image/') || contentType.includes('svg')) {
+      remoteRes.resume();
+      return res.redirect('/images/banner.jpg');
+    }
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     remoteRes.pipe(res);
   });
+  forwardReq.on('timeout', () => {
+    forwardReq.destroy();
+    if (!res.headersSent) res.redirect('/images/banner.jpg');
+  });
   forwardReq.on('error', () => {
-    res.redirect('/images/banner.jpg');
+    if (!res.headersSent) res.redirect('/images/banner.jpg');
   });
 });
 

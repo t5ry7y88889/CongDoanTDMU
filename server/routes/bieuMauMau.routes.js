@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const path = require('path');
 const fs = require('fs');
+const { requireStaff } = require('../middleware/auth.middleware');
 const { loadDB, saveDB } = require('../db');
 const {
   getTemplatesFromDb,
@@ -44,7 +45,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // 3. POST /api/templates (Add template or upload .docx)
-router.post('/', async (req, res) => {
+router.post('/', requireStaff, async (req, res) => {
   const { code, title, description, category, categoryName, fileBase64, fileName, file_size } = req.body;
 
   if (!code || !title) {
@@ -114,7 +115,7 @@ router.post('/', async (req, res) => {
 });
 
 // 4. DELETE /api/templates/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     await deleteTemplateFromDb(id);

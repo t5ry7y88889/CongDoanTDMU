@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 export default function ModalThamDinhBaiViet({
   isOpen,
@@ -528,7 +529,7 @@ export default function ModalThamDinhBaiViet({
                     lineHeight: '1.85',
                     color: '#1E293B'
                   }}
-                  dangerouslySetInnerHTML={{ __html: cleanContentHtml() }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(cleanContentHtml()) }}
                 />
 
                 {/* Footer Ký Tên Tòa Soạn */}

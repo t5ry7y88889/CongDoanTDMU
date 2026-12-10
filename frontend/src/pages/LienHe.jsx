@@ -7,7 +7,7 @@ const LienHe = () => {
   const [siteSettings, setSiteSettings] = useState({
     hotline: '(0274) 3.815.184',
     email: 'congdoan@tdmu.edu.vn',
-    address: 'Lầu 1, Dãy A, Cổng 1, Số 06 Trần Văn Ơn, P. Phú Lợi, TP. Thủ Dầu Một, Bình Dương'
+    address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'
   });
 
   const [formData, setFormData] = useState(() => {
@@ -44,8 +44,8 @@ const LienHe = () => {
 
   const loadPublicFeedbacks = () => {
     setLoadingFeedbacks(true);
-    fetch('/api/feedback')
-      .then(r => r.json())
+    fetch('/api/feedback/public')
+      .then(r => (r.ok ? r.json() : { success: false, data: [] }))
       .then(res => {
         if (res.success && Array.isArray(res.data)) {
           setPublicFeedbacks(res.data);
@@ -138,27 +138,24 @@ const LienHe = () => {
                 <i className="fa-solid fa-address-book me-2 text-primary"></i>
                 DANH BẠ 16 TỔ CÔNG ĐOÀN BỘ PHẬN TDMU
               </div>
-              <span className="badge bg-success-subtle text-success border border-success-subtle" style={{ fontSize: '11px' }}>
-                <i className="fa-solid fa-database me-1"></i> Dữ liệu CSDL Động
-              </span>
             </div>
             
             <div className="table-responsive mt-3">
-              <table className="table table-bordered table-hover align-middle" style={{ fontSize: '13px' }}>
+              <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13px' }}>
                 <thead className="table-primary">
                   <tr>
-                    <th style={{ width: '50px', textAlign: 'center' }}>STT</th>
+                    <th className="d-none d-md-table-cell" style={{ width: '50px', textAlign: 'center' }}>STT</th>
                     <th>Tên Tổ Công Đoàn</th>
-                    <th>Đơn Vị Thành Phần</th>
+                    <th className="d-none d-lg-table-cell">Đơn Vị Thành Phần</th>
                     <th>Tổ Trưởng / Đại Diện</th>
-                    <th>Liên Hệ (Email / ĐT)</th>
+                    <th>Liên Hệ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {unionBranches.length > 0 ? (
                     unionBranches.map((b, idx) => (
                       <tr key={b.id || b.MaToCongDoan || idx}>
-                        <td className="text-center fw-bold text-muted">{idx + 1}</td>
+                        <td className="text-center fw-bold text-muted d-none d-md-table-cell">{idx + 1}</td>
                         <td>
                           <strong className="text-primary">{b.name || b.TenToCongDoan}</strong>
                           {(b.code || b.MaDinhDanh) && (
@@ -167,7 +164,7 @@ const LienHe = () => {
                             </span>
                           )}
                         </td>
-                        <td>
+                        <td className="d-none d-lg-table-cell">
                           <small className="text-muted">{b.units || b.DonViThanhPhan || b.KhoiTrucThuoc || 'Đơn vị trực thuộc trường'}</small>
                         </td>
                         <td>

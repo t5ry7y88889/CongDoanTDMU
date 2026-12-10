@@ -1,0 +1,160 @@
+/**
+ * Automated Integration & Security Test Suite (Node built-in test runner)
+ * Runs against live server (default http://localhost:3000) to verify:
+ *  - Phase 0: Auth bcrypt, RBAC, SSRF, SVG upload block, Helmet headers
+ *  - Phase 1: Live MSSQL readiness, migrations, SQL OFFSET/FETCH pagination, SITE_SETTINGS
+ *  - Phase 2: AI_RUNS telemetry, MEDIA_ASSETS, PUBLISH_JOBS, MEMBER_BOARDS, AUDIT_LOGS
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const BASE = process.env.TEST_BASE_URL || 'http://localhost:3000';
+const DEV_PWD = process.env.DEFAULT_SEED_PASSWORD || 'Tdmu@2026';
+
+async function loginAs(email, password = DEV_PWD) {
+  const res = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  return { status: res.status, data };
+}
+
+test('SRE Health & Live MSSQL Readiness', async () => {
+  const h = await fetch(`${BASE}/api/healthz`);
+  assert.equal(h.status, 200);
+  const hBody = await h.json();
+  assert.equal(hBody.status, 'ok');
+
+  const r = await fetch(`${BASE}/api/readyz`);
+  assert.equal(r.status, 200);
+  const rBody = await r.json();
+  assert.equal(rBody.db, 'mssql_connected');
+  assert.ok(rBody.details.appliedMigrations >= 5, 'Expected >= 5 applied migrations');
+});
+
+test('Security Headers & No X-Powered-By', async () => {
+  const res = await fetch(`${BASE}/api/settings`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-powered-by'), null);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+});
+
+test('Public Portal Endpoints & Official TDMU Address', async () => {
+  for (const p of ['/api/banners', '/api/documents', '/api/templates', '/api/welfare', '/api/navigation-menu', '/api/stats', '/api/feedback/public']) {
+    const r = await fetch(`${BASE}${p}`);
+    assert.equal(r.status, 200, `Expected 200 on ${p}`);
+  }
+  const fbPub = await (await fetch(`${BASE}/api/feedback/public`)).json();
+  assert.equal((fbPub.data || []).some((f) => 'email' in f || 'phone' in f), false, 'Public feedback must strip PII');
+  const s = await (await fetch(`${BASE}/api/settings`)).json();
+  assert.ok((s.data?.address || '').includes('Phường Phú Lợi, TP Hồ Chí Minh'));
+});
+
+test('SQL OFFSET/FETCH Pagination & summaryOnly Projection', async () => {
+  const [p1, p2] = await Promise.all([
+    fetch(`${BASE}/api/articles?summaryOnly=1&page=1&limit=5`).then(r => r.json()),
+    fetch(`${BASE}/api/articles?summaryOnly=1&page=2&limit=5`).then(r => r.json())
+  ]);
+  assert.equal(p1.data.length, 5);
+  assert.equal(p2.data.length, 5);
+  assert.notEqual(p1.data[0].id, p2.data[0].id);
+  assert.equal('content' in p1.data[0], false, 'summaryOnly must omit heavy content');
+});
+
+test('Org Full Tree exposes MEMBER_BOARDS, ZaloGroupId & Hides Public Phones', async () => {
+  const res = await fetch(`${BASE}/api/org-full-tree`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.data.cadres) && body.data.cadres.length > 0);
+  assert.ok(Array.isArray(body.data.units) && body.data.units.length >= 16);
+  const anyHotlink = body.data.cadres.some((c) => String(c.photo || '').includes('congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'));
+  assert.equal(anyHotlink, false, 'Cadre fallback avatar must be local');
+});
+
+test('Auth Backdoors, Forged Google OAuth & SSRF Blocked', async () => {
+  const demo = await fetch(`${BASE}/api/auth/me`, { headers: { Authorization: 'Bearer tdmu_demo_session_token' } });
+  assert.equal(demo.status, 401);
+
+  const weak123 = await loginAs('admin@tdmu.edu.vn', '123');
+  assert.equal(weak123.status, 401);
+
+  const weak123456 = await loginAs('admin@tdmu.edu.vn', '123456');
+  assert.equal(weak123456.status, 401);
+
+  const forgedGoogle = await fetch(`${BASE}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@tdmu.edu.vn', name: 'Attacker' })
+  });
+  assert.ok(forgedGoogle.status === 401 || forgedGoogle.status === 501);
+
+  const ssrfLocal = await fetch(`${BASE}/api/proxy/image?url=${encodeURIComponent('http://127.0.0.1:3000/api/settings')}`);
+  assert.equal(ssrfLocal.status, 403);
+
+  const ssrfMeta = await fetch(`${BASE}/api/proxy/image?url=${encodeURIComponent('http://169.254.169.254/latest/meta-data')}`);
+  assert.equal(ssrfMeta.status, 403);
+});
+
+test('RBAC Enforcement & Real Bcrypt Auth Across Admin vs Member', async () => {
+  const unauthUsers = await fetch(`${BASE}/api/users`);
+  assert.equal(unauthUsers.status, 401);
+
+  const admin = await loginAs('admin@tdmu.edu.vn');
+  assert.equal(admin.status, 200);
+  assert.ok(admin.data.token);
+
+  const member = await loginAs('doanvien@tdmu.edu.vn');
+  assert.equal(member.status, 200);
+  assert.ok(member.data.token);
+
+  // Admin can access /api/users without password leakage
+  const usersRes = await fetch(`${BASE}/api/users`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(usersRes.status, 200);
+  const usersJson = await usersRes.json();
+  assert.equal((usersJson.data || []).some((u) => 'password' in u || 'PasswordHash' in u), false);
+
+  // Member blocked on Admin/Staff routes
+  assert.equal((await fetch(`${BASE}/api/users`, { headers: { Authorization: `Bearer ${member.data.token}` } })).status, 403);
+  assert.equal((await fetch(`${BASE}/api/audit-logs`, { headers: { Authorization: `Bearer ${member.data.token}` } })).status, 403);
+  assert.equal((await fetch(`${BASE}/api/ai/telemetry`, { headers: { Authorization: `Bearer ${member.data.token}` } })).status, 403);
+
+  // SVG & Fake PNG Upload Blocked even for Admin
+  const svgB64 = 'data:image/svg+xml;base64,' + Buffer.from('<svg onload=alert(1)></svg>').toString('base64');
+  const svgRes = await fetch(`${BASE}/api/upload/image`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.data.token}` },
+    body: JSON.stringify({ data: svgB64, filename: 'xss.svg' })
+  });
+  assert.equal(svgRes.status, 400);
+
+  // Live SQL AI_RUNS Telemetry, MEDIA_ASSETS & Monthly Reports Summary
+  const tel = await fetch(`${BASE}/api/ai/telemetry`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(tel.status, 200);
+  const telJson = await tel.json();
+  assert.equal(telJson.data.connected, true);
+
+  const media = await fetch(`${BASE}/api/media-assets?limit=5`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(media.status, 200);
+  const mediaJson = await media.json();
+  assert.ok(mediaJson.count > 0, 'Expected backfilled MEDIA_ASSETS rows');
+
+  const rep = await fetch(`${BASE}/api/reports/summary`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(rep.status, 200);
+  const repJson = await rep.json();
+  assert.ok(repJson.stats.total_unions >= 16);
+
+  // Unified AUDIT_LOGS serves migrated historical article audits (>= 40 rows)
+  const audits = await fetch(`${BASE}/api/audits`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(audits.status, 200);
+  const auditsJson = await audits.json();
+  assert.ok(auditsJson.count >= 40, `Expected >= 40 unified audit logs, got ${auditsJson.count}`);
+
+  // Local AI endpoint & dependency completely removed
+  const localAi = await fetch(`${BASE}/api/ai/local-engine-status`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
+  assert.equal(localAi.status, 404);
+  const pkg = require('../../package.json');
+  assert.equal('node-llama-cpp' in (pkg.dependencies || {}), false);
+});

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBookmarks } from '../context/BookmarkContext';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const BaiViet = () => {
   const location = useLocation();
@@ -285,7 +286,7 @@ const BaiViet = () => {
             <div
               className="article-content"
               dangerouslySetInnerHTML={{
-                __html: article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`
+                __html: sanitizeHtml(article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`)
               }}
             />
 

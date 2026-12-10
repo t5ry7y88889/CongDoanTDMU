@@ -107,27 +107,27 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   return (
     <>
       <header className="top-brand-header">
-        <div className="container d-flex justify-content-between align-items-center">
-          <div className="d-flex align-items-center gap-3">
-            <Link to="/" className="d-flex align-items-center text-decoration-none">
+        <div className="container d-flex justify-content-between align-items-center gap-2">
+          <div className="d-flex align-items-center gap-2 gap-md-3 min-w-0">
+            <Link to="/" className="d-flex align-items-center text-decoration-none flex-shrink-0">
               <img
                 src="/images/logo_cong_doan.png"
                 alt="Logo Công Đoàn TDMU"
-                style={{ height: '58px', width: 'auto', objectFit: 'contain' }}
+                style={{ height: '52px', width: 'auto', objectFit: 'contain' }}
               />
             </Link>
-            <div>
+            <div className="min-w-0">
               <h1 className="brand-title-main">{settings.brandTitle}</h1>
               <span className="brand-sub-main">{settings.brandSub}</span>
             </div>
           </div>
-          <div className="d-flex align-items-center gap-2">
-            <span className="badge-hotline d-none d-md-inline-flex">
-              <i className="fa-solid fa-phone me-1 text-warning"></i> Hotline: {settings.hotline}
+          <div className="d-none d-lg-flex align-items-center gap-2 flex-shrink-0">
+            <span className="badge-hotline">
+              <i className="fa-solid fa-phone me-1 text-warning"></i> {settings.hotline}
             </span>
-            <a href="/admin.html" className="btn-portal-access" title="Truy cập Bảng điều hành Quản trị Công đoàn TDMU">
-              <i className="fa-solid fa-sliders me-1 text-warning"></i> Quản lý website truyền thông công đoàn TDMU
-            </a>
+            <Link to="/admin" className="btn-portal-access" title="Truy cập Phòng Biên tập & Quản trị Công đoàn TDMU">
+              <i className="fa-solid fa-sliders me-1 text-warning"></i> Phòng Biên Tập AI
+            </Link>
           </div>
         </div>
       </header>
@@ -281,7 +281,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                   style={{ borderColor: 'rgba(255,255,255,0.4)' }}
                 >
                   <img
-                    src={currentUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200'}
+                    src={currentUser.avatar || '/images/default-avatar.svg'}
                     alt="Avatar"
                     className="rounded-circle border border-white"
                     style={{ width: '28px', height: '28px', objectFit: 'cover' }}

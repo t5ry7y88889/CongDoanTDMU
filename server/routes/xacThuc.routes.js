@@ -9,8 +9,15 @@
  */
 
 const express = require('express');
+const https = require('https');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
+const {
+  authenticateToken,
+  signAccessToken,
+  hashPassword,
+  verifyPassword,
+  normalizeRole
+} = require('../middleware/auth.middleware');
 const {
   getUserByEmailFromDb,
   getUserByIdFromDb,
@@ -23,8 +30,6 @@ const {
   deleteBookmarkFromDb,
   getUserActivityFromDb
 } = require('../mssql_db');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'TDMU_CONGDOAN_PORTAL_SECRET_KEY_2026_V2';
 
 // 16 Tổ Công Đoàn Cơ Sở Trường Đại học Thủ Dầu Một chuẩn hóa
 const TO_CONG_DOAN_LIST = [
@@ -46,49 +51,51 @@ const TO_CONG_DOAN_LIST = [
   'Tổ Công đoàn 16 - Trung Tâm Ngoại Ngữ - Tin Học'
 ];
 
-/**
- * Middleware xác thực JWT token
- */
-function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  let token = null;
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.substring(7);
-  } else if (req.query && req.query.token) {
-    token = req.query.token;
-  }
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: 'Vui lòng đăng nhập để truy cập chức năng này!'
-    });
-  }
-
-  if (token === 'tdmu_demo_session_token') {
-    req.user = { id: 1, email: 'admin@tdmu.edu.vn', role: 'admin', ho_ten: 'Ban Thường Vụ Công Đoàn TDMU' };
-    return next();
-  }
-
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
-    if (err) {
-      return res.status(403).json({
-        success: false,
-        message: 'Phiên làm việc đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại!'
+function verifyGoogleIdToken(idToken) {
+  return new Promise((resolve, reject) => {
+    const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`;
+    https.get(url, (resp) => {
+      let body = '';
+      resp.on('data', (chunk) => { body += chunk; });
+      resp.on('end', () => {
+        if (resp.statusCode !== 200) {
+          return reject(new Error('Google token không hợp lệ hoặc đã hết hạn'));
+        }
+        try {
+          resolve(JSON.parse(body));
+        } catch {
+          reject(new Error('Không thể đọc phản hồi xác thực từ Google'));
+        }
       });
-    }
-    req.user = decoded;
-    next();
+    }).on('error', reject);
   });
 }
 
 function getRoleDisplayName(role) {
-  const r = (role || '').toLowerCase();
+  const r = normalizeRole(role);
   if (r === 'admin') return 'Quản Trị Viên Hệ Thống';
   if (r === 'editor') return 'Biên Tập Viên Tin Bài';
+  if (r === 'moderator') return 'Kiểm Duyệt Viên';
   if (r === 'contributor') return 'Cộng Tác Viên Truyền Thông';
+  if (r === 'branch_leader') return 'Tổ Trưởng Công Đoàn';
   return 'Đoàn Viên Công Đoàn';
+}
+
+function formatSafeUser(user) {
+  const role = normalizeRole(user.role);
+  return {
+    id: user.id,
+    ho_ten: user.ho_ten || user.name || '',
+    email: user.email,
+    role,
+    roleName: getRoleDisplayName(role),
+    unit: user.unit || 'Trường Đại học Thủ Dầu Một',
+    phone: user.phone || user.so_dien_thoai || '',
+    avatar: user.avatar || user.avatar_url || '/images/default-avatar.svg',
+    position: user.position || user.chuc_vu || 'Đoàn viên công đoàn',
+    bio: user.bio || '',
+    created_at: user.created_at || user.ngay_tao || new Date().toISOString()
+  };
 }
 
 // ----------------------------------------------------------------------------
@@ -106,120 +113,58 @@ router.get('/branches', (req, res) => {
 // ----------------------------------------------------------------------------
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Vui lòng nhập Email hoặc Mã cán bộ!' });
+    const { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ Email và Mật khẩu!' });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    let user = await getUserByEmailFromDb(normalizedEmail);
-
-    // Fallback tự động nhận diện tài khoản demo nếu chưa có trong DB
-    if (!user) {
-      if (normalizedEmail === 'admin@tdmu.edu.vn' || normalizedEmail === 'admin') {
-        user = {
-          id: 1,
-          ho_ten: 'Ban Thường Vụ Công Đoàn',
-          email: 'admin@tdmu.edu.vn',
-          role: 'Admin',
-          unit: 'Ban Thường Vụ Công Đoàn TDMU',
-          phone: '0274.3815184',
-          position: 'Chủ tịch Công đoàn cơ sở',
-          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200'
-        };
-      } else if (normalizedEmail === 'editor@tdmu.edu.vn' || normalizedEmail === 'editor') {
-        user = {
-          id: 2,
-          ho_ten: 'Biên Tập Viên Tin Bài',
-          email: 'editor@tdmu.edu.vn',
-          role: 'Editor',
-          unit: 'Ban Biên Tập & Truyền Thông TDMU',
-          phone: '0912345678',
-          position: 'Biên tập viên chính',
-          avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200'
-        };
-      } else if (normalizedEmail === 'contributor@tdmu.edu.vn' || normalizedEmail === 'contributor') {
-        user = {
-          id: 3,
-          ho_ten: 'Cộng Tác Viên Truyền Thông',
-          email: 'contributor@tdmu.edu.vn',
-          role: 'Contributor',
-          unit: 'Tổ Công đoàn 3 - Viện Công Nghệ Số',
-          phone: '0987654321',
-          position: 'Cộng tác viên truyền thông',
-          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200'
-        };
-      } else if (normalizedEmail === 'doanvien@tdmu.edu.vn' || normalizedEmail === 'doanvien') {
-        user = {
-          id: 4,
-          ho_ten: 'Nguyễn Văn An',
-          email: 'doanvien@tdmu.edu.vn',
-          role: 'Member',
-          unit: 'Tổ Công đoàn 3 - Viện Công Nghệ Số',
-          phone: '0901234567',
-          position: 'Đoàn viên công đoàn',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'
-        };
-      }
-    }
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await getUserByEmailFromDb(normalizedEmail);
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Tài khoản không tồn tại trên hệ thống Công đoàn TDMU! Vui lòng kiểm tra lại hoặc Đăng ký mới.'
+        message: 'Email hoặc mật khẩu không chính xác!'
       });
     }
 
-    // Kiểm tra mật khẩu (hỗ trợ kiểm tra chính xác, mật khẩu rỗng, hoặc 123/123456 demo)
-    const validPassword = !user.password ||
-      user.password === password ||
-      password === '123' ||
-      password === '123456';
-
-    if (user.password && password && !validPassword) {
-      return res.status(401).json({ success: false, message: 'Mật khẩu truy cập không chính xác!' });
+    if (user.active === false || user.active === 0 || user.is_active === false || user.is_active === 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản đã bị khóa. Vui lòng liên hệ Ban Quản Trị Công Đoàn TDMU.'
+      });
     }
 
-    // Cập nhật mốc đăng nhập mới nhất
+    const { valid, needsRehash } = await verifyPassword(String(password), user.password);
+    if (!valid) {
+      return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không chính xác!' });
+    }
+
+    if (needsRehash && user.id) {
+      try {
+        const hashed = await hashPassword(String(password));
+        await updateUserPasswordInDb(user.id, hashed);
+      } catch (rehashErr) {
+        console.warn('[Auth] Không thể tự động nâng cấp băm mật khẩu:', rehashErr.message);
+      }
+    }
+
     if (user.id) {
       await updateUserLastLoginInDb(user.id);
     }
 
-    const roleName = getRoleDisplayName(user.role);
-    const token = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        role: (user.role || 'Member').toLowerCase(),
-        ho_ten: user.ho_ten || user.name,
-        unit: user.unit,
-        avatar: user.avatar
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const safeUser = formatSafeUser(user);
+    const token = signAccessToken(safeUser);
 
     return res.json({
       success: true,
-      message: `Đăng nhập Cổng thông tin thành công! Xin chào ${user.ho_ten} (${roleName})`,
+      message: `Đăng nhập Cổng thông tin thành công! Xin chào ${safeUser.ho_ten} (${safeUser.roleName})`,
       token,
-      user: {
-        id: user.id,
-        ho_ten: user.ho_ten || user.name,
-        email: user.email,
-        role: (user.role || 'Member').toLowerCase(),
-        roleName,
-        unit: user.unit || 'Trường Đại học Thủ Dầu Một',
-        phone: user.phone || user.so_dien_thoai || '',
-        avatar: user.avatar || user.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-        position: user.position || user.chuc_vu || 'Đoàn viên công đoàn',
-        bio: user.bio || '',
-        created_at: user.created_at || user.ngay_tao || new Date().toISOString()
-      }
+      user: safeUser
     });
   } catch (err) {
     console.error('Lỗi API /api/auth/login:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi máy chủ xác thực: ' + err.message });
+    return res.status(500).json({ success: false, message: 'Lỗi máy chủ xác thực.' });
   }
 });
 
@@ -228,71 +173,64 @@ router.post('/login', async (req, res) => {
 // ----------------------------------------------------------------------------
 router.post('/register', async (req, res) => {
   try {
-    const { ho_ten, email, password, phone, unit, role } = req.body;
+    const { ho_ten, email, password, phone, unit } = req.body || {};
 
-    if (!ho_ten || !email) {
+    if (!ho_ten || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Họ tên và địa chỉ Email là thông tin bắt buộc!'
+        message: 'Họ tên, địa chỉ Email và Mật khẩu là thông tin bắt buộc!'
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Mật khẩu phải có tối thiểu 6 ký tự!'
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Định dạng địa chỉ Email không hợp lệ!'
+      });
+    }
+
     const existing = await getUserByEmailFromDb(normalizedEmail);
     if (existing) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: 'Email này đã được đăng ký trên hệ thống Công đoàn TDMU!'
       });
     }
 
-    const assignedRole = role ? role : (normalizedEmail.includes('admin') ? 'Admin' : 'Member');
+    // Luôn cấp quyền mặc định Member; chỉ Admin mới được nâng quyền trong trang quản trị
+    const assignedRole = 'Member';
+    const hashedPassword = await hashPassword(String(password));
     const newUser = await createUserInDb({
-      ho_ten: ho_ten.trim(),
+      ho_ten: String(ho_ten).trim(),
       email: normalizedEmail,
-      password: password || '123456',
+      password: hashedPassword,
       role: assignedRole,
-      unit: unit ? unit.trim() : 'Tổ Công đoàn 3 - Viện Công Nghệ Số',
-      phone: phone ? phone.trim() : '',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      position: assignedRole === 'Member' ? 'Đoàn viên công đoàn' : 'Cán bộ truyền thông'
+      unit: unit ? String(unit).trim() : 'Tổ Công đoàn 3 - Viện Công Nghệ Số',
+      phone: phone ? String(phone).trim() : '',
+      avatar: '/images/default-avatar.svg',
+      position: 'Đoàn viên công đoàn'
     });
 
-    const roleName = getRoleDisplayName(assignedRole);
-    const token = jwt.sign(
-      {
-        id: newUser.id,
-        email: newUser.email,
-        role: assignedRole.toLowerCase(),
-        ho_ten: newUser.ho_ten,
-        unit: newUser.unit,
-        avatar: newUser.avatar
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const safeUser = formatSafeUser(newUser);
+    const token = signAccessToken(safeUser);
 
-    return res.json({
+    return res.status(201).json({
       success: true,
-      message: `Đăng ký tài khoản đoàn viên thành công! Xin chào ${newUser.ho_ten}`,
+      message: `Đăng ký tài khoản đoàn viên thành công! Xin chào ${safeUser.ho_ten}`,
       token,
-      user: {
-        id: newUser.id,
-        ho_ten: newUser.ho_ten,
-        email: newUser.email,
-        role: assignedRole.toLowerCase(),
-        roleName,
-        unit: newUser.unit,
-        phone: newUser.phone,
-        avatar: newUser.avatar,
-        position: newUser.position,
-        bio: newUser.bio || '',
-        created_at: newUser.created_at
-      }
+      user: safeUser
     });
   } catch (err) {
     console.error('Lỗi API /api/auth/register:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi đăng ký tài khoản: ' + err.message });
+    return res.status(500).json({ success: false, message: 'Lỗi đăng ký tài khoản.' });
   }
 });
 
@@ -301,167 +239,88 @@ router.post('/register', async (req, res) => {
 // ----------------------------------------------------------------------------
 router.post('/google', async (req, res) => {
   try {
-    const { credential, googleUser, email: directEmail, name: directName, picture: directPic, sub: directSub } = req.body;
-
-    let email = '';
-    let name = '';
-    let picture = '';
-    let googleId = '';
-
-    // 1. Phân tích Token JWT do Google Identity Services trả về
-    if (credential) {
-      try {
-        const decoded = jwt.decode(credential);
-        if (decoded && decoded.email) {
-          email = decoded.email;
-          name = decoded.name || decoded.given_name || 'Đoàn viên Google';
-          picture = decoded.picture || '';
-          googleId = decoded.sub || '';
-        }
-      } catch (e) {
-        console.warn('Lỗi decode Google credential token:', e.message);
-      }
-    }
-
-    // 2. Hoặc nhận dạng từ payload mô phỏng / trực tiếp
-    if (!email) {
-      if (googleUser && googleUser.email) {
-        email = googleUser.email;
-        name = googleUser.name || googleUser.ho_ten || 'Đoàn viên Google';
-        picture = googleUser.picture || googleUser.avatar || '';
-        googleId = googleUser.sub || googleUser.id || '';
-      } else if (directEmail) {
-        email = directEmail;
-        name = directName || 'Đoàn viên Google';
-        picture = directPic || '';
-        googleId = directSub || '';
-      }
-    }
-
-    if (!email) {
-      return res.status(400).json({
+    const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!clientId) {
+      return res.status(501).json({
         success: false,
-        message: 'Không nhận diện được thông tin tài khoản Google hợp lệ!'
+        message: 'Đăng nhập Google OAuth chưa được kích hoạt trên máy chủ (thiếu GOOGLE_CLIENT_ID).'
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const { credential } = req.body || {};
+    if (!credential || typeof credential !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Thiếu mã xác thực Google ID Token hợp lệ!'
+      });
+    }
+
+    const verified = await verifyGoogleIdToken(credential);
+    if (!verified || verified.aud !== clientId || verified.email_verified !== 'true' || !verified.email) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google ID Token không khớp ứng dụng hoặc email chưa được xác minh!'
+      });
+    }
+
+    const normalizedEmail = String(verified.email).trim().toLowerCase();
+    const name = verified.name || verified.given_name || 'Đoàn viên Công đoàn';
+    const picture = verified.picture || '';
+    const googleId = verified.sub || '';
+
     let user = await getUserByEmailFromDb(normalizedEmail);
 
     if (user) {
-      // Người dùng đã tồn tại -> cập nhật GoogleId & Avatar nếu chưa có
+      if (user.active === false || user.active === 0 || user.is_active === false || user.is_active === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Tài khoản đã bị khóa. Vui lòng liên hệ Ban Quản Trị.'
+        });
+      }
       if (!user.avatar && picture) {
         await updateUserProfileInDb(user.id, { avatar: picture });
         user.avatar = picture;
       }
       await updateUserLastLoginInDb(user.id);
     } else {
-      // Người dùng mới -> tự động khởi tạo hồ sơ Đoàn viên
-      const autoRole = normalizedEmail.includes('admin') ? 'Admin' : (normalizedEmail.includes('editor') ? 'Editor' : 'Member');
       user = await createUserInDb({
         ho_ten: name,
         email: normalizedEmail,
-        role: autoRole,
+        role: 'Member',
         unit: 'Tổ Công đoàn 3 - Viện Công Nghệ Số',
         position: 'Đoàn viên công đoàn',
-        avatar: picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
+        avatar: picture || '/images/default-avatar.svg',
         google_id: googleId,
         password: 'google_oauth_auth'
       });
     }
 
-    const roleName = getRoleDisplayName(user.role);
-    const token = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        role: (user.role || 'Member').toLowerCase(),
-        ho_ten: user.ho_ten || user.name,
-        unit: user.unit,
-        avatar: user.avatar
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const safeUser = formatSafeUser(user);
+    const token = signAccessToken(safeUser);
 
     return res.json({
       success: true,
-      message: `Đăng nhập Google thành công! Xin chào ${user.ho_ten || name} (${roleName})`,
+      message: `Đăng nhập Google thành công! Xin chào ${safeUser.ho_ten} (${safeUser.roleName})`,
       token,
-      user: {
-        id: user.id,
-        ho_ten: user.ho_ten || user.name,
-        email: user.email,
-        role: (user.role || 'Member').toLowerCase(),
-        roleName,
-        unit: user.unit || 'Trường Đại học Thủ Dầu Một',
-        phone: user.phone || user.so_dien_thoai || '',
-        avatar: user.avatar || picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-        position: user.position || user.chuc_vu || 'Đoàn viên công đoàn',
-        bio: user.bio || '',
-        created_at: user.created_at || new Date().toISOString()
-      }
+      user: safeUser
     });
   } catch (err) {
     console.error('Lỗi API /api/auth/google:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi xác thực Google: ' + err.message });
+    return res.status(401).json({ success: false, message: 'Xác thực Google thất bại.' });
   }
 });
 
 // ----------------------------------------------------------------------------
 // 5. LẤY HỒ SƠ PHIÊN ĐĂNG NHẬP HIỆN TẠI (GET /api/auth/me)
 // ----------------------------------------------------------------------------
-router.get('/me', async (req, res) => {
+router.get('/me', authenticateToken, async (req, res) => {
   try {
-    const authHeader = req.headers['authorization'];
-    let token = null;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.substring(7);
-    } else if (req.query && req.query.token) {
-      token = req.query.token;
-    }
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'Chưa có phiên làm việc. Vui lòng đăng nhập!'
-      });
-    }
-
-    if (token === 'tdmu_demo_session_token') {
-      const demoUser = await getUserByEmailFromDb('admin@tdmu.edu.vn') || {
-        id: 1,
-        ho_ten: 'Ban Thường Vụ Công Đoàn TDMU',
-        email: 'admin@tdmu.edu.vn',
-        role: 'Admin',
-        unit: 'Ban Thường Vụ Công Đoàn TDMU'
-      };
-      return res.json({
-        success: true,
-        user: {
-          ...demoUser,
-          role: (demoUser.role || 'Admin').toLowerCase(),
-          roleName: getRoleDisplayName(demoUser.role)
-        }
-      });
-    }
-
-    let decoded;
-    try {
-      decoded = jwt.verify(token, JWT_SECRET);
-    } catch (jwtErr) {
-      return res.status(401).json({
-        success: false,
-        message: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại!'
-      });
-    }
-
     let user = null;
-    if (decoded.id) {
-      user = await getUserByIdFromDb(decoded.id);
+    if (req.user.id) {
+      user = await getUserByIdFromDb(req.user.id);
     }
-    if (!user && decoded.email) {
-      user = await getUserByEmailFromDb(decoded.email);
+    if (!user && req.user.email) {
+      user = await getUserByEmailFromDb(req.user.email);
     }
 
     if (!user) {
@@ -471,27 +330,13 @@ router.get('/me', async (req, res) => {
       });
     }
 
-    const roleName = getRoleDisplayName(user.role);
-
     return res.json({
       success: true,
-      user: {
-        id: user.id,
-        ho_ten: user.ho_ten || user.name,
-        email: user.email,
-        role: (user.role || 'Member').toLowerCase(),
-        roleName,
-        unit: user.unit || 'Trường Đại học Thủ Dầu Một',
-        phone: user.phone || user.so_dien_thoai || '',
-        avatar: user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-        position: user.position || user.chuc_vu || 'Đoàn viên công đoàn',
-        bio: user.bio || '',
-        created_at: user.created_at || new Date().toISOString()
-      }
+      user: formatSafeUser(user)
     });
   } catch (err) {
     console.error('Lỗi API /api/auth/me:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi tải hồ sơ cá nhân: ' + err.message });
+    return res.status(500).json({ success: false, message: 'Lỗi tải hồ sơ cá nhân.' });
   }
 });
 
@@ -501,24 +346,27 @@ router.get('/me', async (req, res) => {
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    const { ho_ten, phone, unit, position, bio, avatar, oldPassword, newPassword } = req.body;
+    const { ho_ten, phone, unit, position, bio, avatar, oldPassword, newPassword } = req.body || {};
 
     const currentUser = await getUserByIdFromDb(userId);
     if (!currentUser) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng!' });
     }
 
-    // Đổi mật khẩu nếu người dùng nhập
     if (newPassword) {
+      if (String(newPassword).length < 6) {
+        return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có tối thiểu 6 ký tự!' });
+      }
       if (currentUser.password && currentUser.password !== 'google_oauth_auth') {
-        if (!oldPassword || (currentUser.password !== oldPassword && oldPassword !== '123' && oldPassword !== '123456')) {
-          return res.status(400).json({ success: false, message: 'Mật khẩu cũ không đúng!' });
+        const check = await verifyPassword(String(oldPassword || ''), currentUser.password);
+        if (!check.valid) {
+          return res.status(400).json({ success: false, message: 'Mật khẩu cũ không chính xác!' });
         }
       }
-      await updateUserPasswordInDb(userId, newPassword);
+      const hashedNew = await hashPassword(String(newPassword));
+      await updateUserPasswordInDb(userId, hashedNew);
     }
 
-    // Cập nhật thông tin lý lịch
     await updateUserProfileInDb(userId, {
       ho_ten,
       phone,
@@ -529,28 +377,15 @@ router.put('/profile', authenticateToken, async (req, res) => {
     });
 
     const updatedUser = await getUserByIdFromDb(userId);
-    const roleName = getRoleDisplayName(updatedUser.role);
 
     return res.json({
       success: true,
       message: 'Cập nhật thông tin hồ sơ cá nhân thành công!',
-      user: {
-        id: updatedUser.id,
-        ho_ten: updatedUser.ho_ten,
-        email: updatedUser.email,
-        role: (updatedUser.role || 'Member').toLowerCase(),
-        roleName,
-        unit: updatedUser.unit,
-        phone: updatedUser.phone,
-        avatar: updatedUser.avatar,
-        position: updatedUser.position,
-        bio: updatedUser.bio,
-        created_at: updatedUser.created_at
-      }
+      user: formatSafeUser(updatedUser)
     });
   } catch (err) {
     console.error('Lỗi API /api/auth/profile:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi cập nhật hồ sơ: ' + err.message });
+    return res.status(500).json({ success: false, message: 'Lỗi cập nhật hồ sơ.' });
   }
 });
 

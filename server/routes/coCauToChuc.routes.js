@@ -1,5 +1,8 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
+const { requireAdmin, requireStaff, hashPassword } = require('../middleware/auth.middleware');
+const { writeAuditLog } = require('../services/auditLog.service');
 const {
   getOrgDataFromDb,
   getCategoriesFromDb,
@@ -180,7 +183,7 @@ router.get('/members', async (req, res) => {
 });
 
 // CRUD CẬP NHẬT THÔNG TIN CƠ CẤU TỔ CHỨC & CÁN BỘ
-router.post(['/members', '/cadres', '/nhan-su'], async (req, res) => {
+router.post(['/members', '/cadres', '/nhan-su'], requireStaff, async (req, res) => {
   try {
     const saved = await insertCadreToDb(req.body);
     res.status(201).json({ success: true, message: 'Đã thêm nhân sự vào cơ cấu tổ chức thành công!', data: saved });
@@ -189,7 +192,7 @@ router.post(['/members', '/cadres', '/nhan-su'], async (req, res) => {
   }
 });
 
-router.put(['/members/:id', '/cadres/:id', '/nhan-su/:id'], async (req, res) => {
+router.put(['/members/:id', '/cadres/:id', '/nhan-su/:id'], requireStaff, async (req, res) => {
   try {
     const updated = await updateCadreInDb(req.params.id, req.body);
     res.json({ success: true, message: 'Đã cập nhật thông tin cán bộ thành công!', data: updated });
@@ -198,7 +201,7 @@ router.put(['/members/:id', '/cadres/:id', '/nhan-su/:id'], async (req, res) => 
   }
 });
 
-router.delete(['/members/:id', '/cadres/:id', '/nhan-su/:id'], async (req, res) => {
+router.delete(['/members/:id', '/cadres/:id', '/nhan-su/:id'], requireStaff, async (req, res) => {
   try {
     await deleteCadreFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa cán bộ khỏi cơ cấu tổ chức thành công!' });
@@ -207,7 +210,7 @@ router.delete(['/members/:id', '/cadres/:id', '/nhan-su/:id'], async (req, res) 
   }
 });
 
-router.put(['/to-cong-doan/:id', '/union-branches/:id'], async (req, res) => {
+router.put(['/to-cong-doan/:id', '/union-branches/:id'], requireStaff, async (req, res) => {
   try {
     const updated = await updateUnionBranchInDb(req.params.id, req.body);
     res.json({ success: true, message: 'Đã cập nhật thông tin Tổ Công đoàn thành công!', data: updated });
@@ -221,17 +224,18 @@ router.get('/trade-unions', async (req, res) => {
   res.json({ success: true, data: org.units || [] });
 });
 
-router.get('/users', async (req, res) => {
+router.get('/users', requireAdmin, async (req, res) => {
   try {
     const list = await getUsersFromDb();
-    res.json({ success: true, data: list });
+    const safeList = (list || []).map(({ password, PasswordHash, ...rest }) => rest);
+    res.json({ success: true, data: safeList });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // CẬP NHẬT PHÂN QUYỀN VAI TRÒ CÁN BỘ (ADMIN / EDITOR / CONTRIBUTOR)
-router.put('/users/:id/role', async (req, res) => {
+router.put('/users/:id/role', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const { role } = req.body;
@@ -249,6 +253,14 @@ router.put('/users/:id/role', async (req, res) => {
         reqSql.input('id', sql.Int, id);
         reqSql.input('role', sql.NVarChar, normalizedRole);
         await reqSql.query('UPDATE dbo.USERS SET VaiTro = @role WHERE UserId = @id');
+        writeAuditLog({
+          entityType: 'user',
+          entityId: id,
+          action: 'change_role',
+          actorUser: req.user,
+          ipAddress: req.ip,
+          afterData: { role: normalizedRole }
+        }).catch(() => {});
       } catch (sqlErr) {
         console.error('Lỗi cập nhật vai trò MSSQL:', sqlErr.message);
       }
@@ -276,7 +288,7 @@ router.put('/users/:id/role', async (req, res) => {
 });
 
 // BẬT / TẮT (KÍCH HOẠT HOẶC KHÓA) TÀI KHOẢN CÁN BỘ (KHÔNG XÓA DỮ LIỆU)
-router.put('/users/:id/status', async (req, res) => {
+router.put('/users/:id/status', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     let { active, is_active } = req.body;
@@ -322,9 +334,9 @@ router.put('/users/:id/status', async (req, res) => {
 });
 
 // TẠO MỚI TÀI KHOẢN CÁN BỘ & GÁN VAI TRÒ VÀO CSDL
-router.post('/users', async (req, res) => {
+router.post('/users', requireAdmin, async (req, res) => {
   try {
-    const { name, ho_ten, email, department, unit, role, roleId, phone, avatar, position } = req.body;
+    const { name, ho_ten, email, password, department, unit, role, roleId, phone, avatar, position } = req.body;
     const fullName = (ho_ten || name || '').trim();
     const normEmail = (email || '').trim().toLowerCase();
     const userUnit = (unit || department || 'Đại học Thủ Dầu Một').trim();
@@ -337,6 +349,11 @@ router.post('/users', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Họ tên và email công vụ là bắt buộc!' });
     }
 
+    const rawPassword = (password && String(password).length >= 6)
+      ? String(password)
+      : crypto.randomBytes(12).toString('base64url');
+    const passwordHash = await hashPassword(rawPassword);
+
     let newId = Date.now();
 
     // 1. Thêm vào MSSQL dbo.USERS
@@ -347,6 +364,7 @@ router.post('/users', async (req, res) => {
         const sql = require('mssql');
         const reqSql = pool.request();
         reqSql.input('email', sql.VarChar, normEmail);
+        reqSql.input('pwdHash', sql.VarChar, passwordHash);
         reqSql.input('name', sql.NVarChar, fullName);
         reqSql.input('role', sql.NVarChar, normalizedRole);
         reqSql.input('unit', sql.NVarChar, userUnit);
@@ -357,7 +375,7 @@ router.post('/users', async (req, res) => {
         const ins = await reqSql.query(`
           INSERT INTO dbo.USERS (Email, PasswordHash, HoTen, VaiTro, AvatarUrl, SoDienThoai, DonVi, ChucVu, TrangThai, NgayTao)
           OUTPUT INSERTED.UserId
-          VALUES (@email, '$2a$10$samplepwd', @name, @role, @avatar, @phone, @unit, @pos, 1, SYSDATETIME())
+          VALUES (@email, @pwdHash, @name, @role, @avatar, @phone, @unit, @pos, 1, SYSDATETIME())
         `);
         if (ins.recordset && ins.recordset[0]) {
           newId = ins.recordset[0].UserId;
@@ -372,6 +390,7 @@ router.post('/users', async (req, res) => {
       name: fullName,
       ho_ten: fullName,
       email: normEmail,
+      password: passwordHash,
       unit: userUnit,
       position: userPos,
       role: normalizedRole,
@@ -400,7 +419,7 @@ router.post('/users', async (req, res) => {
 });
 
 // XÓA TÀI KHOẢN (NGHIÊM CẤM HARD-DELETE -> CHUYỂN SANG KHÓA TÀI KHOẢN)
-router.delete('/users/:id', async (req, res) => {
+router.delete('/users/:id', requireAdmin, async (req, res) => {
   // Thay vì xóa dữ liệu gốc làm mất tính toàn vẹn vết kiểm duyệt, ta khóa tài khoản (TrangThai = 0)
   const id = parseInt(req.params.id);
   const { getMssqlPool } = require('../mssql_db');
@@ -426,7 +445,7 @@ router.delete('/users/:id', async (req, res) => {
 // =========================================================================
 // CRUD TỔ CÔNG ĐOÀN (dbo.UNION_BRANCHES)
 // =========================================================================
-router.post(['/to-cong-doan', '/union-branches'], async (req, res) => {
+router.post(['/to-cong-doan', '/union-branches'], requireStaff, async (req, res) => {
   try {
     const item = await insertUnionBranchToDb(req.body);
     res.status(201).json({ success: true, message: 'Đã thêm Tổ công đoàn mới thành công!', data: item });
@@ -435,7 +454,7 @@ router.post(['/to-cong-doan', '/union-branches'], async (req, res) => {
   }
 });
 
-router.delete(['/to-cong-doan/:id', '/union-branches/:id'], async (req, res) => {
+router.delete(['/to-cong-doan/:id', '/union-branches/:id'], requireStaff, async (req, res) => {
   try {
     await deleteUnionBranchFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa Tổ công đoàn thành công!' });
@@ -447,7 +466,7 @@ router.delete(['/to-cong-doan/:id', '/union-branches/:id'], async (req, res) => 
 // =========================================================================
 // CRUD CÁC BAN / CƠ CẤU TỔ CHỨC (dbo.ORGANIZATIONS)
 // =========================================================================
-router.post(['/to-chuc', '/organizations', '/boards'], async (req, res) => {
+router.post(['/to-chuc', '/organizations', '/boards'], requireStaff, async (req, res) => {
   try {
     const item = await insertBoardToDb(req.body);
     res.status(201).json({ success: true, message: 'Đã thêm Ban / Bộ phận mới thành công!', data: item });
@@ -456,7 +475,7 @@ router.post(['/to-chuc', '/organizations', '/boards'], async (req, res) => {
   }
 });
 
-router.put(['/to-chuc/:id', '/organizations/:id', '/boards/:id'], async (req, res) => {
+router.put(['/to-chuc/:id', '/organizations/:id', '/boards/:id'], requireStaff, async (req, res) => {
   try {
     const item = await updateBoardInDb(req.params.id, req.body);
     res.json({ success: true, message: 'Đã cập nhật Ban thành công!', data: item });
@@ -465,7 +484,7 @@ router.put(['/to-chuc/:id', '/organizations/:id', '/boards/:id'], async (req, re
   }
 });
 
-router.delete(['/to-chuc/:id', '/organizations/:id', '/boards/:id'], async (req, res) => {
+router.delete(['/to-chuc/:id', '/organizations/:id', '/boards/:id'], requireStaff, async (req, res) => {
   try {
     await deleteBoardFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa Ban khỏi cơ cấu tổ chức thành công!' });
@@ -487,7 +506,7 @@ router.get(['/navigation-menus', '/nav-menus', '/menu-items'], async (req, res) 
   }
 });
 
-router.post(['/navigation-menus', '/nav-menus'], async (req, res) => {
+router.post(['/navigation-menus', '/nav-menus'], requireStaff, async (req, res) => {
   try {
     const item = await insertNavigationMenuToDb(req.body);
     res.status(201).json({ success: true, message: 'Đã thêm mục Menu mới thành công!', data: item });
@@ -496,7 +515,7 @@ router.post(['/navigation-menus', '/nav-menus'], async (req, res) => {
   }
 });
 
-router.put(['/navigation-menus/:id', '/nav-menus/:id'], async (req, res) => {
+router.put(['/navigation-menus/:id', '/nav-menus/:id'], requireStaff, async (req, res) => {
   try {
     const item = await updateNavigationMenuInDb(req.params.id, req.body);
     res.json({ success: true, message: 'Đã cập nhật mục Menu thành công!', data: item });
@@ -505,7 +524,7 @@ router.put(['/navigation-menus/:id', '/nav-menus/:id'], async (req, res) => {
   }
 });
 
-router.delete(['/navigation-menus/:id', '/nav-menus/:id'], async (req, res) => {
+router.delete(['/navigation-menus/:id', '/nav-menus/:id'], requireStaff, async (req, res) => {
   try {
     await deleteNavigationMenuFromDb(req.params.id);
     res.json({ success: true, message: 'Đã xóa mục Menu thành công!' });

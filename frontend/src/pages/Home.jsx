@@ -115,9 +115,6 @@ const Home = () => {
                     <i className="fa-solid fa-newspaper me-2 text-primary"></i>
                     HOẠT ĐỘNG CÔNG ĐOÀN
                   </span>
-                  <span className="badge bg-success text-white ms-2" style={{ fontSize: '11px', fontWeight: '500' }}>
-                    <i className="fa-solid fa-database me-1"></i> MSSQL Live
-                  </span>
                 </div>
                 <Link to="/tin-tuc" className="fw-bold" style={{ color: '#005696', textDecoration: 'none' }}>
                   Xem tất cả <i className="fa-solid fa-angle-right ms-1"></i>

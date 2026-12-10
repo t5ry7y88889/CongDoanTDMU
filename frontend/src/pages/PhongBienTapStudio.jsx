@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { getStoredToken, getStoredUser, isStaffUser, clearAuthSession } from '../utils/authFetch';
 import KhungKhoiDongBaiMoi from '../components/admin/KhungKhoiDongBaiMoi';
 import HopThoaiDangNhap from '../components/admin/HopThoaiDangNhap.modal';
 import StudioDraftsDrawer from '../components/admin/studio/StudioDraftsDrawer';
@@ -117,11 +118,12 @@ export default function AdminStudio() {
     isDefault: false
   });
 
-  // ── Drafts drawer ─────────────────────────────────────────────────────────────
-  const [draftsOpen, setDraftsOpen] = useState(true);
+  // ── Drafts drawer (tự thu gọn trên màn hình <= 1500px để nhường không gian soạn thảo rộng rãi) ──
+  const [draftsOpen, setDraftsOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1520 : false));
   const [draftsList, setDraftsList] = useState([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [isStartingNewArticle, setIsStartingNewArticle] = useState(true);
+  const navigate = useNavigate();
   const [authModalOpen, setAuthModalOpen] = useState(() => {
     try {
       return window.location.search.includes('login') || window.location.hash === '#login';
@@ -129,28 +131,41 @@ export default function AdminStudio() {
       return false;
     }
   });
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const u = localStorage.getItem('tdmu_user');
-      const parsed = u ? JSON.parse(u) : null;
-      if (parsed && parsed.ho_ten && !parsed.ho_ten.includes('Kim Út') && !parsed.email?.includes('utltk')) {
-        return parsed;
-      }
-    } catch {}
-    const defaultAdmin = {
-      id: 1,
-      ho_ten: 'Quản Trị Viên Hệ Thống',
-      email: 'admin@tdmu.edu.vn',
-      role: 'admin',
-      roleName: 'Quản Trị Viên (Admin)',
-      unit: 'Ban Quản Trị Công Đoàn TDMU'
-    };
-    try { localStorage.setItem('tdmu_user', JSON.stringify(defaultAdmin)); } catch {}
-    return defaultAdmin;
-  });
+  const [authChecking, setAuthChecking] = useState(true);
+  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
+
+  useEffect(() => {
+    let cancelled = false;
+    const token = getStoredToken();
+    const cached = getStoredUser();
+    if (!token || !isStaffUser(cached)) {
+      clearAuthSession();
+      navigate('/dang-nhap?redirect=/admin', { replace: true });
+      return;
+    }
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Unauthorized'))))
+      .then((res) => {
+        if (cancelled) return;
+        if (res && res.success && res.user && isStaffUser(res.user)) {
+          setCurrentUser(res.user);
+          try { localStorage.setItem('tdmu_user', JSON.stringify(res.user)); } catch {}
+          setAuthChecking(false);
+        } else {
+          clearAuthSession();
+          navigate('/dang-nhap?redirect=/admin', { replace: true });
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        clearAuthSession();
+        navigate('/dang-nhap?redirect=/admin', { replace: true });
+      });
+    return () => { cancelled = true; };
+  }, [navigate]);
 
   // ── Right AI panel ────────────────────────────────────────────────────────────
-  const [rightWidth, setRightWidth] = useState(360);
+  const [rightWidth, setRightWidth] = useState(320);
   const [rightPinned, setRightPinned] = useState(true);
   const [rightHovered, setRightHovered] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
@@ -214,6 +229,7 @@ export default function AdminStudio() {
   const [serverKeyInfo, setServerKeyInfo] = useState({ geminiAvailable: true, groqAvailable: true, geminiKey: '', groqKey: '' });
 
   useEffect(() => {
+    if (authChecking || !currentUser) return;
     // Dọn khóa cũ lưu trong localStorage để luôn ưu tiên khóa cấu hình .env của máy chủ
     localStorage.removeItem('gemini_api_key');
     localStorage.removeItem('groq_api_key');
@@ -226,7 +242,7 @@ export default function AdminStudio() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [authChecking, currentUser]);
 
   const saveAiSettings = (gKey, qKey) => {
     const cleanG = (gKey || '').trim();
@@ -319,6 +335,7 @@ export default function AdminStudio() {
   }, []);
 
   useEffect(() => {
+    if (authChecking || !currentUser) return;
     const t = setTimeout(() => {
       fetchDrafts();
       try {
@@ -333,24 +350,26 @@ export default function AdminStudio() {
       } catch { /* ignore invalid local draft */ }
     }, 0);
     return () => clearTimeout(t);
-  }, [fetchDrafts]);
+  }, [authChecking, currentUser, fetchDrafts]);
 
   // Auto-expand Headline & Sapo textareas according to text content
   useEffect(() => {
+    if (authChecking) return;
     const el = titleRef.current;
     if (el && activeNav === 'ai-creator') {
       el.style.height = 'auto';
-      el.style.height = `${Math.max(54, el.scrollHeight)}px`;
+      el.style.height = `${Math.max(54, el.scrollHeight + 4)}px`;
     }
-  }, [title, activeChannel, activeNav]);
+  }, [title, activeChannel, activeNav, authChecking, draftsOpen, rightPinned]);
 
   useEffect(() => {
+    if (authChecking) return;
     const el = sapoRef.current;
     if (el && activeNav === 'ai-creator') {
       el.style.height = 'auto';
       el.style.height = `${Math.max(80, el.scrollHeight)}px`;
     }
-  }, [sapo, activeChannel, activeNav]);
+  }, [sapo, activeChannel, activeNav, authChecking, draftsOpen, rightPinned]);
 
   // Switch tab in embedded portal instantly with zero reload
   const syncPortalTab = useCallback((tabId) => {
@@ -1964,9 +1983,10 @@ export default function AdminStudio() {
   }, [selectedZaloAccId]);
 
   useEffect(() => {
+    if (authChecking || !currentUser) return;
     fetchSchedulesList();
     fetchChannelAccounts();
-  }, [fetchSchedulesList, fetchChannelAccounts]);
+  }, [authChecking, currentUser, fetchSchedulesList, fetchChannelAccounts]);
 
   const openNewAccountModal = (channel) => {
     setEditingChannel(channel);
@@ -2096,8 +2116,9 @@ export default function AdminStudio() {
   };
 
   useEffect(() => {
+    if (authChecking || !currentUser) return;
     fetchZaloBotStatus();
-  }, []);
+  }, [authChecking, currentUser]);
 
   // Bắt đầu tạo QR quét kết nối Bot Zalo
   const startBotQrLogin = async () => {
@@ -2444,8 +2465,19 @@ export default function AdminStudio() {
     }
   };
 
+  if (authChecking) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+        <div className="text-center text-muted">
+          <i className="fa-solid fa-circle-notch fa-spin fa-2x text-primary mb-2" />
+          <div className="small">Đang xác thực phiên làm việc Cán bộ...</div>
+        </div>
+      </div>
+    );
+  }
+
   const userRole = (currentUser?.role || '').toLowerCase();
-  const isAuthorizedCadre = ['admin', 'editor', 'contributor'].includes(userRole);
+  const isAuthorizedCadre = ['admin', 'editor', 'moderator', 'contributor', 'branch_leader'].includes(userRole);
 
   if (!isAuthorizedCadre) {
     return (
@@ -2623,7 +2655,7 @@ export default function AdminStudio() {
           .status-time-detail { display: none !important; }
         }
 
-        @media (max-width: 1220px) {
+        @media (max-width: 1380px) {
           .breadcrumb-prefix { display: none !important; }
           .btn-text-draft { display: none !important; }
           .action-btn { padding: 5px 8px !important; font-size: 11px !important; }

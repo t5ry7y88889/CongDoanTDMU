@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const DangNhap = () => {
   const navigate = useNavigate();
@@ -10,8 +11,8 @@ const DangNhap = () => {
   const [alert, setAlert] = useState({ show: false, message: '', isSuccess: false });
 
   // Form states
-  const [loginEmail, setLoginEmail] = useState('admin@tdmu.edu.vn');
-  const [loginPassword, setLoginPassword] = useState('123456');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [activeRole, setActiveRole] = useState('admin');
@@ -45,13 +46,12 @@ const DangNhap = () => {
       .catch(console.warn);
   }, [navigate, location.search]);
 
-  const selectQuickRole = (role, email, pass) => {
+  const selectQuickRole = (role, email) => {
     setActiveRole(role);
     setLoginEmail(email);
-    setLoginPassword(pass);
     setAlert({
       show: true,
-      message: `Đã chọn tài khoản: <strong>${email}</strong> (Mật khẩu: 123456). Bấm Đăng Nhập để vào cổng!`,
+      message: `Đã chọn tài khoản: <strong>${email}</strong>. Vui lòng nhập mật khẩu để đăng nhập.`,
       isSuccess: true
     });
   };
@@ -208,7 +208,7 @@ const DangNhap = () => {
         alignItems: 'center'
       }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '14px', textDecoration: 'none' }}>
-          <img src="/images/logo-congdoan-2025.png" alt="TDMU" style={{ height: '48px', width: 'auto' }} onError={(e) => { e.target.src = '/images/logo_cong_doan.png'; }} />
+          <img src="/images/logo_cong_doan.png" alt="Logo Công đoàn TDMU" style={{ height: '44px', width: 'auto' }} />
           <div>
             <h1 style={{ fontSize: '14.5px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.5px', textTransform: 'uppercase', margin: 0 }}>
               CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT
@@ -335,7 +335,7 @@ const DangNhap = () => {
             </div>
 
             <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', paddingTop: '16px', fontSize: '11.5px', color: 'rgba(255, 255, 255, 0.75)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span><i className="fa-solid fa-shield-check text-warning me-1"></i> MSSQL Live Sync &bull; SSL 256-Bit</span>
+              <span><i className="fa-solid fa-shield-halved text-warning me-1"></i> Xác thực tập trung RBAC &bull; Bảo mật TLS</span>
               <span>Hotline: <strong>(0274) 3.815.184</strong></span>
             </div>
           </section>
@@ -350,50 +350,6 @@ const DangNhap = () => {
             background: '#FFFFFF'
           }}>
             <div>
-              {/* ROLE QUICK-SELECTOR (FOR TESTERS / EVALUATORS) */}
-              <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '10px 14px', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <i className="fa-solid fa-users-gear text-primary"></i> Tài Khoản Kiểm Thử / Đánh Giá Đề Tài:
-                  </span>
-                  <span style={{ fontSize: '11px', color: '#059669', fontWeight: 700 }}>
-                    <i className="fa-solid fa-bolt"></i> 1-Chạm điền &amp; đăng nhập
-                  </span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-                  {[
-                    { id: 'admin', label: 'Quản Trị (Admin)', email: 'admin@tdmu.edu.vn', pass: '123456', icon: 'fa-crown', color: '#D97706' },
-                    { id: 'editor', label: 'Biên Tập (Editor)', email: 'editor@tdmu.edu.vn', pass: '123456', icon: 'fa-pen-nib', color: '#0284C7' },
-                    { id: 'contributor', label: 'Cộng Tác Viên', email: 'contributor@tdmu.edu.vn', pass: '123456', icon: 'fa-user-check', color: '#059669' },
-                    { id: 'member', label: 'Đoàn Viên Mẫu', email: 'doanvien@tdmu.edu.vn', pass: '123456', icon: 'fa-graduation-cap', color: '#7C3AED' }
-                  ].map(r => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => selectQuickRole(r.id, r.email, r.pass)}
-                      style={{
-                        background: activeRole === r.id ? '#002855' : '#FFFFFF',
-                        color: activeRole === r.id ? '#FFFFFF' : '#1E293B',
-                        border: `1px solid ${activeRole === r.id ? '#002855' : '#CBD5E1'}`,
-                        borderRadius: '8px',
-                        padding: '7px 4px',
-                        textAlign: 'center',
-                        cursor: 'pointer',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '3px'
-                      }}
-                    >
-                      <i className={`fa-solid ${r.icon}`} style={{ color: activeRole === r.id ? '#FCD34D' : r.color }}></i>
-                      <span>{r.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* SEGMENTED SWITCH */}
               <div style={{ background: '#F1F5F9', padding: '4px', borderRadius: '12px', display: 'flex', marginBottom: '20px', border: '1px solid #E2E8F0' }}>
                 <button
@@ -447,7 +403,7 @@ const DangNhap = () => {
                 <div
                   className={`alert ${alert.isSuccess ? 'alert-success' : 'alert-danger'} py-2 px-3 mb-3 small`}
                   style={{ borderRadius: '8px' }}
-                  dangerouslySetInnerHTML={{ __html: alert.message }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(alert.message) }}
                 />
               )}
 
@@ -542,7 +498,7 @@ const DangNhap = () => {
                           type={showPassword ? 'text' : 'password'}
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="123456"
+                          placeholder="Nhập mật khẩu truy cập..."
                           autoComplete="new-password"
                           required
                           style={{
@@ -766,7 +722,7 @@ const DangNhap = () => {
         fontSize: '12px',
         color: 'rgba(255, 255, 255, 0.65)'
       }}>
-        &copy; 2026 CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT &bull; Địa chỉ: Số 06 Trần Văn Ơn, P. Phú Hòa, TP. Thủ Dầu Một, Bình Dương
+        &copy; 2026 CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT &bull; Địa chỉ: Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh
       </footer>
     </div>
   );

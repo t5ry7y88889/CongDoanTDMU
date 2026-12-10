@@ -6,7 +6,6 @@ const {
   normalizeAiGenerateOutput,
   normalizeAiChatOutput
 } = require('../services/dichVuAI.service');
-const { isLocalModelAvailable, MODEL_PATH } = require('../services/dongCoAiCucBo.service');
 const { executeNewsroomAgent } = require('../services/tacNhanToaSoanAI.service');
 const { getValidGeminiKey, getValidGroqKey } = require('../utils/noiDungBaoChi.util');
 
@@ -17,16 +16,6 @@ function getKeyStatus(_req, res) {
     groqAvailable: Boolean(process.env.GROQ_API_KEY),
     geminiModel: 'gemini-2.5-flash',
     groqModel: 'qwen/qwen3.8-27b'
-  });
-}
-
-function getLocalEngineStatus(_req, res) {
-  res.json({
-    success: true,
-    available: isLocalModelAvailable(),
-    modelName: 'Qwen2.5-1.5B-Instruct-Q4_K_M',
-    modelPath: MODEL_PATH,
-    engine: 'node-llama-cpp (Vulkan/GPU Embedded)'
   });
 }
 
@@ -578,7 +567,6 @@ async function runAgentChat(req, res) {
 
 module.exports = {
   getKeyStatus,
-  getLocalEngineStatus,
   generateArticle,
   generateEventPlan,
   generateImagePrompt,

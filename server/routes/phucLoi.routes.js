@@ -9,30 +9,18 @@
 const express = require('express');
 const router = express.Router();
 const phucLoiController = require('../controllers/phucLoi.controller');
+const { requireStaff } = require('../middleware/auth.middleware');
 
-// 1. Quản lý Quỹ & Tổng quan tinh giản (Không kế toán tiền nong)
-router.get('/fund', phucLoiController.getFundSummary);
-router.post('/fund/deposit', phucLoiController.depositFund);
-router.post('/deposit', phucLoiController.depositFund);
-router.post('/fund/disburse', phucLoiController.disburseFund);
-router.post('/disburse', phucLoiController.disburseFund);
-
-// 2. Quản lý Hồ sơ trợ cấp đoàn viên
-router.get('/applications', phucLoiController.getApplications);
-router.post('/applications', phucLoiController.createApplication);
-router.put('/applications/:id', phucLoiController.updateApplication);
-router.delete('/applications/:id', phucLoiController.deleteApplication);
-
-// 3. Tải tệp PDF/Văn bản chính sách phúc lợi
+// 1. Tải tệp PDF/Văn bản chính sách phúc lợi (công khai)
 router.get('/download/:id', phucLoiController.downloadWelfareFile);
 router.get('/:id/download', phucLoiController.downloadWelfareFile);
 router.post('/:id/download', phucLoiController.downloadWelfarePdf);
 
-// 4. CRUD Bài đăng thông báo chính sách phúc lợi kèm PDF
+// 2. CRUD Bài đăng thông báo chính sách phúc lợi kèm PDF (đúng mô hình congdoan.tdmu.edu.vn)
 router.get('/:id', phucLoiController.getWelfarePostById);
-router.post('/', phucLoiController.createWelfarePost);
-router.put('/:id', phucLoiController.updateWelfarePost);
-router.delete('/:id', phucLoiController.deleteWelfarePost);
+router.post('/', requireStaff, phucLoiController.createWelfarePost);
+router.put('/:id', requireStaff, phucLoiController.updateWelfarePost);
+router.delete('/:id', requireStaff, phucLoiController.deleteWelfarePost);
 
 // 5. Danh sách toàn bộ chính sách phúc lợi
 router.get('/', phucLoiController.getAllWelfarePrograms);

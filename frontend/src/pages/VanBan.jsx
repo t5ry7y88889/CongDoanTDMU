@@ -142,15 +142,15 @@ const VanBan = () => {
               </div>
             ) : (
               <div className="table-responsive">
-                <table className="table table-bordered table-hover align-middle" style={{ fontSize: '13px' }}>
+                <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13px' }}>
                   <thead className="table-primary">
                     <tr>
-                      <th style={{ width: '130px' }}>Số / Ký Hiệu</th>
+                      <th className="d-none d-md-table-cell" style={{ width: '130px' }}>Số / Ký Hiệu</th>
                       <th>Trích Yếu Nội Dung</th>
-                      <th style={{ width: '130px' }}>Phân Loại</th>
-                      <th style={{ width: '105px' }}>Ban Hành</th>
-                      <th style={{ width: '90px', textAlign: 'center' }}>Lượt Tải</th>
-                      <th style={{ width: '95px', textAlign: 'center' }}>Tải Về</th>
+                      <th className="d-none d-lg-table-cell" style={{ width: '130px' }}>Phân Loại</th>
+                      <th className="d-none d-md-table-cell" style={{ width: '105px' }}>Ban Hành</th>
+                      <th className="d-none d-lg-table-cell" style={{ width: '90px', textAlign: 'center' }}>Lượt Tải</th>
+                      <th style={{ width: '84px', textAlign: 'center' }}>Tải Về</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -158,11 +158,15 @@ const VanBan = () => {
                       const isConHieuLuc = (d.hieu_luc || 'con_hieu_luc') === 'con_hieu_luc';
                       return (
                         <tr key={d.id || d.MaVanBan}>
-                          <td className="fw-bold text-primary">
+                          <td className="fw-bold text-primary d-none d-md-table-cell">
                             <i className="fa-solid fa-file-pdf text-danger me-2"></i>
                             {d.so_hieu || d.SoHieuVanBan || 'N/A'}
                           </td>
                           <td>
+                            <div className="d-md-none small fw-bold text-primary mb-1">
+                              <i className="fa-solid fa-file-pdf text-danger me-1"></i>
+                              {d.so_hieu || d.SoHieuVanBan || 'Văn bản'}
+                            </div>
                             <div className="fw-bold text-dark mb-1">
                               {d.tieu_de || d.TenVanBan || ''}
                             </div>
@@ -171,13 +175,13 @@ const VanBan = () => {
                               {' '}{!isConHieuLuc && <span className="badge bg-secondary ms-1">Hết hiệu lực</span>}
                             </div>
                           </td>
-                          <td>
+                          <td className="d-none d-lg-table-cell">
                             {catBadges[d.loai_van_ban || d.LoaiVanBan] || <span className="badge bg-secondary">Văn bản</span>}
                           </td>
-                          <td className="text-secondary">
+                          <td className="text-secondary d-none d-md-table-cell">
                             {d.ngay_ban_hanh || d.NgayBanHanh || ''}
                           </td>
-                          <td className="text-center">
+                          <td className="text-center d-none d-lg-table-cell">
                             <span className="badge bg-light text-primary border">
                               <i className="fa-solid fa-download me-1"></i>
                               {d.luot_tai || d.LuotTai || 0}

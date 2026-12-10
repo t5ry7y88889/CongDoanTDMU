@@ -14,11 +14,7 @@ const {
   insertWelfarePostToDb,
   updateWelfarePostInDb,
   deleteWelfarePostFromDb,
-  incrementWelfarePdfDownloadInDb,
-  getWelfareApplicationsFromDb,
-  insertWelfareApplicationToDb,
-  updateWelfareApplicationInDb,
-  deleteWelfareApplicationInDb
+  incrementWelfarePdfDownloadInDb
 } = require('../mssql_db');
 
 /**
@@ -252,84 +248,6 @@ async function downloadWelfareFile(req, res) {
   }
 }
 
-/**
- * 7. TỔNG QUAN PHÚC LỢI TINH GIẢN (KHÔNG KẾ TOÁN TIỀN NONG)
- */
-async function getFundSummary(req, res) {
-  try {
-    const list = await getWelfareFromDb();
-    const totalDownloads = list.reduce((sum, item) => sum + (parseInt(item.downloads_count) || 0), 0);
-    const categoriesCount = new Set(list.map(i => i.category)).size;
-
-    res.json({
-      success: true,
-      fund: {
-        total_programs: list.length,
-        total_downloads: totalDownloads,
-        categories_count: categoriesCount,
-        latest_program: list[0] ? list[0].title : 'Chưa có thông báo',
-        current_balance: 0,
-        total_deposited: 0,
-        total_disbursed: 0
-      },
-      transactions: []
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-}
-
-// Dummy endpoints for backward compatibility
-async function depositFund(req, res) {
-  res.json({ success: true, message: 'Đã ghi nhận kế hoạch ngân sách thành công' });
-}
-
-async function disburseFund(req, res) {
-  res.json({ success: true, message: 'Đã hoàn tất hỗ trợ chăm lo' });
-}
-
-/**
- * 8. QUẢN LÝ HỒ SƠ ĐỀ NGHỊ TRỢ CẤP (Dành cho trang cá nhân đoàn viên)
- */
-async function getApplications(req, res) {
-  try {
-    const list = await getWelfareApplicationsFromDb();
-    res.json({ success: true, count: list.length, data: list });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-}
-
-async function createApplication(req, res) {
-  try {
-    const data = req.body;
-    const result = await insertWelfareApplicationToDb(data);
-    res.json({ success: true, message: 'Đã gửi hồ sơ đề nghị trợ cấp thành công', data: result });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-}
-
-async function updateApplication(req, res) {
-  try {
-    const id = parseInt(req.params.id);
-    await updateWelfareApplicationInDb(id, req.body);
-    res.json({ success: true, message: 'Cập nhật hồ sơ thành công' });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-}
-
-async function deleteApplication(req, res) {
-  try {
-    const id = parseInt(req.params.id);
-    await deleteWelfareApplicationInDb(id);
-    res.json({ success: true, message: 'Đã xóa hồ sơ trợ cấp thành công' });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-}
-
 module.exports = {
   getAllWelfarePrograms,
   getWelfarePostById,
@@ -337,12 +255,5 @@ module.exports = {
   updateWelfarePost,
   deleteWelfarePost,
   downloadWelfarePdf,
-  downloadWelfareFile,
-  getFundSummary,
-  depositFund,
-  disburseFund,
-  getApplications,
-  createApplication,
-  updateApplication,
-  deleteApplication
+  downloadWelfareFile
 };

@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { loadDB, saveDB } = require('../db');
 const { sendFeedbackReplyEmail } = require('../services/dichVuEmail.service');
+const { authenticateToken, requireStaff } = require('../middleware/auth.middleware');
+const { getRecentAuditLogs } = require('../services/auditLog.service');
 const {
   getFeedbackFromDb,
   insertFeedbackToDb,
@@ -19,7 +21,28 @@ function stripVietnamese(str) {
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }
 
-router.get('/feedback', async (req, res) => {
+// Công khai: chỉ trả danh sách câu hỏi/phản hồi đã giải quyết, ẩn hoàn toàn Email/SĐT cá nhân
+router.get('/feedback/public', async (_req, res) => {
+  try {
+    const list = await getFeedbackFromDb('all', '');
+    const safePublic = (Array.isArray(list) ? list : []).map((f) => ({
+      id: f.id,
+      sender_name: f.sender_name || f.HoTen || 'Đoàn viên Công đoàn',
+      unit: f.unit || f.DonVi || 'Công đoàn TDMU',
+      category: f.category || f.ChuDe || 'Góp ý chung',
+      title: f.title || f.TieuDe || '',
+      content: f.content || f.NoiDung || '',
+      status: f.status || f.TrangThai || 'pending',
+      reply: f.reply || f.TraLoi || '',
+      created_at: f.created_at || f.NgayGui || ''
+    }));
+    return res.json({ success: true, count: safePublic.length, data: safePublic });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/feedback', requireStaff, async (req, res) => {
   const { status, search } = req.query;
   try {
     const list = await getFeedbackFromDb(status, search);
@@ -49,7 +72,7 @@ router.get('/feedback', async (req, res) => {
 });
 
 // Gửi email kiểm tra hoặc gửi trực tiếp từ admin
-router.post('/feedback/send-email', async (req, res) => {
+router.post('/feedback/send-email', requireStaff, async (req, res) => {
   const { recipientEmail, recipientName, feedbackTitle, replyContent, responderName } = req.body;
   const targetEmail = recipientEmail || '2424802010319@student.tdmu.edu.vn';
 
@@ -74,7 +97,7 @@ router.post('/feedback/send-email', async (req, res) => {
 
 // Tra cứu danh sách email đã gửi phản hồi (Outbox)
 // Tra cứu danh sách email đã gửi phản hồi (Outbox)
-router.get(['/feedback/outbox', '/feedback-outbox'], (req, res) => {
+router.get(['/feedback/outbox', '/feedback-outbox'], requireStaff, (req, res) => {
   try {
     const fs = require('fs');
     const path = require('path');
@@ -87,7 +110,7 @@ router.get(['/feedback/outbox', '/feedback-outbox'], (req, res) => {
   res.json({ success: true, count: 0, data: [] });
 });
 
-router.get('/feedback/:id', async (req, res) => {
+router.get('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     const list = await getFeedbackFromDb('all', '');
@@ -150,7 +173,7 @@ router.post('/feedback', async (req, res) => {
   res.json({ success: true, data: newFeedback, message: 'Cảm ơn bạn! Ý kiến đã được chuyển trực tiếp đến Ban Chấp Hành Công đoàn.' });
 });
 
-router.put('/feedback/:id', async (req, res) => {
+router.put('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id);
   const { status, response, reply, resolved_by, send_email, email_subject } = req.body;
   const replyContent = (response !== undefined ? response : (reply !== undefined ? reply : '')).trim();
@@ -219,7 +242,7 @@ router.put('/feedback/:id', async (req, res) => {
 
 
 
-router.delete('/feedback/:id', async (req, res) => {
+router.delete('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id);
   let deletedFromSql = false;
   try {
@@ -243,7 +266,7 @@ router.delete('/feedback/:id', async (req, res) => {
   res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý!' });
 });
 
-router.get('/inbox-feedback', async (req, res) => {
+router.get('/inbox-feedback', requireStaff, async (req, res) => {
   try {
     const list = await getFeedbackFromDb('all', '');
     if (list && list.length > 0) {
@@ -257,14 +280,14 @@ router.get('/inbox-feedback', async (req, res) => {
 // =========================================================================
 // 2. BOOKMARKS (TỦ SÁCH ĐỌC SAU)
 // =========================================================================
-router.get('/bookmarks', (req, res) => {
+router.get('/bookmarks', authenticateToken, (req, res) => {
   const db = loadDB();
   const userId = req.query.user_id || 'CB_001';
   const userBookmarks = (db.bookmarks || []).filter(b => !req.query.user_id || b.user_id === userId);
   res.json({ success: true, data: userBookmarks });
 });
 
-router.post('/bookmarks', (req, res) => {
+router.post('/bookmarks', authenticateToken, (req, res) => {
   const db = loadDB();
   db.bookmarks = db.bookmarks || [];
   const { article_id, article_title, user_id, user_name } = req.body;
@@ -327,20 +350,39 @@ router.post('/comments', async (req, res) => {
   }
 });
 
-router.get('/inbox/comments', async (req, res) => {
+router.get('/inbox/comments', requireStaff, async (req, res) => {
   const comments = await getCommentsFromDb();
   res.json({ success: true, data: comments || [] });
 });
 
-router.get('/article-audits', (req, res) => {
-  const db = loadDB();
-  res.json({ success: true, count: (db.article_audits || []).length, data: db.article_audits || [] });
-});
+async function handleUnifiedAudits(req, res) {
+  try {
+    const sqlLogs = await getRecentAuditLogs(req.query.limit || 80, req.query.entityType || null);
+    if (sqlLogs && sqlLogs.length > 0) {
+      const mapped = sqlLogs.map((l) => {
+        let parsed = {};
+        try { parsed = l.AfterJson ? JSON.parse(l.AfterJson) : {}; } catch {}
+        return {
+          id: Number(l.AuditLogId),
+          created_at: l.CreatedAt,
+          user_name: l.ActorName || 'Cán bộ Công đoàn',
+          user_email: l.ActorEmail || 'system@tdmu.edu.vn',
+          action: String(l.Action || '').toUpperCase(),
+          target: parsed.title || `${l.EntityType} #${l.EntityId || ''}`.trim(),
+          details: parsed.note || (l.AfterJson ? String(l.AfterJson).slice(0, 200) : '')
+        };
+      });
+      return res.json({ success: true, count: mapped.length, data: mapped });
+    }
+    const db = loadDB();
+    return res.json({ success: true, count: (db.article_audits || []).length, data: db.article_audits || [] });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+}
 
-router.get('/audits', (req, res) => {
-  const db = loadDB();
-  res.json({ success: true, data: db.article_audits || [] });
-});
+router.get('/article-audits', requireStaff, handleUnifiedAudits);
+router.get('/audits', requireStaff, handleUnifiedAudits);
 
 router.get('/schedules', (req, res) => {
   const db = loadDB();
@@ -348,7 +390,7 @@ router.get('/schedules', (req, res) => {
 });
 
 router.get('/events', (req, res) => res.json({ success: true, data: loadDB().events || [] }));
-router.get('/media', (req, res) => res.json({ success: true, data: loadDB().media || [] }));
+router.get('/media', requireStaff, (req, res) => res.json({ success: true, data: loadDB().media || [] }));
 
 // =========================================================================
 // 4. STATS & ANALYTICS DASHBOARD
@@ -411,11 +453,11 @@ const getDashboardStats = async (req, res) => {
   });
 };
 
-router.get('/analytics', getDashboardStats);
-router.get('/dashboard', getDashboardStats);
+router.get('/analytics', requireStaff, getDashboardStats);
+router.get('/dashboard', requireStaff, getDashboardStats);
 
 // Hiệu quả truyền thông đa kênh theo tháng (Media Analytics By Month)
-router.get('/analytics/monthly', (req, res) => {
+router.get('/analytics/monthly', requireStaff, (req, res) => {
   const db = loadDB();
   const list = db.media_analytics_monthly || [];
   const { month } = req.query;
@@ -439,7 +481,7 @@ router.get('/analytics/monthly', (req, res) => {
   });
 });
 
-router.post('/facebook/publish', async (req, res) => {
+router.post('/facebook/publish', requireStaff, async (req, res) => {
   try {
     const { articleId, title, summary, caption, imageUrl } = req.body;
     const db = loadDB();
@@ -495,7 +537,7 @@ router.post('/facebook/publish', async (req, res) => {
 // =========================================================================
 // 5. PACKAGES CLAIM / UNCLAIM
 // =========================================================================
-router.post('/packages/:id/claim', (req, res) => {
+router.post('/packages/:id/claim', requireStaff, (req, res) => {
   const id = req.params.id;
   const { userId } = req.body;
   if (!userId) return res.status(400).json({ success: false, error: 'Thiếu userId' });
@@ -514,7 +556,7 @@ router.post('/packages/:id/claim', (req, res) => {
   res.json({ success: true, message: 'Đã nhận việc thành công.' });
 });
 
-router.post('/packages/:id/unclaim', (req, res) => {
+router.post('/packages/:id/unclaim', requireStaff, (req, res) => {
   const id = req.params.id;
   const { userId } = req.body;
   const db = loadDB();
@@ -534,7 +576,7 @@ router.post('/packages/:id/unclaim', (req, res) => {
 // =========================================================================
 // 6. DOSSIERS & ASSETS
 // =========================================================================
-router.get('/dossiers', (req, res) => {
+router.get('/dossiers', requireStaff, (req, res) => {
   const db = loadDB();
   const dossiers = db.dossiers || [];
   const assets = db.assets || [];
@@ -549,7 +591,7 @@ router.get('/dossiers', (req, res) => {
   res.json({ success: true, count: enriched.length, data: enriched });
 });
 
-router.get('/dossiers/:id', (req, res) => {
+router.get('/dossiers/:id', requireStaff, (req, res) => {
   const db = loadDB();
   const dossier = (db.dossiers || []).find(d => d.id === req.params.id);
   if (!dossier) return res.status(404).json({ success: false, error: 'Không tìm thấy hồ sơ' });
@@ -560,7 +602,7 @@ router.get('/dossiers/:id', (req, res) => {
   res.json({ success: true, data: { ...dossier, assets: relatedAssets, articles: relatedArticles } });
 });
 
-router.post('/dossiers', (req, res) => {
+router.post('/dossiers', requireStaff, (req, res) => {
   const { title, code, category, unit, leadPerson, description, startDate, endDate } = req.body;
   if (!title) return res.json({ success: false, error: 'Tiêu đề hồ sơ là bắt buộc' });
 
@@ -586,7 +628,7 @@ router.post('/dossiers', (req, res) => {
   res.json({ success: true, message: 'Đã tạo Hồ sơ nội dung mới thành công!', data: newDossier });
 });
 
-router.get('/assets', (req, res) => {
+router.get('/assets', requireStaff, (req, res) => {
   const { dossierId, fileType, source } = req.query;
   const db = loadDB();
   let list = db.assets || [];
@@ -604,7 +646,7 @@ router.get('/assets', (req, res) => {
   res.json({ success: true, count: list.length, data: list });
 });
 
-router.post('/assets', async (req, res) => {
+router.post('/assets', requireStaff, async (req, res) => {
   const { title, fileName, fileType, dossierId, source, unit, uploadedBy, summary, fileUrl } = req.body;
   if (!title) return res.json({ success: false, error: 'Tên tư liệu là bắt buộc' });
 
@@ -636,7 +678,7 @@ router.post('/assets', async (req, res) => {
   res.json({ success: true, message: 'Đã nạp tư liệu mới vào Hòm Thư Tư Liệu thành công!', data: newAsset });
 });
 
-router.delete('/assets/:id', (req, res) => {
+router.delete('/assets/:id', requireStaff, (req, res) => {
   const db = loadDB();
   db.assets = (db.assets || []).filter(a => a.id !== req.params.id);
   saveDB(db);

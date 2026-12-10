@@ -25,7 +25,7 @@ export default function QuanLyCoCauToChuc() {
     board_id: 1,
     email: '',
     phone: '',
-    photo: 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg',
+    photo: '/images/default-avatar.svg',
     duties: ''
   });
 
@@ -78,7 +78,7 @@ export default function QuanLyCoCauToChuc() {
       board_id: boards[0]?.id || 1,
       email: '',
       phone: '',
-      photo: 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg',
+      photo: '/images/default-avatar.svg',
       duties: 'Phụ trách công tác chuyên môn và phong trào đoàn viên.'
     });
     setEditingCadre({});
@@ -94,7 +94,7 @@ export default function QuanLyCoCauToChuc() {
       board_id: c.board_id || c.MaToChuc || 1,
       email: c.email || c.Email || '',
       phone: c.phone || c.SoDienThoai || '',
-      photo: c.photo || c.HinhAnh || 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg',
+      photo: c.photo || c.HinhAnh || '/images/default-avatar.svg',
       duties: c.duties || c.NhiemVuPhanCong || ''
     });
     setEditingCadre(c);
@@ -576,7 +576,7 @@ export default function QuanLyCoCauToChuc() {
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                         <img
-                          src={c.photo || c.HinhAnh || 'https://congdoan.tdmu.edu.vn/img/ckeditor/Images/Danh.jpg'}
+                          src={c.photo || c.HinhAnh || '/images/default-avatar.svg'}
                           onError={(e) => { e.target.onerror = null; e.target.src = '/images/default_avatar.png'; }}
                           alt={c.name}
                           style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #E2E8F0' }}
