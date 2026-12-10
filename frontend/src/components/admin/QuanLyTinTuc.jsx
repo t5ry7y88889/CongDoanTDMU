@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import ModalThamDinhBaiViet from './ModalThamDinhBaiViet';
 import HopThoaiPhatHanhDaKenh from './HopThoaiPhatHanhDaKenh.modal';
+import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyTinTuc({ onEditArticle, onNewArticle, currentUser }) {
+export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArticle, currentUser }) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -30,17 +31,17 @@ export default function QuanLyTinTuc({ onEditArticle, onNewArticle, currentUser 
   }, []);
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa bài viết "${title}" khỏi hệ thống?`)) return;
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa bài viết "${title}" khỏi hệ thống?`)) return;
     try {
       const res = await fetch(`/api/bai-viet/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         setArticles(prev => prev.filter(a => a.id !== id));
       } else {
-        alert(data.message || 'Không thể xóa bài viết');
+        notify(data.message || 'Không thể xóa bài viết');
       }
-    } catch (err) {
-      alert('Lỗi kết nối máy chủ');
+    } catch {
+      notify('Lỗi kết nối máy chủ');
     }
   };
 
@@ -58,18 +59,18 @@ export default function QuanLyTinTuc({ onEditArticle, onNewArticle, currentUser 
       }).then(r => r.json());
 
       if (res.success) {
-        alert('✅ Đã phê duyệt bài viết! Bài viết đã mở khóa sẵn sàng để xuất bản đa kênh.');
+        notify('✅ Đã phê duyệt bài viết! Bài viết đã mở khóa sẵn sàng để xuất bản đa kênh.');
         loadArticles();
         if (reviewModalArticle && reviewModalArticle.id === articleId) {
           setReviewModalArticle(prev => ({ ...prev, status: 'approved', reviewNotes: notes }));
         }
         return true;
       } else {
-        alert('Lỗi: ' + (res.message || 'Không thể duyệt bài'));
+        notify('Lỗi: ' + (res.message || 'Không thể duyệt bài'));
         return false;
       }
-    } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+    } catch {
+      notify('Lỗi kết nối: ' + err.message);
       return false;
     }
   };
@@ -88,18 +89,18 @@ export default function QuanLyTinTuc({ onEditArticle, onNewArticle, currentUser 
       }).then(r => r.json());
 
       if (res.success) {
-        alert('↩️ Đã trả bài và gửi phản hồi chỉnh sửa đến cán bộ viết bài!');
+        notify('↩️ Đã trả bài và gửi phản hồi chỉnh sửa đến cán bộ viết bài!');
         loadArticles();
         if (reviewModalArticle && reviewModalArticle.id === articleId) {
           setReviewModalArticle(prev => ({ ...prev, status: 'requires_revision', reviewNotes: notes }));
         }
         return true;
       } else {
-        alert('Lỗi: ' + (res.message || 'Không thể trả bài'));
+        notify('Lỗi: ' + (res.message || 'Không thể trả bài'));
         return false;
       }
-    } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+    } catch {
+      notify('Lỗi kết nối: ' + err.message);
       return false;
     }
   };
@@ -107,7 +108,7 @@ export default function QuanLyTinTuc({ onEditArticle, onNewArticle, currentUser 
   // Xử lý Mở hộp thoại lựa chọn nền tảng xuất bản (Website, Facebook, Zalo)
   const handlePublishLive = (art) => {
     if (art.status !== 'approved') {
-      alert('Chưa thể xuất bản! Bài viết bắt buộc phải được "Phê Duyệt" trước khi phát hành.');
+      notify('Chưa thể xuất bản! Bài viết bắt buộc phải được "Phê Duyệt" trước khi phát hành.');
       return;
     }
     setPublishModalArticle(art);

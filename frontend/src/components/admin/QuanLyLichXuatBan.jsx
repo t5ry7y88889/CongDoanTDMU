@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyLichXuatBan({ onGoToEditor }) {
   const [schedules, setSchedules] = useState([]);
@@ -23,17 +24,17 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
   }, []);
 
   const handleCancel = async (id) => {
-    if (!window.confirm('Bạn có chắc chắn muốn hủy lịch xuất bản này không?')) return;
+    if (!await confirmAction('Bạn có chắc chắn muốn hủy lịch xuất bản này không?')) return;
     try {
       const res = await fetch(`/api/publish/schedule/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
-        alert('Đã hủy lịch xuất bản thành công!');
+        notify('Đã hủy lịch xuất bản thành công!');
         loadSchedules();
       } else {
-        alert(res.message || 'Không thể hủy lịch!');
+        notify(res.message || 'Không thể hủy lịch!');
       }
-    } catch (e) {
-      alert('Lỗi kết nối máy chủ!');
+    } catch {
+      notify('Lỗi kết nối máy chủ!');
     }
   };
 

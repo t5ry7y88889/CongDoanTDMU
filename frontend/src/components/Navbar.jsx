@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
+import { confirmAction } from '../utils/dialog';
 
 const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const location = useLocation();
@@ -88,8 +89,8 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
     return false;
   };
 
-  const handleLogout = () => {
-    if (window.confirm('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
+  const handleLogout = async () => {
+    if (await confirmAction('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
       localStorage.removeItem('tdmu_token');
       localStorage.removeItem('tdmu_user');
       localStorage.removeItem('tdmu_user_id');

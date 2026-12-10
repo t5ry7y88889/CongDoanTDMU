@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
   try {
     const list = await getTemplatesFromDb(category, search);
     res.json({ success: true, count: list.length, data: list });
-  } catch (err) {
+  } catch {
     const db = loadDB();
     let list = db.templates || [];
     if (category && category !== 'all') list = list.filter(t => t.category === category);

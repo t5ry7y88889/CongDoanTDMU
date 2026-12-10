@@ -1,21 +1,29 @@
 {
   "name": "tdmu-congdoan-web",
-  "version": "1.0.0",
-  "description": "Website Truyền Thông Công Đoàn TDMU Tích Hợp AI Hỗ Trợ Tạo Và Đăng Tải Nội Dung",
+  "version": "2.0.0",
+  "description": "Cổng Thông Tin Điện Tử & Phòng Biên Tập AI Đa Kênh — Công Đoàn Trường Đại Học Thủ Dầu Một",
   "main": "server/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
+    "setup": "npm install && npm --prefix frontend install && npm run build",
+    "build": "npm --prefix frontend run build",
     "start": "node server/server.js",
     "dev": "node server/server.js",
+    "dev:client": "npm --prefix frontend run dev",
+    "lint": "node frontend/node_modules/oxlint/bin/oxlint server frontend/src",
     "migrate": "node server/db/migrator.js",
     "test": "node --test server/tests/*.test.js"
   },
   "keywords": [
     "tdmu",
     "cong-doan",
-    "laravel",
-    "ai",
-    "cms",
-    "facebook-api"
+    "react",
+    "express",
+    "mssql",
+    "omnichannel-cms",
+    "ai-editorial"
   ],
   "author": "Nhóm Đồ Án Cơ Sở Ngành TDMU",
   "license": "ISC",

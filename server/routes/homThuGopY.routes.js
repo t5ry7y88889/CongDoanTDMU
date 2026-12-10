@@ -106,7 +106,7 @@ router.get(['/feedback/outbox', '/feedback-outbox'], requireStaff, (req, res) =>
       const logs = JSON.parse(fs.readFileSync(outboxPath, 'utf8') || '[]');
       return res.json({ success: true, count: logs.length, data: logs });
     }
-  } catch (e) {}
+  } catch {}
   res.json({ success: true, count: 0, data: [] });
 });
 
@@ -116,7 +116,7 @@ router.get('/feedback/:id', requireStaff, async (req, res) => {
     const list = await getFeedbackFromDb('all', '');
     const found = (list || []).find(f => f.id === id);
     if (found) return res.json({ success: true, data: found });
-  } catch (e) {}
+  } catch {}
 
   const db = loadDB();
   const item = (db.inbox_feedback || []).find(f => f.id === id);
@@ -189,7 +189,7 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
   try {
     const list = await getFeedbackFromDb('all', '');
     feedbackItem = (list || []).find(f => f.id === id);
-  } catch (e) {}
+  } catch {}
 
   const db = loadDB();
   db.inbox_feedback = db.inbox_feedback || [];
@@ -272,7 +272,7 @@ router.get('/inbox-feedback', requireStaff, async (req, res) => {
     if (list && list.length > 0) {
       return res.json({ success: true, count: list.length, data: list });
     }
-  } catch (e) {}
+  } catch {}
   const db = loadDB();
   res.json({ success: true, count: (db.inbox_feedback || []).length, data: db.inbox_feedback || [] });
 });
@@ -321,7 +321,7 @@ router.get('/comments', async (req, res) => {
   try {
     const comments = await getCommentsFromDb(articleId);
     return res.json({ success: true, count: comments.length, data: comments });
-  } catch (err) {
+  } catch {
     const db = loadDB();
     let comments = db.comments || [];
     if (articleId) comments = comments.filter(c => String(c.articleId || c.article_id) === String(articleId));

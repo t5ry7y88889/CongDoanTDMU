@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { notify } from '../utils/dialog';
 
 const DangNhap = () => {
   const navigate = useNavigate();
@@ -15,7 +16,6 @@ const DangNhap = () => {
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [activeRole, setActiveRole] = useState('admin');
 
   // Register form
   const [regFullName, setRegFullName] = useState('');
@@ -45,16 +45,6 @@ const DangNhap = () => {
       })
       .catch(console.warn);
   }, [navigate, location.search]);
-
-  const selectQuickRole = (role, email) => {
-    setActiveRole(role);
-    setLoginEmail(email);
-    setAlert({
-      show: true,
-      message: `Đã chọn tài khoản: <strong>${email}</strong>. Vui lòng nhập mật khẩu để đăng nhập.`,
-      isSuccess: true
-    });
-  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -485,7 +475,7 @@ const DangNhap = () => {
                           href="#forgot"
                           onClick={(e) => {
                             e.preventDefault();
-                            alert('Vui lòng liên hệ Văn phòng Công đoàn Trường (Hotline: 0274.3815.184, Email: congdoan@tdmu.edu.vn) để được cấp lại mật khẩu!');
+                            notify('Vui lòng liên hệ Văn phòng Công đoàn Trường (Hotline: 0274.3815.184, Email: congdoan@tdmu.edu.vn) để được cấp lại mật khẩu!');
                           }}
                           style={{ fontSize: '12px', color: '#0284C7', textDecoration: 'none', fontWeight: 700 }}
                         >

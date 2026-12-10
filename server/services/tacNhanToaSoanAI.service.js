@@ -336,7 +336,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
       parameters: z.object({
         channel: z.enum(['facebook', 'zalo', 'web']).optional().describe('Kênh cần lấy định dạng link')
       }),
-      execute: async ({ channel = 'facebook' }) => {
+      execute: async ({ channel: _channel = 'facebook' }) => {
         if (onToolStatus) onToolStatus('insert_channel_links', 'Đang trích xuất liên kết bài viết & tài liệu...');
         const articleUrl = article.id 
           ? `http://localhost:3000/bai-viet.html?id=${article.id}` 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCoCauToChuc() {
   const [cadres, setCadres] = useState([]);
@@ -116,17 +117,17 @@ export default function QuanLyCoCauToChuc() {
           if (res.success && res.url) {
             setFormCadre(prev => ({ ...prev, photo: res.url }));
           } else {
-            alert(res.message || 'Lỗi tải ảnh cán bộ!');
+            notify(res.message || 'Lỗi tải ảnh cán bộ!');
           }
         } catch (fetchErr) {
-          alert('Lỗi kết nối upload: ' + fetchErr.message);
+          notify('Lỗi kết nối upload: ' + fetchErr.message);
         } finally {
           setUploadingPhoto(false);
         }
       };
       reader.readAsDataURL(file);
     } catch (err) {
-      alert('Lỗi đọc file: ' + err.message);
+      notify('Lỗi đọc file: ' + err.message);
       setUploadingPhoto(false);
     }
   };
@@ -134,7 +135,7 @@ export default function QuanLyCoCauToChuc() {
   const handleSaveCadre = async (e) => {
     e.preventDefault();
     if (!formCadre.name.trim()) {
-      alert('Vui lòng nhập họ và tên cán bộ!');
+      notify('Vui lòng nhập họ và tên cán bộ!');
       return;
     }
     setSaving(true);
@@ -150,31 +151,31 @@ export default function QuanLyCoCauToChuc() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`🎉 ${res.message || (isEdit ? 'Cập nhật thành công!' : 'Thêm cán bộ mới thành công!')}`);
+        notify(`🎉 ${res.message || (isEdit ? 'Cập nhật thành công!' : 'Thêm cán bộ mới thành công!')}`);
         setEditingCadre(null);
         await loadOrgData();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu thông tin'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu thông tin'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteCadre = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa cán bộ "${name}" khỏi cơ cấu tổ chức Công đoàn?`)) return;
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa cán bộ "${name}" khỏi cơ cấu tổ chức Công đoàn?`)) return;
     try {
       const res = await fetch(`/api/members/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setCadres(prev => prev.filter(c => c.id !== id && c.MaNhanSu !== id));
-        alert('✅ Đã xóa cán bộ thành công!');
+        notify('✅ Đã xóa cán bộ thành công!');
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể xóa'));
+        notify('Lỗi: ' + (res.error || 'Không thể xóa'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     }
   };
 
@@ -202,7 +203,7 @@ export default function QuanLyCoCauToChuc() {
   const handleSaveBoard = async (e) => {
     e.preventDefault();
     if (!formBoard.name.trim()) {
-      alert('Vui lòng nhập Tên Ban / Bộ phận!');
+      notify('Vui lòng nhập Tên Ban / Bộ phận!');
       return;
     }
     setSaving(true);
@@ -219,33 +220,33 @@ export default function QuanLyCoCauToChuc() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`🎉 ${res.message || 'Đã lưu thông tin Ban thành công!'}`);
+        notify(`🎉 ${res.message || 'Đã lưu thông tin Ban thành công!'}`);
         setEditingBoard(null);
         await loadOrgData();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu Ban'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu Ban'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteBoard = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa "${name}" khỏi cơ cấu tổ chức? Các cán bộ thuộc Ban này sẽ được giữ lại nhưng không thuộc ban nào.`)) {
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa "${name}" khỏi cơ cấu tổ chức? Các cán bộ thuộc Ban này sẽ được giữ lại nhưng không thuộc ban nào.`)) {
       return;
     }
     try {
       const res = await fetch(`/api/organizations/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
-        alert('✅ Đã xóa Ban thành công!');
+        notify('✅ Đã xóa Ban thành công!');
         await loadOrgData();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể xóa Ban'));
+        notify('Lỗi: ' + (res.error || 'Không thể xóa Ban'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     }
   };
 
@@ -278,7 +279,7 @@ export default function QuanLyCoCauToChuc() {
   const handleSaveUnit = async (e) => {
     e.preventDefault();
     if (!formUnit.name.trim()) {
-      alert('Vui lòng nhập Tên Tổ Công Đoàn!');
+      notify('Vui lòng nhập Tên Tổ Công Đoàn!');
       return;
     }
     setSaving(true);
@@ -295,33 +296,33 @@ export default function QuanLyCoCauToChuc() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`🎉 ${res.message || 'Đã lưu thông tin Tổ Công đoàn thành công!'}`);
+        notify(`🎉 ${res.message || 'Đã lưu thông tin Tổ Công đoàn thành công!'}`);
         setEditingUnit(null);
         await loadOrgData();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu Tổ Công đoàn'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu Tổ Công đoàn'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteUnit = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa "${name}"? Hành động này sẽ gỡ liên kết các đoàn viên thuộc tổ này.`)) {
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa "${name}"? Hành động này sẽ gỡ liên kết các đoàn viên thuộc tổ này.`)) {
       return;
     }
     try {
       const res = await fetch(`/api/to-cong-doan/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
-        alert('✅ Đã xóa Tổ Công đoàn thành công!');
+        notify('✅ Đã xóa Tổ Công đoàn thành công!');
         await loadOrgData();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể xóa tổ công đoàn'));
+        notify('Lỗi: ' + (res.error || 'Không thể xóa tổ công đoàn'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     }
   };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyBanners() {
   const [banners, setBanners] = useState([]);
@@ -63,7 +64,7 @@ export default function QuanLyBanners() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) {
-      alert('Vui lòng nhập tiêu đề banner!');
+      notify('Vui lòng nhập tiêu đề banner!');
       return;
     }
     setSaving(true);
@@ -79,31 +80,31 @@ export default function QuanLyBanners() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`🎉 ${isEdit ? 'Đã cập nhật banner thành công!' : 'Đã thêm banner mới thành công!'}`);
+        notify(`🎉 ${isEdit ? 'Đã cập nhật banner thành công!' : 'Đã thêm banner mới thành công!'}`);
         setEditingBanner(null);
         await loadBanners();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu banner'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu banner'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa banner "${title}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa banner "${title}"?`)) return;
     try {
       const res = await fetch(`/api/banners/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setBanners(prev => prev.filter(b => b.id !== id));
-        alert('✅ Đã xóa banner thành công!');
+        notify('✅ Đã xóa banner thành công!');
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể xóa banner'));
+        notify('Lỗi: ' + (res.error || 'Không thể xóa banner'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     }
   };
 
@@ -124,17 +125,17 @@ export default function QuanLyBanners() {
           if (res.success && res.url) {
             setForm(prev => ({ ...prev, image: res.url }));
           } else {
-            alert(res.message || 'Lỗi tải ảnh lên máy chủ!');
+            notify(res.message || 'Lỗi tải ảnh lên máy chủ!');
           }
         } catch (fetchErr) {
-          alert('Lỗi kết nối upload: ' + fetchErr.message);
+          notify('Lỗi kết nối upload: ' + fetchErr.message);
         } finally {
           setUploadingImg(false);
         }
       };
       reader.readAsDataURL(file);
     } catch (err) {
-      alert('Lỗi đọc tệp ảnh: ' + err.message);
+      notify('Lỗi đọc tệp ảnh: ' + err.message);
       setUploadingImg(false);
     }
   };

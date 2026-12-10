@@ -170,7 +170,7 @@ async function resolveFacebookPageAccessToken(pageId, token) {
 /**
  * Đăng bài viết lên Facebook Fanpage (Hỗ trợ đơn ảnh hoặc Album nhiều ảnh)
  */
-async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTitle, articleId, accountId, accountConfig }) {
+async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTitle, articleId: _articleId, accountId, accountConfig }) {
   const account = accountConfig || getAccountById('facebook', accountId);
   const globalCreds = getChannelCredentials().facebook;
   const creds = {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyCanBo({ currentUser }) {
+export default function QuanLyCanBo({ currentUser: _currentUser }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -50,12 +51,12 @@ export default function QuanLyCanBo({ currentUser }) {
 
       if (res.success) {
         setUsers(prev => prev.map(u => (u.id === userId || u.UserId === userId) ? { ...u, role: newRole } : u));
-        alert(`✅ ${res.message || 'Cập nhật phân quyền cán bộ thành công!'}`);
+        notify(`✅ ${res.message || 'Cập nhật phân quyền cán bộ thành công!'}`);
       } else {
-        alert('❌ ' + (res.message || 'Không thể cập nhật phân quyền!'));
+        notify('❌ ' + (res.message || 'Không thể cập nhật phân quyền!'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     }
   };
 
@@ -65,7 +66,7 @@ export default function QuanLyCanBo({ currentUser }) {
     const newActive = isCurrentlyActive ? 0 : 1;
     const actionText = isCurrentlyActive ? 'KHÓA / VÔ HIỆU HÓA' : 'KÍCH HOẠT MỞ LẠI';
 
-    if (!window.confirm(`Bạn có chắc chắn muốn ${actionText} tài khoản cán bộ "${user.ho_ten || user.name}" không?\n(Dữ liệu lịch sử và vết kiểm duyệt của cán bộ vẫn được bảo toàn nguyên vẹn)`)) {
+    if (!await confirmAction(`Bạn có chắc chắn muốn ${actionText} tài khoản cán bộ "${user.ho_ten || user.name}" không?\n(Dữ liệu lịch sử và vết kiểm duyệt của cán bộ vẫn được bảo toàn nguyên vẹn)`)) {
       return;
     }
 
@@ -78,12 +79,12 @@ export default function QuanLyCanBo({ currentUser }) {
 
       if (res.success) {
         setUsers(prev => prev.map(u => (u.id === user.id) ? { ...u, is_active: newActive, active: newActive, TrangThai: newActive } : u));
-        alert(`✅ ${res.message || 'Cập nhật trạng thái tài khoản thành công!'}`);
+        notify(`✅ ${res.message || 'Cập nhật trạng thái tài khoản thành công!'}`);
       } else {
-        alert('❌ ' + (res.message || 'Không thể đổi trạng thái tài khoản!'));
+        notify('❌ ' + (res.message || 'Không thể đổi trạng thái tài khoản!'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     }
   };
 
@@ -105,17 +106,17 @@ export default function QuanLyCanBo({ currentUser }) {
           if (res.success && res.url) {
             setNewUserForm(p => ({ ...p, avatar: res.url }));
           } else {
-            alert(res.message || 'Lỗi tải ảnh đại diện');
+            notify(res.message || 'Lỗi tải ảnh đại diện');
           }
         } catch (fetchErr) {
-          alert('Lỗi tải tệp: ' + fetchErr.message);
+          notify('Lỗi tải tệp: ' + fetchErr.message);
         } finally {
           setUploadingAvatar(false);
         }
       };
       reader.readAsDataURL(file);
     } catch (err) {
-      alert('Lỗi đọc tệp: ' + err.message);
+      notify('Lỗi đọc tệp: ' + err.message);
       setUploadingAvatar(false);
     }
   };
@@ -124,7 +125,7 @@ export default function QuanLyCanBo({ currentUser }) {
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (!newUserForm.name.trim() || !newUserForm.email.trim()) {
-      alert('Vui lòng nhập họ tên và email công vụ!');
+      notify('Vui lòng nhập họ tên và email công vụ!');
       return;
     }
     setCreating(true);
@@ -136,7 +137,7 @@ export default function QuanLyCanBo({ currentUser }) {
       }).then(r => r.json());
 
       if (res.success) {
-        alert('🎉 Đã tạo mới tài khoản cán bộ và cấp quyền thành công!');
+        notify('🎉 Đã tạo mới tài khoản cán bộ và cấp quyền thành công!');
         setIsModalOpen(false);
         setNewUserForm({
           name: '',
@@ -149,10 +150,10 @@ export default function QuanLyCanBo({ currentUser }) {
         });
         loadUsers();
       } else {
-        alert('❌ ' + (res.message || 'Không thể tạo cán bộ mới!'));
+        notify('❌ ' + (res.message || 'Không thể tạo cán bộ mới!'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     } finally {
       setCreating(false);
     }

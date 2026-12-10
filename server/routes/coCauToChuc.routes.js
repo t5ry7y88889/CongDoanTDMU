@@ -227,7 +227,7 @@ router.get('/trade-unions', async (req, res) => {
 router.get('/users', requireAdmin, async (req, res) => {
   try {
     const list = await getUsersFromDb();
-    const safeList = (list || []).map(({ password, PasswordHash, ...rest }) => rest);
+    const safeList = (list || []).map(({ password: _password, PasswordHash: _PasswordHash, ...rest }) => rest);
     res.json({ success: true, data: safeList });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -244,7 +244,7 @@ router.put('/users/:id/role', requireAdmin, async (req, res) => {
     const normalizedRole = role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
 
     // 1. Cập nhật trực tiếp vào Microsoft SQL Server dbo.USERS
-    const { getMssqlPool, isMssqlConnected } = require('../mssql_db');
+    const { getMssqlPool } = require('../mssql_db');
     const pool = getMssqlPool ? getMssqlPool() : null;
     if (pool && pool.connected) {
       try {

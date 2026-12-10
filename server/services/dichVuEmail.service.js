@@ -23,11 +23,7 @@ function ensureOutboxDir() {
  * Gửi email phản hồi liên hệ
  */
 async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackTitle, replyContent, responderName }) {
-  // Demo requirement: Định tuyến toàn bộ email phản hồi về địa chỉ sinh viên báo cáo đồ án
-  const DEMO_TARGET_EMAIL = process.env.DEMO_STUDENT_EMAIL || '2424802010319@student.tdmu.edu.vn';
-  const targetEmail = DEMO_TARGET_EMAIL;
-  const originalRecipient = recipientEmail || 'Đoàn viên TDMU';
-
+  const targetEmail = (process.env.DEMO_STUDENT_EMAIL || recipientEmail || '').trim();
   const cleanName = recipientName || 'Quý Thầy/Cô, Đoàn viên';
   const cleanTitle = feedbackTitle || 'Ý kiến đóng góp Công đoàn';
   const cleanReply = replyContent || 'Ban Thường vụ đã tiếp nhận và xử lý ý kiến của Quý Thầy/Cô.';
@@ -57,6 +53,7 @@ async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackT
         <p style="margin-top: 20px;">Nếu Quý Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn qua Cổng thông tin hoặc email: <a href="mailto:congdoan@tdmu.edu.vn" style="color: #2563EB;">congdoan@tdmu.edu.vn</a>.</p>
         <div style="margin-top: 28px; border-top: 1px solid #E2E8F0; padding-top: 16px; text-align: right;">
           <div style="font-weight: 700; color: #002855;">TM. BAN THƯỜNG VỤ CÔNG ĐOÀN</div>
+          <div style="font-size: 13px; color: #334155; font-weight: 600; margin-top: 2px;">${cleanSigner}</div>
           <div style="font-size: 13px; color: #64748B; margin-top: 2px;">Trường Đại học Thủ Dầu Một</div>
         </div>
       </div>

@@ -132,7 +132,7 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
   }
 
   const db = loadDB();
-  let list = db.articles || db.tin_tuc || [];
+  let list = (db.articles || db.tin_tuc || []).filter(a => !a.deletedAt && !a.DeletedAt);
   if (category && category !== 'all') list = list.filter(a => (a.categoryName === category || a.categoryId == category || a.ChuyenMuc === category));
   if (status && status !== 'all') {
     const sLower = status.toLowerCase();
@@ -157,6 +157,15 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
       const summaryText = (a.summary || a.TomTat || '').toLowerCase();
       return titleText.includes(q) || summaryText.includes(q);
     });
+  }
+  if (page || limit) {
+    const effPage = page || 1;
+    const effLimit = limit || 20;
+    const start = (effPage - 1) * effLimit;
+    list = list.slice(start, start + effLimit);
+  }
+  if (summaryOnly) {
+    list = list.map(({ content: _c, NoiDung: _nd, noi_dung_fb: _fb1, fbCaption: _fb2, noi_dung_zalo: _z1, zaloText: _z2, ...rest }) => rest);
   }
   return list;
 }
@@ -1156,7 +1165,7 @@ async function incrementWelfarePdfDownloadInDb(id) {
       const req = mssqlPool.request();
       req.input('id', sql.Int, idNum);
       await req.query(`UPDATE dbo.WELFARE_PROGRAMS SET LuotTai = COALESCE(LuotTai, 0) + 1 WHERE PhucLoiId = @id`);
-    } catch (err) {}
+    } catch {}
   }
 }
 
@@ -1368,7 +1377,7 @@ async function updateUserLastLoginInDb(userId) {
       const req = mssqlPool.request();
       req.input('userId', sql.Int, idNum);
       await req.query(`UPDATE dbo.USERS SET LastLoginAt = SYSDATETIME() WHERE UserId = @userId`);
-    } catch (err) {
+    } catch {
       // non-critical
     }
   }
@@ -1454,7 +1463,6 @@ async function getUserActivityFromDb(email, userId) {
   const result = {
     bookmarks: [],
     feedback: [],
-    aidRequests: [],
     articles: []
   };
 
@@ -1469,7 +1477,7 @@ async function getUserActivityFromDb(email, userId) {
       const bmRes = await bmReq.query(`
         SELECT b.BookmarkId AS bookmark_id, b.ArticleId AS article_id, b.ArticleId AS id,
                COALESCE(a.TieuDe, b.TieuDe, N'Bài viết đã lưu') AS title,
-               COALESCE(a.HinhAnhDaiDien, b.Thumbnail, 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600') AS thumbnail,
+               COALESCE(a.HinhAnhDaiDien, b.Thumbnail, '/images/logo_cong_doan.png') AS thumbnail,
                COALESCE(a.TomTat, b.GhiChu, N'') AS excerpt,
                CONVERT(VARCHAR(19), b.NgayLuu, 120) AS saved_at
         FROM dbo.BOOKMARKS b
@@ -1504,24 +1512,7 @@ async function getUserActivityFromDb(email, userId) {
       console.warn("MSSQL getUserActivity feedback warning:", fbErr.message);
     }
 
-    // 3. Aid Requests
-    try {
-      const aidReq = mssqlPool.request();
-      aidReq.input('email', sql.VarChar, normEmail);
-      const aidRes = await aidReq.query(`
-        SELECT DonId AS id, LoaiTroCap AS aid_type, SoTienDeXuat AS amount_requested,
-               SoTienDuocDuyet AS amount_approved, LyDo AS reason, TrangThai AS status,
-               GhiChu AS note, CONVERT(VARCHAR(19), NgayNop, 120) AS submitted_at
-        FROM dbo.AID_REQUESTS
-        WHERE LOWER(Email) = LOWER(@email)
-        ORDER BY NgayNop DESC
-      `);
-      result.aidRequests = aidRes.recordset || [];
-    } catch (aidErr) {
-      console.warn("MSSQL getUserActivity aid warning:", aidErr.message);
-    }
-
-    // 4. Articles
+    // 3. Articles
     try {
       const artReq = mssqlPool.request();
       artReq.input('userId', sql.Int, idNum);
@@ -1649,127 +1640,7 @@ async function incrementTemplateDownloadInDb(id) {
   return false;
 }
 
-// =========================================================================
-// 9. AID_REQUESTS (dbo.AID_REQUESTS - Cũ: DON_TRO_CAP)
-// =========================================================================
-async function getWelfareApplicationsFromDb(status = 'all', search = '') {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const sql = require('mssql');
-      let query = `
-        SELECT 
-          DonId AS id,
-          HoTen AS full_name,
-          DonVi AS unit,
-          COALESCE(SoDienThoai, '') AS phone,
-          COALESCE(Email, '') AS email,
-          LoaiTroCap AS type,
-          SoTienDeXuat AS amount_requested,
-          SoTienDuocDuyet AS amount_approved,
-          LyDo AS reason,
-          TepMinhChung AS proof_url,
-          TrangThai AS status,
-          NguoiDuyet AS approved_by,
-          GhiChu AS decision_note,
-          CONVERT(VARCHAR(19), NgayNop, 120) AS submitted_at
-        FROM dbo.AID_REQUESTS
-        WHERE 1=1
-      `;
-      const req = mssqlPool.request();
-      if (status && status !== 'all') {
-        query += " AND TrangThai = @status";
-        req.input('status', sql.VarChar, status);
-      }
-      if (search) {
-        query += " AND (HoTen LIKE @search OR DonVi LIKE @search OR LoaiTroCap LIKE @search OR LyDo LIKE @search)";
-        req.input('search', sql.NVarChar, `%${search}%`);
-      }
-      query += " ORDER BY DonId DESC";
-      const res = await req.query(query);
-      return res.recordset;
-    } catch (err) {
-      console.error("MSSQL Welfare Applications Error:", err.message);
-    }
-  }
-  return null;
-}
-
-async function insertWelfareApplicationToDb(data) {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const sql = require('mssql');
-      const req = mssqlPool.request();
-      req.input('fullName', sql.NVarChar, data.full_name);
-      req.input('unit', sql.NVarChar, data.unit || 'Đoàn viên TDMU');
-      req.input('phone', sql.VarChar, data.phone || '');
-      req.input('email', sql.VarChar, data.email || '');
-      req.input('type', sql.NVarChar, data.type);
-      req.input('amountRequested', sql.Decimal(15, 2), data.amount_requested || 1000000);
-      req.input('reason', sql.NVarChar, data.reason);
-      req.input('proofUrl', sql.VarChar, data.proof_url || null);
-      req.input('status', sql.VarChar, data.status || 'pending');
-      req.input('decisionNote', sql.NVarChar, data.decision_note || 'Chờ Ban Thường Vụ xét duyệt');
-
-      const query = `
-        INSERT INTO dbo.AID_REQUESTS (HoTen, DonVi, SoDienThoai, Email, LoaiTroCap, SoTienDeXuat, LyDo, TepMinhChung, TrangThai, GhiChu, NgayNop)
-        OUTPUT INSERTED.DonId AS id
-        VALUES (@fullName, @unit, @phone, @email, @type, @amountRequested, @reason, @proofUrl, @status, @decisionNote, SYSDATETIME())
-      `;
-      const res = await req.query(query);
-      data.id = res.recordset[0].id;
-      return data;
-    } catch (err) {
-      console.error("MSSQL Insert Welfare App Error:", err.message);
-    }
-  }
-  return null;
-}
-
-async function updateWelfareApplicationInDb(id, data) {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const sql = require('mssql');
-      const req = mssqlPool.request();
-      req.input('id', sql.Int, id);
-      req.input('status', sql.VarChar, data.status || null);
-      req.input('amountApproved', sql.Decimal(15, 2), data.amount_approved !== undefined ? data.amount_approved : null);
-      req.input('decisionNote', sql.NVarChar, data.decision_note || null);
-      req.input('approvedBy', sql.NVarChar, data.approved_by || null);
-
-      await req.query(`
-        UPDATE dbo.AID_REQUESTS
-        SET TrangThai = COALESCE(@status, TrangThai),
-            SoTienDuocDuyet = COALESCE(@amountApproved, SoTienDuocDuyet),
-            GhiChu = COALESCE(@decisionNote, GhiChu),
-            NguoiDuyet = COALESCE(@approvedBy, NguoiDuyet)
-        WHERE DonId = @id
-      `);
-      return true;
-    } catch (err) {
-      console.error("MSSQL Update Welfare App Error:", err.message);
-    }
-  }
-  return false;
-}
-
-async function deleteWelfareApplicationInDb(id) {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const sql = require('mssql');
-      const req = mssqlPool.request();
-      req.input('id', sql.Int, id);
-      await req.query('DELETE FROM dbo.AID_REQUESTS WHERE DonId = @id');
-      return true;
-    } catch (err) {
-      console.error("MSSQL Delete Welfare App Error:", err.message);
-    }
-  }
-  return false;
-}
-
-// =========================================================================
-// 10. INBOX_FEEDBACK (dbo.INBOX_FEEDBACK)
-// =========================================================================
+// 9. INBOX_FEEDBACK (dbo.INBOX_FEEDBACK)
 async function getFeedbackFromDb(status = 'all', search = '') {
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2043,201 +1914,6 @@ async function deleteCommentFromDb(id) {
   return true;
 }
 
-// =========================================================================
-// 10. WELFARE FUND & TRANSACTIONS (dbo.WELFARE_FUND, dbo.WELFARE_TRANSACTIONS)
-// =========================================================================
-async function getWelfareFundFromDb() {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const res = await mssqlPool.request().query(`
-        SELECT TOP 1 
-          FundId as fund_id,
-          FundName as fund_name,
-          CurrentBalance as current_balance,
-          TotalDeposited as total_deposited,
-          TotalDisbursed as total_disbursed,
-          UpdatedAt as updated_at
-        FROM dbo.WELFARE_FUND
-        ORDER BY FundId DESC
-      `);
-      if (res.recordset.length > 0) return res.recordset[0];
-    } catch (err) {
-      console.error("MSSQL Get Welfare Fund Error:", err.message);
-    }
-  }
-  const db = loadDB();
-  return db.welfare_fund || {
-    fund_id: 1,
-    fund_name: 'Quỹ Chăm Lo & Tương Trợ Đoàn Viên TDMU',
-    current_balance: 185000000,
-    total_deposited: 250000000,
-    total_disbursed: 65000000,
-    updated_at: new Date().toISOString()
-  };
-}
-
-async function getWelfareTransactionsFromDb() {
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const res = await mssqlPool.request().query(`
-        SELECT 
-          TransId as id,
-          TransCode as code,
-          TransType as type,
-          Amount as amount,
-          SourceName as source_name,
-          DecisionNo as decision_no,
-          TransDate as date,
-          CreatedBy as created_by,
-          Note as note,
-          RelatedDonId as related_don_id
-        FROM dbo.WELFARE_TRANSACTIONS
-        ORDER BY TransDate DESC, TransId DESC
-      `);
-      return res.recordset;
-    } catch (err) {
-      console.error("MSSQL Get Welfare Transactions Error:", err.message);
-    }
-  }
-  const db = loadDB();
-  return db.welfare_transactions || [];
-}
-
-async function depositWelfareFundInDb({ amount, source_name, decision_no, note, created_by }) {
-  const transCode = `NT-${Date.now().toString().slice(-6)}`;
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const pool = mssqlPool;
-      const transRes = await pool.request()
-        .input('transCode', sql.VarChar(50), transCode)
-        .input('transType', sql.VarChar(20), 'DEPOSIT')
-        .input('amount', sql.Decimal(18, 2), amount)
-        .input('sourceName', sql.NVarChar(255), source_name || 'Nguồn ngân sách bổ sung')
-        .input('decisionNo', sql.NVarChar(100), decision_no || '')
-        .input('createdBy', sql.NVarChar(150), created_by || 'Ban Thường Vụ')
-        .input('note', sql.NVarChar(1000), note || '')
-        .query(`
-          INSERT INTO dbo.WELFARE_TRANSACTIONS (TransCode, TransType, Amount, SourceName, DecisionNo, CreatedBy, Note, TransDate)
-          OUTPUT INSERTED.TransId as id, INSERTED.TransCode as code, INSERTED.TransType as type, INSERTED.Amount as amount,
-                 INSERTED.SourceName as source_name, INSERTED.DecisionNo as decision_no, INSERTED.TransDate as date,
-                 INSERTED.CreatedBy as created_by, INSERTED.Note as note
-          VALUES (@transCode, @transType, @amount, @sourceName, @decisionNo, @createdBy, @note, SYSDATETIME());
-        `);
-
-      await pool.request()
-        .input('amount', sql.Decimal(18, 2), amount)
-        .query(`
-          UPDATE dbo.WELFARE_FUND
-          SET CurrentBalance = CurrentBalance + @amount,
-              TotalDeposited = TotalDeposited + @amount,
-              UpdatedAt = SYSDATETIME();
-        `);
-
-      return transRes.recordset[0];
-    } catch (err) {
-      console.error("MSSQL Deposit Welfare Fund Error:", err.message);
-    }
-  }
-
-  const db = loadDB();
-  db.welfare_fund = db.welfare_fund || {
-    fund_id: 1,
-    fund_name: 'Quỹ Chăm Lo & Tương Trợ Đoàn Viên TDMU',
-    current_balance: 185000000,
-    total_deposited: 250000000,
-    total_disbursed: 65000000,
-    updated_at: new Date().toISOString()
-  };
-  db.welfare_fund.current_balance = Number(db.welfare_fund.current_balance || 0) + Number(amount);
-  db.welfare_fund.total_deposited = Number(db.welfare_fund.total_deposited || 0) + Number(amount);
-  db.welfare_fund.updated_at = new Date().toISOString();
-
-  db.welfare_transactions = db.welfare_transactions || [];
-  const newTrans = {
-    id: db.welfare_transactions.length + 1,
-    code: transCode,
-    type: 'DEPOSIT',
-    amount: Number(amount),
-    source_name: source_name,
-    decision_no: decision_no,
-    date: new Date().toISOString(),
-    created_by: created_by || 'Ban Thường Vụ',
-    note: note
-  };
-  db.welfare_transactions.unshift(newTrans);
-  saveDB(db);
-  return newTrans;
-}
-
-async function disburseWelfareFundInDb({ amount, recipient_name, decision_no, note, created_by, related_don_id }) {
-  const transCode = `CT-${Date.now().toString().slice(-6)}`;
-  if (isMssqlConnected && mssqlPool) {
-    try {
-      const pool = mssqlPool;
-      const transRes = await pool.request()
-        .input('transCode', sql.VarChar(50), transCode)
-        .input('transType', sql.VarChar(20), 'DISBURSEMENT')
-        .input('amount', sql.Decimal(18, 2), amount)
-        .input('sourceName', sql.NVarChar(255), recipient_name || 'Đoàn viên thụ hưởng')
-        .input('decisionNo', sql.NVarChar(100), decision_no || '')
-        .input('createdBy', sql.NVarChar(150), created_by || 'Ban Thường Vụ')
-        .input('note', sql.NVarChar(1000), note || '')
-        .input('relatedDonId', sql.Int, related_don_id || null)
-        .query(`
-          INSERT INTO dbo.WELFARE_TRANSACTIONS (TransCode, TransType, Amount, SourceName, DecisionNo, CreatedBy, Note, RelatedDonId, TransDate)
-          OUTPUT INSERTED.TransId as id, INSERTED.TransCode as code, INSERTED.TransType as type, INSERTED.Amount as amount,
-                 INSERTED.SourceName as source_name, INSERTED.DecisionNo as decision_no, INSERTED.TransDate as date,
-                 INSERTED.CreatedBy as created_by, INSERTED.Note as note, INSERTED.RelatedDonId as related_don_id
-          VALUES (@transCode, @transType, @amount, @sourceName, @decisionNo, @createdBy, @note, @relatedDonId, SYSDATETIME());
-        `);
-
-      await pool.request()
-        .input('amount', sql.Decimal(18, 2), amount)
-        .query(`
-          UPDATE dbo.WELFARE_FUND
-          SET CurrentBalance = CurrentBalance - @amount,
-              TotalDisbursed = TotalDisbursed + @amount,
-              UpdatedAt = SYSDATETIME();
-        `);
-
-      return transRes.recordset[0];
-    } catch (err) {
-      console.error("MSSQL Disburse Welfare Fund Error:", err.message);
-    }
-  }
-
-  const db = loadDB();
-  db.welfare_fund = db.welfare_fund || {
-    fund_id: 1,
-    fund_name: 'Quỹ Chăm Lo & Tương Trợ Đoàn Viên TDMU',
-    current_balance: 185000000,
-    total_deposited: 250000000,
-    total_disbursed: 65000000,
-    updated_at: new Date().toISOString()
-  };
-  db.welfare_fund.current_balance = Number(db.welfare_fund.current_balance || 0) - Number(amount);
-  db.welfare_fund.total_disbursed = Number(db.welfare_fund.total_disbursed || 0) + Number(amount);
-  db.welfare_fund.updated_at = new Date().toISOString();
-
-  db.welfare_transactions = db.welfare_transactions || [];
-  const newTrans = {
-    id: db.welfare_transactions.length + 1,
-    code: transCode,
-    type: 'DISBURSEMENT',
-    amount: Number(amount),
-    source_name: recipient_name,
-    decision_no: decision_no,
-    date: new Date().toISOString(),
-    created_by: created_by || 'Ban Thường Vụ',
-    note: note,
-    related_don_id: related_don_id
-  };
-  db.welfare_transactions.unshift(newTrans);
-  saveDB(db);
-  return newTrans;
-}
-
-
 async function getArticleStatsFromDb() {
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2267,7 +1943,6 @@ async function getArticleStatsFromDb() {
 async function getBannersFromDb(onlyActive = true) {
   if (isMssqlConnected && mssqlPool) {
     try {
-      const sql = require('mssql');
       let query = `
         SELECT 
           BannerId AS id,
@@ -2436,7 +2111,7 @@ async function getSiteSettingsFromDb() {
     brandSub: "THU DAU MOT UNIVERSITY TRADE UNION",
     hotline: "(0274) 3.815.184",
     email: "congdoan@tdmu.edu.vn",
-    address: "Lầu 1, Dãy A, Cổng 1, Số 06 Trần Văn Ơn, P. Phú Lợi, TP. Thủ Dầu Một, Bình Dương",
+    address: "Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh",
     websiteUrl: "congdoan.tdmu.edu.vn",
     facebookUrl: "https://facebook.com/congdoantdmu",
     zaloUrl: "https://zalo.me/congdoantdmu"
@@ -2714,40 +2389,7 @@ async function deleteExternalLinkFromDb(id) {
   return true;
 }
 
-// =========================================================================
-// 20. VISITOR SESSIONS (dbo.VISITOR_SESSIONS)
-// =========================================================================
-async function upsertVisitorSessionInDb({ sessionId, ipAddress, userAgent, userId = null }) {
-  if (!sessionId || !isMssqlConnected || !mssqlPool) return false;
-  try {
-    const sql = require('mssql');
-    const req = mssqlPool.request();
-    req.input('sessionId', sql.VarChar(100), String(sessionId).slice(0, 100));
-    req.input('ipAddress', sql.VarChar(50), ipAddress ? String(ipAddress).slice(0, 50) : null);
-    req.input('userAgent', sql.NVarChar(500), userAgent ? String(userAgent).slice(0, 500) : null);
-    req.input('userId', sql.Int, userId ? parseInt(userId) : null);
-    await req.query(`
-      IF EXISTS (SELECT 1 FROM dbo.VISITOR_SESSIONS WHERE SessionId = @sessionId)
-        UPDATE dbo.VISITOR_SESSIONS
-        SET IpAddress = COALESCE(@ipAddress, IpAddress),
-            UserAgent = COALESCE(@userAgent, UserAgent),
-            UserId = COALESCE(@userId, UserId),
-            LastActive = SYSUTCDATETIME()
-        WHERE SessionId = @sessionId
-      ELSE
-        INSERT INTO dbo.VISITOR_SESSIONS (SessionId, IpAddress, UserAgent, UserId)
-        VALUES (@sessionId, @ipAddress, @userAgent, @userId)
-    `);
-    return true;
-  } catch (err) {
-    console.warn("MSSQL upsertVisitorSessionInDb warning:", err.message);
-    return false;
-  }
-}
-
-// =========================================================================
 // 19. CATEGORIES MANAGEMENT (dbo.CATEGORIES)
-// =========================================================================
 async function insertCategoryToDb(data) {
   const name = (data.name || '').trim();
   const slug = (data.slug || name.toLowerCase().replace(/[^a-z0-9]/g, '-')).trim();
@@ -3015,7 +2657,6 @@ module.exports = {
   insertExternalLinkToDb,
   updateExternalLinkInDb,
   deleteExternalLinkFromDb,
-  upsertVisitorSessionInDb,
   insertCategoryToDb,
   updateCategoryInDb,
   deleteCategoryFromDb,
@@ -3069,14 +2710,6 @@ module.exports = {
   insertTemplateToDb,
   deleteTemplateFromDb,
   incrementTemplateDownloadInDb,
-  getWelfareApplicationsFromDb,
-  insertWelfareApplicationToDb,
-  updateWelfareApplicationInDb,
-  deleteWelfareApplicationInDb,
-  getWelfareFundFromDb,
-  getWelfareTransactionsFromDb,
-  depositWelfareFundInDb,
-  disburseWelfareFundInDb,
   getFeedbackFromDb,
   insertFeedbackToDb,
   updateFeedbackInDb,

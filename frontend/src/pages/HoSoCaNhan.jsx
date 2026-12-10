@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { notify, confirmAction } from '../utils/dialog';
 
 const HoSoCaNhan = () => {
   const navigate = useNavigate();
@@ -219,8 +220,8 @@ const HoSoCaNhan = () => {
     }
   };
 
-  const handleLogout = () => {
-    if (window.confirm('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
+  const handleLogout = async () => {
+    if (await confirmAction('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
       localStorage.removeItem('tdmu_token');
       localStorage.removeItem('tdmu_user');
       localStorage.removeItem('tdmu_user_id');
@@ -753,7 +754,7 @@ const HoSoCaNhan = () => {
                     type="button"
                     className="btn btn-primary rounded-pill px-4"
                     onClick={() => {
-                      if (!customAvatarUrl.trim()) return alert('Vui lòng nhập đường dẫn hình ảnh hợp lệ!');
+                      if (!customAvatarUrl.trim()) return notify('Vui lòng nhập đường dẫn hình ảnh hợp lệ!');
                       updateAvatar(customAvatarUrl.trim());
                     }}
                   >

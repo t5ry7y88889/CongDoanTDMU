@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify } from '../../utils/dialog';
 
 export default function HopThoaiPhatHanhDaKenh({
   isOpen,
@@ -43,7 +44,7 @@ export default function HopThoaiPhatHanhDaKenh({
 
   const handleExecutePublish = async () => {
     if (selectedCount === 0) {
-      alert('Vui lòng chọn ít nhất 1 nền tảng để xuất bản!');
+      notify('Vui lòng chọn ít nhất 1 nền tảng để xuất bản!');
       return;
     }
 
@@ -90,10 +91,10 @@ export default function HopThoaiPhatHanhDaKenh({
           onPublishSuccess(res.data);
         }
       } else {
-        alert('Lỗi xuất bản: ' + (res.error || res.message || 'Thao tác thất bại'));
+        notify('Lỗi xuất bản: ' + (res.error || res.message || 'Thao tác thất bại'));
       }
     } catch (err) {
-      alert('Lỗi kết nối khi phát hành đa kênh: ' + err.message);
+      notify('Lỗi kết nối khi phát hành đa kênh: ' + err.message);
     } finally {
       setIsPublishing(false);
     }

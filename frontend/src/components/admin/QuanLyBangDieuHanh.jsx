@@ -10,7 +10,7 @@ export default function QuanLyBangDieuHanh() {
     bannersCount: 0,
     totalViews: 0
   });
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [recentArticles, setRecentArticles] = useState([]);
   const [aiTelemetry, setAiTelemetry] = useState(null);
   const [recentAiRuns, setRecentAiRuns] = useState([]);

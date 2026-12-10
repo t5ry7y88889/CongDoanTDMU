@@ -247,7 +247,7 @@ class ZaloBotService {
   /**
    * Gửi tin nhắn tự động vào Nhóm Zalo
    */
-  async sendToGroup({ groupId, groupLink, content, imageUrl, articleTitle, articleId }) {
+  async sendToGroup({ groupId, groupLink, content, imageUrl, articleTitle, articleId: _articleId }) {
     if (!this.api) {
       throw new Error('Bot Zalo chưa kết nối! Vui lòng quét mã QR trên trang để kích hoạt Bot trước khi gửi.');
     }

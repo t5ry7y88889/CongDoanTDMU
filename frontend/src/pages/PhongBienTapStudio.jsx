@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { getStoredToken, getStoredUser, isStaffUser, clearAuthSession } from '../utils/authFetch';
 import KhungKhoiDongBaiMoi from '../components/admin/KhungKhoiDongBaiMoi';
 import HopThoaiDangNhap from '../components/admin/HopThoaiDangNhap.modal';
+import StudioMasterSidebar from '../components/admin/studio/StudioMasterSidebar';
+import StudioTopHeader from '../components/admin/studio/StudioTopHeader';
 import StudioDraftsDrawer from '../components/admin/studio/StudioDraftsDrawer';
 import StudioFacebookChannel from '../components/admin/studio/StudioFacebookChannel';
 import StudioZaloChannel from '../components/admin/studio/StudioZaloChannel';
@@ -14,19 +16,16 @@ import StudioChannelConfigModal from '../components/admin/studio/StudioChannelCo
 import StudioZaloQrModal from '../components/admin/studio/StudioZaloQrModal';
 import StudioWebEditorCanvas from '../components/admin/studio/StudioWebEditorCanvas';
 import StudioAdminModulesRouter from '../components/admin/studio/StudioAdminModulesRouter';
+import { exportStudioArticleToWord, exportStudioArticleToPdf } from '../components/admin/studio/studioDocumentExport';
+import { notify, confirmAction } from '../utils/dialog';
 import {
   escHtml,
   readAsDataURL,
   requestVisionCaption,
-  getFilesFromDataTransferItems,
-  ROLE_PERMISSIONS,
-  navSections,
-  navTitles
+  getFilesFromDataTransferItems
 } from '../components/admin/studio/studioHelpers';
+import '../components/admin/studio/studio.css';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 export default function AdminStudio() {
 
   // ── Sidebar ─────────────────────────────────────────────────────────────────
@@ -254,7 +253,7 @@ export default function AdminStudio() {
     setGeminiKey(cleanG);
     setGroqKey(cleanQ);
     setSettingsOpen(false);
-    alert('✅ Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
+    notify('✅ Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
   };
 
   // ── Drop zone ─────────────────────────────────────────────────────────────────
@@ -524,7 +523,7 @@ export default function AdminStudio() {
       }
     } catch (err) {
       console.error('Error loading sample dossier:', err);
-      alert('Lỗi nạp hồ sơ: ' + err.message);
+      notify('Lỗi nạp hồ sơ: ' + err.message);
     } finally {
       setAutopilotLoading(false);
     }
@@ -554,12 +553,12 @@ export default function AdminStudio() {
 
   const deleteDraft = async (id, e) => {
     e.stopPropagation();
-    if (!window.confirm('Xóa bản thảo này?')) return;
+    if (!await confirmAction('Xóa bản thảo này?')) return;
     try {
       await fetch(`/api/articles/${id}`, { method: 'DELETE' });
       if (activeArticleId === id) newArticle();
       fetchDrafts();
-    } catch (err) { alert('Lỗi xóa: ' + err.message); }
+    } catch (err) { notify('Lỗi xóa: ' + err.message); }
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -631,57 +630,12 @@ export default function AdminStudio() {
     window.getSelection()?.removeAllRanges();
   }, []);
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // AI COPILOT
-  // ═══════════════════════════════════════════════════════════════════════════
-  // ═══════════════════════════════════════════════════════════════════════════
-  // AI COPILOT ENGINE - SERVER-SIDE AUTONOMOUS AGENT
-  // ═══════════════════════════════════════════════════════════════════════════
-  const handleExportWord = async () => {
-    try {
-      const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
-      const res = await fetch('/api/articles/export/word', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, sapo, bodyHtml: currentHtml, author: 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một' })
-      });
-      if (!res.ok) throw new Error('Không thể xuất tệp Word');
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${(title || 'BaiBao_TDMU').replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]/g, '_')}.docx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      alert('Lỗi xuất Word: ' + err.message);
-    }
-  };
+  const getCurrentEditorHtml = () => (
+    editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml)
+  );
 
-  const handleExportPdf = async () => {
-    try {
-      const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
-      const res = await fetch('/api/articles/export/pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, sapo, bodyHtml: currentHtml, author: 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một' })
-      });
-      if (!res.ok) throw new Error('Không thể xuất tệp PDF');
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${(title || 'BaiBao_TDMU').replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]/g, '_')}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      alert('Lỗi xuất PDF: ' + err.message);
-    }
-  };
+  const handleExportWord = () => exportStudioArticleToWord({ title, sapo, bodyHtml: getCurrentEditorHtml() });
+  const handleExportPdf = () => exportStudioArticleToPdf({ title, sapo, bodyHtml: getCurrentEditorHtml() });
 
   const showRollbackToast = (text) => {
     setRollbackNotification(text);
@@ -1598,7 +1552,7 @@ export default function AdminStudio() {
     } catch (e) {
       setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, visionError: e.message, isAnalyzingVision: false } : p));
       showRollbackToast(`❌ AI Vision lỗi: ${e.message}`);
-      window.alert(`❌ Không thể phân tích ảnh bằng AI Vision:\n${e.message}`);
+      notify(`❌ Không thể phân tích ảnh bằng AI Vision:\n${e.message}`);
     }
   };
 
@@ -1606,8 +1560,8 @@ export default function AdminStudio() {
     setAttachedFiles(prev => prev.filter(f => f.name !== fileName));
   };
 
-  const clearAllAttachments = () => {
-    if (!window.confirm('Bạn có chắc muốn xóa sạch toàn bộ hồ sơ tư liệu và ảnh đã nạp?')) return;
+  const clearAllAttachments = async () => {
+    if (!await confirmAction('Bạn có chắc muốn xóa sạch toàn bộ hồ sơ tư liệu và ảnh đã nạp?')) return;
     setAttachedFiles([]);
     setEventPhotos([]);
     setChatMessages(prev => prev.filter(m => m.type !== 'dossier'));
@@ -1621,7 +1575,7 @@ export default function AdminStudio() {
     const photos = dossierData?.photos ?? eventPhotos;
     const promptToUse = customPrompt || autopilotPrompt || aiPrompt;
     if (!promptToUse && !files.length && !bodyHtml) {
-      alert('Vui lòng nạp hồ sơ tư liệu hoặc nhập yêu cầu chỉ đạo trong ô chat!');
+      notify('Vui lòng nạp hồ sơ tư liệu hoặc nhập yêu cầu chỉ đạo trong ô chat!');
       return;
     }
     pushSnapshot(`Trước khi chạy Autopilot: "${(promptToUse || 'Chấp bút').slice(0, 30)}..."`, 'autopilot');
@@ -1768,7 +1722,7 @@ export default function AdminStudio() {
         ]
       } : m));
       showRollbackToast('❌ Lỗi AI viết bài: ' + err.message);
-      window.alert('❌ Không thể tạo bài viết bằng AI:\n' + err.message);
+      notify('❌ Không thể tạo bài viết bằng AI:\n' + err.message);
     } finally {
       setAutopilotLoading(false);
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1810,7 +1764,7 @@ export default function AdminStudio() {
   const insertDocLinksToChannel = (target) => {
     const docs = (attachedFiles || []).filter(f => f.type !== 'image');
     if (docs.length === 0) {
-      alert('Chưa có tệp tài liệu nào trong hồ sơ! Hãy nạp tệp Word, Excel hoặc PDF trước.');
+      notify('Chưa có tệp tài liệu nào trong hồ sơ! Hãy nạp tệp Word, Excel hoặc PDF trước.');
       return;
     }
     const origin = window.location.origin;
@@ -1836,7 +1790,7 @@ export default function AdminStudio() {
   // Helper chèn link ảnh sự kiện
   const insertPhotoLinksToChannel = () => {
     if (!eventPhotos || eventPhotos.length === 0) {
-      alert('Chưa có ảnh sự kiện nào trong hồ sơ!');
+      notify('Chưa có ảnh sự kiện nào trong hồ sơ!');
       return;
     }
     const origin = window.location.origin;
@@ -1852,7 +1806,7 @@ export default function AdminStudio() {
 
   // Đồng bộ nhanh từ bài Web (Deterministic instant sync với link bài và tài liệu)
   const syncFbFromWeb = () => {
-    if (!title && !sapo && !bodyHtml) { alert('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
+    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
     const cleanTitle = (title || 'Bản Tin Hoạt Động Công Đoàn TDMU').toUpperCase();
     let summary = sapo ? sapo.trim() : '';
     if (!summary && bodyHtml) {
@@ -1876,7 +1830,7 @@ export default function AdminStudio() {
   };
 
   const syncZaloFromWeb = () => {
-    if (!title && !sapo && !bodyHtml) { alert('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
+    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
     const cleanTitle = title || 'Thông Báo Hoạt Động Công Đoàn';
     let summary = sapo ? sapo.trim() : '';
     if (!summary && bodyHtml) {
@@ -1921,7 +1875,7 @@ export default function AdminStudio() {
   // PUBLISH
   // ═══════════════════════════════════════════════════════════════════════════
   const saveDraft = async () => {
-    if (!title && !bodyHtml) { alert('Vui lòng nhập nội dung!'); return; }
+    if (!title && !bodyHtml) { notify('Vui lòng nhập nội dung!'); return; }
     setIsSaving(true);
     try {
       const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
@@ -1951,7 +1905,7 @@ export default function AdminStudio() {
         fetchDrafts();
         setLastSaveTime('Đã lưu ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       } else throw new Error(res.error || res.message || 'Lỗi lưu');
-    } catch (err) { alert('Lỗi: ' + err.message); }
+    } catch (err) { notify('Lỗi: ' + err.message); }
     finally { setIsSaving(false); }
   };
 
@@ -2030,7 +1984,7 @@ export default function AdminStudio() {
 
   const handleSaveAccount = async () => {
     if (!editingAccountData.name.trim()) {
-      alert('Vui lòng nhập tên tài khoản hiển thị!');
+      notify('Vui lòng nhập tên tài khoản hiển thị!');
       return;
     }
     const cleanAccount = {
@@ -2057,15 +2011,15 @@ export default function AdminStudio() {
         await fetchChannelAccounts();
         setAccountModalOpen(false);
       } else {
-        alert('Lỗi lưu tài khoản: ' + res.error);
+        notify('Lỗi lưu tài khoản: ' + res.error);
       }
     } catch (e) {
-      alert('Lỗi: ' + e.message);
+      notify('Lỗi: ' + e.message);
     }
   };
 
   const handleDeleteAccount = async (channel, accId) => {
-    if (!window.confirm('Bạn có chắc muốn xóa tài khoản này khỏi danh sách?')) return;
+    if (!await confirmAction('Bạn có chắc muốn xóa tài khoản này khỏi danh sách?')) return;
     try {
       const res = await fetch(`/api/publish/accounts/${channel}/${accId}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
@@ -2074,7 +2028,7 @@ export default function AdminStudio() {
         setAccountModalOpen(false);
       }
     } catch (e) {
-      alert('Lỗi xóa: ' + e.message);
+      notify('Lỗi xóa: ' + e.message);
     }
   };
 
@@ -2183,7 +2137,7 @@ export default function AdminStudio() {
   };
 
   const logoutZaloBot = async () => {
-    if (!confirm('Bạn có chắc chắn muốn ngắt kết nối Bot Zalo này không?')) return;
+    if (!await confirmAction('Bạn có chắc chắn muốn ngắt kết nối Bot Zalo này không?')) return;
     try {
       await fetch('/api/publish/zalo/bot-logout', { method: 'POST' });
       setZaloBotStatus({ isConnected: false, botInfo: null });
@@ -2217,14 +2171,14 @@ export default function AdminStudio() {
           });
           const json = await res.json();
           if (json.success) {
-            alert(`🎉 BOT ĐÃ TỰ ĐỘNG ĐẨY TIN VÀO NHÓM ZALO THÀNH CÔNG 100%!\n\n🤖 Tài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\n👥 Nhóm nhận: ${targetLink}\n⏰ Thời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
+            notify(`🎉 BOT ĐÃ TỰ ĐỘNG ĐẨY TIN VÀO NHÓM ZALO THÀNH CÔNG 100%!\n\n🤖 Tài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\n👥 Nhóm nhận: ${targetLink}\n⏰ Thời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
             showRollbackToast('🚀 Đã gửi bài viết vào Nhóm Zalo qua Bot tự động!');
             return;
           } else {
             throw new Error(json.error || 'Không thể gửi tin');
           }
         } catch (err) {
-          alert(`⚠️ Bot chưa gửi được vào nhóm: ${err.message}\n\nHệ thống sẽ chuyển sang chế độ mở nhóm 1-chạm giúp bạn gửi ngay!`);
+          notify(`⚠️ Bot chưa gửi được vào nhóm: ${err.message}\n\nHệ thống sẽ chuyển sang chế độ mở nhóm 1-chạm giúp bạn gửi ngay!`);
         } finally {
           setIsPublishingNow(false);
         }
@@ -2236,7 +2190,7 @@ export default function AdminStudio() {
       }
       showRollbackToast(`📋 Đã copy nội dung gửi vào Nhóm Zalo!`);
       window.open(targetLink, '_blank');
-      alert(`🎉 ĐÃ CHUẨN BỊ GỬI VÀO NHÓM ZALO!\n\n1. Toàn bộ nội dung bài viết và đường link đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Nhóm Zalo đang được mở trên trình duyệt/ứng dụng của bạn.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi ngay vào nhóm!\n\n💡 MẸO: Bạn có thể bấm nút "Quét Mã QR Kết Nối Bot" để từ lần sau Bot tự động gửi ngầm 100% không cần làm thủ công.`);
+      notify(`🎉 ĐÃ CHUẨN BỊ GỬI VÀO NHÓM ZALO!\n\n1. Toàn bộ nội dung bài viết và đường link đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Nhóm Zalo đang được mở trên trình duyệt/ứng dụng của bạn.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi ngay vào nhóm!\n\n💡 MẸO: Bạn có thể bấm nút "Quét Mã QR Kết Nối Bot" để từ lần sau Bot tự động gửi ngầm 100% không cần làm thủ công.`);
       return;
     }
 
@@ -2271,7 +2225,7 @@ export default function AdminStudio() {
     }
 
     window.open(`https://zalo.me/${phoneClean}`, '_blank');
-    alert(`🎉 ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
+    notify(`🎉 ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
 
   const testChannelConnection = async (ch) => {
@@ -2282,19 +2236,19 @@ export default function AdminStudio() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ channel: ch, accountId: accId })
       }).then(r => r.json());
-      alert(res.message || (res.error ? 'Lỗi: ' + res.error : 'Kết nối thành công!'));
+      notify(res.message || (res.error ? 'Lỗi: ' + res.error : 'Kết nối thành công!'));
       if (res.success) {
         await fetchChannelAccounts();
       }
     } catch (e) {
-      alert('Lỗi kiểm tra kết nối: ' + e.message);
+      notify('Lỗi kiểm tra kết nối: ' + e.message);
     }
   };
 
   const handleConfirmSchedule = async () => {
-    if (!scheduledAt) { alert('Vui lòng chọn thời gian xuất bản!'); return; }
+    if (!scheduledAt) { notify('Vui lòng chọn thời gian xuất bản!'); return; }
     const chs = Object.entries(scheduleChannels).filter(([, v]) => v).map(([k]) => k === 'fb' ? 'facebook' : k);
-    if (!chs.length) { alert('Vui lòng chọn ít nhất một kênh để hẹn lịch!'); return; }
+    if (!chs.length) { notify('Vui lòng chọn ít nhất một kênh để hẹn lịch!'); return; }
 
     try {
       let artId = activeArticleId;
@@ -2329,26 +2283,26 @@ export default function AdminStudio() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`✅ ${res.message}`);
+        notify(`✅ ${res.message}`);
         fetchSchedulesList();
       } else {
-        alert('Lỗi hẹn lịch: ' + res.error);
+        notify('Lỗi hẹn lịch: ' + res.error);
       }
     } catch (e) {
-      alert('Lỗi hẹn lịch: ' + e.message);
+      notify('Lỗi hẹn lịch: ' + e.message);
     }
   };
 
   const handleCancelSchedule = async (id) => {
-    if (!window.confirm('Bạn có chắc muốn hủy lịch hẹn xuất bản này?')) return;
+    if (!await confirmAction('Bạn có chắc muốn hủy lịch hẹn xuất bản này?')) return;
     try {
       const res = await fetch(`/api/publish/schedule/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
-        alert('✅ Đã hủy lịch hẹn thành công!');
+        notify('✅ Đã hủy lịch hẹn thành công!');
         fetchSchedulesList();
       }
     } catch (e) {
-      alert('Lỗi: ' + e.message);
+      notify('Lỗi: ' + e.message);
     }
   };
 
@@ -2357,7 +2311,7 @@ export default function AdminStudio() {
     if (omniChannels.web) chs.push('web');
     if (omniChannels.fb) chs.push('facebook');
     if (omniChannels.zalo) chs.push('zalo');
-    if (!chs.length) { alert('Vui lòng chọn ít nhất 1 kênh để xuất bản!'); return; }
+    if (!chs.length) { notify('Vui lòng chọn ít nhất 1 kênh để xuất bản!'); return; }
 
     setIsPublishingNow(true);
     setPublishResult(null);
@@ -2410,17 +2364,17 @@ export default function AdminStudio() {
         setPublishResult(res.data);
         fetchDrafts();
       } else {
-        alert('Lỗi xuất bản: ' + res.error);
+        notify('Lỗi xuất bản: ' + res.error);
       }
     } catch (e) {
-      alert('Lỗi: ' + e.message);
+      notify('Lỗi: ' + e.message);
     } finally {
       setIsPublishingNow(false);
     }
   };
 
   const submitForReview = async () => {
-    if (!title.trim()) { alert('Vui lòng nhập tiêu đề bài viết!'); return; }
+    if (!title.trim()) { notify('Vui lòng nhập tiêu đề bài viết!'); return; }
     setIsSaving(true);
     try {
       const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
@@ -2453,13 +2407,13 @@ export default function AdminStudio() {
       }
       if (res.success) {
         setActiveArticleStatus('pending_review');
-        alert('🎉 Đã gửi bài viết chờ duyệt thành công! Bộ 3 bài (Web, Facebook, Zalo) đã được lưu đồng bộ để Ban Biên Tập thẩm định.');
+        notify('🎉 Đã gửi bài viết chờ duyệt thành công! Bộ 3 bài (Web, Facebook, Zalo) đã được lưu đồng bộ để Ban Biên Tập thẩm định.');
         fetchDrafts();
       } else {
-        alert('Lỗi: ' + (res.error || res.message || 'Không thể gửi bài'));
+        notify('Lỗi: ' + (res.error || res.message || 'Không thể gửi bài'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     } finally {
       setIsSaving(false);
     }
@@ -2520,343 +2474,37 @@ export default function AdminStudio() {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // RENDER
-  // ═══════════════════════════════════════════════════════════════════════════
   return (
     <div style={{ background: '#F8FAFC', height: '100vh', display: 'flex', overflow: 'hidden', color: '#0F172A', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
-      <style>{`
-        /* VÔ HIỆU HÓA HOÀN TOÀN GẠCH ĐỎ CHÍNH TẢ TRÌNH DUYỆT (SPELLCHECK OFF) */
-        textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable * {
-          spellcheck: false !important;
-          -webkit-spellcheck: false !important;
-        }
-        ::spelling-error {
-          display: none !important;
-          text-decoration: none !important;
-          -webkit-text-decoration: none !important;
-        }
-        ::grammar-error {
-          display: none !important;
-          text-decoration: none !important;
-          -webkit-text-decoration: none !important;
-        }
+      <StudioMasterSidebar
+        sidebarCollapsed={sidebarCollapsed}
+        sidebarHovered={sidebarHovered}
+        onHoverChange={setSidebarHovered}
+        activeNav={activeNav}
+        onNavClick={handleNavClick}
+        currentUser={currentUser}
+      />
 
-        .nav-item { display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#CBD5E1;font-size:13px;font-weight:600;transition:all 0.2s;border:1px solid transparent;cursor:pointer;position:relative;white-space:nowrap; }
-        .nav-item:hover { background:rgba(255,255,255,0.12)!important;color:#FFF!important;transform:translateX(4px); }
-        .nav-item.active { background:rgba(2,132,199,0.25)!important;color:#FFF!important;border-color:rgba(56,189,248,0.5)!important;font-weight:700!important;box-shadow:0 2px 10px rgba(0,40,85,0.25); }
-        .nav-item[data-tip]:hover::after { content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);background:#0F172A;color:#FFF;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,0.35);white-space:nowrap;z-index:2500;border:1px solid rgba(255,255,255,0.15);pointer-events:none; }
-        .nav-item[data-tip]:hover::before { content:'';position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);border-width:5px 6px 5px 0;border-style:solid;border-color:transparent #0F172A transparent transparent;z-index:2500;pointer-events:none; }
-        .photo-card { border-radius:8px;overflow:hidden;border:1.5px solid #E2E8F0;background:white;position:relative;transition:border-color 0.15s; }
-        .photo-card:hover { border-color:#CBD5E1; }
-        .photo-card.featured { border-color:#2563EB!important; }
-        .tab-btn { background:transparent;border:none;border-bottom:2.5px solid transparent;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#64748B;transition:all 0.15s; }
-        .tab-btn.active-web { border-bottom-color:#002855;color:#002855;font-weight:800;background:white; }
-        .tab-btn.active-fb { border-bottom-color:#1877F2;color:#1877F2;font-weight:800;background:white; }
-        .tab-btn.active-zalo { border-bottom-color:#0068FF;color:#0068FF;font-weight:800;background:white; }
-        .tab-btn.active-sched { border-bottom-color:#8B5CF6;color:#8B5CF6;font-weight:800;background:white; }
-        .fbpill { background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;white-space:nowrap; }
-        .fbpill:hover { background:#DBEAFE; }
-        .emoji-btn { background:none;border:1px solid #E2E8F0;border-radius:5px;width:28px;height:28px;cursor:pointer;font-size:14px;transition:transform 0.1s;display:flex;align-items:center;justify-content:center; }
-        .emoji-btn:hover { transform:scale(1.2); }
-        .top-studio-header {
-          height: 52px;
-          background: #FFF;
-          border-bottom: 1px solid #E2E8F0;
-          padding: 0 16px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-shrink: 0;
-          z-index: 50;
-          gap: 10px;
-          overflow-x: auto;
-          overflow-y: hidden;
-          scrollbar-width: thin;
-        }
-        .top-studio-header::-webkit-scrollbar {
-          height: 3px;
-        }
-        .top-studio-header::-webkit-scrollbar-thumb {
-          background: #CBD5E1;
-          border-radius: 3px;
-        }
-        .top-studio-header, .top-studio-header * {
-          white-space: nowrap !important;
-        }
-
-        .header-left-cluster {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-shrink: 0;
-          min-width: 0;
-        }
-
-        .header-breadcrumb {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 12.5px;
-          color: #64748B;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-
-        .header-action-cluster {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-          flex-wrap: nowrap;
-        }
-
-        .action-btn {
-          white-space: nowrap !important;
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          gap: 5px !important;
-          flex-shrink: 0 !important;
-          padding: 6px 12px !important;
-          border-radius: 6px !important;
-          font-size: 12px !important;
-          font-weight: 700 !important;
-          cursor: pointer !important;
-          border: none !important;
-          transition: all 0.15s ease !important;
-          height: 33px !important;
-          box-sizing: border-box !important;
-          line-height: 1 !important;
-        }
-        .action-btn:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .header-save-status {
-          font-size: 11.5px;
-          color: #475569;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          white-space: nowrap;
-          flex-shrink: 0;
-          padding: 5px 8px;
-          background: #F8FAFC;
-          border-radius: 6px;
-          border: 1px solid #E2E8F0;
-        }
-
-        /* ─── CƠ CHẾ CĂN CHỈNH THU GỌN CHỦ ĐỘNG THEO MÀN HÌNH (ANTI-WRAPPING & AUTO-FIT) ─── */
-        @media (max-width: 1440px) {
-          .btn-text-export { display: none !important; }
-          .btn-text-settings { display: none !important; }
-          .status-time-detail { display: none !important; }
-        }
-
-        @media (max-width: 1380px) {
-          .breadcrumb-prefix { display: none !important; }
-          .btn-text-draft { display: none !important; }
-          .action-btn { padding: 5px 8px !important; font-size: 11px !important; }
-          .header-action-cluster { gap: 5px !important; }
-          .header-save-status { padding: 4px 6px !important; font-size: 11px !important; }
-        }
-
-        @media (max-width: 1024px) {
-          .header-breadcrumb { display: none !important; }
-          .btn-text-new { display: none !important; }
-          .btn-text-publish { display: none !important; }
-          .action-btn { padding: 5px 7px !important; height: 30px !important; }
-          .header-action-cluster { gap: 4px !important; }
-        }
-        .dropzone-active { border-color:#2563EB!important;background:#EFF6FF!important; }
-        [contenteditable]:empty:before { content:attr(data-placeholder);color:#94A3B8;pointer-events:none; }
-        .log-item-running { color:#0369A1; } .log-item-done { color:#16A34A; } .log-item-error { color:#DC2626; }
-      `}</style>
-
-      {/* ─── LEFT MASTER ADMIN SIDEBAR ────────────────────────────────────── */}
-      <aside
-        onMouseEnter={() => setSidebarHovered(true)}
-        onMouseLeave={() => setSidebarHovered(false)}
-        style={{ width: sidebarCollapsed ? (sidebarHovered ? '240px' : '64px') : '240px', background: 'linear-gradient(180deg,#002855 0%,#001A38 100%)', color: '#FFF', transition: 'width 0.25s cubic-bezier(0.16,1,0.3,1)', display: 'flex', flexDirection: 'column', boxShadow: '4px 0 20px rgba(0,40,85,0.15)', zIndex: 100, flexShrink: 0, overflow: 'hidden' }}
-      >
-        <div style={{ height: '54px', padding: '0 16px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          <img src="/images/logo_cong_doan.png" alt="Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }} onError={e => { e.target.style.display = 'none'; }} />
-          {(!sidebarCollapsed || sidebarHovered) && (
-            <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              <div style={{ fontSize: '13px', fontWeight: '800', color: '#FFF', letterSpacing: '0.3px' }}>CÔNG ĐOÀN TDMU</div>
-              <div style={{ fontSize: '9.5px', color: '#93C5FD' }}>HỆ THỐNG TRUYỀN THÔNG</div>
-            </div>
-          )}
-        </div>
-
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {navSections
-            .map(sec => ({
-              ...sec,
-              items: sec.items.filter(item => (ROLE_PERMISSIONS[currentUser?.role?.toLowerCase()] || ROLE_PERMISSIONS['admin']).includes(item.id))
-            }))
-            .filter(sec => sec.items.length > 0)
-            .map((sec, si) => (
-            <div key={si}>
-              {(!sidebarCollapsed || sidebarHovered) && (
-                <div style={{ fontSize: '9.5px', fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.8px', padding: '10px 8px 4px 8px' }}>{sec.label}</div>
-              )}
-              {sec.items.map(item => {
-                const collapsed = sidebarCollapsed && !sidebarHovered;
-                return (
-                  <div key={item.id} onClick={() => handleNavClick(item.id)}
-                    className={`nav-item ${activeNav === item.id ? 'active' : ''}`}
-                    data-tip={collapsed ? item.label : undefined}
-                    style={{ justifyContent: collapsed ? 'center' : 'flex-start', padding: collapsed ? '10px 0' : '9px 12px', cursor: 'pointer' }}
-                  >
-                    <i className={`${item.icon}`} style={{ color: item.color, fontSize: collapsed ? '16px' : '14px', width: collapsed ? '100%' : '18px', textAlign: 'center', flexShrink: 0 }} />
-                    {(!sidebarCollapsed || sidebarHovered) && (
-                      <>
-                        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.label}</span>
-                        {item.badge && <span style={{ background: 'linear-gradient(135deg,#F59E0B,#D97706)', color: 'white', fontSize: '9px', fontWeight: '800', padding: '1px 5px', borderRadius: '4px' }}>{item.badge}</span>}
-                        {item.count && <span style={{ background: '#0284C7', color: 'white', fontSize: '9px', fontWeight: '800', padding: '1px 5px', borderRadius: '4px' }}>{item.count}</span>}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.15)', fontSize: '10px', color: '#94A3B8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          {(!sidebarCollapsed || sidebarHovered) && <span>Phiên bản 2.5 Chính thức</span>}
-          <span style={{ background: 'rgba(16,185,129,0.2)', color: '#34D399', fontSize: '9px', fontWeight: '700', padding: '2px 5px', borderRadius: '3px' }}>HOẠT ĐỘNG</span>
-        </div>
-      </aside>
-
-      {/* ─── MAIN WORKSPACE ───────────────────────────────────────────────── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-
-        {/* TOP HEADER */}
-        <header className="top-studio-header">
-          <div className="header-left-cluster">
-            <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', color: '#334155', cursor: 'pointer', flexShrink: 0 }} title="Thu gọn / Mở rộng Danh mục">
-              <i className="fa-solid fa-bars" />
-            </button>
-            <div className="header-breadcrumb">
-              <span className="breadcrumb-prefix">Trang Quản Trị</span>
-              <span className="breadcrumb-prefix">/</span>
-              <strong style={{ color: '#002855' }}>
-                {navTitles[activeNav] || 'Soạn Thảo & Biên Tập'}
-              </strong>
-            </div>
-            {activeNav === 'ai-creator' && (
-              <button onClick={() => setDraftsOpen(!draftsOpen)} style={{ background: draftsOpen ? '#EFF6FF' : '#F8FAFC', border: '1px solid #CBD5E1', color: draftsOpen ? '#1D4ED8' : '#64748B', borderRadius: '6px', padding: '5px 10px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', flexShrink: 0 }} title="Mở / Đóng Tủ Bản Thảo">
-                <i className="fa-solid fa-box-archive" /> <span>Tủ Bản Thảo ({draftsList.length})</span>
-              </button>
-            )}
-          </div>
-
-          <div className="header-action-cluster">
-            {activeNav === 'ai-creator' ? (
-              <>
-                <div className="header-save-status">
-                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: isSaving ? '#F59E0B' : '#10B981', display: 'inline-block', flexShrink: 0 }} />
-                  <span>{isSaving ? 'Đang lưu...' : (lastSaveTime ? <span><span className="status-time-detail">Lưu tự động: </span>{lastSaveTime}</span> : 'Sẵn sàng')}</span>
-                </div>
-                <button onClick={newArticle} className="action-btn" style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', fontWeight: '700' }} title="Tạo bài mới (tự động lưu bài hiện tại vào Tủ Bản Thảo)">
-                  <i className="fa-solid fa-plus" /> <span className="btn-text-new">Bài mới</span>
-                </button>
-                <button id="btn-export-word" onClick={handleExportWord} className="action-btn" style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', color: '#15803D', fontWeight: '700' }} title="Tải bài viết về máy dưới dạng Microsoft Word (.docx)">
-                  <i className="fa-solid fa-file-word" /> <span className="btn-text-export">Xuất Word</span>
-                </button>
-                <button id="btn-export-pdf" onClick={handleExportPdf} className="action-btn" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontWeight: '700' }} title="Tải bài viết về máy dưới dạng Adobe PDF (.pdf)">
-                  <i className="fa-solid fa-file-pdf" /> <span className="btn-text-export">Xuất PDF</span>
-                </button>
-                <button onClick={() => setSettingsOpen(true)} className="action-btn" style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', color: '#475569' }} title="Cài đặt API Key cho Gemini Vision và Groq">
-                  <i className="fa-solid fa-gear" /> <span className="btn-text-settings">Cài Đặt AI</span>
-                </button>
-                <button onClick={saveDraft} disabled={isSaving} className="action-btn" style={{ background: '#FFF', border: '1px solid #CBD5E1', color: '#002855' }} title="Lưu bản thảo hiện tại">
-                  <i className="fa-regular fa-floppy-disk" /> <span className="btn-text-draft">{isSaving ? 'Đang lưu...' : 'Lưu Bản Thảo'}</span>
-                </button>
-                <button
-                  onClick={submitForReview}
-                  disabled={isSaving}
-                  className="action-btn"
-                  style={{
-                    background: activeArticleStatus === 'requires_revision'
-                      ? 'linear-gradient(135deg,#DC2626,#991B1B)'
-                      : 'linear-gradient(135deg,#D97706,#B45309)',
-                    color: 'white',
-                    fontWeight: '700',
-                    boxShadow: '0 2px 8px rgba(217,119,6,0.3)'
-                  }}
-                  title="Gửi toàn bộ bộ bài (Web, Facebook, Zalo) vào Danh mục Quản lý tin tức để Ban Biên Tập thẩm định"
-                >
-                  <i className="fa-solid fa-paper-plane" />
-                  <span className="btn-text-publish">
-                    {activeArticleStatus === 'requires_revision' ? 'Gửi Lại Thẩm Định' : 'Gửi Bài Chờ Duyệt'}
-                  </span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => handleNavClick('ai-creator')}
-                  className="action-btn"
-                  style={{ background: 'linear-gradient(135deg,#002855,#2563EB)', color: 'white', fontWeight: '700' }}
-                  title="Mở Soạn Thảo & Biên Tập Tin Bài AI"
-                >
-                  <i className="fa-solid fa-wand-magic-sparkles" /> Soạn Thảo Tin Bài AI
-                </button>
-                <button onClick={() => setSettingsOpen(true)} className="action-btn" style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', color: '#475569' }} title="Cài đặt API Key cho Gemini Vision và Groq">
-                  <i className="fa-solid fa-gear" /> <span className="btn-text-settings">Cài Đặt AI</span>
-                </button>
-              </>
-            )}
-            {/* User Profile & Auth Trigger */}
-            <div
-              onClick={() => setAuthModalOpen(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '4px 10px',
-                borderRadius: '20px',
-                background: '#F1F5F9',
-                border: '1px solid #CBD5E1',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                userSelect: 'none'
-              }}
-              title="Bấm để Đăng nhập / Chuyển tài khoản / Phân quyền cán bộ"
-            >
-              <div style={{
-                width: '26px',
-                height: '26px',
-                borderRadius: '50%',
-                background: currentUser?.role === 'admin' ? '#002855' : (currentUser?.role === 'editor' ? '#0284C7' : '#D97706'),
-                color: '#FFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '10.5px',
-                fontWeight: '800'
-              }}>
-                {(currentUser?.ho_ten || 'CB').split(' ').slice(-1)[0].slice(0, 2).toUpperCase()}
-              </div>
-              <div style={{ textAlign: 'left', lineHeight: '1.2' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#002855', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {currentUser?.ho_ten || 'Cán Bộ TDMU'}
-                </div>
-                <div style={{ fontSize: '9.5px', color: currentUser?.role === 'admin' ? '#DC2626' : (currentUser?.role === 'editor' ? '#2563EB' : '#D97706'), fontWeight: '700' }}>
-                  {currentUser?.role === 'admin' ? 'Quản Trị Viên' : (currentUser?.role === 'editor' ? 'Biên Tập Viên' : 'Cộng Tác Viên')}
-                </div>
-              </div>
-              <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', color: '#94A3B8', marginLeft: '2px' }} />
-            </div>
-
-            <Link to="/" style={{ color: '#002855', fontSize: '12px', textDecoration: 'none', marginLeft: '2px' }} title="Xem Website"><i className="fa-solid fa-arrow-up-right-from-square" /></Link>
-          </div>
-        </header>
+        <StudioTopHeader
+          activeNav={activeNav}
+          onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+          draftsOpen={draftsOpen}
+          onToggleDrafts={() => setDraftsOpen(!draftsOpen)}
+          draftsCount={draftsList.length}
+          isSaving={isSaving}
+          lastSaveTime={lastSaveTime}
+          onNewArticle={newArticle}
+          onExportWord={handleExportWord}
+          onExportPdf={handleExportPdf}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onSaveDraft={saveDraft}
+          onSubmitForReview={submitForReview}
+          activeArticleStatus={activeArticleStatus}
+          onOpenCreator={() => handleNavClick('ai-creator')}
+          currentUser={currentUser}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+        />
 
         {/* 3-PANE STUDIO CANVAS */}
         <div style={{ flex: 1, display: activeNav === 'ai-creator' ? 'flex' : 'none', overflow: 'hidden', position: 'relative' }}>

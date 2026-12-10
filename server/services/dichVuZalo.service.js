@@ -60,13 +60,13 @@ async function publishToZaloOA({ content, title, articleId, imageUrl, accountId,
   const globalCreds = getChannelCredentials().zalo;
 
   const targetPhone = (recipientPhone || account.recipientPhone || '0386543483').trim();
-  const sPhone = (senderPhone || account.senderPhone || '0912345678').trim();
+  const _sPhone = (senderPhone || account.senderPhone || '0912345678').trim();
   const targetUserId = (recipientUserId || account.recipientUserId || '').trim();
   const cleanContent = (content || title || 'Thông báo từ Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một').trim();
   const targetUrl = `${getChannelCredentials().web.domain}/baiviet?id=${articleId || ''}`;
   const phoneClean = targetPhone.replace(/^0/, '84');
 
-  const shareUrls = {
+  const _shareUrls = {
     zaloShare: `https://zalo.me/share?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(title || cleanContent.slice(0, 100))}`,
     zaloChatMe: targetPhone ? `https://chat.zalo.me/?phone=${encodeURIComponent(targetPhone)}` : 'https://chat.zalo.me',
     zaloDirectLink: `https://zalo.me/${phoneClean}`

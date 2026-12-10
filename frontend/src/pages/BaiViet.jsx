@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBookmarks } from '../context/BookmarkContext';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { notify } from '../utils/dialog';
 
 const BaiViet = () => {
   const location = useLocation();
@@ -107,7 +108,7 @@ const BaiViet = () => {
 
   const handleToggleSpeech = () => {
     if (!('speechSynthesis' in window)) {
-      alert('Trình duyệt của bạn không hỗ trợ tính năng phát thanh giọng nói tự động.');
+      notify('Trình duyệt của bạn không hỗ trợ tính năng phát thanh giọng nói tự động.');
       return;
     }
 
@@ -120,7 +121,7 @@ const BaiViet = () => {
       const rawText = `${article?.title || ''}. ${article?.summary || ''}. ${(article?.content_web || article?.content || article?.noi_dung || '').replace(/<[^>]*>?/gm, ' ')}`;
       const cleanText = rawText.replace(/\s+/g, ' ').trim();
       if (!cleanText) {
-        alert('Nội dung bài viết chưa có văn bản để phát thanh.');
+        notify('Nội dung bài viết chưa có văn bản để phát thanh.');
         return;
       }
       const textToRead = cleanText.slice(0, 2500);
@@ -171,7 +172,7 @@ const BaiViet = () => {
         setNewComment(prev => ({ ...prev, content: '' }));
       }
     } catch {
-      alert('Lỗi gửi bình luận!');
+      notify('Lỗi gửi bình luận!');
     } finally {
       setSubmittingComment(false);
     }
@@ -180,7 +181,7 @@ const BaiViet = () => {
   const copyArticleLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
-      alert('Đã sao chép liên kết bài viết vào bộ nhớ tạm!');
+      notify('Đã sao chép liên kết bài viết vào bộ nhớ tạm!');
     }
   };
 

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-ro
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BookmarksDrawer from './components/BookmarksDrawer';
+import AppDialogs from './components/common/AppDialogs';
 import Home from './pages/Home';
 import { BookmarkProvider, useBookmarks } from './context/BookmarkContext';
 
@@ -200,6 +201,7 @@ function App() {
     <BookmarkProvider>
       <BrowserRouter>
         <AppContent />
+        <AppDialogs />
       </BrowserRouter>
     </BookmarkProvider>
   );

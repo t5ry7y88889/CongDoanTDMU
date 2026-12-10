@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 const CATEGORIES = [
   { id: 'all', label: 'Tất Cả Chuyên Mục' },
@@ -79,7 +80,7 @@ export default function QuanLyPhucLoi() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) {
-      alert('Vui lòng nhập trích yếu / tiêu đề văn bản chính sách!');
+      notify('Vui lòng nhập trích yếu / tiêu đề văn bản chính sách!');
       return;
     }
     setSaving(true);
@@ -101,31 +102,31 @@ export default function QuanLyPhucLoi() {
       }).then(r => r.json());
 
       if (res.success) {
-        alert(`🎉 ${isEdit ? 'Đã cập nhật văn bản phúc lợi!' : 'Đã đăng tải văn bản phúc lợi mới!'}`);
+        notify(`🎉 ${isEdit ? 'Đã cập nhật văn bản phúc lợi!' : 'Đã đăng tải văn bản phúc lợi mới!'}`);
         setEditingPolicy(null);
         await loadPolicies();
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu văn bản'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu văn bản'));
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      notify('Lỗi kết nối máy chủ: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa văn bản "${title}" khỏi Kho Phúc Lợi?`)) return;
+    if (!await confirmAction(`Bạn có chắc chắn muốn xóa văn bản "${title}" khỏi Kho Phúc Lợi?`)) return;
     try {
       const res = await fetch(`/api/welfare/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setPolicies(prev => prev.filter(p => p.id !== id));
-        alert('✅ Đã xóa văn bản phúc lợi thành công!');
+        notify('✅ Đã xóa văn bản phúc lợi thành công!');
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể xóa'));
+        notify('Lỗi: ' + (res.error || 'Không thể xóa'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     }
   };
 

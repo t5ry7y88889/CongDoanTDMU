@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
+import { notify } from '../../utils/dialog';
 
 export default function ModalThamDinhBaiViet({
   isOpen,
@@ -43,7 +44,7 @@ export default function ModalThamDinhBaiViet({
 
   const handleRequestRevisionClick = async () => {
     if (!reviewNotes.trim()) {
-      alert('Vui lòng nhập nhận xét / lý do yêu cầu sửa đổi để cán bộ viết bài nắm thông tin!');
+      notify('Vui lòng nhập nhận xét / lý do yêu cầu sửa đổi để cán bộ viết bài nắm thông tin!');
       return;
     }
     setSubmitting(true);
@@ -878,7 +879,7 @@ export default function ModalThamDinhBaiViet({
                     disabled={!isApproved}
                     onClick={() => {
                       if (!isApproved) {
-                        alert('Chưa thể xuất bản! Bài viết bắt buộc phải được "Phê Duyệt" trước khi phát hành.');
+                        notify('Chưa thể xuất bản! Bài viết bắt buộc phải được "Phê Duyệt" trước khi phát hành.');
                         return;
                       }
                       onClose();

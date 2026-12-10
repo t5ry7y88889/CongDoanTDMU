@@ -43,7 +43,7 @@ async function convertFileWithMarkItDown(filePath, timeoutMs = 30000) {
     const timer = setTimeout(() => {
       if (!isResolved) {
         isResolved = true;
-        try { child.kill(); } catch (e) {}
+        try { child.kill(); } catch {}
         resolve({ success: false, error: `MarkItDown timed out after ${timeoutMs}ms` });
       }
     }, timeoutMs);
@@ -91,7 +91,7 @@ async function convertFileWithMarkItDown(filePath, timeoutMs = 30000) {
               error: parsed?.error || 'MarkItDown conversion failed'
             });
           }
-        } catch (jsonErr) {
+        } catch {
           resolve({
             success: false,
             error: `Invalid JSON response from MarkItDown: ${stdoutData.slice(0, 300)}`
@@ -134,7 +134,7 @@ async function convertBufferWithMarkItDown(buffer, originalFilename = 'document.
       if (fs.existsSync(tempFile)) {
         fs.unlinkSync(tempFile);
       }
-    } catch (e) {
+    } catch {
       // Ignore temp file cleanup errors
     }
   }

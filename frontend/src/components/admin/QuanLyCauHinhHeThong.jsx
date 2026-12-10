@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCauHinhHeThong() {
   const [subTab, setSubTab] = useState('notices'); // 'notices' | 'links' | 'categories' | 'site'
-  const [loading, setLoading] = useState(false);
+  const [_loading, setLoading] = useState(false);
 
   // 1. Data States
   const [notices, setNotices] = useState([]);
@@ -86,23 +87,23 @@ export default function QuanLyCauHinhHeThong() {
         body: JSON.stringify(formNotice)
       }).then(r => r.json());
       if (res.success) {
-        alert(isEdit ? '✅ Đã cập nhật thông báo nhanh!' : '🎉 Đã thêm thông báo nhanh mới!');
+        notify(isEdit ? '✅ Đã cập nhật thông báo nhanh!' : '🎉 Đã thêm thông báo nhanh mới!');
         setModalItem(null);
         loadNotices();
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi kết nối: ' + err.message); }
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
 
   const deleteNotice = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa thông báo "${title}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa thông báo "${title}"?`)) return;
     try {
       const res = await fetch(`/api/quick-notices/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setNotices(prev => prev.filter(n => n.id !== id));
-        alert('✅ Đã xóa thông báo nhanh');
+        notify('✅ Đã xóa thông báo nhanh');
       }
-    } catch (e) { alert('Lỗi: ' + e.message); }
+    } catch (e) { notify('Lỗi: ' + e.message); }
   };
 
   // CRUD External Links
@@ -130,23 +131,23 @@ export default function QuanLyCauHinhHeThong() {
         body: JSON.stringify(formLink)
       }).then(r => r.json());
       if (res.success) {
-        alert(isEdit ? '✅ Đã cập nhật liên kết!' : '🎉 Đã thêm liên kết ngoài!');
+        notify(isEdit ? '✅ Đã cập nhật liên kết!' : '🎉 Đã thêm liên kết ngoài!');
         setModalItem(null);
         loadLinks();
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi kết nối: ' + err.message); }
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
 
   const deleteLink = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa liên kết "${title}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa liên kết "${title}"?`)) return;
     try {
       const res = await fetch(`/api/external-links/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setLinks(prev => prev.filter(l => l.id !== id));
-        alert('✅ Đã xóa liên kết ngoài');
+        notify('✅ Đã xóa liên kết ngoài');
       }
-    } catch (e) { alert('Lỗi: ' + e.message); }
+    } catch (e) { notify('Lỗi: ' + e.message); }
   };
 
   // CRUD Categories
@@ -174,23 +175,23 @@ export default function QuanLyCauHinhHeThong() {
         body: JSON.stringify(formCategory)
       }).then(r => r.json());
       if (res.success) {
-        alert(isEdit ? '✅ Đã cập nhật chuyên mục!' : '🎉 Đã thêm chuyên mục mới!');
+        notify(isEdit ? '✅ Đã cập nhật chuyên mục!' : '🎉 Đã thêm chuyên mục mới!');
         setModalItem(null);
         loadCategories();
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi kết nối: ' + err.message); }
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
 
   const deleteCategory = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa chuyên mục "${name}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa chuyên mục "${name}"?`)) return;
     try {
       const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setCategories(prev => prev.filter(c => c.id !== id));
-        alert('✅ Đã xóa chuyên mục');
+        notify('✅ Đã xóa chuyên mục');
       }
-    } catch (e) { alert('Lỗi: ' + e.message); }
+    } catch (e) { notify('Lỗi: ' + e.message); }
   };
 
   // Save General Site Settings
@@ -204,9 +205,9 @@ export default function QuanLyCauHinhHeThong() {
         body: JSON.stringify(siteSettings)
       }).then(r => r.json());
       if (res.success) {
-        alert('🎉 Đã lưu cấu hình chung website thành công!');
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi kết nối: ' + err.message); }
+        notify('🎉 Đã lưu cấu hình chung website thành công!');
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
 

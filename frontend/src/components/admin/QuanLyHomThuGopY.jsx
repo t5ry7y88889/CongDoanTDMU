@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyHomThuGopY() {
   const [feedbacks, setFeedbacks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'pending' | 'resolved'
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory] = useState('all');
   const [selectedItem, setSelectedItem] = useState(null);
 
   // Form state for reply
@@ -71,7 +72,7 @@ export default function QuanLyHomThuGopY() {
   const handleSaveReply = async (e) => {
     e.preventDefault();
     if (!replyText.trim()) {
-      alert('Vui lòng nhập nội dung phản hồi!');
+      notify('Vui lòng nhập nội dung phản hồi!');
       return;
     }
     setSaving(true);
@@ -97,24 +98,24 @@ export default function QuanLyHomThuGopY() {
           loadFeedbacks();
         }, 1200);
       } else {
-        alert('Lỗi: ' + (res.error || 'Không thể lưu phản hồi'));
+        notify('Lỗi: ' + (res.error || 'Không thể lưu phản hồi'));
       }
     } catch (err) {
-      alert('Lỗi kết nối: ' + err.message);
+      notify('Lỗi kết nối: ' + err.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa thư góp ý "${title}" khỏi hệ thống?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa thư góp ý "${title}" khỏi hệ thống?`)) return;
     try {
       const res = await fetch(`/api/feedback/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setFeedbacks(prev => prev.filter(f => (f.id || f.MaGopY) !== id));
       }
     } catch (e) {
-      alert('Lỗi: ' + e.message);
+      notify('Lỗi: ' + e.message);
     }
   };
 

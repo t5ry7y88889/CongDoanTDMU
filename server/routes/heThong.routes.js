@@ -23,7 +23,6 @@ const {
   insertExternalLinkToDb,
   updateExternalLinkInDb,
   deleteExternalLinkFromDb,
-  upsertVisitorSessionInDb,
   getCategoriesFromDb,
   insertCategoryToDb,
   updateCategoryInDb,

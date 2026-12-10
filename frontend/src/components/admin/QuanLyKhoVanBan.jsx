@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -7,8 +8,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
   }, [initialTab]);
     const [documents, setDocuments] = useState([]);
   const [templates, setTemplates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [_loading, setLoading] = useState(true);
 
   // Modals
   const [editingDoc, setEditingDoc] = useState(null);
@@ -81,23 +81,23 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
         body: JSON.stringify(formDoc)
       }).then(r => r.json());
       if (res.success) {
-        alert(isEdit ? '✅ Đã cập nhật văn bản!' : '🎉 Đã thêm văn bản mới!');
+        notify(isEdit ? '✅ Đã cập nhật văn bản!' : '🎉 Đã thêm văn bản mới!');
         setEditingDoc(null);
         loadDocuments();
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi: ' + err.message); }
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi: ' + err.message); }
     finally { setSaving(false); }
   };
 
   const deleteDoc = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa văn bản "${title}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa văn bản "${title}"?`)) return;
     try {
       const res = await fetch(`/api/documents/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setDocuments(prev => prev.filter(d => d.id !== id));
-        alert('✅ Đã xóa văn bản');
+        notify('✅ Đã xóa văn bản');
       }
-    } catch (e) { alert('Lỗi: ' + e.message); }
+    } catch (e) { notify('Lỗi: ' + e.message); }
   };
 
   // CRUD Template
@@ -122,23 +122,23 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
         body: JSON.stringify(formTpl)
       }).then(r => r.json());
       if (res.success) {
-        alert('🎉 Đã thêm biểu mẫu mẫu mới!');
+        notify('🎉 Đã thêm biểu mẫu mẫu mới!');
         setEditingTpl(null);
         loadTemplates();
-      } else alert('Lỗi: ' + res.error);
-    } catch (err) { alert('Lỗi: ' + err.message); }
+      } else notify('Lỗi: ' + res.error);
+    } catch (err) { notify('Lỗi: ' + err.message); }
     finally { setSaving(false); }
   };
 
   const deleteTpl = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa biểu mẫu "${title}"?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa biểu mẫu "${title}"?`)) return;
     try {
       const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setTemplates(prev => prev.filter(t => t.id !== id));
-        alert('✅ Đã xóa biểu mẫu');
+        notify('✅ Đã xóa biểu mẫu');
       }
-    } catch (e) { alert('Lỗi: ' + e.message); }
+    } catch (e) { notify('Lỗi: ' + e.message); }
   };
 
   return (

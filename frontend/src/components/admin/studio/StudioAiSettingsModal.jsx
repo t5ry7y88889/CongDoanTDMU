@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { notify } from '../../../utils/dialog';
 
 export default function StudioAiSettingsModal({
   isOpen,
@@ -80,7 +81,7 @@ export default function StudioAiSettingsModal({
                 localStorage.removeItem('groq_custom_api_key');
                 setGeminiKey('');
                 setGroqKey('');
-                alert('Đã khôi phục! Hệ thống sẽ dùng khóa AI mặc định từ máy chủ (.env).');
+                notify('Đã khôi phục! Hệ thống sẽ dùng khóa AI mặc định từ máy chủ (.env).');
               }}
               style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
             >

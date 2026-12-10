@@ -326,14 +326,12 @@ async function extractImagesFromPdfBuffer(buffer, originalFilename = 'document.p
 async function parsePdf(buffer, originalFilename = 'document.pdf') {
   let text = '';
   let pagesCount = 1;
-  let usedEngine = 'pdf-parse';
 
   // 1. Try Microsoft MarkItDown first for high-fidelity markdown & table extraction
   try {
     const midRes = await convertBufferWithMarkItDown(buffer, originalFilename);
     if (midRes && midRes.success && midRes.markdown && midRes.markdown.trim().length > 30) {
       text = midRes.markdown;
-      usedEngine = 'Microsoft MarkItDown';
     }
   } catch (midErr) {
     console.warn('[MarkItDown PDF Notice]:', midErr.message);
@@ -354,7 +352,6 @@ async function parsePdf(buffer, originalFilename = 'document.pdf') {
         if (typeof officeParser.parseOffice === 'function') {
           const fallbackText = await officeParser.parseOffice(buffer, { fileType: 'pdf' });
           text = fallbackText || '';
-          usedEngine = 'officeparser';
         }
       } catch (officeErr) {
         console.warn('[officeParser PDF Fallback failed]:', officeErr.message);
@@ -476,7 +473,7 @@ async function parseDocx(buffer, originalFilename = 'document.docx') {
 
       markdown = cleanAndFilterText(md);
     }
-  } catch (e) {
+  } catch {
     if (!markdown) {
       try {
         if (typeof officeParser.parseOffice === 'function') {
@@ -511,7 +508,7 @@ async function parseDocx(buffer, originalFilename = 'document.docx') {
           }
         }
       }
-    } catch (zipErr) {}
+    } catch {}
   }
 
   return {

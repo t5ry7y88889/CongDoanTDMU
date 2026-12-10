@@ -143,7 +143,7 @@ async function publishMultiChannel(params = {}) {
             fbPostId: results.facebook.postId || results.facebook.id,
             noi_dung_fb: fbCaption
           });
-        } catch (e) {}
+        } catch {}
       }
     } catch (err) {
       results.facebook = { success: false, channel: 'facebook', error: err.message };
@@ -167,7 +167,7 @@ async function publishMultiChannel(params = {}) {
             zaloMsgId: results.zalo.msgId || results.zalo.message_id,
             noi_dung_zalo: zaloText
           });
-        } catch (e) {}
+        } catch {}
       }
     } catch (err) {
       results.zalo = { success: false, channel: 'zalo', error: err.message };
