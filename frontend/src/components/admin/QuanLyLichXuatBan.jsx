@@ -72,23 +72,23 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
           </button>
           {onGoToEditor && (
             <button
+              type="button"
               onClick={onGoToEditor}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: 'linear-gradient(135deg, #0284C7, #0369A1)',
-                border: 'none',
+                background: '#002855',
+                border: '1px solid #002855',
                 borderRadius: '8px',
                 padding: '9px 18px',
                 fontSize: '13px',
                 fontWeight: '700',
                 color: 'white',
-                cursor: 'pointer',
-                boxShadow: '0 2px 4px rgba(2,132,199,0.3)'
+                cursor: 'pointer'
               }}
             >
-              <i className="fa-solid fa-plus" />
+              <i className="fa-solid fa-plus" aria-hidden="true" />
               <span>Lập lịch bài mới</span>
             </button>
           )}

@@ -158,67 +158,42 @@ export default function QuanLyHomThuGopY() {
       {/* ─── 1. TOP HEADER & METRICS BAR ─── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#FDF2F8', border: '1px solid #FBCFE8', color: '#BE185D', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', marginBottom: '6px' }}>
-            <i className="fa-solid fa-envelope-circle-check" /> HỆ THỐNG TIẾP NHẬN & PHẢN HỒI ĐOÀN VIÊN
-          </div>
-          <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-envelope-open-text" style={{ color: '#0284C7' }} />
-            Quản Lý Hòm Thư Góp Ý &amp; Nguyện Vọng Cán Bộ, Đoàn Viên
+          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <i className="fa-solid fa-envelope-open-text" style={{ color: '#002855' }} aria-hidden="true" />
+            Quản Lý Hòm Thư Góp Ý &amp; Nguyện Vọng Đoàn Viên
           </h1>
-          <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
-            Tiếp nhận tâm tư, phản hồi chính thức bằng phiếu xử lý chuyên nghiệp và gửi email xác nhận trực tiếp về hòm thư người gửi.
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+            Tiếp nhận ý kiến, soạn phiếu phản hồi chính thức và gửi email xác nhận trực tiếp đến người gửi.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button
+            type="button"
             onClick={loadFeedbacks}
-            style={{ background: '#FFF', color: '#002855', border: '1px solid #CBD5E1', padding: '10px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}
+            style={{ background: '#FFF', color: '#002855', border: '1px solid #CBD5E1', padding: '9px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <i className="fa-solid fa-rotate" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm Mới
           </button>
         </div>
       </div>
 
-      {/* 4 THẺ THỐNG KÊ KPI THỰC TẾ */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ background: '#FFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-            <i className="fa-solid fa-inbox" />
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', color: '#64748B', fontWeight: '700' }}>TỔNG THƯ TIẾP NHẬN</div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: '#002855' }}>{totalCount}</div>
-          </div>
+      {/* 4 chỉ số tổng quan phẳng */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Tổng thư tiếp nhận</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{totalCount}</div>
         </div>
-
-        <div style={{ background: '#FFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-            <i className="fa-solid fa-clock-rotate-left" />
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', color: '#64748B', fontWeight: '700' }}>CHỜ XỬ LÝ &amp; TRẢ LỜI</div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: '#D97706' }}>{pendingCount}</div>
-          </div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Chờ xử lý</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B45309', marginTop: '4px' }}>{pendingCount}</div>
         </div>
-
-        <div style={{ background: '#FFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-            <i className="fa-solid fa-envelope-circle-check" />
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', color: '#64748B', fontWeight: '700' }}>ĐÃ TRẢ LỜI &amp; GỬI MAIL</div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: '#059669' }}>{resolvedCount}</div>
-          </div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Đã trả lời &amp; gửi mail</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>{resolvedCount}</div>
         </div>
-
-        <div style={{ background: '#FFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: '#F5F3FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-            <i className="fa-solid fa-chart-pie" />
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', color: '#64748B', fontWeight: '700' }}>TỶ LỆ GIẢI QUYẾT</div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: '#7C3AED' }}>{resolveRate}%</div>
-          </div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Tỷ lệ giải quyết</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{resolveRate}%</div>
         </div>
       </div>
 
@@ -266,9 +241,10 @@ export default function QuanLyHomThuGopY() {
         {/* Search input */}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: 1, maxWidth: '420px' }}>
           <div style={{ position: 'relative', width: '100%' }}>
-            <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', fontSize: '13px' }} />
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', fontSize: '13px' }} />
             <input
               type="text"
+              aria-label="Tìm thư góp ý theo họ tên, đơn vị, email hoặc nội dung"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Tìm theo họ tên, đơn vị, email hoặc nội dung..."
@@ -278,15 +254,15 @@ export default function QuanLyHomThuGopY() {
                 borderRadius: '8px',
                 border: '1px solid #CBD5E1',
                 fontSize: '12.5px',
-                outline: 'none',
                 boxSizing: 'border-box'
               }}
             />
           </div>
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              style={{ border: 'none', background: 'transparent', color: '#64748B', cursor: 'pointer', fontSize: '12px' }}
+              style={{ border: 'none', background: 'transparent', color: '#475569', cursor: 'pointer', fontSize: '12px' }}
             >
               Xóa
             </button>
@@ -295,7 +271,7 @@ export default function QuanLyHomThuGopY() {
       </div>
 
       {/* ─── 3. FEEDBACK DATA TABLE ─── */}
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '60px', textAlign: 'center', color: '#64748B' }}>
             <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#0284C7', marginBottom: '12px' }} />
@@ -311,12 +287,12 @@ export default function QuanLyHomThuGopY() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E8F0', color: '#334155', fontWeight: '800', textAlign: 'left' }}>
-                <th style={{ padding: '14px 16px', width: '80px', textAlign: 'center' }}>Mã</th>
-                <th style={{ padding: '14px 16px', width: '230px' }}>Người Gửi &amp; Đơn Vị</th>
-                <th style={{ padding: '14px 16px', width: '200px' }}>Chủ Đề &amp; Tiêu Đề</th>
-                <th style={{ padding: '14px 16px' }}>Nội Dung Ý Kiến &amp; Phản Hồi Của BTV</th>
-                <th style={{ padding: '14px 16px', width: '140px', textAlign: 'center' }}>Trạng Thái</th>
-                <th style={{ padding: '14px 16px', width: '140px', textAlign: 'center' }}>Thao Tác</th>
+                <th style={{ padding: '14px 14px', width: '64px', textAlign: 'center' }}>Mã</th>
+                <th style={{ padding: '14px 14px', width: '210px' }}>Người Gửi &amp; Đơn Vị</th>
+                <th style={{ padding: '14px 14px', width: '185px' }}>Chủ Đề &amp; Tiêu Đề</th>
+                <th style={{ padding: '14px 14px', minWidth: '280px' }}>Nội Dung Ý Kiến &amp; Phản Hồi</th>
+                <th style={{ padding: '14px 14px', width: '135px', textAlign: 'center' }}>Trạng Thái</th>
+                <th style={{ padding: '14px 14px', width: '140px', textAlign: 'right' }}>Thao Tác</th>
               </tr>
             </thead>
             <tbody>
@@ -354,39 +330,39 @@ export default function QuanLyHomThuGopY() {
                           <div style={{ fontSize: '11.5px', color: '#64748B' }}>{unit}</div>
                         </div>
                       </div>
-                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: '#0284C7', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                         {email ? (
-                          <span><i className="fa-regular fa-envelope me-1" />{email}</span>
+                          <span><i className="fa-regular fa-envelope me-1" aria-hidden="true" />{email}</span>
                         ) : (
-                          <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>Không có email</span>
+                          <span style={{ color: '#475569', fontStyle: 'italic' }}>Không có email</span>
                         )}
-                        {phone && <span style={{ color: '#64748B', marginLeft: '6px' }}>· 📞 {phone}</span>}
+                        {phone && <span style={{ color: '#475569', marginLeft: '6px' }}><i className="fa-solid fa-phone me-1" aria-hidden="true" />{phone}</span>}
                       </div>
                     </td>
 
                     {/* Chủ đề & Tiêu đề */}
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ display: 'inline-block', background: '#F1F5F9', color: '#475569', fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <td style={{ padding: '14px 14px' }}>
+                      <div style={{ display: 'inline-block', background: '#F1F5F9', color: '#334155', fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
                         {category}
                       </div>
                       <div style={{ fontWeight: '700', color: '#1E293B', lineHeight: '1.4' }}>{title}</div>
                       {submitDate && (
-                        <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-                          <i className="fa-regular fa-clock me-1" />
+                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '4px' }}>
+                          <i className="fa-regular fa-clock me-1" aria-hidden="true" />
                           {new Date(submitDate).toLocaleString('vi-VN')}
                         </div>
                       )}
                     </td>
 
                     {/* Nội dung ý kiến & Phản hồi */}
-                    <td style={{ padding: '14px 16px', color: '#334155', lineHeight: 1.55 }}>
-                      <div style={{ background: '#F8FAFC', borderLeft: '3px solid #CBD5E1', padding: '8px 12px', borderRadius: '4px', fontSize: '12.5px', color: '#334155' }}>
+                    <td style={{ padding: '14px 14px', color: '#334155', lineHeight: 1.55, minWidth: '280px' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '8px 12px', borderRadius: '6px', fontSize: '12.5px', color: '#334155' }}>
                         {content}
                       </div>
                       {hasReply && (
-                        <div style={{ marginTop: '8px', background: '#F0FDF4', borderLeft: '3px solid #16A34A', padding: '8px 12px', borderRadius: '4px', fontSize: '12px', color: '#166534' }}>
+                        <div style={{ marginTop: '8px', background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '8px 12px', borderRadius: '6px', fontSize: '12px', color: '#166534' }}>
                           <div style={{ fontWeight: '800', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <i className="fa-solid fa-reply" /> Phản hồi chính thức của Ban Thường Vụ:
+                            <i className="fa-solid fa-reply" aria-hidden="true" /> Phản hồi chính thức của Ban Thường Vụ:
                           </div>
                           <div style={{ whiteSpace: 'pre-line' }}>{reply}</div>
                         </div>
@@ -475,11 +451,11 @@ export default function QuanLyHomThuGopY() {
 
       {/* ─── 4. FORM TRẢ LỜI CHUYÊN NGHIỆP & GỬI EMAIL (PROFESSIONAL REPLY MODAL) ─── */}
       {selectedItem && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.7)', backdropFilter: 'blur(5px)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFF', borderRadius: '16px', width: '100%', maxWidth: '820px', maxHeight: '92vh', overflow: 'hidden', border: '1px solid #E2E8F0', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '820px', maxHeight: '92vh', overflow: 'hidden', border: '1px solid #E2E8F0', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column' }}>
             
             {/* Modal Header */}
-            <div style={{ padding: '16px 24px', background: 'linear-gradient(135deg, #002855 0%, #1E40AF 100%)', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 24px', background: '#002855', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>
                   <i className="fa-solid fa-file-pen" />
@@ -535,7 +511,7 @@ export default function QuanLyHomThuGopY() {
                   onClick={() => setSelectedItem(null)}
                   style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '22px', cursor: 'pointer', marginLeft: '6px' }}
                 >
-                  ✕
+                  
                 </button>
               </div>
             </div>
@@ -607,7 +583,7 @@ export default function QuanLyHomThuGopY() {
                   {/* Quick Response Templates */}
                   <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '14px 18px' }}>
                     <div style={{ fontSize: '12px', fontWeight: '800', color: '#334155', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className="fa-solid fa-wand-magic-sparkles text-warning" />
+                      <i className="fa-solid fa-pen-nib text-warning" />
                       MẪU PHẢN HỒI NHANH CHUẨN MỰC CÔNG ĐOÀN (Bấm để điền mẫu):
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -811,7 +787,7 @@ export default function QuanLyHomThuGopY() {
 
                     {/* Official TDMU HTML Email Template Preview */}
                     <div style={{ padding: '30px', background: '#FFFFFF', maxWidth: '640px', margin: '0 auto', fontFamily: 'Arial, sans-serif' }}>
-                      <div style={{ background: 'linear-gradient(135deg, #002855 0%, #1E40AF 100%)', color: '#FFFFFF', padding: '24px', textAlign: 'center', borderRadius: '8px 8px 0 0' }}>
+                      <div style={{ background: '#002855', color: '#FFFFFF', padding: '24px', textAlign: 'center', borderRadius: '8px 8px 0 0' }}>
                         <h2 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 'bold', letterSpacing: '0.5px' }}>CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</h2>
                         <div style={{ fontSize: '12px', color: '#FEF08A', fontWeight: '700' }}>HỆ THỐNG TRUYỀN THÔNG &amp; TIẾP NHẬN Ý KIẾN ĐOÀN VIÊN</div>
                       </div>
@@ -820,7 +796,7 @@ export default function QuanLyHomThuGopY() {
                         <p>Kính gửi: <strong>{selectedItem.sender_name || selectedItem.fullname || selectedItem.HoTen || 'Quý Thầy/Cô, Đoàn viên'}</strong>,</p>
                         <p>Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một xin trân trọng cảm ơn Quý Thầy/Cô, Đoàn viên đã gửi ý kiến đóng góp cho phong trào và hoạt động Công đoàn Trường.</p>
                         
-                        <div style={{ background: '#F8FAFC', borderLeft: '4px solid #2563EB', padding: '12px 16px', margin: '16px 0', borderRadius: '4px' }}>
+                        <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px 16px', margin: '16px 0', borderRadius: '4px' }}>
                           <div style={{ fontSize: '12px', color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>Tiêu đề ý kiến:</div>
                           <div style={{ fontWeight: '700', color: '#002855', fontSize: '14.5px', marginTop: '3px' }}>{selectedItem.title || selectedItem.TieuDe}</div>
                         </div>

@@ -40,7 +40,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
     loadUsers();
   }, []);
 
-  // 1. Phân quyền thực tế: Gọi API cập nhật vai trò trực tiếp vào CSDL MSSQL
+  // 1. Phân quyền thực tế: Gọi API cập nhật vai trò vào hệ thống
   const handleUpdateRole = async (userId, newRole) => {
     try {
       const res = await fetch(`/api/users/${userId}/role`, {
@@ -51,9 +51,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
 
       if (res.success) {
         setUsers(prev => prev.map(u => (u.id === userId || u.UserId === userId) ? { ...u, role: newRole } : u));
-        notify(`✅ ${res.message || 'Cập nhật phân quyền cán bộ thành công!'}`);
+        notify(`${res.message || 'Cập nhật phân quyền cán bộ thành công!'}`);
       } else {
-        notify('❌ ' + (res.message || 'Không thể cập nhật phân quyền!'));
+        notify('' + (res.message || 'Không thể cập nhật phân quyền!'));
       }
     } catch (err) {
       notify('Lỗi kết nối máy chủ: ' + err.message);
@@ -79,9 +79,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
 
       if (res.success) {
         setUsers(prev => prev.map(u => (u.id === user.id) ? { ...u, is_active: newActive, active: newActive, TrangThai: newActive } : u));
-        notify(`✅ ${res.message || 'Cập nhật trạng thái tài khoản thành công!'}`);
+        notify(`${res.message || 'Cập nhật trạng thái tài khoản thành công!'}`);
       } else {
-        notify('❌ ' + (res.message || 'Không thể đổi trạng thái tài khoản!'));
+        notify('' + (res.message || 'Không thể đổi trạng thái tài khoản!'));
       }
     } catch (err) {
       notify('Lỗi kết nối máy chủ: ' + err.message);
@@ -137,7 +137,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
       }).then(r => r.json());
 
       if (res.success) {
-        notify('🎉 Đã tạo mới tài khoản cán bộ và cấp quyền thành công!');
+        notify('Đã tạo mới tài khoản cán bộ và cấp quyền thành công!');
         setIsModalOpen(false);
         setNewUserForm({
           name: '',
@@ -150,7 +150,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
         });
         loadUsers();
       } else {
-        notify('❌ ' + (res.message || 'Không thể tạo cán bộ mới!'));
+        notify('' + (res.message || 'Không thể tạo cán bộ mới!'));
       }
     } catch (err) {
       notify('Lỗi kết nối máy chủ: ' + err.message);
@@ -199,47 +199,47 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
           style={{
             padding: '10px 18px',
-            background: 'linear-gradient(135deg, #002855, #0284C7)',
+            background: '#002855',
             color: '#FFF',
-            border: 'none',
+            border: '1px solid #002855',
             borderRadius: '8px',
             fontWeight: '700',
             fontSize: '13px',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)'
+            gap: '8px'
           }}
         >
-          <i className="fa-solid fa-user-plus" /> Thêm Cán Bộ / Cấp Quyền
+          <i className="fa-solid fa-user-plus" aria-hidden="true" /> Thêm Cán Bộ / Cấp Quyền
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', borderLeft: '4px solid #0284C7' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase' }}>TỔNG CÁN BỘ</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{totalUsers}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ background: '#FFF', padding: '14px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng cán bộ</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{totalUsers}</div>
         </div>
-        <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', borderLeft: '4px solid #DC2626' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase' }}>QUẢN TRỊ VIÊN (ADMIN)</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#DC2626', marginTop: '4px' }}>{adminCount}</div>
+        <div style={{ background: '#FFF', padding: '14px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Quản trị viên</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B91C1C', marginTop: '4px' }}>{adminCount}</div>
         </div>
-        <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', borderLeft: '4px solid #2563EB' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase' }}>BIÊN TẬP VIÊN (EDITOR)</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#2563EB', marginTop: '4px' }}>{editorCount}</div>
+        <div style={{ background: '#FFF', padding: '14px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Biên tập viên</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#1D4ED8', marginTop: '4px' }}>{editorCount}</div>
         </div>
-        <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', borderLeft: '4px solid #D97706' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase' }}>CỘNG TÁC VIÊN</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#D97706', marginTop: '4px' }}>{contributorCount}</div>
+        <div style={{ background: '#FFF', padding: '14px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Cộng tác viên</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B45309', marginTop: '4px' }}>{contributorCount}</div>
         </div>
-        <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', borderLeft: '4px solid #7C3AED' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase' }}>ĐOÀN VIÊN (MEMBER)</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#7C3AED', marginTop: '4px' }}>{memberCount}</div>
+        <div style={{ background: '#FFF', padding: '14px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Đoàn viên</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#6D28D9', marginTop: '4px' }}>{memberCount}</div>
         </div>
       </div>
 
@@ -323,6 +323,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
           </button>
 
           <select
+            aria-label="Lọc theo trạng thái tài khoản"
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value)}
             style={{
@@ -336,35 +337,36 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
             }}
           >
             <option value="all">Tất cả trạng thái</option>
-            <option value="active">🟢 Đang hoạt động</option>
-            <option value="locked">🔴 Đã khóa / Tắt</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="locked">Đã khóa / Tắt</option>
           </select>
         </div>
 
-        <div style={{ position: 'relative', width: '280px' }}>
-          <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '10px', top: '10px', color: '#94A3B8', fontSize: '12px' }} />
+        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '10px', top: '10px', color: '#64748B', fontSize: '12px' }} />
           <input
             type="text"
+            aria-label="Tìm kiếm cán bộ theo tên, email, đơn vị"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tên, email, đơn vị..."
-            style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px', outline: 'none', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
           />
         </div>
       </div>
 
       {/* Users Table */}
-      <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '0 0 12px 12px', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' }}>
+      <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '0 0 12px 12px', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
-            <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', color: '#475569', fontSize: '11.5px', fontWeight: '800', textTransform: 'uppercase' }}>
-              <th style={{ padding: '12px 16px', width: '50px' }}>STT</th>
-              <th style={{ padding: '12px 16px' }}>Cán Bộ &amp; Học Vị</th>
-              <th style={{ padding: '12px 16px' }}>Email Công Vụ</th>
-              <th style={{ padding: '12px 16px' }}>Đơn Vị Công Tác</th>
-              <th style={{ padding: '12px 16px', width: '200px' }}>Phân Quyền Vai Trò</th>
-              <th style={{ padding: '12px 16px', width: '140px' }}>Trạng Thái</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right', width: '140px' }}>Tắt / Mở Tài Khoản</th>
+            <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', color: '#475569', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase' }}>
+              <th style={{ padding: '12px 10px', width: '42px' }}>STT</th>
+              <th style={{ padding: '12px 10px' }}>Cán Bộ &amp; Học Vị</th>
+              <th style={{ padding: '12px 10px' }}>Email Công Vụ</th>
+              <th style={{ padding: '12px 10px' }}>Đơn Vị</th>
+              <th style={{ padding: '12px 10px' }}>Vai Trò</th>
+              <th style={{ padding: '12px 10px' }}>Trạng Thái</th>
+              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Tác Vụ</th>
             </tr>
           </thead>
           <tbody>
@@ -388,14 +390,14 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
 
                 return (
                   <tr key={u.id || idx} style={{ borderBottom: '1px solid #F1F5F9', background: !isActive ? '#F8FAFC' : '#FFF', opacity: !isActive ? 0.75 : 1 }}>
-                    <td style={{ padding: '14px 16px', fontWeight: '700', color: '#94A3B8' }}>{stt}</td>
+                    <td style={{ padding: '14px 16px', fontWeight: '700', color: '#475569' }}>{stt}</td>
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div style={{
                           width: '36px',
                           height: '36px',
                           borderRadius: '50%',
-                          background: roleLower === 'admin' ? '#002855' : (roleLower === 'editor' ? '#0284C7' : '#D97706'),
+                          background: roleLower === 'admin' ? '#002855' : (roleLower === 'editor' ? '#0284C7' : '#B45309'),
                           color: '#FFF',
                           display: 'flex',
                           alignItems: 'center',
@@ -406,14 +408,14 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                           flexShrink: 0
                         }}>
                           {u.avatar ? (
-                            <img src={u.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none'; }} />
+                            <img src={u.avatar} alt="" width="36" height="36" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.onerror = null; e.target.src = '/images/default-avatar.svg'; }} />
                           ) : (
                             (u.ho_ten || u.name || 'CB').split(' ').slice(-1)[0].slice(0, 2).toUpperCase()
                           )}
                         </div>
                         <div>
                           <div style={{ fontWeight: '700', color: '#002855' }}>{u.ho_ten || u.name}</div>
-                          <div style={{ fontSize: '11px', color: '#64748B' }}>{u.position || 'Cán bộ Công đoàn'}</div>
+                          <div style={{ fontSize: '11.5px', color: '#475569' }}>{u.position || 'Cán bộ Công đoàn'}</div>
                         </div>
                       </div>
                     </td>
@@ -424,9 +426,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                       {u.unit || u.department || 'ĐH Thủ Dầu Một'}
                     </td>
                     
-                    {/* Inline Role Selector: Thực tế, đổi vai trò gọi thẳng API MSSQL */}
                     <td style={{ padding: '14px 16px' }}>
                       <select
+                        aria-label={`Phân quyền vai trò cho ${u.ho_ten || u.name || 'cán bộ'}`}
                         value={roleLower}
                         onChange={(e) => handleUpdateRole(u.id, e.target.value)}
                         style={{
@@ -436,9 +438,8 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                           fontWeight: '700',
                           border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #BFDBFE' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
                           background: roleLower === 'admin' ? '#FEF2F2' : (roleLower === 'editor' ? '#EFF6FF' : (roleLower === 'contributor' ? '#FFFBEB' : '#F5F3FF')),
-                          color: roleLower === 'admin' ? '#DC2626' : (roleLower === 'editor' ? '#2563EB' : (roleLower === 'contributor' ? '#D97706' : '#7C3AED')),
-                          cursor: 'pointer',
-                          outline: 'none'
+                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#1D4ED8' : (roleLower === 'contributor' ? '#B45309' : '#6D28D9')),
+                          cursor: 'pointer'
                         }}
                       >
                         <option value="admin">Quản Trị Viên (Admin)</option>
@@ -458,6 +459,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                         borderRadius: '9999px',
                         fontSize: '11.5px',
                         fontWeight: '700',
+                        whiteSpace: 'nowrap',
                         background: isActive ? '#DCFCE7' : '#FEE2E2',
                         color: isActive ? '#166534' : '#991B1B',
                         border: `1px solid ${isActive ? '#86EFAC' : '#FCA5A5'}`
@@ -468,25 +470,28 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                     </td>
 
                     {/* Thao tác: Bật / Tắt (Khóa / Kích hoạt) - KHÔNG XÓA */}
-                    <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                    <td style={{ padding: '14px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button
+                        type="button"
                         onClick={() => handleToggleStatus(u)}
                         title={isActive ? 'Khóa tài khoản này' : 'Mở lại kích hoạt tài khoản'}
                         style={{
                           background: isActive ? '#FFF1F2' : '#F0FDF4',
-                          color: isActive ? '#E11D48' : '#16A34A',
+                          color: isActive ? '#B91C1C' : '#15803D',
                           border: `1px solid ${isActive ? '#FECDD3' : '#BBF7D0'}`,
                           borderRadius: '6px',
                           padding: '6px 12px',
+                          minHeight: '32px',
                           fontSize: '12px',
                           fontWeight: '700',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '6px'
+                          gap: '6px',
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        <i className={`fa-solid ${isActive ? 'fa-lock' : 'fa-lock-open'}`} />
+                        <i className={`fa-solid ${isActive ? 'fa-lock' : 'fa-lock-open'}`} aria-hidden="true" />
                         <span>{isActive ? 'Khóa tài khoản' : 'Mở kích hoạt'}</span>
                       </button>
                     </td>
@@ -503,8 +508,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(15, 23, 42, 0.6)',
-          backdropFilter: 'blur(4px)',
+          background: 'rgba(15, 23, 42, 0.55)',
           zIndex: 9999,
           display: 'flex',
           alignItems: 'center',
@@ -522,14 +526,16 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
           }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-user-shield" style={{ color: '#38BDF8' }} />
+                <i className="fa-solid fa-user-shield" style={{ color: '#93C5FD' }} aria-hidden="true" />
                 <span>Thêm Cán Bộ &amp; Cấp Quyền Hệ Thống Mới</span>
               </div>
               <button
+                type="button"
+                aria-label="Đóng hộp thoại"
                 onClick={() => setIsModalOpen(false)}
                 style={{ background: 'transparent', border: 'none', color: '#FFF', fontSize: '18px', cursor: 'pointer' }}
               >
-                ✕
+                
               </button>
             </div>
 
@@ -662,7 +668,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                 <button
                   type="submit"
                   disabled={creating}
-                  style={{ background: 'linear-gradient(135deg, #002855, #0284C7)', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', boxShadow: '0 2px 6px rgba(2,132,199,0.3)' }}
+                  style={{ background: '#002855', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', boxShadow: '0 2px 6px rgba(2,132,199,0.3)' }}
                 >
                   {creating ? 'Đang lưu CSDL...' : 'Tạo Tài Khoản & Cấp Quyền'}
                 </button>

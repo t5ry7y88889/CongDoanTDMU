@@ -103,7 +103,7 @@ export default function QuanLyPhucLoi() {
       }).then(r => r.json());
 
       if (res.success) {
-        notify(`🎉 ${isEdit ? 'Đã cập nhật văn bản phúc lợi!' : 'Đã đăng tải văn bản phúc lợi mới!'}`);
+        notify(`${isEdit ? 'Đã cập nhật văn bản phúc lợi!' : 'Đã đăng tải văn bản phúc lợi mới!'}`);
         setEditingPolicy(null);
         await loadPolicies();
       } else {
@@ -122,7 +122,7 @@ export default function QuanLyPhucLoi() {
       const res = await fetch(`/api/welfare/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setPolicies(prev => prev.filter(p => p.id !== id));
-        notify('✅ Đã xóa văn bản phúc lợi thành công!');
+        notify('Đã xóa văn bản phúc lợi thành công!');
       } else {
         notify('Lỗi: ' + (res.error || 'Không thể xóa'));
       }
@@ -156,21 +156,22 @@ export default function QuanLyPhucLoi() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-hand-holding-heart" style={{ color: '#F59E0B' }} />
-            Quản Lý Văn Bản &amp; Chính Sách Phúc Lợi (Kho Văn Bản Phúc Lợi)
+            <i className="fa-solid fa-hand-holding-heart" style={{ color: '#002855' }} aria-hidden="true" />
+            Quản Lý Văn Bản &amp; Chính Sách Phúc Lợi
           </h1>
-          <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Đăng tải và quản lý các văn bản quy chế, kế hoạch chăm lo đoàn viên đính kèm file PDF chính thức từ CSDL Microsoft SQL Server
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+            Đăng tải và quản lý quy chế, kế hoạch chăm lo đoàn viên đính kèm tệp PDF chính thức.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button
+            type="button"
             onClick={loadPolicies}
             style={{
               background: '#FFFFFF',
               color: '#002855',
               border: '1px solid #CBD5E1',
-              padding: '10px 16px',
+              padding: '9px 16px',
               borderRadius: '8px',
               fontWeight: '700',
               fontSize: '13px',
@@ -180,45 +181,45 @@ export default function QuanLyPhucLoi() {
               gap: '6px'
             }}
           >
-            <i className="fa-solid fa-rotate" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm Mới
           </button>
           <button
+            type="button"
             onClick={openAddModal}
             style={{
-              background: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+              background: '#002855',
               color: 'white',
-              border: 'none',
-              padding: '10px 20px',
+              border: '1px solid #002855',
+              padding: '9px 18px',
               borderRadius: '8px',
               fontWeight: '700',
-              fontSize: '13.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 12px rgba(220,38,38,0.3)'
+              gap: '8px'
             }}
           >
-            <i className="fa-solid fa-file-circle-plus" /> Thêm Văn Bản Phúc Lợi (PDF)
+            <i className="fa-solid fa-file-circle-plus" aria-hidden="true" /> Thêm Văn Bản Phúc Lợi
           </button>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #DC2626' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Tổng Văn Bản Phúc Lợi</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{policies.length} văn bản</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng Văn Bản Phúc Lợi</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{policies.length} văn bản</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #2563EB' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Chuyên Mục Chăm Lo</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#2563EB', marginTop: '4px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Chuyên Mục Chăm Lo</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#1D4ED8', marginTop: '4px' }}>
             {new Set(policies.map(p => p.category)).size} danh mục
           </div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #10B981' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Tổng Lượt Tải Tệp PDF</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#059669', marginTop: '4px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng Lượt Tải Tệp PDF</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>
             {policies.reduce((acc, p) => acc + (parseInt(p.downloads_count || p.LuotTai) || 0), 0)} lượt
           </div>
         </div>
@@ -229,41 +230,43 @@ export default function QuanLyPhucLoi() {
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {CATEGORIES.map(cat => (
             <button
+              type="button"
               key={cat.id}
               onClick={() => setFilterCat(cat.id)}
               style={{
                 padding: '6px 12px',
                 borderRadius: '6px',
-                border: 'none',
+                border: filterCat === cat.id ? '1px solid #002855' : '1px solid #E2E8F0',
                 fontSize: '12.5px',
                 fontWeight: filterCat === cat.id ? '700' : '600',
                 cursor: 'pointer',
-                background: filterCat === cat.id ? '#DC2626' : '#F1F5F9',
-                color: filterCat === cat.id ? '#FFFFFF' : '#475569'
+                background: filterCat === cat.id ? '#002855' : '#FFFFFF',
+                color: filterCat === cat.id ? '#FFFFFF' : '#334155'
               }}
             >
               {cat.label}
             </button>
           ))}
         </div>
-        <div style={{ position: 'relative', width: '280px' }}>
+        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
           <input
             type="text"
+            aria-label="Tìm văn bản phúc lợi theo số hiệu, trích yếu"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo số hiệu, trích yếu..."
-            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none' }}
+            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
           />
-          <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', fontSize: '12px' }} />
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', fontSize: '12px' }} />
         </div>
       </div>
 
       {/* Policies Table */}
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         {loading ? (
-          <div style={{ padding: '60px', textAlign: 'center', color: '#64748B' }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#DC2626', marginBottom: '12px' }} />
-            <div>Đang tải kho văn bản phúc lợi từ MSSQL...</div>
+          <div style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#002855', marginBottom: '12px' }} />
+            <div>Đang tải kho văn bản phúc lợi...</div>
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: '60px', textAlign: 'center', color: '#64748B' }}>
@@ -274,13 +277,13 @@ export default function QuanLyPhucLoi() {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
             <thead>
               <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', color: '#475569', fontWeight: '700' }}>
-                <th style={{ padding: '14px 16px', width: '130px' }}>Số / Ký Hiệu</th>
-                <th style={{ padding: '14px 16px' }}>Trích Yếu &amp; Nội Dung Quy Định</th>
-                <th style={{ padding: '14px 16px', width: '200px' }}>Chuyên Mục</th>
-                <th style={{ padding: '14px 16px', width: '120px' }}>Ngày Ban Hành</th>
-                <th style={{ padding: '14px 16px', width: '180px' }}>Tệp Đính Kèm (PDF)</th>
-                <th style={{ padding: '14px 16px', width: '90px', textAlign: 'center' }}>Lượt Tải</th>
-                <th style={{ padding: '14px 16px', width: '110px', textAlign: 'center' }}>Thao Tác</th>
+                <th style={{ padding: '12px 12px', width: '92px', whiteSpace: 'nowrap' }}>Số / Ký Hiệu</th>
+                <th style={{ padding: '12px 12px', minWidth: '280px' }}>Trích Yếu &amp; Nội Dung Quy Định</th>
+                <th style={{ padding: '12px 12px', width: '150px' }}>Chuyên Mục</th>
+                <th style={{ padding: '12px 12px', width: '105px', whiteSpace: 'nowrap' }}>Ngày Ban Hành</th>
+                <th style={{ padding: '12px 12px', width: '140px', whiteSpace: 'nowrap' }}>Tệp PDF</th>
+                <th style={{ padding: '12px 12px', width: '74px', textAlign: 'center', whiteSpace: 'nowrap' }}>Lượt Tải</th>
+                <th style={{ padding: '12px 12px', width: '70px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao Tác</th>
               </tr>
             </thead>
             <tbody>
@@ -379,14 +382,14 @@ export default function QuanLyPhucLoi() {
 
       {/* MODAL THÊM / SỬA VĂN BẢN PHÚC LỢI */}
       {editingPolicy && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '580px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: 'linear-gradient(135deg, #002855, #001A38)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-file-pdf" style={{ color: '#F87171' }} />
+                <i className="fa-solid fa-file-pdf" style={{ color: '#93C5FD' }} aria-hidden="true" />
                 <span>{editingPolicy.id ? 'Cập Nhật Văn Bản Phúc Lợi' : 'Đăng Tải Văn Bản Phúc Lợi (Kèm PDF)'}</span>
               </div>
-              <button onClick={() => setEditingPolicy(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '20px', cursor: 'pointer' }}>✕</button>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingPolicy(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
             </div>
 
             <form onSubmit={handleSave} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -484,7 +487,7 @@ export default function QuanLyPhucLoi() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ background: '#DC2626', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ background: '#002855', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingPolicy.id ? 'Cập Nhật Văn Bản' : 'Lưu & Đăng Tải')}
                 </button>

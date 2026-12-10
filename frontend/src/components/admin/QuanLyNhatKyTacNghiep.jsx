@@ -75,15 +75,16 @@ export default function QuanLyNhatKyTacNghiep() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-clock-rotate-left" style={{ color: '#8B5CF6' }} />
-            <span>Nhật Ký Tác Nghiệp & Vết Kiểm Duyệt Hệ Thống</span>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <i className="fa-solid fa-clock-rotate-left" style={{ color: '#002855' }} aria-hidden="true" />
+            <span>Nhật Ký Tác Nghiệp &amp; Vết Kiểm Duyệt</span>
           </h1>
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
-            Theo dõi toàn bộ lịch sử thao tác biên tập, xuất bản, cập nhật văn bản và thiết lập cấu hình của cán bộ
+          <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
+            Theo dõi lịch sử biên tập, xuất bản, cập nhật văn bản và thiết lập cấu hình của cán bộ.
           </p>
         </div>
         <button
+          type="button"
           onClick={loadLogs}
           style={{
             display: 'flex',
@@ -96,11 +97,10 @@ export default function QuanLyNhatKyTacNghiep() {
             fontSize: '13px',
             fontWeight: '600',
             color: '#334155',
-            cursor: 'pointer',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            cursor: 'pointer'
           }}
         >
-          <i className="fa-solid fa-rotate-right" />
+          <i className="fa-solid fa-rotate-right" aria-hidden="true" />
           <span>Làm mới nhật ký</span>
         </button>
       </div>
@@ -108,9 +108,10 @@ export default function QuanLyNhatKyTacNghiep() {
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
-          <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
           <input
             type="text"
+            aria-label="Tìm nhật ký theo cán bộ, đối tượng, nội dung thao tác"
             placeholder="Tìm theo cán bộ, đối tượng, nội dung thao tác..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -119,20 +120,21 @@ export default function QuanLyNhatKyTacNghiep() {
               padding: '10px 14px 10px 40px',
               borderRadius: '8px',
               border: '1px solid #CBD5E1',
-              fontSize: '14px',
+              fontSize: '13.5px',
               background: 'white',
               boxSizing: 'border-box'
             }}
           />
         </div>
         <select
+          aria-label="Lọc nhật ký theo loại hành động"
           value={filterAction}
           onChange={e => setFilterAction(e.target.value)}
           style={{
             padding: '10px 14px',
             borderRadius: '8px',
             border: '1px solid #CBD5E1',
-            fontSize: '14px',
+            fontSize: '13.5px',
             background: 'white',
             fontWeight: '600',
             color: '#334155'
@@ -147,7 +149,7 @@ export default function QuanLyNhatKyTacNghiep() {
       </div>
 
       {/* Logs Table */}
-      <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #CBD5E1', color: '#475569', fontWeight: '700' }}>
@@ -166,8 +168,9 @@ export default function QuanLyNhatKyTacNghiep() {
               </tr>
             ) : filteredLogs.length === 0 ? (
               <tr>
-                <td colSpan="4" style={{ padding: '40px', textAlign: 'center', color: '#94A3B8' }}>
-                  Không tìm thấy sự kiện tác nghiệp nào phù hợp.
+                <td colSpan="4" style={{ padding: '44px', textAlign: 'center', color: '#475569' }}>
+                  <div style={{ fontWeight: '700', color: '#1E293B', marginBottom: '4px' }}>Chưa có sự kiện tác nghiệp nào khớp bộ lọc</div>
+                  <div style={{ fontSize: '12.5px' }}>Các thao tác biên tập, duyệt bài và cập nhật dữ liệu sẽ tự động ghi nhận tại đây.</div>
                 </td>
               </tr>
             ) : (
@@ -175,20 +178,20 @@ export default function QuanLyNhatKyTacNghiep() {
                 const badge = getBadgeStyle(log.action);
                 return (
                   <tr key={log.id || idx} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '14px 16px', color: '#64748B', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '14px 16px', color: '#475569', whiteSpace: 'nowrap' }}>
                       <div style={{ fontWeight: '600', color: '#334155' }}>
                         {log.created_at ? new Date(log.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
                       </div>
-                      <div style={{ fontSize: '11px' }}>
-                        {log.created_at ? new Date(log.created_at).toLocaleDateString('vi-VN') : '—'}
+                      <div style={{ fontSize: '11.5px' }}>
+                        {log.created_at ? new Date(log.created_at).toLocaleDateString('vi-VN') : '-'}
                       </div>
                     </td>
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ fontWeight: '700', color: '#002855' }}>
                         {log.user_name || 'Cán bộ Công đoàn'}
                       </div>
-                      <div style={{ fontSize: '12px', color: '#64748B' }}>
-                        {log.user_email || '—'}
+                      <div style={{ fontSize: '12px', color: '#475569' }}>
+                        {log.user_email || '-'}
                       </div>
                     </td>
                     <td style={{ padding: '14px 16px' }}>
@@ -207,10 +210,10 @@ export default function QuanLyNhatKyTacNghiep() {
                     </td>
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ fontWeight: '600', color: '#1E293B', marginBottom: '4px' }}>
-                        {log.target || log.details || '—'}
+                        {log.target || log.details || '-'}
                       </div>
                       {log.target && log.details && log.target !== log.details && (
-                        <div style={{ fontSize: '12px', color: '#64748B' }}>
+                        <div style={{ fontSize: '12px', color: '#475569' }}>
                           {log.details}
                         </div>
                       )}

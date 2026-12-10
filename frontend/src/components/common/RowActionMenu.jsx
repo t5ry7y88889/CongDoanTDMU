@@ -71,20 +71,7 @@ export default function RowActionMenu({
         aria-label={label}
         title={label}
         onClick={toggleMenu}
-        style={{
-          width: '30px',
-          height: '30px',
-          borderRadius: '6px',
-          border: '1px solid #CBD5E1',
-          background: open ? '#EFF6FF' : '#FFFFFF',
-          color: open ? '#002855' : '#475569',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          fontSize: '13px',
-          flexShrink: 0
-        }}
+        className={`row-action-trigger ${open ? 'is-open' : ''}`}
       >
         <i className="fa-solid fa-ellipsis" aria-hidden="true" />
       </button>

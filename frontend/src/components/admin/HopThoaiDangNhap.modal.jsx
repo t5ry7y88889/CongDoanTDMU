@@ -130,8 +130,7 @@ export default function HopThoaiDangNhap({
     <div style={{
       position: 'fixed',
       inset: 0,
-      background: 'rgba(15, 23, 42, 0.7)',
-      backdropFilter: 'blur(6px)',
+      background: 'rgba(15, 23, 42, 0.7)', 
       zIndex: 100000,
       display: 'flex',
       alignItems: 'center',
@@ -151,7 +150,7 @@ export default function HopThoaiDangNhap({
       }}>
         {/* Header */}
         <div style={{
-          background: 'linear-gradient(135deg, #002855 0%, #0284C7 100%)',
+          background: '#002855',
           padding: '18px 24px',
           color: '#FFF',
           display: 'flex',
@@ -159,7 +158,7 @@ export default function HopThoaiDangNhap({
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <img
+            <img width="36" height="36"
               src="/images/logo_cong_doan.png"
               alt="Logo"
               style={{ width: '36px', height: '36px', objectFit: 'contain' }}
@@ -191,7 +190,7 @@ export default function HopThoaiDangNhap({
               justifyContent: 'center'
             }}
           >
-            ✕
+            
           </button>
         </div>
 
@@ -252,7 +251,7 @@ export default function HopThoaiDangNhap({
               {/* Fast 1-Click Profile Switching for Demo */}
               <div style={{ marginBottom: '18px', background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '10px', padding: '12px 14px' }}>
                 <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#0369A1', marginBottom: '8px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-bolt" /> Chọn nhanh tài khoản mẫu (Demo nghiệm thu):
+                  <i className="fa-solid fa-paper-plane" /> Chọn nhanh tài khoản mẫu (Demo nghiệm thu):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <button
@@ -370,7 +369,7 @@ export default function HopThoaiDangNhap({
                     value={loginEmail}
                     onChange={e => setLoginEmail(e.target.value)}
                     placeholder="ví dụ: utltk@tdmu.edu.vn"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -383,7 +382,7 @@ export default function HopThoaiDangNhap({
                     value={loginPassword}
                     onChange={e => setLoginPassword(e.target.value)}
                     placeholder="Nhập mật khẩu (mặc định: 123)"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -395,7 +394,7 @@ export default function HopThoaiDangNhap({
                     padding: '11px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: 'linear-gradient(135deg, #002855, #0284C7)',
+                    background: '#002855',
                     color: '#FFF',
                     fontWeight: '800',
                     fontSize: '13px',
@@ -430,7 +429,7 @@ export default function HopThoaiDangNhap({
                     onChange={e => setRegName(e.target.value)}
                     placeholder="VD: TS. Nguyễn Văn A"
                     required
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -444,7 +443,7 @@ export default function HopThoaiDangNhap({
                     onChange={e => setRegEmail(e.target.value)}
                     placeholder="VD: nguyenva@tdmu.edu.vn"
                     required
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -457,7 +456,7 @@ export default function HopThoaiDangNhap({
                     value={regUnit}
                     onChange={e => setRegUnit(e.target.value)}
                     placeholder="VD: Khoa Công Nghệ Thông Tin"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -468,7 +467,7 @@ export default function HopThoaiDangNhap({
                   <select
                     value={regRole}
                     onChange={e => setRegRole(e.target.value)}
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box', background: '#FFF' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box', background: '#FFF' }}
                   >
                     <option value="admin">Quản Trị Viên (Admin) - Toàn quyền phê duyệt & xuất bản</option>
                     <option value="editor">Biên Tập Viên (Editor) - Tạo và biên tập tin bài đa kênh</option>
@@ -485,7 +484,7 @@ export default function HopThoaiDangNhap({
                     value={regPassword}
                     onChange={e => setRegPassword(e.target.value)}
                     placeholder="Mật khẩu"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -497,7 +496,7 @@ export default function HopThoaiDangNhap({
                     padding: '11px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: 'linear-gradient(135deg, #10B981, #059669)',
+                    background: '#15803D',
                     color: '#FFF',
                     fontWeight: '800',
                     fontSize: '13px',

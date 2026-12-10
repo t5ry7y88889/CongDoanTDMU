@@ -29,9 +29,20 @@ import '../components/admin/studio/studio.css';
 
 export default function AdminStudio() {
 
-  // ── Sidebar ─────────────────────────────────────────────────────────────────
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 960 : false));
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 960px)');
+    const onChange = (e) => {
+      setIsMobileViewport(e.matches);
+      if (!e.matches) setMobileNavOpen(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [activeNav, setActiveNav] = useState(() => {
     try {
       const p = new URLSearchParams(window.location.search);
@@ -254,7 +265,7 @@ export default function AdminStudio() {
     setGeminiKey(cleanG);
     setGroqKey(cleanQ);
     setSettingsOpen(false);
-    notify('✅ Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
+    notify('Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
   };
 
   // ── Drop zone ─────────────────────────────────────────────────────────────────
@@ -440,7 +451,7 @@ export default function AdminStudio() {
       setIsSaving(false);
       fetchDrafts();
     }
-    // Clear canvas — bắt đầu bài mới
+    // Clear canvas - bắt đầu bài mới
     setTitle(''); setSapo(''); setBodyHtml(''); setActiveArticleId(null);
     setActiveArticleStatus('draft'); setActiveArticleReviewNotes('');
     setSelectedText(''); setActiveDiff(null); setAttachedFiles([]); setEventPhotos([]);
@@ -566,13 +577,13 @@ export default function AdminStudio() {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // AUTOSAVE — chỉ lưu localStorage, KHÔNG tạo bản thảo DB mới
+  // AUTOSAVE - chỉ lưu localStorage, KHÔNG tạo bản thảo DB mới
   // Logic giống ChatGPT: 1 khung làm bài = 1 draft, tự lưu vào chính nó
   // ═══════════════════════════════════════════════════════════════════════════
   useEffect(() => {
     const t = setTimeout(() => {
       if (!title && !bodyHtml && !sapo) return;
-      // Chỉ lưu localStorage — không gọi API DB
+      // Chỉ lưu localStorage - không gọi API DB
       localStorage.setItem('tdmu_react_studio_draft', JSON.stringify({
         title, sapo, bodyHtml, activeArticleId, timestamp: new Date().toISOString()
       }));
@@ -787,7 +798,7 @@ export default function AdminStudio() {
                   if (applied) {
                     const updated = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || '');
                     setBodyHtml(updated);
-                    showRollbackToast('✨ Đã sửa đoạn văn bản trực tiếp trên Canvas!');
+                    showRollbackToast('Đã sửa đoạn văn bản trực tiếp trên Canvas!');
                   } else {
                     console.warn('[AdminStudio] Không tìm thấy vị trí targetText để tự thay thế, không tự ý chèn xuống cuối bài.');
                   }
@@ -828,7 +839,7 @@ export default function AdminStudio() {
                     if (titleRef.current) titleRef.current.value = nextTitle;
                   }
 
-                  showRollbackToast(`✨ Đã thay thế "${findText}" thành "${replaceWith}" trên toàn bài!`);
+                  showRollbackToast(`Đã thay thế "${findText}" thành "${replaceWith}" trên toàn bài!`);
                 } else if (ev.result.action === 'replace_block' && ev.result.newBlockHtml) {
                   const curData = editorRef.current?.getData ? editorRef.current.getData() : bodyHtml;
                   let nextHtml = curData;
@@ -848,7 +859,7 @@ export default function AdminStudio() {
                   }
                   if (editorRef.current?.setData) editorRef.current.setData(nextHtml);
                   setBodyHtml(nextHtml);
-                  showRollbackToast(ev.result.isFullReplace || !target || target === 'undefined' ? '📰 Đã cập nhật toàn bộ nội dung bài viết!' : '📝 Đã thay thế phân đoạn trên Canvas!');
+                  showRollbackToast(ev.result.isFullReplace || !target || target === 'undefined' ? 'Đã cập nhật toàn bộ nội dung bài viết!' : 'Đã thay thế phân đoạn trên Canvas!');
                 } else if (ev.result.action === 'insert_block' && ev.result.contentHtml) {
                   const curData = editorRef.current?.getData ? editorRef.current.getData() : bodyHtml;
                   const nextHtml = ev.result.position === 'top' ? (ev.result.contentHtml + '\n' + curData) : (curData + '\n' + ev.result.contentHtml);
@@ -861,7 +872,7 @@ export default function AdminStudio() {
                     titleRef.current.style.height = 'auto';
                     titleRef.current.style.height = `${Math.max(54, titleRef.current.scrollHeight)}px`;
                   }
-                  showRollbackToast(`📰 Đã cập nhật tiêu đề mới: "${ev.result.headline.slice(0, 35)}..."`);
+                  showRollbackToast(`Đã cập nhật tiêu đề mới: "${ev.result.headline.slice(0, 35)}..."`);
                 } else if (ev.result.action === 'update_sapo' && ev.result.sapo) {
                   setSapo(ev.result.sapo);
                   if (sapoRef.current) {
@@ -869,7 +880,7 @@ export default function AdminStudio() {
                     sapoRef.current.style.height = 'auto';
                     sapoRef.current.style.height = `${Math.max(68, sapoRef.current.scrollHeight)}px`;
                   }
-                  showRollbackToast(`📝 Đã cập nhật đoạn mở đầu Sapo 5W1H!`);
+                  showRollbackToast(`Đã cập nhật đoạn mở đầu Sapo 5W1H!`);
                 } else if (ev.result.action === 'update_facebook' && ev.result.content) {
                   setFbCaption(ev.result.content);
                 } else if (ev.result.action === 'update_zalo' && ev.result.content) {
@@ -929,9 +940,9 @@ export default function AdminStudio() {
     } catch (err) {
       setChatMessages(p => p.map(m => m.id === assistantMsgId ? {
         ...m,
-        text: (m.text ? m.text + '\n\n' : '') + '⚠️ Lỗi Trợ lý AI: ' + err.message
+        text: (m.text ? m.text + '\n\n' : '') + 'Lỗi Trợ lý AI: ' + err.message
       } : m));
-      showRollbackToast('❌ Lỗi Trợ lý AI: ' + err.message);
+      showRollbackToast('Lỗi Trợ lý AI: ' + err.message);
     } finally {
       setAiLoading(false);
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1038,14 +1049,14 @@ export default function AdminStudio() {
         if (newHtml) setBodyHtml(newHtml);
       }, 50);
       clearSelection();
-      log(`✨ Groq Qwen sửa tại chỗ: "${selectedText.slice(0, 30)}..."`, 'done');
-      showRollbackToast('✨ Đã sửa đoạn văn bản thành công!');
+      log(`Trợ lý AI sửa tại chỗ: "${selectedText.slice(0, 30)}..."`, 'done');
+      showRollbackToast('Đã sửa đoạn văn bản thành công!');
     } catch (err) {
       // Rollback nếu lỗi
       setSnapshotStack(s => s.slice(0, -1));
-      setRollbackNotification(`❌ Lỗi inline edit: ${err.message}`);
+      setRollbackNotification(`Lỗi inline edit: ${err.message}`);
       setTimeout(() => setRollbackNotification(''), 3000);
-      log(`❌ Inline edit thất bại: ${err.message}`, 'error');
+      log(`Inline edit thất bại: ${err.message}`, 'error');
     } finally {
       setAiInlineLoading(false);
     }
@@ -1399,7 +1410,7 @@ export default function AdminStudio() {
         const url = await readAsDataURL(f);
         newPhotos.push({
           url,
-          caption: '👁️ AI Vision đang xem ảnh...',
+          caption: 'AI Vision đang xem ảnh...',
           isFeatured: false,
           fileName: f.name,
           isAnalyzingVision: true
@@ -1483,7 +1494,7 @@ export default function AdminStudio() {
       } catch (err) {
         console.error('[Vision Caption Frontend Error]:', err);
         setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, visionError: err.message, isAnalyzingVision: false } : p)));
-        showRollbackToast(`❌ AI Vision lỗi (${photo.fileName}): ${err.message}`);
+        showRollbackToast(`AI Vision lỗi (${photo.fileName}): ${err.message}`);
       }
     });
 
@@ -1519,7 +1530,7 @@ export default function AdminStudio() {
     if (editorRef.current.insertPhoto) {
       editorRef.current.insertPhoto(url, caption);
     } else {
-      const html = `<figure class="image"><img src="${url}" alt="${escHtml(caption)}" /><figcaption>${escHtml(caption || 'Hình ảnh sự kiện tại Trường Đại học Thủ Dầu Một')}</figcaption></figure><p></p>`;
+      const html = `<figure class="image"><img width="400" height="240" src="${url}" alt="${escHtml(caption)}" /><figcaption>${escHtml(caption || 'Hình ảnh sự kiện tại Trường Đại học Thủ Dầu Một')}</figcaption></figure><p></p>`;
       document.execCommand('insertHTML', false, html);
     }
     const updated = editorRef.current.getData ? editorRef.current.getData() : (editorRef.current.innerHTML || '');
@@ -1555,8 +1566,8 @@ export default function AdminStudio() {
       setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, caption, visionError: '', isAnalyzingVision: false } : p));
     } catch (e) {
       setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, visionError: e.message, isAnalyzingVision: false } : p));
-      showRollbackToast(`❌ AI Vision lỗi: ${e.message}`);
-      notify(`❌ Không thể phân tích ảnh bằng AI Vision:\n${e.message}`);
+      showRollbackToast(`AI Vision lỗi: ${e.message}`);
+      notify(`Không thể phân tích ảnh bằng AI Vision:\n${e.message}`);
     }
   };
 
@@ -1593,7 +1604,7 @@ export default function AdminStudio() {
         id: progressMsgId,
         sender: 'ai',
         type: 'progress',
-        title: '⚡ Trợ lý AI: Đang soạn thảo bài viết tự động',
+        title: 'Trợ lý AI: Đang soạn thảo bài viết tự động',
         steps: [
           { id: 'read', text: 'Đang đọc hiểu & bóc tách toàn bộ tư liệu nguồn...', status: 'running' }
         ],
@@ -1708,7 +1719,7 @@ export default function AdminStudio() {
                 ...m,
                 steps: [
                   ...m.steps.map(s => ({ ...s, status: 'done' })),
-                  { id: 'done', text: '✅ Hoàn tất bài báo! Đã lưu CSDL & Tủ Bản Thảo.', status: 'done' }
+                  { id: 'done', text: 'Hoàn tất bài báo! Đã lưu CSDL & Tủ Bản Thảo.', status: 'done' }
                 ]
               } : m));
             }
@@ -1727,8 +1738,8 @@ export default function AdminStudio() {
           { id: 'err', text: 'Lỗi: ' + err.message, status: 'error' }
         ]
       } : m));
-      showRollbackToast('❌ Lỗi AI viết bài: ' + err.message);
-      notify('❌ Không thể tạo bài viết bằng AI:\n' + err.message);
+      showRollbackToast('Lỗi AI viết bài: ' + err.message);
+      notify('Không thể tạo bài viết bằng AI:\n' + err.message);
     } finally {
       setAutopilotLoading(false);
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1754,8 +1765,8 @@ export default function AdminStudio() {
   const insertArticleLinkToChannel = (target) => {
     const url = getPublicArticleUrl();
     const snippet = target === 'fb' 
-      ? `\n\n👉 Đọc toàn văn bài viết tại: ${url}` 
-      : `\n\n🔗 *Đọc toàn văn bài viết tại:*\n${url}`;
+      ? `\n\nĐọc toàn văn bài viết tại: ${url}` 
+      : `\n\n*Đọc toàn văn bài viết tại:*\n${url}`;
     
     if (target === 'fb') {
       setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
@@ -1781,8 +1792,8 @@ export default function AdminStudio() {
     }).join('\n');
 
     const snippet = target === 'fb'
-      ? `\n\n📥 TÀI LIỆU / VĂN BẢN ĐÍNH KÈM:\n${links}`
-      : `\n\n📥 *TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU ĐÍNH KÈM:*\n${links}`;
+      ? `\n\nTÀI LIỆU / VĂN BẢN ĐÍNH KÈM:\n${links}`
+      : `\n\n*TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU ĐÍNH KÈM:*\n${links}`;
 
     if (target === 'fb') {
       setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
@@ -1802,10 +1813,10 @@ export default function AdminStudio() {
     const origin = window.location.origin;
     const links = eventPhotos.slice(0, 5).map((p, i) => {
       const fullUrl = p.url.startsWith('http') ? p.url : `${origin}${p.url.startsWith('/') ? '' : '/'}${p.url}`;
-      return `📸 Ảnh ${i + 1}${p.caption ? ` (${p.caption})` : ''}: ${fullUrl}`;
+      return `Ảnh ${i + 1}${p.caption ? ` (${p.caption})` : ''}: ${fullUrl}`;
     }).join('\n');
 
-    const snippet = `\n\n🖼️ ALBUM HÌNH ẢNH SỰ KIỆN:\n${links}`;
+    const snippet = `\n\nALBUM HÌNH ẢNH SỰ KIỆN:\n${links}`;
     setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
     showRollbackToast(`Đã chèn link ${Math.min(eventPhotos.length, 5)} ảnh vào Facebook!`);
   };
@@ -1823,15 +1834,15 @@ export default function AdminStudio() {
     let docSection = '';
     if (docFiles.length > 0) {
       const origin = window.location.origin;
-      docSection = '\n\n📥 TÀI LIỆU ĐÍNH KÈM:\n' + docFiles.map(f => {
+      docSection = '\n\nTÀI LIỆU ĐÍNH KÈM:\n' + docFiles.map(f => {
         const fileUrl = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
         const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${origin}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
         return `• ${f.name}: ${fullUrl}`;
       }).join('\n');
     }
-    let photoNotice = eventPhotos.length > 0 ? `\n\n📸 (Xem trọn bộ album ${Math.min(eventPhotos.length, 4)} ảnh hoạt động bên dưới 👇)` : '';
+    let photoNotice = eventPhotos.length > 0 ? `\n\n(Xem trọn bộ album ${Math.min(eventPhotos.length, 4)} ảnh hoạt động bên dưới )` : '';
 
-    setFbCaption(`📢 [TIN HOẠT ĐỘNG CÔNG ĐOÀN TDMU]\n\n🔥 ${cleanTitle}\n\n✨ ${summary}\n\n👉 Kính mời quý Thầy/Cô và Đoàn viên xem toàn văn tại:\n${articleUrl}${docSection}${photoNotice}\n\n#CongDoanTDMU #TDMU2026 #HoatDongDoanVien #ChamLoDoanVien`);
+    setFbCaption(`[TIN HOẠT ĐỘNG CÔNG ĐOÀN TDMU]\n\n${cleanTitle}\n\n${summary}\n\nKính mời quý Thầy/Cô và Đoàn viên xem toàn văn tại:\n${articleUrl}${docSection}${photoNotice}\n\n#CongDoanTDMU #TDMU2026 #HoatDongDoanVien #ChamLoDoanVien`);
     showRollbackToast('Đã đồng bộ nội dung bài báo lên Facebook!');
   };
 
@@ -1847,14 +1858,14 @@ export default function AdminStudio() {
     let docSection = '';
     if (docFiles.length > 0) {
       const origin = window.location.origin;
-      docSection = '\n\n📥 *TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU:*\n' + docFiles.map(f => {
+      docSection = '\n\n*TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU:*\n' + docFiles.map(f => {
         const fileUrl = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
         const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${origin}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
         return `• ${f.name}: ${fullUrl}`;
       }).join('\n');
     }
 
-    setZaloText(`*THÔNG BÁO TỪ CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT*\n\n📌 Về việc: *${cleanTitle}*\n\n${summary}\n\n🔗 *Đọc toàn văn bài viết tại Cổng thông tin:*\n${articleUrl}${docSection}\n\nTrân trọng kính thông báo!\n— BAN THƯỜNG VỤ CÔNG ĐOÀN TRƯỜNG`);
+    setZaloText(`*THÔNG BÁO TỪ CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT*\n\nVề việc: *${cleanTitle}*\n\n${summary}\n\n*Đọc toàn văn bài viết tại Cổng thông tin:*\n${articleUrl}${docSection}\n\nTrân trọng kính thông báo!\n- BAN THƯỜNG VỤ CÔNG ĐOÀN TRƯỜNG`);
     showRollbackToast('Đã đồng bộ nội dung bài báo lên Zalo OA!');
   };
 
@@ -2013,7 +2024,7 @@ export default function AdminStudio() {
       }).then(r => r.json());
 
       if (res.success) {
-        showRollbackToast(`✅ ${res.message}`);
+        showRollbackToast(`${res.message}`);
         await fetchChannelAccounts();
         setAccountModalOpen(false);
       } else {
@@ -2113,14 +2124,14 @@ export default function AdminStudio() {
             clearInterval(pollTimer);
             setZaloBotStatus(checkJson.data);
             setZaloQrStatus('success');
-            setZaloQrMessage(`🎉 Kết nối thành công với tài khoản: ${checkJson.data.botInfo?.name || 'Bot Zalo'}!`);
+            setZaloQrMessage(`Kết nối thành công với tài khoản: ${checkJson.data.botInfo?.name || 'Bot Zalo'}!`);
             setTimeout(() => {
               setZaloQrModalOpen(false);
-              showRollbackToast(`✅ Đã kết nối Bot: ${checkJson.data.botInfo?.name}`);
+              showRollbackToast(`Đã kết nối Bot: ${checkJson.data.botInfo?.name}`);
             }, 1500);
           } else if (checkJson.data?.qrState?.status === 'scanned') {
             setZaloQrStatus('scanned');
-            setZaloQrMessage(`📱 Đã quét bởi [${checkJson.data.qrState.displayName || 'Bạn'}]. Vui lòng bấm Xác nhận trên điện thoại!`);
+            setZaloQrMessage(`Đã quét bởi [${checkJson.data.qrState.displayName || 'Bạn'}]. Vui lòng bấm Xác nhận trên điện thoại!`);
           } else if (checkJson.data?.qrState?.status === 'expired') {
             setZaloQrStatus('expired');
             setZaloQrMessage('Mã QR đã hết hạn, vui lòng bấm "Tạo lại mã"!');
@@ -2154,7 +2165,7 @@ export default function AdminStudio() {
   const sendZaloMessage = async () => {
     const fullContent = (zaloText || `[CÔNG ĐOÀN TDMU] ${title || 'Bản tin'}\n\n${sapo || ''}`).trim();
     const linkUrl = getPublicArticleUrl();
-    const finalMsg = `${fullContent}\n\n🔗 Xem chi tiết: ${linkUrl}`;
+    const finalMsg = `${fullContent}\n\nXem chi tiết: ${linkUrl}`;
 
     // NẾU LÀ CHẾ ĐỘ GỬI VÀO NHÓM ZALO
     if (zaloTargetMode === 'group') {
@@ -2177,14 +2188,14 @@ export default function AdminStudio() {
           });
           const json = await res.json();
           if (json.success) {
-            notify(`🎉 BOT ĐÃ TỰ ĐỘNG ĐẨY TIN VÀO NHÓM ZALO THÀNH CÔNG 100%!\n\n🤖 Tài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\n👥 Nhóm nhận: ${targetLink}\n⏰ Thời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
-            showRollbackToast('🚀 Đã gửi bài viết vào Nhóm Zalo qua Bot tự động!');
+            notify(`BOT ĐÃ TỰ ĐỘNG ĐẨY TIN VÀO NHÓM ZALO THÀNH CÔNG 100%!\n\nTài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\nNhóm nhận: ${targetLink}\n⏰ Thời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
+            showRollbackToast('Đã gửi bài viết vào Nhóm Zalo qua Bot tự động!');
             return;
           } else {
             throw new Error(json.error || 'Không thể gửi tin');
           }
         } catch (err) {
-          notify(`⚠️ Bot chưa gửi được vào nhóm: ${err.message}\n\nHệ thống sẽ chuyển sang chế độ mở nhóm 1-chạm giúp bạn gửi ngay!`);
+          notify(`Bot chưa gửi được vào nhóm: ${err.message}\n\nHệ thống sẽ chuyển sang chế độ mở nhóm 1-chạm giúp bạn gửi ngay!`);
         } finally {
           setIsPublishingNow(false);
         }
@@ -2194,9 +2205,9 @@ export default function AdminStudio() {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try { await navigator.clipboard.writeText(finalMsg); } catch {}
       }
-      showRollbackToast(`📋 Đã copy nội dung gửi vào Nhóm Zalo!`);
+      showRollbackToast(`Đã copy nội dung gửi vào Nhóm Zalo!`);
       window.open(targetLink, '_blank');
-      notify(`🎉 ĐÃ CHUẨN BỊ GỬI VÀO NHÓM ZALO!\n\n1. Toàn bộ nội dung bài viết và đường link đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Nhóm Zalo đang được mở trên trình duyệt/ứng dụng của bạn.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi ngay vào nhóm!\n\n💡 MẸO: Bạn có thể bấm nút "Quét Mã QR Kết Nối Bot" để từ lần sau Bot tự động gửi ngầm 100% không cần làm thủ công.`);
+      notify(`ĐÃ CHUẨN BỊ GỬI VÀO NHÓM ZALO!\n\n1. Toàn bộ nội dung bài viết và đường link đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Nhóm Zalo đang được mở trên trình duyệt/ứng dụng của bạn.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi ngay vào nhóm!\n\nMẸO: Bạn có thể bấm nút "Quét Mã QR Kết Nối Bot" để từ lần sau Bot tự động gửi ngầm 100% không cần làm thủ công.`);
       return;
     }
 
@@ -2208,7 +2219,7 @@ export default function AdminStudio() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try { await navigator.clipboard.writeText(finalMsg); } catch {}
     }
-    showRollbackToast(`📋 Đã copy nội dung gửi tới ${rPhone}!`);
+    showRollbackToast(`Đã copy nội dung gửi tới ${rPhone}!`);
 
     setIsPublishingNow(true);
     try {
@@ -2231,7 +2242,7 @@ export default function AdminStudio() {
     }
 
     window.open(`https://zalo.me/${phoneClean}`, '_blank');
-    notify(`🎉 ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\n👉 Bạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
+    notify(`ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
 
   const testChannelConnection = async (ch) => {
@@ -2289,7 +2300,7 @@ export default function AdminStudio() {
       }).then(r => r.json());
 
       if (res.success) {
-        notify(`✅ ${res.message}`);
+        notify(`${res.message}`);
         fetchSchedulesList();
       } else {
         notify('Lỗi hẹn lịch: ' + res.error);
@@ -2304,7 +2315,7 @@ export default function AdminStudio() {
     try {
       const res = await fetch(`/api/publish/schedule/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
-        notify('✅ Đã hủy lịch hẹn thành công!');
+        notify('Đã hủy lịch hẹn thành công!');
         fetchSchedulesList();
       }
     } catch (e) {
@@ -2413,7 +2424,7 @@ export default function AdminStudio() {
       }
       if (res.success) {
         setActiveArticleStatus('pending_review');
-        notify('🎉 Đã gửi bài viết chờ duyệt thành công! Bộ 3 bài (Web, Facebook, Zalo) đã được lưu đồng bộ để Ban Biên Tập thẩm định.');
+        notify('Đã gửi bài viết chờ duyệt thành công! Bộ 3 bài (Web, Facebook, Zalo) đã được lưu đồng bộ để Ban Biên Tập thẩm định.');
         fetchDrafts();
       } else {
         notify('Lỗi: ' + (res.error || res.message || 'Không thể gửi bài'));
@@ -2460,7 +2471,7 @@ export default function AdminStudio() {
             <a href="/ho-so.html" style={{ background: '#F8FAFC', color: '#334155', border: '1px solid #CBD5E1', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: '700', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <i className="fa-solid fa-id-card" /> Hồ Sơ Cá Nhân
             </a>
-            <button type="button" onClick={() => setAuthModalOpen(true)} style={{ background: 'linear-gradient(135deg, #0284C7, #0369A1)', color: '#FFF', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <button type="button" onClick={() => setAuthModalOpen(true)} style={{ background: '#002855', color: '#FFF', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <i className="fa-solid fa-arrow-right-to-bracket" /> Đổi Tài Khoản Cán Bộ
             </button>
           </div>
@@ -2481,7 +2492,7 @@ export default function AdminStudio() {
   }
 
   return (
-    <div style={{ background: '#F8FAFC', height: '100vh', display: 'flex', overflow: 'hidden', color: '#0F172A', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <div className="admin-app-shell">
       <StudioMasterSidebar
         sidebarCollapsed={sidebarCollapsed}
         sidebarHovered={sidebarHovered}
@@ -2489,13 +2500,19 @@ export default function AdminStudio() {
         activeNav={activeNav}
         onNavClick={handleNavClick}
         currentUser={currentUser}
+        isMobile={isMobileViewport}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
       />
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         <StudioTopHeader
           activeNav={activeNav}
-          sidebarCollapsed={sidebarCollapsed}
-          onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+          sidebarCollapsed={isMobileViewport ? !mobileNavOpen : sidebarCollapsed}
+          onToggleSidebar={() => {
+            if (isMobileViewport) setMobileNavOpen((v) => !v);
+            else setSidebarCollapsed((v) => !v);
+          }}
           draftsOpen={draftsOpen}
           onToggleDrafts={() => setDraftsOpen(!draftsOpen)}
           draftsCount={draftsList.length}
@@ -2512,6 +2529,8 @@ export default function AdminStudio() {
           currentUser={currentUser}
           onOpenAuthModal={() => setAuthModalOpen(true)}
         />
+
+        <main className="studio-main-workspace">
 
         {/* 3-PANE STUDIO CANVAS */}
         <div style={{ flex: 1, display: activeNav === 'ai-creator' ? 'flex' : 'none', overflow: 'hidden', position: 'relative' }}>
@@ -2566,9 +2585,9 @@ export default function AdminStudio() {
             <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', padding: '0 16px', height: '40px', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '2px' }}>
                 {[
-                  { id: 'web', label: '📰 Website (Gốc)', cls: 'active-web' },
-                  { id: 'fb', label: '📘 Facebook', cls: 'active-fb' },
-                  { id: 'zalo', label: '💬 Zalo', cls: 'active-zalo' },
+                  { id: 'web', label: 'Website (Gốc)', cls: 'active-web' },
+                  { id: 'fb', label: 'Facebook', cls: 'active-fb' },
+                  { id: 'zalo', label: 'Zalo', cls: 'active-zalo' },
                   { id: 'schedule', label: '⏰ Hẹn Lịch', cls: 'active-sched' }
                 ].map(tab => (
                   <button key={tab.id} onClick={() => setActiveChannel(tab.id)} className={`tab-btn ${activeChannel === tab.id ? tab.cls : ''}`}>{tab.label}</button>
@@ -2785,6 +2804,7 @@ export default function AdminStudio() {
             onGoToEditor={() => setActiveNav('ai-creator')}
           />
         </div>
+        </main>
       </div>
 
       {/* ── AI SETTINGS MODAL ────────────────────────────────────────── */}

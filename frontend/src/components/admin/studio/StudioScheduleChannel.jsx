@@ -22,7 +22,7 @@ export default function StudioScheduleChannel({
           <div>
             <label style={{ fontSize: '12px', fontWeight: '700', color: '#002855', display: 'block', marginBottom: '6px' }}>Chọn các kênh đăng:</label>
             <div style={{ display: 'flex', gap: '12px' }}>
-              {[['web', '📰 Website'], ['fb', '📘 Facebook'], ['zalo', '💬 Zalo OA']].map(([ch, label]) => (
+              {[['web', 'Website'], ['fb', 'Facebook'], ['zalo', 'Zalo OA']].map(([ch, label]) => (
                 <label key={ch} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}>
                   <input type="checkbox" checked={scheduleChannels[ch]} onChange={e => setScheduleChannels(p => ({ ...p, [ch]: e.target.checked }))} style={{ width: '15px', height: '15px' }} />
                   {label}
@@ -33,10 +33,10 @@ export default function StudioScheduleChannel({
 
           <div>
             <label style={{ fontSize: '12px', fontWeight: '700', color: '#002855', display: 'block', marginBottom: '6px' }}>Thời gian xuất bản:</label>
-            <input type="datetime-local" value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }} />
+            <input type="datetime-local" value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }} />
           </div>
 
-          <button onClick={onConfirmSchedule} className="action-btn" style={{ background: 'linear-gradient(135deg,#7C3AED,#6D28D9)', color: 'white', justifyContent: 'center', fontWeight: '700', padding: '10px 16px', marginTop: '6px' }}>
+          <button onClick={onConfirmSchedule} className="action-btn" style={{ background: '#002855', color: 'white', justifyContent: 'center', fontWeight: '700', padding: '10px 16px', marginTop: '6px' }}>
             <i className="fa-solid fa-clock" /> Xác Nhận Lập Lịch Tự Động
           </button>
         </div>
@@ -64,12 +64,12 @@ export default function StudioScheduleChannel({
                     <div style={{ fontWeight: '700', color: '#0F172A', marginBottom: '3px' }}>{sch.title || ('Bài viết ID #' + sch.articleId)}</div>
                     <div style={{ color: '#64748B', fontSize: '11px', display: 'flex', gap: '12px' }}>
                       <span>⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}</span>
-                      <span>📡 Kênh: {(sch.channels || [sch.channel]).join(', ').toUpperCase()}</span>
+                      <span>Kênh: {(sch.channels || [sch.channel]).join(', ').toUpperCase()}</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: '700', background: sch.status === 'done' ? '#DCFCE7' : sch.status === 'failed' ? '#FEE2E2' : '#FEF3C7', color: sch.status === 'done' ? '#166534' : sch.status === 'failed' ? '#991B1B' : '#92400E' }}>
-                      {sch.status === 'done' ? '✓ ĐÃ PHÁT HÀNH' : sch.status === 'failed' ? '⚠ LỖI' : '⏳ CHỜ ĐẾN GIỜ'}
+                      {sch.status === 'done' ? 'ĐÃ PHÁT HÀNH' : sch.status === 'failed' ? 'LỖI' : '⏳ CHỜ ĐẾN GIỜ'}
                     </span>
                     {sch.status === 'pending' && (
                       <button onClick={() => onCancelSchedule(sch.id)} style={{ background: '#FEE2E2', border: 'none', color: '#DC2626', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '11px', fontWeight: '700' }} title="Hủy lịch hẹn">Hủy</button>

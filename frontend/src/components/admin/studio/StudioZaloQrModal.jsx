@@ -11,11 +11,11 @@ export default function StudioZaloQrModal({
   if (!isOpen) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0, 15, 38, 0.75)', backdropFilter: 'blur(5px)', zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0, 15, 38, 0.75)',  zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
       <div style={{ background: '#FFFFFF', borderRadius: '16px', maxWidth: '450px', width: '100%', boxShadow: '0 20px 50px rgba(0,0,0,0.3)', border: '2px solid #0068FF', overflow: 'hidden', animation: 'fadeIn 0.2s ease-out' }}>
-        <div style={{ background: 'linear-gradient(135deg, #002855, #0068FF)', padding: '16px 20px', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ background: '#0068FF', padding: '16px 20px', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-robot" style={{ fontSize: '20px', color: '#60A5FA' }} />
+            <i className="fa-solid fa-comment-dots" style={{ fontSize: '20px', color: '#60A5FA' }} />
             <div>
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800' }}>KẾT NỐI BOT ZALO TỰ ĐỘNG</h3>
               <div style={{ fontSize: '11px', color: '#BFDBFE' }}>Tự động bắn tin vào nhóm Zalo 100% ngầm</div>
@@ -25,14 +25,14 @@ export default function StudioZaloQrModal({
             onClick={onClose}
             style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', borderRadius: '50%', width: '28px', height: '28px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            ✕
+            
           </button>
         </div>
 
         <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' }}>
           <div style={{ width: '260px', height: '260px', borderRadius: '12px', border: '2px dashed #93C5FD', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
             {zaloQrImage ? (
-              <img src={zaloQrImage} alt="Zalo QR Code" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              <img width="400" height="240" src={zaloQrImage} alt="Zalo QR Code" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', color: '#0068FF' }}>
                 <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '32px' }} />

@@ -19,14 +19,14 @@ export default function StudioOmnichannelModal({
   if (!isOpen) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',  zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div style={{ background: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '620px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: '16px 22px', background: 'linear-gradient(135deg,#002855,#1E40AF)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '16px 22px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: '800' }}>
             <i className="fa-solid fa-satellite-dish" style={{ color: '#38BDF8' }} />
             <span>Xuất Bản Đa Kênh Tức Thì (Omnichannel Sync)</span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '20px', cursor: 'pointer', lineHeight: '1' }}>✕</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '20px', cursor: 'pointer', lineHeight: '1' }}></button>
         </div>
 
         <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '70vh', overflowY: 'auto' }}>
@@ -45,8 +45,8 @@ export default function StudioOmnichannelModal({
                 <input type="checkbox" checked={omniChannels.web} onChange={e => setOmniChannels(p => ({ ...p, web: e.target.checked }))} style={{ marginTop: '3px', width: '16px', height: '16px' }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: '13px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>🌐 Cổng Website Công Đoàn (Website Gốc)</span>
-                    <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#166534', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>MSSQL Live</span>
+                    <span>Cổng Website Công Đoàn (Website Gốc)</span>
+                    <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#166534', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>hệ thống Live</span>
                   </div>
                   <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Cập nhật trạng thái 'Đã Xuất Bản' trong CSDL và hiển thị ra trang chủ tin tức.</div>
                 </div>
@@ -117,17 +117,17 @@ export default function StudioOmnichannelModal({
               </div>
               {publishResult.results?.web && (
                 <div style={{ fontSize: '12px', color: '#15803D' }}>
-                  🌐 <strong>Website:</strong> {publishResult.results.web.message} (<a href={publishResult.results.web.url} target="_blank" rel="noreferrer" style={{ color: '#0284C7', textDecoration: 'underline' }}>Xem bài viết</a>)
+                  <strong>Website:</strong> {publishResult.results.web.message} (<a href={publishResult.results.web.url} target="_blank" rel="noreferrer" style={{ color: '#0284C7', textDecoration: 'underline' }}>Xem bài viết</a>)
                 </div>
               )}
               {publishResult.results?.facebook && (
                 <div style={{ fontSize: '12px', color: '#1D4ED8' }}>
-                  📘 <strong>Facebook:</strong> {publishResult.results.facebook.message} (<a href={publishResult.results.facebook.permalinkUrl} target="_blank" rel="noreferrer" style={{ color: '#1877F2', textDecoration: 'underline' }}>Xem bài Fanpage</a>)
+                  <strong>Facebook:</strong> {publishResult.results.facebook.message} (<a href={publishResult.results.facebook.permalinkUrl} target="_blank" rel="noreferrer" style={{ color: '#1877F2', textDecoration: 'underline' }}>Xem bài Fanpage</a>)
                 </div>
               )}
               {publishResult.results?.zalo && (
                 <div style={{ fontSize: '12px', color: '#0369A1' }}>
-                  💬 <strong>Zalo OA:</strong> {publishResult.results.zalo.message} (Mã tin: {publishResult.results.zalo.messageId})
+                  <strong>Zalo OA:</strong> {publishResult.results.zalo.message} (Mã tin: {publishResult.results.zalo.messageId})
                 </div>
               )}
             </div>
@@ -141,7 +141,7 @@ export default function StudioOmnichannelModal({
           <button
             onClick={onPublishNow}
             disabled={isPublishingNow}
-            style={{ padding: '9px 20px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg,#002855,#2563EB)', color: 'white', fontSize: '12.5px', fontWeight: '800', cursor: isPublishingNow ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(37,99,235,0.3)' }}
+            style={{ padding: '9px 20px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12.5px', fontWeight: '800', cursor: isPublishingNow ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(37,99,235,0.3)' }}
           >
             {isPublishingNow ? (
               <>
@@ -149,7 +149,7 @@ export default function StudioOmnichannelModal({
               </>
             ) : (
               <>
-                <i className="fa-solid fa-paper-plane" /> 🚀 Phát Hành Đa Kênh Ngay
+                <i className="fa-solid fa-paper-plane" /> Phát Hành Đa Kênh Ngay
               </>
             )}
           </button>

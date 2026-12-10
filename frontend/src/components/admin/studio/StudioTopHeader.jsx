@@ -178,18 +178,18 @@ export default function StudioTopHeader({
               title="Mở Soạn Thảo & Biên Tập Tin Bài"
             >
               <i className="fa-solid fa-pen-nib" aria-hidden="true" />
-              <span>Soạn bài mới</span>
+              <span className="studio-hide-mobile">Soạn bài mới</span>
             </button>
             <button
               type="button"
               onClick={onOpenSettings}
-              className="action-btn studio-btn-secondary"
+              className="action-btn studio-btn-secondary studio-hide-mobile"
               title="Cấu hình khóa API cho Groq và Gemini"
             >
               <i className="fa-solid fa-sliders" aria-hidden="true" />
               <span>Cài đặt AI</span>
             </button>
-            <Link to="/" className="studio-icon-btn" title="Mở Cổng thông tin" aria-label="Mở Cổng thông tin">
+            <Link to="/" className="studio-icon-btn studio-hide-mobile" title="Mở Cổng thông tin" aria-label="Mở Cổng thông tin">
               <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
             </Link>
           </>

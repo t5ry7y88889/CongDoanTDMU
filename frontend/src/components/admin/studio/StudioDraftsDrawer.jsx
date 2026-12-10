@@ -64,7 +64,7 @@ export default function StudioDraftsDrawer({
                 <div style={{ fontSize: '12px', fontWeight: isActive ? '800' : '600', color: isActive ? '#1D4ED8' : (isRev ? '#DC2626' : '#1E293B'), lineHeight: '1.4', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                   {d.title || 'Bản thảo chưa đặt tên'}
                 </div>
-                <button onClick={e => onDeleteDraft(d.id, e)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', fontSize: '11px', padding: '0 2px' }} title="Xóa">✕</button>
+                <button onClick={e => onDeleteDraft(d.id, e)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', fontSize: '11px', padding: '0 2px' }} title="Xóa"></button>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
@@ -77,7 +77,7 @@ export default function StudioDraftsDrawer({
                 <span>
                   {isRev && <span style={{ color: '#DC2626', fontWeight: '700' }}>↩️ Sửa | </span>}
                   {isPend && <span style={{ color: '#D97706', fontWeight: '700' }}>⏳ Chờ | </span>}
-                  {isAppr && <span style={{ color: '#16A34A', fontWeight: '700' }}>✅ Duyệt | </span>}
+                  {isAppr && <span style={{ color: '#16A34A', fontWeight: '700' }}>Duyệt | </span>}
                   {(() => { try { const dt = new Date(d.updatedAt || d.createdAt); return isNaN(dt) ? 'Bản nháp' : dt.toLocaleDateString('vi-VN'); } catch { return 'Bản nháp'; } })()}
                 </span>
                 <span style={{ background: isActive ? '#BFDBFE' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#1D4ED8' : '#475569', fontWeight: '700' }}>#{d.id}</span>

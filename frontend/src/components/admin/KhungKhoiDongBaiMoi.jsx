@@ -89,7 +89,7 @@ export default function KhungKhoiDongBaiMoi({
       style={{
         flex: 1,
         overflowY: 'auto',
-        background: 'linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%)',
+        background: '#002855',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -320,7 +320,7 @@ export default function KhungKhoiDongBaiMoi({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {eventPhotos.map((photo, i) => (
                   <div key={i} style={{ position: 'relative', width: '60px', height: '60px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #CBD5E1' }}>
-                    <img src={typeof photo === 'string' ? photo : (photo.dataUrl || photo.url)} alt="Event" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img width="400" height="240" src={typeof photo === 'string' ? photo : (photo.dataUrl || photo.url)} alt="Event" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     {onRemovePhoto && (
                       <button
                         onClick={() => onRemovePhoto(i)}
@@ -353,8 +353,7 @@ export default function KhungKhoiDongBaiMoi({
               borderRadius: '8px',
               padding: '12px 14px',
               fontSize: 'clamp(13px, 1.05vw, 14px)',
-              color: '#1E293B',
-              outline: 'none',
+              color: '#1E293B', 
               resize: 'vertical',
               boxSizing: 'border-box',
               fontFamily: 'inherit',
@@ -532,7 +531,7 @@ export default function KhungKhoiDongBaiMoi({
                       }}
                       style={{
                         flex: 1.2,
-                        background: 'linear-gradient(135deg, #002855 0%, #2563EB 100%)',
+                        background: '#002855',
                         color: '#FFF',
                         border: 'none',
                         borderRadius: '6px',
@@ -547,7 +546,7 @@ export default function KhungKhoiDongBaiMoi({
                       }}
                       title="Nạp ngay hồ sơ và kích hoạt AI chấp bút bài báo trực tiếp"
                     >
-                      {isLoadingThis ? <i className="fa-solid fa-spinner fa-spin" /> : <i className="fa-solid fa-bolt" />}
+                      {isLoadingThis ? <i className="fa-solid fa-spinner fa-spin" /> : <i className="fa-solid fa-paper-plane" />}
                       Viết ngay
                     </button>
                   </div>
@@ -679,7 +678,7 @@ export default function KhungKhoiDongBaiMoi({
                           if (onLoadSampleDossier) await onLoadSampleDossier(dossier, true);
                         }}
                         style={{
-                          background: 'linear-gradient(135deg, #002855 0%, #2563EB 100%)',
+                          background: '#002855',
                           color: '#FFF',
                           border: 'none',
                           padding: '8px 16px',

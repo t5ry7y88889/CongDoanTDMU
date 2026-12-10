@@ -46,11 +46,11 @@ export default function StudioFacebookChannel({
               <select
                 value={selectedFbAccId}
                 onChange={e => setSelectedFbAccId(e.target.value)}
-                style={{ padding: '5px 8px', borderRadius: '6px', border: '1.5px solid #93C5FD', fontSize: '12px', fontWeight: '700', color: '#0F172A', background: '#FFF', outline: 'none', maxWidth: '240px' }}
+                style={{ padding: '5px 8px', borderRadius: '6px', border: '1.5px solid #93C5FD', fontSize: '12px', fontWeight: '700', color: '#0F172A', background: '#FFF',  maxWidth: '240px' }}
               >
                 {(channelAccounts.facebook || []).map(acc => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.name} {acc.isDefault ? '★ (Mặc định)' : ''} {acc.pageName ? `[${acc.pageName}]` : ''}
+                    {acc.name} {acc.isDefault ? '(Mặc định)' : ''} {acc.pageName ? `[${acc.pageName}]` : ''}
                   </option>
                 ))}
               </select>
@@ -59,7 +59,7 @@ export default function StudioFacebookChannel({
                 style={{ padding: '5px 9px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#FFF', color: '#1D4ED8', fontSize: '11px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                 title="Cấu hình Access Token, Page ID của tài khoản này"
               >
-                ⚙️ Cài đặt Token
+                Cài đặt Token
               </button>
               <button
                 onClick={() => openNewAccountModal('facebook')}
@@ -96,22 +96,22 @@ export default function StudioFacebookChannel({
               </span>
             </div>
             <span style={{ fontSize: '11px', color: '#64748B', whiteSpace: 'nowrap' }}>
-              🔗 {activeArticleId ? `ID: #${activeArticleId}` : 'Bản nháp Canvas'}
+              {activeArticleId ? `ID: #${activeArticleId}` : 'Bản nháp Canvas'}
             </span>
           </div>
 
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={generateFbWithAi} className="action-btn" style={{ background: 'linear-gradient(135deg, #1877F2, #0284C7)', color: 'white', fontWeight: '800', boxShadow: '0 2px 6px rgba(24,119,242,0.25)' }} title="AI tự động phân tích bài báo và viết caption Facebook chuẩn tương tác, tự đính kèm đầy đủ link bài và file">
-              ⚡ AI Tối Ưu Caption
+            <button onClick={generateFbWithAi} className="action-btn" style={{ background: '#1877F2', color: 'white', fontWeight: '800', boxShadow: '0 2px 6px rgba(24,119,242,0.25)' }} title="AI tự động phân tích bài báo và viết caption Facebook chuẩn tương tác, tự đính kèm đầy đủ link bài và file">
+              AI Tối Ưu Caption
             </button>
             <button onClick={syncFbFromWeb} className="action-btn" style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', fontWeight: '700' }} title="Đồng bộ tức thì tiêu đề, sapo, link bài và danh sách file vào caption">
-              🔄 Đồng Bộ Nhanh
+              Đồng Bộ Nhanh
             </button>
             <button onClick={() => insertArticleLinkToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#0284C7', border: '1px solid #BAE6FD', fontWeight: '700', fontSize: '11.5px' }} title="Chèn nhanh link công khai của bài báo vào caption">
-              🔗 Chèn Link Bài
+              Chèn Link Bài
             </button>
             <button onClick={() => insertDocLinksToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#059669', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn link tải toàn bộ tài liệu đính kèm vào caption">
-              📎 Chèn Link File ({attachedFiles.filter(f => f.type !== 'image').length})
+              Chèn Link File ({attachedFiles.filter(f => f.type !== 'image').length})
             </button>
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '600' }}>Tỷ lệ:</span>
@@ -123,7 +123,7 @@ export default function StudioFacebookChannel({
 
           <div style={{ background: '#FFFFFF', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #002855, #1877F2)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '14px', flexShrink: 0, boxShadow: '0 2px 6px rgba(0,40,85,0.2)' }}>
+              <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#1877F2', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '14px', flexShrink: 0, boxShadow: '0 2px 6px rgba(0,40,85,0.2)' }}>
                 CĐ
               </div>
               <div>
@@ -142,7 +142,7 @@ export default function StudioFacebookChannel({
               onChange={e => setFbCaption(e.target.value)}
               placeholder="Bạn đang nghĩ gì? Hãy soạn caption Facebook hấp dẫn chuẩn tương tác mạng xã hội..."
               rows={9}
-              style={{ width: '100%', padding: '12px', border: '1px solid #E2E8F0', borderRadius: '8px', fontSize: '13.5px', lineHeight: '1.65', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', resize: 'vertical', background: '#FBFCFE' }}
+              style={{ width: '100%', padding: '12px', border: '1px solid #E2E8F0', borderRadius: '8px', fontSize: '13.5px', lineHeight: '1.65',  boxSizing: 'border-box', fontFamily: 'inherit', resize: 'vertical', background: '#FBFCFE' }}
             />
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
@@ -201,7 +201,7 @@ export default function StudioFacebookChannel({
                       style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #BAE6FD', background: '#FFF', color: '#0284C7', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
                       title="Nạp toàn bộ ảnh sự kiện đã phân tích trong hồ sơ"
                     >
-                      🖼️ Nạp ảnh hồ sơ ({eventPhotos.length})
+                      Nạp ảnh hồ sơ ({eventPhotos.length})
                     </button>
                   )}
                   {fbSelectedPhotos.length > 0 && (
@@ -210,7 +210,7 @@ export default function StudioFacebookChannel({
                       style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FFF', color: '#DC2626', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
                       title="Xóa toàn bộ ảnh đã chọn"
                     >
-                      ✕ Xóa hết
+                      Xóa hết
                     </button>
                   )}
                 </div>
@@ -228,7 +228,7 @@ export default function StudioFacebookChannel({
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', maxHeight: '160px', overflowY: 'auto', padding: '4px' }}>
                   {fbSelectedPhotos.map((url, idx) => (
                     <div key={idx} style={{ position: 'relative', width: '74px', height: '74px', borderRadius: '8px', overflow: 'hidden', border: '2px solid #1877F2', flexShrink: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                      <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img width="400" height="240" src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       <span style={{ position: 'absolute', bottom: '2px', left: '2px', background: 'rgba(0,0,0,0.65)', color: 'white', borderRadius: '4px', padding: '0 4px', fontSize: '9px', fontWeight: '800' }}>
                         #{idx + 1}
                       </span>
@@ -240,7 +240,7 @@ export default function StudioFacebookChannel({
                         style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(220,38,38,0.85)', color: 'white', border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: '900' }}
                         title="Gỡ ảnh này khỏi bài đăng"
                       >
-                        ✕
+                        
                       </button>
                     </div>
                   ))}
@@ -262,7 +262,7 @@ export default function StudioFacebookChannel({
           }}>
             <i className="fa-solid fa-circle-check" style={{ color: '#0284C7', fontSize: '15px', flexShrink: 0 }} />
             <div>
-              Nội dung và ảnh Facebook được hệ thống tự động lưu vào bản thảo khi bạn bấm nút <strong>&quot;💾 Lưu Bản Thảo&quot;</strong> ở thanh công cụ trên cùng.
+              Nội dung và ảnh Facebook được hệ thống tự động lưu vào bản thảo khi bạn bấm nút <strong>&quot;Lưu Bản Thảo&quot;</strong> ở thanh công cụ trên cùng.
             </div>
           </div>
         </div>
@@ -274,7 +274,7 @@ export default function StudioFacebookChannel({
 
           <div style={{ background: '#FFFFFF', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', border: '1px solid #CBD5E1' }}>
             <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: '1px solid #F1F5F9' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg,#002855,#1877F2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '13px', fontWeight: '800', flexShrink: 0 }}>
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#1877F2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '13px', fontWeight: '800', flexShrink: 0 }}>
                 CĐ
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -307,32 +307,32 @@ export default function StudioFacebookChannel({
 
             {fbSelectedPhotos.length === 1 && (
               <div style={{ width: '100%', height: '220px', overflow: 'hidden', background: '#000' }}>
-                <img src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img width="400" height="240" src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
             )}
             {fbSelectedPhotos.length === 2 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px', height: '180px', background: '#000' }}>
                 {fbSelectedPhotos.slice(0, 2).map((url, i) => (
-                  <img key={i} src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img width="400" height="240" key={i} src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ))}
               </div>
             )}
             {fbSelectedPhotos.length === 3 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '2px', height: '200px', background: '#000' }}>
-                <img src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img width="400" height="240" src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 <div style={{ display: 'grid', gridTemplateRows: '1fr 1fr', gap: '2px', height: '100%' }}>
-                  <img src={fbSelectedPhotos[1]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
-                  <img src={fbSelectedPhotos[2]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
+                  <img width="400" height="99" src={fbSelectedPhotos[1]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
+                  <img width="400" height="99" src={fbSelectedPhotos[2]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
                 </div>
               </div>
             )}
             {fbSelectedPhotos.length >= 4 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px', height: '200px', background: '#000' }}>
-                <img src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
-                <img src={fbSelectedPhotos[1]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
-                <img src={fbSelectedPhotos[2]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
+                <img width="400" height="99" src={fbSelectedPhotos[0]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
+                <img width="400" height="99" src={fbSelectedPhotos[1]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
+                <img width="400" height="99" src={fbSelectedPhotos[2]} alt="" style={{ width: '100%', height: '99px', objectFit: 'cover' }} />
                 <div style={{ position: 'relative', width: '100%', height: '99px' }}>
-                  <img src={fbSelectedPhotos[3]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img width="400" height="240" src={fbSelectedPhotos[3]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   {fbSelectedPhotos.length > 4 && (
                     <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', fontWeight: '800' }}>
                       +{fbSelectedPhotos.length - 3}
@@ -344,14 +344,14 @@ export default function StudioFacebookChannel({
 
             <div style={{ padding: '8px 14px', borderTop: '1px solid #F1F5F9', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#65676B' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '13px' }}>👍❤️</span>
+                <span style={{ fontSize: '13px' }}></span>
                 <span>{activeDossier?.likesCount || 0}</span>
               </div>
               <div>{activeDossier?.commentsCount || 0} bình luận · {activeDossier?.sharesCount || 0} chia sẻ</div>
             </div>
 
             <div style={{ padding: '6px 14px', display: 'flex', justifyContent: 'space-around', background: '#FFF' }}>
-              {['👍 Thích', '💬 Bình luận', '↗️ Chia sẻ'].map(a => (
+              {['Thích', 'Bình luận', '↗️ Chia sẻ'].map(a => (
                 <button key={a} style={{ background: 'none', border: 'none', padding: '6px 12px', fontSize: '13px', color: '#65676B', fontWeight: '700', cursor: 'pointer', borderRadius: '6px', transition: 'background 0.2s' }}>
                   {a}
                 </button>

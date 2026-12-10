@@ -60,7 +60,7 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
       }).then(r => r.json());
 
       if (res.success) {
-        notify('✅ Đã phê duyệt bài viết! Bài viết đã mở khóa sẵn sàng để xuất bản đa kênh.');
+        notify('Đã phê duyệt bài viết! Bài viết đã mở khóa sẵn sàng để xuất bản đa kênh.');
         loadArticles();
         if (reviewModalArticle && reviewModalArticle.id === articleId) {
           setReviewModalArticle(prev => ({ ...prev, status: 'approved', reviewNotes: notes }));
@@ -258,25 +258,26 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
         </div>
 
         {/* Ô tìm kiếm */}
-        <div style={{ display: 'flex', alignItems: 'center', background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '6px 12px', width: '280px' }}>
-          <i className="fa-solid fa-magnifying-glass" style={{ color: '#94A3B8', marginRight: '8px' }} />
+        <div style={{ display: 'flex', alignItems: 'center', background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '6px 12px', width: '280px', maxWidth: '100%' }}>
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ color: '#64748B', marginRight: '8px' }} />
           <input
             type="text"
+            aria-label="Tìm bài viết theo tiêu đề, tác giả"
             placeholder="Tìm theo tiêu đề, tác giả..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '13px', color: '#1E293B' }}
+            style={{ border: 'none', background: 'transparent', width: '100%', fontSize: '13px', color: '#1E293B' }}
           />
           {search && (
-            <button onClick={() => setSearch('')} style={{ border: 'none', background: 'transparent', color: '#94A3B8', cursor: 'pointer', padding: 0 }}>
-              <i className="fa-solid fa-xmark" />
+            <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setSearch('')} style={{ border: 'none', background: 'transparent', color: '#64748B', cursor: 'pointer', padding: 0 }}>
+              <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
       {/* Bảng danh sách bài viết chuẩn hóa */}
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center', color: '#64748B' }}>
             <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#2563EB' }} />
@@ -335,10 +336,12 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
                     {/* Tiêu đề bài viết & Ảnh Thumbnail & 3 Định dạng */}
                     <td style={{ padding: '12px 14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div
+                        <button
+                          type="button"
                           style={{
                             width: '48px',
                             height: '36px',
+                            padding: 0,
                             borderRadius: '5px',
                             overflow: 'hidden',
                             background: '#0F172A',
@@ -353,17 +356,20 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
                               setReviewModalArticle(article);
                             }
                           }}
-                          title={isPublished ? "Bài viết đã đăng - Bấm để xem trên Cổng thông tin" : "Bấm để thẩm định bài viết"}
+                          aria-label={isPublished ? `Xem bài viết ${article.title || 'chưa đặt tên'}` : `Thẩm định bài viết ${article.title || 'chưa đặt tên'}`}
                         >
                           <img
                             src={article.image ? (article.image.startsWith('http') || article.image.startsWith('/') ? article.image : '/' + article.image) : '/images/banner.jpg'}
                             alt=""
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            width="48"
+                            height="36"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                             onError={(e) => { e.target.onerror = null; e.target.src = '/images/banner.jpg'; }}
                           />
-                        </div>
+                        </button>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div
+                          <button
+                            type="button"
                             onClick={() => {
                               if (isPublished) {
                                 window.open(`/bai-viet.html?id=${article.id}`, '_blank');
@@ -371,22 +377,35 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
                                 setReviewModalArticle(article);
                               }
                             }}
-                            style={{ fontWeight: '700', color: '#002855', cursor: 'pointer', marginBottom: '2px', lineHeight: 1.3 }}
+                            style={{
+                              fontWeight: '700',
+                              color: '#002855',
+                              cursor: 'pointer',
+                              marginBottom: '2px',
+                              lineHeight: 1.3,
+                              background: 'transparent',
+                              border: 'none',
+                              padding: 0,
+                              textAlign: 'left',
+                              fontSize: 'inherit',
+                              fontFamily: 'inherit'
+                            }}
                             title={isPublished ? "Bài viết đã phát hành - Bấm để xem trực tiếp trên Web" : "Bấm để mở modal thẩm định"}
                           >
                             {article.title || 'Bài viết chưa đặt tên'}
-                          </div>
+                          </button>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={{ background: '#F1F5F9', color: '#475569', padding: '1px 6px', borderRadius: '4px', fontSize: '10.5px' }}>
                               {article.categoryName || 'Chung'}
                             </span>
-                            <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#334155', padding: '1px 4px', borderRadius: '3px' }}>🌐 Web</span>
-                            {hasFb && <span style={{ fontSize: '10px', background: '#DBEAFE', color: '#1D4ED8', padding: '1px 4px', borderRadius: '3px' }}>📘 FB</span>}
-                            {hasZalo && <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '1px 4px', borderRadius: '3px' }}>💬 Zalo</span>}
+                            <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#334155', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Web</span>
+                            {hasFb && <span style={{ fontSize: '10px', background: '#DBEAFE', color: '#1D4ED8', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>FB</span>}
+                            {hasZalo && <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Zalo</span>}
                           </div>
                           {article.reviewNotes && !isPublished && (
-                            <div style={{ fontSize: '11px', color: '#DC2626', marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              ⚠️ <em>{article.reviewNotes}</em>
+                            <div style={{ fontSize: '11px', color: '#B91C1C', marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              <i className="fa-solid fa-triangle-exclamation me-1" aria-hidden="true" />
+                              <em>{article.reviewNotes}</em>
                             </div>
                           )}
                         </div>

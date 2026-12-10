@@ -105,8 +105,7 @@ export default function HopThoaiPhatHanhDaKenh({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(15, 23, 42, 0.75)',
-        backdropFilter: 'blur(6px)',
+        background: 'rgba(15, 23, 42, 0.75)', 
         zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
@@ -134,7 +133,7 @@ export default function HopThoaiPhatHanhDaKenh({
         {/* ─── 1. HEADER ─── */}
         <div style={{
           padding: '16px 24px',
-          background: 'linear-gradient(135deg, #002855 0%, #1E40AF 100%)',
+          background: '#002855',
           color: '#FFF',
           display: 'flex',
           justifyContent: 'space-between',
@@ -152,7 +151,7 @@ export default function HopThoaiPhatHanhDaKenh({
               justifyContent: 'center',
               fontSize: '18px'
             }}>
-              🚀
+              
             </div>
             <div>
               <div style={{ fontSize: '15.5px', fontWeight: '800', letterSpacing: '0.3px' }}>
@@ -179,7 +178,7 @@ export default function HopThoaiPhatHanhDaKenh({
             }}
             title="Đóng cửa sổ"
           >
-            ✕
+            
           </button>
         </div>
 
@@ -196,7 +195,7 @@ export default function HopThoaiPhatHanhDaKenh({
             alignItems: 'center',
             gap: '14px'
           }}>
-            <img
+            <img width="64" height="64"
               src={imageUrl}
               alt=""
               style={{ width: '64px', height: '64px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0, border: '1px solid #CBD5E1' }}
@@ -273,7 +272,7 @@ export default function HopThoaiPhatHanhDaKenh({
                     </span>
                   </div>
                   <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px', lineHeight: '1.4' }}>
-                    Cập nhật trạng thái bài viết sang <strong>"Đã Xuất Bản"</strong> trong cơ sở dữ liệu MSSQL và hiển thị ngay trên trang chủ tin tức Cổng thông tin.
+                    Cập nhật trạng thái bài viết sang <strong>"Đã Xuất Bản"</strong> trên hệ thống và hiển thị ngay trên trang chủ tin tức Cổng thông tin.
                   </div>
                 </div>
               </div>
@@ -356,7 +355,7 @@ export default function HopThoaiPhatHanhDaKenh({
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#0068FF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <i className="fa-solid fa-robot" style={{ fontSize: '16px' }} /> Bot Zalo Tự Động Vào Nhóm Công Đoàn
+                        <i className="fa-solid fa-comment-dots" style={{ fontSize: '16px' }} /> Bot Zalo Tự Động Vào Nhóm Công Đoàn
                       </div>
                       <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
                         Bot Tự Động (zca-js)
@@ -490,7 +489,7 @@ export default function HopThoaiPhatHanhDaKenh({
           flexShrink: 0
         }}>
           <div style={{ fontSize: '12px', color: '#64748B' }}>
-            {publishResults ? '🎉 Đã hoàn thành quy trình phát hành!' : `Đã chọn: ${selectedCount} nền tảng phát hành`}
+            {publishResults ? 'Đã hoàn thành quy trình phát hành!' : `Đã chọn: ${selectedCount} nền tảng phát hành`}
           </div>
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
@@ -518,7 +517,7 @@ export default function HopThoaiPhatHanhDaKenh({
                   padding: '9px 24px',
                   borderRadius: '8px',
                   border: 'none',
-                  background: (isPublishing || selectedCount === 0) ? '#94A3B8' : 'linear-gradient(135deg, #002855 0%, #2563EB 100%)',
+                  background: (isPublishing || selectedCount === 0) ? '#94A3B8' : '#002855',
                   color: '#FFF',
                   fontSize: '13px',
                   fontWeight: '800',

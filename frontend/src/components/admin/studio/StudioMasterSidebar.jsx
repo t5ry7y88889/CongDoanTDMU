@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ROLE_PERMISSIONS, navSections } from './studioHelpers';
 
 export default function StudioMasterSidebar({
@@ -7,9 +7,25 @@ export default function StudioMasterSidebar({
   onHoverChange,
   activeNav,
   onNavClick,
-  currentUser
+  currentUser,
+  isMobile = false,
+  mobileOpen = false,
+  onCloseMobile
 }) {
-  const expanded = !sidebarCollapsed || sidebarHovered;
+  useEffect(() => {
+    if (!isMobile || !mobileOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onCloseMobile?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, mobileOpen, onCloseMobile]);
+
+  if (isMobile && !mobileOpen) {
+    return null;
+  }
+
+  const expanded = isMobile ? true : (!sidebarCollapsed || sidebarHovered);
   const allowedIds = ROLE_PERMISSIONS[currentUser?.role?.toLowerCase()] || ROLE_PERMISSIONS.admin;
 
   const visibleSections = navSections
@@ -19,11 +35,19 @@ export default function StudioMasterSidebar({
     }))
     .filter((sec) => sec.items.length > 0);
 
-  return (
+  const handleSelectItem = (id) => {
+    onNavClick(id);
+    if (isMobile) onCloseMobile?.();
+  };
+
+  const sidebarContent = (
     <aside
+      role={isMobile ? 'dialog' : undefined}
+      aria-modal={isMobile ? 'true' : undefined}
       aria-label="Điều hướng quản trị Công đoàn TDMU"
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
+      className={isMobile ? 'admin-sidebar-mobile' : undefined}
+      onMouseEnter={!isMobile ? () => onHoverChange(true) : undefined}
+      onMouseLeave={!isMobile ? () => onHoverChange(false) : undefined}
       style={{
         width: expanded ? '236px' : '64px',
         background: '#002855',
@@ -37,20 +61,43 @@ export default function StudioMasterSidebar({
         overflow: 'hidden'
       }}
     >
-      <div style={{ height: '54px', padding: '0 14px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-        <img
-          src="/images/logo_cong_doan.png"
-          alt="Logo Công đoàn TDMU"
-          width="34"
-          height="34"
-          style={{ height: '34px', width: '34px', objectFit: 'contain', flexShrink: 0 }}
-          onError={(e) => { e.target.style.display = 'none'; }}
-        />
-        {expanded && (
-          <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-            <div style={{ fontSize: '13px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '0.2px' }}>CÔNG ĐOÀN TDMU</div>
-            <div style={{ fontSize: '10px', color: '#CBD5E1' }}>Hệ thống Truyền thông</div>
-          </div>
+      <div style={{ height: '54px', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          <img
+            src="/images/logo_cong_doan.png"
+            alt="Logo Công đoàn TDMU"
+            width="34"
+            height="34"
+            style={{ height: '34px', width: '34px', objectFit: 'contain', flexShrink: 0 }}
+            onError={(e) => { e.target.style.display = 'none'; }}
+          />
+          {expanded && (
+            <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '13px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '0.2px' }}>CÔNG ĐOÀN TDMU</div>
+              <div style={{ fontSize: '10px', color: '#CBD5E1' }}>Hệ thống Truyền thông</div>
+            </div>
+          )}
+        </div>
+        {isMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Đóng menu điều hướng"
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              border: 'none',
+              color: '#FFFFFF',
+              borderRadius: '6px',
+              width: '36px',
+              height: '36px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer'
+            }}
+          >
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
         )}
       </div>
 
@@ -58,7 +105,7 @@ export default function StudioMasterSidebar({
         {visibleSections.map((sec, si) => (
           <div key={si} style={{ marginBottom: '4px' }}>
             {expanded && (
-              <div style={{ fontSize: '10px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.6px', padding: '8px 10px 4px' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: '700', color: '#CBD5E1', letterSpacing: '0.4px', padding: '8px 10px 4px' }}>
                 {sec.label}
               </div>
             )}
@@ -69,7 +116,7 @@ export default function StudioMasterSidebar({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onNavClick(item.id)}
+                  onClick={() => handleSelectItem(item.id)}
                   aria-current={isActive ? 'page' : undefined}
                   aria-label={collapsed ? item.label : undefined}
                   className={`nav-item ${isActive ? 'active' : ''}`}
@@ -103,12 +150,23 @@ export default function StudioMasterSidebar({
         ))}
       </nav>
 
-      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '10.5px', color: '#94A3B8', display: 'flex', justifyContent: expanded ? 'space-between' : 'center', alignItems: 'center' }}>
+      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '10.5px', color: '#CBD5E1', display: 'flex', justifyContent: expanded ? 'space-between' : 'center', alignItems: 'center' }}>
         {expanded && <span>TDMU CMS v2.0</span>}
-        <span style={{ color: '#CBD5E1', fontSize: '10px', fontWeight: '600' }} title="Hệ thống sẵn sàng">
-          {expanded ? 'Đang hoạt động' : 'v2'}
+        <span style={{ fontSize: '10px', fontWeight: '600' }}>
+          {expanded ? 'Sẵn sàng' : 'v2'}
         </span>
       </div>
     </aside>
   );
+
+  if (isMobile) {
+    return (
+      <>
+        <div className="admin-mobile-backdrop" onClick={onCloseMobile} aria-hidden="true" />
+        {sidebarContent}
+      </>
+    );
+  }
+
+  return sidebarContent;
 }

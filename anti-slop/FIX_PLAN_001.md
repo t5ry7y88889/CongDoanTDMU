@@ -1,0 +1,12 @@
+# Kế Hoạch Xử Lý Toàn Diện 20 Lỗi Anti-Slop Khu Vực Admin (`FIX_PLAN_001`)
+
+Tham chiếu trực tiếp 20 hạng mục trong `anti-slop/audit-001-2026-12-11.md`:
+
+| Pha | Hạng mục xử lý | Tệp trọng tâm | Tiêu chí đạt (Gate) |
+| :--- | :--- | :--- | :--- |
+| **1. Shell, Mobile & Base CSS** | `#1, #5, #6, #8, #15, #16` | `studio.css`, `StudioMasterSidebar.jsx`, `StudioTopHeader.jsx`, `PhongBienTapStudio.jsx`, `RowActionMenu.jsx` | Mobile `375px`: sidebar mở dạng drawer (`0px` chiếm chỗ khi đóng), `headerOverflow: false`, `<main>` landmark = 1, focus ring `:focus-visible` toàn cục, bỏ `outline: none` không có thay thế. |
+| **2. Dữ liệu & Ảnh thật** | `#2, #3` | `QuanLyCoCauToChuc.jsx`, `database.json`, `009_clean_admin_test_junk_and_avatars.sql` | `0` chuỗi `undefined`/`NaN`, bỏ ảnh Unsplash sai người ở `TS. Lê Thị Kim Út` & Banner #2, bỏ `PL-TEST-99` và góp ý test `1`/`123`, đổi link `.html` cũ sang SPA route. |
+| **3. Bảng Điều Hành thực dụng** | `#4, #10, #13, #14, #18` | `QuanLyBangDieuHanh.jsx` | Thay 10 thẻ đếm số 2 tầng bằng khối **Cần xử lý ngay** (bài chờ duyệt, thư góp ý chờ trả lời) + dải 4 chỉ số cốt lõi gọn gàng; bỏ nhãn `"Dữ Liệu Thực Tế Từ CSDL"` và thuật ngữ `MSSQL/dbo.*`. |
+| **4. Đồng bộ 8 phân hệ quản trị** | `#4, #6, #7, #10, #13, #14, #17, #18, #19, #20` | `QuanLyCanBo`, `QuanLyHomThuGopY`, `QuanLyBanners`, `QuanLyPhucLoi`, `QuanLyKhoVanBan`, `QuanLyCauHinhHeThong`, `QuanLyNhatKyTacNghiep`, `QuanLyLichXuatBan` | Toàn bộ nút hành động chính thống nhất `#002855`; bỏ hết `19` viền sọc màu dọc; bỏ eyebrow pill hồng; sửa lưới lẻ `4+1` và cột phản hồi bị bóp; thêm Empty State có hành động rõ ràng; sửa tương phản màu `#94A3B8`/`#10B981`/`#D97706` sang `#475569`/`#15803D`/`#B45309`; gắn `aria-label`/`<label>` cho toàn bộ ô lọc/nhập. |
+| **5. Studio, Kênh Đa Kênh & Modal** | `#5, #6, #9, #11, #12, #13, #15, #16` | `PhongBienTapStudio`, `StudioFacebookChannel`, `StudioZaloChannel`, `StudioCopilotSidebar`, `StudioScheduleChannel`, `StudioDraftsDrawer`, 6 modal | Dọn emoji trang trí, icon AI sáo rỗng, em dash `—`, gradient thừa, `backdropFilter: blur`, thẻ `div/span` giả nút, thêm `width`/`height` cho `<img>`. |
+| **6. Kiểm chứng & Báo cáo** | Toàn bộ `1–20` | Static scan + `antislop-contrast` + `oxlint` + `vite build` + `npm test` + Chrome CDP Desktop/Mobile | `0` lỗi lint, `7/7` test PASS, ảnh chụp xác nhận Desktop `1280×800` & Mobile `375×812`, lưu báo cáo hậu kiểm `audit-001-followup-2026-12-11.md` và `git commit`. |

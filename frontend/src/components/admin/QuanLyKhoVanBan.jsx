@@ -82,7 +82,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
         body: JSON.stringify(formDoc)
       }).then(r => r.json());
       if (res.success) {
-        notify(isEdit ? '✅ Đã cập nhật văn bản!' : '🎉 Đã thêm văn bản mới!');
+        notify(isEdit ? 'Đã cập nhật văn bản!' : 'Đã thêm văn bản mới!');
         setEditingDoc(null);
         loadDocuments();
       } else notify('Lỗi: ' + res.error);
@@ -96,7 +96,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       const res = await fetch(`/api/documents/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setDocuments(prev => prev.filter(d => d.id !== id));
-        notify('✅ Đã xóa văn bản');
+        notify('Đã xóa văn bản');
       }
     } catch (e) { notify('Lỗi: ' + e.message); }
   };
@@ -123,7 +123,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
         body: JSON.stringify(formTpl)
       }).then(r => r.json());
       if (res.success) {
-        notify('🎉 Đã thêm biểu mẫu mẫu mới!');
+        notify('Đã thêm biểu mẫu mẫu mới!');
         setEditingTpl(null);
         loadTemplates();
       } else notify('Lỗi: ' + res.error);
@@ -137,7 +137,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' }).then(r => r.json());
       if (res.success) {
         setTemplates(prev => prev.filter(t => t.id !== id));
-        notify('✅ Đã xóa biểu mẫu');
+        notify('Đã xóa biểu mẫu');
       }
     } catch (e) { notify('Lỗi: ' + e.message); }
   };
@@ -206,10 +206,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002855', margin: 0 }}>Danh Sách Văn Bản Chỉ Đạo &amp; Điều Hành</h3>
             <button
+              type="button"
               onClick={openAddDoc}
-              style={{ background: 'linear-gradient(135deg,#059669,#047857)', color: 'white', border: 'none', padding: '9px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '9px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Văn Bản Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Văn Bản Mới
             </button>
           </div>
 
@@ -334,11 +335,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
 
       {/* MODAL ADD DOC */}
       {editingDoc && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '15px' }}>Thêm Văn Bản Chỉ Đạo Mới</span>
-              <button onClick={() => setEditingDoc(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}>✕</button>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingDoc(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
             </div>
             <form onSubmit={saveDoc} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '12px' }}>
@@ -376,11 +377,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
 
       {/* MODAL ADD TPL */}
       {editingTpl && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '15px' }}>Thêm Biểu Mẫu Nghiệp Vụ Mới</span>
-              <button onClick={() => setEditingTpl(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}>✕</button>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingTpl(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
             </div>
             <form onSubmit={saveTpl} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
