@@ -82,45 +82,45 @@ export const navSections = [
   {
     label: 'TỔNG QUAN',
     items: [
-      { id: 'dashboard', label: 'Bảng Điều Hành', icon: 'fa-solid fa-gauge-high', color: '#38BDF8' }
+      { id: 'dashboard', label: 'Bảng Điều Hành', icon: 'fa-solid fa-gauge-high' }
     ]
   },
   {
     label: 'TRUYỀN THÔNG ĐA KÊNH',
     items: [
-      { id: 'articles', label: 'Quản Lý Tin Tức', icon: 'fa-solid fa-newspaper', color: '#60A5FA' },
-      { id: 'ai-creator', label: 'Soạn Thảo & Biên Tập', icon: 'fa-solid fa-wand-magic-sparkles', color: '#F59E0B', badge: 'CMS' },
-      { id: 'schedule', label: 'Lịch Xuất Bản', icon: 'fa-solid fa-calendar-check', color: '#C084FC' },
-      { id: 'documents', label: 'Kho Văn Bản', icon: 'fa-solid fa-folder-open', color: '#34D399' },
-      { id: 'templates', label: 'Kho Biểu Mẫu', icon: 'fa-solid fa-file-word', color: '#0284C7', count: '5' }
+      { id: 'articles', label: 'Quản Lý Tin Tức', icon: 'fa-solid fa-newspaper' },
+      { id: 'ai-creator', label: 'Soạn Thảo & Biên Tập', icon: 'fa-solid fa-pen-nib' },
+      { id: 'schedule', label: 'Lịch Xuất Bản', icon: 'fa-solid fa-calendar-check' },
+      { id: 'documents', label: 'Kho Văn Bản', icon: 'fa-solid fa-folder-open' },
+      { id: 'templates', label: 'Kho Biểu Mẫu', icon: 'fa-solid fa-file-lines' }
     ]
   },
   {
     label: 'NGHIỆP VỤ CÔNG ĐOÀN',
     items: [
-      { id: 'organization', label: 'Cơ Cấu Tổ Chức', icon: 'fa-solid fa-sitemap', color: '#0EA5E9' },
-      { id: 'feedback', label: 'Hòm Thư Góp Ý', icon: 'fa-solid fa-envelope-open-text', color: '#EC4899' },
-      { id: 'welfare', label: 'Quản Lý Phúc Lợi', icon: 'fa-solid fa-hand-holding-heart', color: '#F59E0B' },
-      { id: 'users', label: 'Cán Bộ & Phân Quyền', icon: 'fa-solid fa-users-gear', color: '#F87171' },
-      { id: 'audits', label: 'Nhật Ký Tác Nghiệp', icon: 'fa-solid fa-clock-rotate-left', color: '#A78BFA' },
-      { id: 'banners', label: 'Quản Trị Banners', icon: 'fa-solid fa-images', color: '#F43F5E', count: '2' },
-      { id: 'settings', label: 'Cấu Hình & Tiện Ích', icon: 'fa-solid fa-sliders', color: '#10B981' }
+      { id: 'organization', label: 'Cơ Cấu Tổ Chức', icon: 'fa-solid fa-sitemap' },
+      { id: 'feedback', label: 'Hòm Thư Góp Ý', icon: 'fa-solid fa-envelope-open-text' },
+      { id: 'welfare', label: 'Quản Lý Phúc Lợi', icon: 'fa-solid fa-hand-holding-heart' },
+      { id: 'users', label: 'Cán Bộ & Phân Quyền', icon: 'fa-solid fa-users-gear' },
+      { id: 'audits', label: 'Nhật Ký Tác Nghiệp', icon: 'fa-solid fa-clock-rotate-left' },
+      { id: 'banners', label: 'Quản Trị Banners', icon: 'fa-solid fa-images' },
+      { id: 'settings', label: 'Cấu Hình & Tiện Ích', icon: 'fa-solid fa-sliders' }
     ]
   }
 ];
 
 export const navTitles = {
-  dashboard: 'Bảng Điều Hành & Thống Kê',
-  articles: 'Quản Lý Tin Tức & Bài Viết',
+  dashboard: 'Bảng Điều Hành',
+  articles: 'Quản Lý Tin Tức',
   'ai-creator': 'Soạn Thảo & Biên Tập',
   schedule: 'Lịch Xuất Bản Đa Kênh',
-  documents: 'Kho Văn Bản Chỉ Đạo & Điều Hành',
-  templates: 'Kho Biểu Mẫu Nghiệp Vụ Công Đoàn',
-  feedback: 'Hòm Thư Góp Ý & Nguyện Vọng',
-  organization: 'Quản Lý Cơ Cấu Tổ Chức & Cán Bộ',
-  welfare: 'Quản Lý Văn Bản & Chính Sách Phúc Lợi',
+  documents: 'Kho Văn Bản',
+  templates: 'Kho Biểu Mẫu',
+  feedback: 'Hòm Thư Góp Ý',
+  organization: 'Cơ Cấu Tổ Chức',
+  welfare: 'Chăm Lo & Phúc Lợi',
   users: 'Cán Bộ & Phân Quyền',
-  audits: 'Nhật Ký Tác Nghiệp Hệ Thống',
-  banners: 'Quản Trị Banners & Slider Trình Chiếu Trang Chủ',
-  settings: 'Cấu Hình Hệ Thống & Tiện Ích Động (Thông Báo Ticker, Liên Kết Ngoài, Chuyên Mục, Hotline)'
+  audits: 'Nhật Ký Tác Nghiệp',
+  banners: 'Quản Trị Banners',
+  settings: 'Cấu Hình Hệ Thống'
 };

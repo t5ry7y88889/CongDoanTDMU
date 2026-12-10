@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBookmarks } from '../context/BookmarkContext';
-import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
 
 const BaiViet = () => {
@@ -287,7 +287,11 @@ const BaiViet = () => {
             <div
               className="article-content"
               dangerouslySetInnerHTML={{
-                __html: sanitizeHtml(article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`)
+                __html: stripDuplicateLeadAndTitle(
+                  article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
+                  article.title,
+                  article.summary
+                )
               }}
             />
 

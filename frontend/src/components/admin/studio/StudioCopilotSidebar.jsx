@@ -1,37 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 const AGENT_PROFILES = {
   web: {
-    name: 'Tổng Biên Tập AI',
-    badge: 'Tòa Soạn Số',
-    sub: 'Biên tập chính luận · Xuất bản tin bài',
-    icon: 'fa-solid fa-newspaper',
-    iconColor: '#F59E0B',
-    gradient: 'linear-gradient(135deg,#002855,#001A38)'
+    name: 'Trợ lý biên tập',
+    sub: 'Chỉnh sửa & rà soát bài viết Web',
+    icon: 'fa-solid fa-pen-nib',
+    accent: '#002855'
   },
   fb: {
-    name: 'Trợ Lý Facebook Fanpage AI',
-    badge: 'Social Media',
-    sub: 'Viral Hooks · Hashtags · Tự động gắn Link',
+    name: 'Trợ lý Facebook',
+    sub: 'Soạn bài & gắn liên kết Fanpage',
     icon: 'fa-brands fa-facebook',
-    iconColor: '#60A5FA',
-    gradient: 'linear-gradient(135deg,#1877F2,#0F172A)'
+    accent: '#1877F2'
   },
   zalo: {
-    name: 'Trợ Lý Zalo Công Đoàn AI',
-    badge: 'Nhóm Công Đoàn',
-    sub: 'Soạn tin cô đọng · Đăng tự động vào Nhóm Zalo Công Đoàn',
+    name: 'Trợ lý Zalo',
+    sub: 'Soạn tin ngắn cho nhóm Công đoàn',
     icon: 'fa-solid fa-comment-dots',
-    iconColor: '#38BDF8',
-    gradient: 'linear-gradient(135deg,#0068FF,#0369A1)'
+    accent: '#0068FF'
   },
   schedule: {
-    name: 'Điều Phối Viên Lập Lịch AI',
-    badge: 'Dispatcher',
-    sub: 'Lập lịch phát hành đa kênh tự động',
+    name: 'Trợ lý lập lịch',
+    sub: 'Điều phối lịch phát hành đa kênh',
     icon: 'fa-solid fa-calendar-check',
-    iconColor: '#34D399',
-    gradient: 'linear-gradient(135deg,#047857,#064E3B)'
+    accent: '#0F766E'
   }
 };
 
@@ -93,9 +85,13 @@ export default function StudioCopilotSidebar({
   setAiPrompt
 }) {
   const currentAgent = AGENT_PROFILES[activeChannel] || AGENT_PROFILES.web;
+  const [sourcePanelOpen, setSourcePanelOpen] = useState(false);
+  const [quickChipsOpen, setQuickChipsOpen] = useState(false);
+  const totalAttachments = attachedFiles.length + eventPhotos.length;
 
   return (
     <aside
+      aria-label="Trợ lý biên tập AI"
       onMouseEnter={() => setRightHovered(true)}
       onMouseLeave={() => setRightHovered(false)}
       style={{
@@ -108,168 +104,211 @@ export default function StudioCopilotSidebar({
         transition: isResizing ? 'none' : 'width 0.2s ease',
         flexShrink: 0,
         zIndex: rightPinned ? 10 : 30,
-        boxShadow: !rightPinned && rightHovered ? '-6px 0 20px rgba(0,0,0,0.1)' : 'none'
+        boxShadow: !rightPinned && rightHovered ? '-6px 0 20px rgba(0,0,0,0.08)' : 'none'
       }}
     >
       {!rightPinned && !rightHovered ? (
-        <div style={{ width: '48px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 0', gap: '14px', background: '#FAFAFA' }}>
+        <div style={{ width: '48px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 0', gap: '14px', background: '#F8FAFC' }}>
           <div style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#002855', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
-            <i className="fa-solid fa-wand-magic-sparkles" />
+            <i className={currentAgent.icon} aria-hidden="true" />
           </div>
-          <button onClick={() => setRightPinned(true)} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '13px' }} title="Ghim mở Trợ lý AI">
-            <i className="fa-solid fa-thumbtack" />
+          <button type="button" onClick={() => setRightPinned(true)} aria-label="Ghim mở Trợ lý biên tập" style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '13px' }} title="Ghim mở Trợ lý biên tập">
+            <i className="fa-solid fa-thumbtack" aria-hidden="true" />
           </button>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: `${Math.max(280, rightWidth)}px` }}>
-          <div style={{ padding: '10px 14px', borderBottom: '1px solid #E2E8F0', background: currentAgent.gradient, color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className={currentAgent.icon} style={{ color: currentAgent.iconColor, fontSize: '15px' }} />
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span>{currentAgent.name}</span>
-                  <span style={{ fontSize: '8.5px', background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '3px', fontWeight: '700' }}>{currentAgent.badge}</span>
+          <div style={{ padding: '10px 14px', borderBottom: '1px solid #E2E8F0', background: currentAgent.accent, color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
+              <i className={currentAgent.icon} style={{ color: '#FCD34D', fontSize: '14px', flexShrink: 0 }} aria-hidden="true" />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {currentAgent.name}
                 </div>
-                <div style={{ fontSize: '9px', color: '#93C5FD', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: autopilotLoading || aiLoading ? '#F59E0B' : '#10B981', display: 'inline-block' }} />
-                  <span>{autopilotLoading ? 'Đang viết bài...' : aiLoading ? 'Đang phân tích...' : currentAgent.sub}</span>
+                <div style={{ fontSize: '10.5px', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  {(autopilotLoading || aiLoading) && (
+                    <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#FCD34D', display: 'inline-block' }} />
+                  )}
+                  <span>{autopilotLoading ? 'Đang tổng hợp bài viết...' : aiLoading ? 'Đang xử lý yêu cầu...' : currentAgent.sub}</span>
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button onClick={() => setChatMessages([{ id: Date.now(), sender: 'ai', text: `Trợ lý AI (${currentAgent.name}) sẵn sàng hỗ trợ bạn tác nghiệp kênh ${currentAgent.badge}!`, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }])} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#94A3B8', borderRadius: '4px', padding: '3px 6px', fontSize: '10px', cursor: 'pointer' }} title="Làm mới đoạn chat">
-                <i className="fa-solid fa-arrow-rotate-right" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+              <button
+                type="button"
+                aria-label="Làm mới hội thoại"
+                onClick={() => setChatMessages([{ id: Date.now(), sender: 'ai', text: `${currentAgent.name} sẵn sàng hỗ trợ biên tập.`, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }])}
+                style={{ background: 'rgba(255,255,255,0.12)', border: 'none', color: '#E2E8F0', borderRadius: '5px', width: '26px', height: '26px', fontSize: '11px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                title="Làm mới hội thoại"
+              >
+                <i className="fa-solid fa-arrow-rotate-right" aria-hidden="true" />
               </button>
-              <button onClick={() => setRightPinned(!rightPinned)} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: rightPinned ? '#38BDF8' : '#94A3B8', borderRadius: '4px', padding: '3px 6px', cursor: 'pointer', fontSize: '11px' }} title={rightPinned ? 'Bỏ ghim' : 'Ghim thanh công cụ'}>
-                <i className="fa-solid fa-thumbtack" />
+              <button
+                type="button"
+                aria-label={rightPinned ? 'Bỏ ghim thanh trợ lý' : 'Ghim thanh trợ lý'}
+                aria-pressed={rightPinned}
+                onClick={() => setRightPinned(!rightPinned)}
+                style={{ background: 'rgba(255,255,255,0.12)', border: 'none', color: rightPinned ? '#FCD34D' : '#E2E8F0', borderRadius: '5px', width: '26px', height: '26px', cursor: 'pointer', fontSize: '11px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                title={rightPinned ? 'Bỏ ghim' : 'Ghim thanh trợ lý'}
+              >
+                <i className="fa-solid fa-thumbtack" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div style={{ padding: '10px 12px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                id="btn-upload-files"
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                style={{
-                  background: '#FFFFFF',
-                  color: '#0284C7',
-                  border: '1.5px dashed #38BDF8',
-                  borderRadius: '8px',
-                  padding: '8px 8px',
-                  fontSize: '11.5px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  boxShadow: '0 1px 2px rgba(2, 132, 199, 0.06)'
-                }}
-                title="Nạp tệp Word, PDF, Excel hoặc ảnh chụp sự kiện"
-              >
-                <i className="fa-solid fa-file-arrow-up" style={{ color: '#0284C7' }} />
-                <span>Chọn Tệp {attachedFiles.length > 0 ? `(${attachedFiles.length})` : ''}</span>
-              </button>
-              <button
-                id="btn-upload-folder"
-                type="button"
-                onClick={handlePickFolderStudio}
-                style={{
-                  background: '#FFFFFF',
-                  color: '#D97706',
-                  border: '1.5px dashed #FBBF24',
-                  borderRadius: '8px',
-                  padding: '8px 8px',
-                  fontSize: '11.5px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  boxShadow: '0 1px 2px rgba(217, 119, 6, 0.06)'
-                }}
-                title="Mở hộp thoại chọn cả thư mục hồ sơ tư liệu"
-              >
-                <i className="fa-solid fa-folder-open" style={{ color: '#F59E0B' }} />
-                <span>Chọn Thư Mục</span>
-              </button>
-            </div>
-
-            <textarea
-              id="autopilot-custom-direction"
-              value={autopilotPrompt}
-              onChange={e => setAutopilotPrompt(e.target.value)}
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              rows={2}
-              placeholder="💡 Định hướng bài viết (tùy chọn: ví dụ 'Tập trung trận chung kết bóng đá nam', 'Nhấn mạnh chào mừng 16 năm thành lập TDMU')..."
-              style={{
-                width: '100%',
-                minHeight: '48px',
-                maxHeight: '80px',
-                padding: '6px 10px',
-                border: '1px solid #BAE6FD',
-                borderRadius: '6px',
-                fontSize: '11.5px',
-                lineHeight: '1.45',
-                background: '#FFFFFF',
-                resize: 'none',
-                fontFamily: 'inherit',
-                boxSizing: 'border-box',
-                color: '#0F172A',
-                outline: 'none'
-              }}
-            />
-
+          {/* Layer 1: Collapsible Source Dossier & Autopilot synthesis drawer */}
+          <div style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
             <button
-              id="btn-autopilot-start"
-              onClick={() => runAutopilot()}
-              disabled={autopilotLoading}
+              type="button"
+              aria-expanded={sourcePanelOpen}
+              onClick={() => setSourcePanelOpen((v) => !v)}
               style={{
                 width: '100%',
-                background: autopilotLoading
-                  ? '#94A3B8'
-                  : 'linear-gradient(135deg, #002855 0%, #0284C7 50%, #2563EB 100%)',
-                color: '#FFFFFF',
+                padding: '9px 12px',
+                background: 'transparent',
                 border: 'none',
-                borderRadius: '8px',
-                padding: '11px 14px',
-                fontSize: '12.5px',
-                fontWeight: '800',
-                letterSpacing: '0.3px',
-                cursor: autopilotLoading ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2,132,199,0.25)',
-                transition: 'all 0.15s ease'
+                justifyContent: 'space-between',
+                cursor: 'pointer',
+                color: '#0F172A',
+                fontSize: '12px',
+                fontWeight: '700'
               }}
-              title="Phân tích hồ sơ tư liệu và tổng hợp bài viết hoàn chỉnh"
             >
-              {autopilotLoading ? (
-                <>
-                  <i className="fa-solid fa-circle-notch fa-spin" style={{ fontSize: '13px' }} />
-                  <span>Đang Tổng Hợp Bài Viết...</span>
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#FCD34D', fontSize: '14px' }} />
-                  <span>⚡ TỔNG HỢP &amp; SOẠN THẢO BÀI VIẾT</span>
-                </>
-              )}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                <i className="fa-solid fa-folder-open" style={{ color: '#002855' }} aria-hidden="true" />
+                <span>Hồ sơ nguồn &amp; Tổng hợp bài</span>
+                {totalAttachments > 0 && (
+                  <span style={{ background: '#E2E8F0', color: '#0F172A', fontSize: '10.5px', fontWeight: '700', padding: '1px 6px', borderRadius: '4px' }}>
+                    {totalAttachments}
+                  </span>
+                )}
+              </span>
+              <i className={`fa-solid fa-chevron-${sourcePanelOpen ? 'up' : 'down'}`} style={{ fontSize: '10px', color: '#64748B' }} aria-hidden="true" />
             </button>
 
-            {(attachedFiles.length > 0 || eventPhotos.length > 0) && (
-              <div style={{ padding: '2px 4px', fontSize: '10.5px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>📂 Hồ sơ sẵn sàng:</span>
-                <strong style={{ color: '#0284C7' }}>{attachedFiles.length} tệp</strong>
-                <span>•</span>
-                <strong style={{ color: '#2563EB' }}>{eventPhotos.length} ảnh sự kiện</strong>
+            {sourcePanelOpen && (
+              <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <button
+                    id="btn-upload-files"
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    style={{
+                      background: '#FFFFFF',
+                      color: '#002855',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '6px',
+                      padding: '7px 8px',
+                      fontSize: '11.5px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
+                    }}
+                    title="Nạp tệp Word, PDF, Excel hoặc ảnh chụp sự kiện"
+                  >
+                    <i className="fa-solid fa-file-arrow-up" aria-hidden="true" />
+                    <span>Chọn tệp{attachedFiles.length > 0 ? ` (${attachedFiles.length})` : ''}</span>
+                  </button>
+                  <button
+                    id="btn-upload-folder"
+                    type="button"
+                    onClick={handlePickFolderStudio}
+                    style={{
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '6px',
+                      padding: '7px 8px',
+                      fontSize: '11.5px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
+                    }}
+                    title="Chọn cả thư mục hồ sơ tư liệu"
+                  >
+                    <i className="fa-solid fa-folder-open" aria-hidden="true" />
+                    <span>Chọn thư mục</span>
+                  </button>
+                </div>
+
+                <textarea
+                  id="autopilot-custom-direction"
+                  value={autopilotPrompt}
+                  onChange={e => setAutopilotPrompt(e.target.value)}
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  rows={2}
+                  placeholder="Ghi chú trọng tâm khi tổng hợp (tùy chọn)..."
+                  style={{
+                    width: '100%',
+                    minHeight: '46px',
+                    maxHeight: '80px',
+                    padding: '6px 9px',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '6px',
+                    fontSize: '11.5px',
+                    lineHeight: '1.45',
+                    background: '#FFFFFF',
+                    resize: 'none',
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box',
+                    color: '#0F172A',
+                    outline: 'none'
+                  }}
+                />
+
+                <button
+                  id="btn-autopilot-start"
+                  type="button"
+                  onClick={() => runAutopilot()}
+                  disabled={autopilotLoading}
+                  style={{
+                    width: '100%',
+                    background: autopilotLoading ? '#94A3B8' : '#002855',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '9px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: autopilotLoading ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '7px'
+                  }}
+                  title="Phân tích hồ sơ tư liệu và tổng hợp bài viết hoàn chỉnh"
+                >
+                  {autopilotLoading ? (
+                    <>
+                      <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
+                      <span>Đang tổng hợp bài viết...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-file-pen" aria-hidden="true" />
+                      <span>Tổng hợp &amp; soạn thảo bài</span>
+                    </>
+                  )}
+                </button>
+
+                {totalAttachments > 0 && (
+                  <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>Đã nạp:</span>
+                    <strong style={{ color: '#0F172A' }}>{attachedFiles.length} tệp</strong>
+                    <span>·</span>
+                    <strong style={{ color: '#0F172A' }}>{eventPhotos.length} ảnh</strong>
+                  </div>
+                )}
               </div>
             )}
 
@@ -644,43 +683,42 @@ export default function StudioCopilotSidebar({
                   </div>
                 )}
               </div>
-            ) : (
-              <div style={{ padding: '6px 10px', background: '#F8FAFC', display: 'flex', flexWrap: 'wrap', gap: '5px', borderBottom: '1px solid #F1F5F9' }}>
+            ) : quickChipsOpen ? (
+              <div style={{ padding: '8px 10px', background: '#F8FAFC', display: 'flex', flexWrap: 'wrap', gap: '5px', borderBottom: '1px solid #E2E8F0' }}>
                 {activeChannel === 'fb' && [
-                  { icon: 'fa-wand-magic-sparkles', label: 'Soạn Caption', action: () => generateFbWithAi() },
+                  { icon: 'fa-pen-nib', label: 'Soạn Caption', action: () => generateFbWithAi() },
                   { icon: 'fa-link', label: 'Chèn Link Bài', action: () => insertArticleLinkToChannel('fb') },
                   { icon: 'fa-paperclip', label: 'Link Tài Liệu', action: () => insertDocLinksToChannel('fb') },
-                  { icon: 'fa-hashtag', label: 'Thêm Hashtags', action: () => runAi('Thêm các hashtag nhận diện thương hiệu Công đoàn TDMU') },
+                  { icon: 'fa-hashtag', label: 'Thêm Hashtags', action: () => runAi('Thêm các hashtag nhận diện Công đoàn TDMU') },
                   { icon: 'fa-images', label: 'Link Album Ảnh', action: () => insertPhotoLinksToChannel() }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#1D4ED8', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  <button key={chip.label} type="button" onClick={() => { setQuickChipsOpen(false); chip.action(); }} style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', color: '#1E293B', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <i className={`fa-solid ${chip.icon}`} style={{ color: '#1877F2' }} aria-hidden="true" /> {chip.label}
                   </button>
                 ))}
 
                 {activeChannel === 'zalo' && [
-                  { icon: 'fa-bullhorn', label: 'Soạn Thông Báo OA', action: () => generateZaloWithAi() },
-                  { icon: 'fa-list-check', label: 'Tóm tắt 3 Ý Chính', action: () => runAi('Tóm tắt 3 ý chính súc tích nhất từ bài báo cho Zalo OA') },
+                  { icon: 'fa-bullhorn', label: 'Soạn Tin Nhóm', action: () => generateZaloWithAi() },
+                  { icon: 'fa-list-check', label: 'Tóm tắt 3 ý chính', action: () => runAi('Tóm tắt 3 ý chính súc tích nhất từ bài báo cho Zalo') },
                   { icon: 'fa-paperclip', label: 'Chèn Link Tài Liệu', action: () => insertDocLinksToChannel('zalo') },
                   { icon: 'fa-link', label: 'Chèn Link Bài', action: () => insertArticleLinkToChannel('zalo') }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#0369A1', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  <button key={chip.label} type="button" onClick={() => { setQuickChipsOpen(false); chip.action(); }} style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', color: '#1E293B', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <i className={`fa-solid ${chip.icon}`} style={{ color: '#0068FF' }} aria-hidden="true" /> {chip.label}
                   </button>
                 ))}
 
                 {(activeChannel === 'web' || activeChannel === 'schedule') && [
                   { icon: 'fa-spell-check', label: 'Rà soát chính tả', action: () => runAi('Rà soát chuẩn mực ngữ pháp và chính tả toàn bài') },
-                  { icon: 'fa-file-word', label: 'Xuất Word', action: () => runAi('Xuất bài ra file Word (.docx)') },
-                  { icon: 'fa-file-pdf', label: 'Xuất PDF', action: () => runAi('Xuất bài ra file PDF') },
+                  { icon: 'fa-align-left', label: 'Rút gọn súc tích', action: () => runAi('Rút gọn bài viết cho súc tích, giữ nguyên số liệu chính xác') },
                   { icon: 'fa-table', label: 'Đọc kinh phí Excel', action: () => runAi('Đọc file Excel dự toán kinh phí') }
                 ].map(chip => (
-                  <button key={chip.label} onClick={chip.action} style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '3px 9px', fontSize: '10.5px', color: '#334155', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <i className={`fa-solid ${chip.icon}`} /> {chip.label}
+                  <button key={chip.label} type="button" onClick={() => { setQuickChipsOpen(false); chip.action(); }} style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', color: '#1E293B', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <i className={`fa-solid ${chip.icon}`} style={{ color: '#002855' }} aria-hidden="true" /> {chip.label}
                   </button>
                 ))}
               </div>
-            )}
+            ) : null}
 
             <div style={{ padding: '10px 12px', background: '#FFFFFF', borderTop: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <textarea
@@ -700,32 +738,32 @@ export default function StudioCopilotSidebar({
                 }}
                 placeholder={
                   selectedText
-                    ? '👉 Nhập yêu cầu chỉnh sửa đoạn văn đang bôi đen (ví dụ: rút gọn, đổi giọng văn, thêm số liệu...)...'
+                    ? 'Nhập yêu cầu chỉnh sửa đoạn văn đang bôi đen...'
                     : activeChannel === 'fb'
-                      ? '💬 Nhập yêu cầu cho Trợ lý Facebook: viết mở đầu thu hút, gắn hashtag, chèn liên kết...'
+                      ? 'Nhập yêu cầu biên tập bài Facebook...'
                       : activeChannel === 'zalo'
-                        ? '📱 Nhập yêu cầu cho Trợ lý Zalo OA: soạn bản tin ngắn, điểm danh đại biểu, trích xuất thông báo...'
-                        : '💡 Nhập yêu cầu chỉ đạo cho Trợ lý AI (ví dụ: "Viết bài tập trung vào trận chung kết bóng đá nam", "Bổ sung danh sách khen thưởng...", "Rà soát lại chính tả toàn bài")...'
+                        ? 'Nhập yêu cầu soạn bản tin Zalo...'
+                        : 'Nhập chỉ đạo biên tập (Enter gửi, Shift+Enter xuống dòng)...'
                 }
                 style={{
                   width: '100%',
-                  minHeight: '80px',
-                  maxHeight: '180px',
-                  padding: '10px 12px',
-                  border: '1.5px solid #CBD5E1',
-                  borderRadius: '8px',
+                  minHeight: '68px',
+                  maxHeight: '160px',
+                  padding: '9px 11px',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
                   fontSize: '12.5px',
-                  lineHeight: '1.55',
+                  lineHeight: '1.5',
                   outline: 'none',
                   background: '#F8FAFC',
                   color: '#0F172A',
                   resize: 'vertical',
                   fontFamily: 'inherit',
                   boxSizing: 'border-box',
-                  transition: 'border-color 0.2s, background 0.2s'
+                  transition: 'border-color 0.15s, background-color 0.15s'
                 }}
                 onFocus={e => {
-                  e.target.style.borderColor = '#0284C7';
+                  e.target.style.borderColor = '#002855';
                   e.target.style.background = '#FFFFFF';
                 }}
                 onBlur={e => {
@@ -734,42 +772,61 @@ export default function StudioCopilotSidebar({
                 }}
               />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                <span style={{ fontSize: '10px', color: '#64748B', whiteSpace: 'nowrap' }}>
-                  <i className="fa-regular fa-keyboard" style={{ marginRight: '3px' }} />
-                  <strong>Enter</strong> gửi · <strong>Shift+Enter</strong> dòng mới
-                </span>
+                <button
+                  type="button"
+                  id="btn-toggle-ai-prompts"
+                  aria-expanded={quickChipsOpen}
+                  onClick={() => setQuickChipsOpen((v) => !v)}
+                  style={{
+                    background: quickChipsOpen ? '#EFF6FF' : '#F8FAFC',
+                    color: quickChipsOpen ? '#002855' : '#475569',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '6px',
+                    padding: '5px 9px',
+                    fontSize: '11px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <i className="fa-solid fa-sliders" aria-hidden="true" />
+                  <span>Gợi ý lệnh</span>
+                  <i className={`fa-solid fa-chevron-${quickChipsOpen ? 'up' : 'down'}`} style={{ fontSize: '9px' }} aria-hidden="true" />
+                </button>
                 <button
                   id="ai-send-btn"
+                  type="button"
                   onClick={() => runAi()}
                   disabled={aiLoading}
                   style={{
-                    background: aiLoading ? '#94A3B8' : 'linear-gradient(135deg, #002855, #2563EB)',
+                    background: aiLoading ? '#94A3B8' : '#002855',
                     color: 'white',
                     border: 'none',
                     borderRadius: '6px',
-                    padding: '7px 12px',
-                    fontSize: '11.5px',
-                    fontWeight: '800',
+                    padding: '7px 14px',
+                    fontSize: '12px',
+                    fontWeight: '700',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
                     cursor: aiLoading ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '5px',
-                    boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
-                    transition: 'all 0.15s'
+                    gap: '6px'
                   }}
-                  title="Gửi chỉ đạo cho Trợ lý AI"
+                  title="Gửi chỉ đạo cho Trợ lý biên tập"
                 >
                   {aiLoading ? (
                     <>
-                      <i className="fa-solid fa-spinner fa-spin" />
+                      <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
                       <span>Đang xử lý...</span>
                     </>
                   ) : (
                     <>
-                      <i className="fa-solid fa-paper-plane" />
-                      <span>Gửi Chỉ Đạo</span>
+                      <i className="fa-solid fa-paper-plane" aria-hidden="true" />
+                      <span>Gửi chỉ đạo</span>
                     </>
                   )}
                 </button>

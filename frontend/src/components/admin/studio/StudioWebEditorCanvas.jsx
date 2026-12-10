@@ -32,8 +32,8 @@ export default function StudioWebEditorCanvas({
     >
       {isDraggingOver && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(37,99,235,0.15)', border: '3px dashed #2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ background: 'white', borderRadius: '16px', padding: '24px 40px', fontSize: '18px', fontWeight: '800', color: '#2563EB', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}>
-            📂 Thả tài liệu hoặc ảnh vào đây để nạp vào Trợ lý Biên tập
+          <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#002855', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
+            Thả tài liệu hoặc ảnh sự kiện vào đây để nạp hồ sơ
           </div>
         </div>
       )}
@@ -173,11 +173,10 @@ export default function StudioWebEditorCanvas({
 
         <div style={{
           background: '#F8FAFC',
-          borderLeft: '4px solid #2563EB',
-          borderRadius: '0 8px 8px 0',
-          padding: '12px 18px',
-          marginBottom: '20px',
-          transition: 'background 0.2s'
+          borderLeft: '2px solid #002855',
+          borderRadius: '0 6px 6px 0',
+          padding: '12px 16px',
+          marginBottom: '20px'
         }}>
           <textarea
             id="article-sapo"

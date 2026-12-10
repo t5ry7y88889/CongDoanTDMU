@@ -18,6 +18,7 @@ import StudioWebEditorCanvas from '../components/admin/studio/StudioWebEditorCan
 import StudioAdminModulesRouter from '../components/admin/studio/StudioAdminModulesRouter';
 import { exportStudioArticleToWord, exportStudioArticleToPdf } from '../components/admin/studio/studioDocumentExport';
 import { notify, confirmAction } from '../utils/dialog';
+import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import {
   escHtml,
   readAsDataURL,
@@ -530,7 +531,10 @@ export default function AdminStudio() {
   };
 
   const switchDraft = (d) => {
-    setTitle(d.title || ''); setSapo(d.summary || d.sapo || ''); setBodyHtml(d.content || '');
+    const nextTitle = d.title || '';
+    const nextSapo = d.summary || d.sapo || '';
+    const cleanBody = stripDuplicateLeadAndTitle(d.content || '', nextTitle, nextSapo);
+    setTitle(nextTitle); setSapo(nextSapo); setBodyHtml(cleanBody);
     setActiveArticleId(d.id);
     setActiveArticleStatus(d.status || 'draft');
     setActiveArticleReviewNotes(d.reviewNotes || d.ghi_chu_kiem_duyet || '');
@@ -540,14 +544,14 @@ export default function AdminStudio() {
     setEventPhotos([]);
 
     // Đồng bộ tức thì cả 3 định dạng: Web, Facebook, Zalo
-    const fbCap = d.noi_dung_fb || d.NoiDungFB || d.packageData?.facebook?.caption || (d.title ? `${d.title}\n\n${d.summary || ''}\n\n#CongDoanTDMU #TDMU` : '');
-    const zaloMsg = d.noi_dung_zalo || d.NoiDungZalo || d.packageData?.zalo?.message || (d.title ? `${d.title}\n\n${d.summary || ''}` : '');
+    const fbCap = d.noi_dung_fb || d.NoiDungFB || d.packageData?.facebook?.caption || (nextTitle ? `${nextTitle}\n\n${nextSapo}\n\n#CongDoanTDMU #TDMU` : '');
+    const zaloMsg = d.noi_dung_zalo || d.NoiDungZalo || d.packageData?.zalo?.message || (nextTitle ? `${nextTitle}\n\n${nextSapo}` : '');
     setFbCaption(fbCap);
     setZaloText(zaloMsg);
 
     if (editorRef.current) {
-      if (editorRef.current.setData) editorRef.current.setData(d.content || '');
-      else editorRef.current.innerHTML = d.content || '';
+      if (editorRef.current.setData) editorRef.current.setData(cleanBody);
+      else editorRef.current.innerHTML = cleanBody;
     }
   };
 
@@ -1691,9 +1695,11 @@ export default function AdminStudio() {
               } : m));
             } else if (evt.step === 'all_done') {
               completed = true;
+              const nextTitle = evt.title || title;
+              const nextSapo = evt.summary || sapo;
               if (evt.title) setTitle(evt.title);
               if (evt.summary) setSapo(evt.summary);
-              const finalHtml = evt.webContent || webHtml;
+              const finalHtml = stripDuplicateLeadAndTitle(evt.webContent || webHtml, nextTitle, nextSapo);
               setBodyHtml(finalHtml);
               if (editorRef.current?.setData) editorRef.current.setData(finalHtml);
               setActiveArticleId(evt.articleId || null);
@@ -2488,6 +2494,7 @@ export default function AdminStudio() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <StudioTopHeader
           activeNav={activeNav}
+          sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
           draftsOpen={draftsOpen}
           onToggleDrafts={() => setDraftsOpen(!draftsOpen)}
