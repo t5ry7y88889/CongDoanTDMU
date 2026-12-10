@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import ModalThamDinhBaiViet from './ModalThamDinhBaiViet';
 import HopThoaiPhatHanhDaKenh from './HopThoaiPhatHanhDaKenh.modal';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArticle, currentUser }) {
+export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArticle: _onNewArticle, currentUser }) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -196,48 +197,29 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
             Biên tập viên thẩm định bài viết từ cán bộ, gửi nhận xét trả bài hoặc phê duyệt xuất bản đa kênh
           </p>
         </div>
-        <button
-          onClick={onNewArticle}
-          style={{
-            background: 'linear-gradient(135deg, #002855 0%, #2563EB 100%)',
-            color: 'white',
-            border: 'none',
-            padding: '10px 20px',
-            borderRadius: '8px',
-            fontWeight: '700',
-            fontSize: '13.5px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 4px 12px rgba(37,99,235,0.25)'
-          }}
-        >
-          <i className="fa-solid fa-plus" /> Soạn Bài Viết Mới
-        </button>
       </div>
 
-      {/* Thẻ thống kê quy trình kiểm duyệt */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '14px 18px', border: '1px solid #E2E8F0', borderLeft: '4px solid #002855' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Tổng Bài Viết</div>
+      {/* Thẻ thống kê quy trình kiểm duyệt (1 hàng 5 thẻ cân đối) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổng bài viết</div>
           <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{articles.length}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '14px 18px', border: '1px solid #E2E8F0', borderLeft: '4px solid #D97706' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#D97706', textTransform: 'uppercase' }}>⏳ Chờ Thẩm Định</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#D97706', marginTop: '4px' }}>{countPending}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Chờ thẩm định</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B45309', marginTop: '4px' }}>{countPending}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '14px 18px', border: '1px solid #E2E8F0', borderLeft: '4px solid #DC2626' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#DC2626', textTransform: 'uppercase' }}>↩️ Yêu Cầu Sửa</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#DC2626', marginTop: '4px' }}>{countRevision}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Yêu cầu sửa</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B91C1C', marginTop: '4px' }}>{countRevision}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '14px 18px', border: '1px solid #E2E8F0', borderLeft: '4px solid #16A34A' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#16A34A', textTransform: 'uppercase' }}>✅ Đã Phê Duyệt</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>{countApproved}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Đã phê duyệt</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>{countApproved}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '14px 18px', border: '1px solid #E2E8F0', borderLeft: '4px solid #2563EB' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#2563EB', textTransform: 'uppercase' }}>🌐 Đã Phát Hành</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#2563EB', marginTop: '4px' }}>{countPublished}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Đã phát hành</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countPublished}</div>
         </div>
       </div>
 
@@ -246,11 +228,11 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {[
             { id: 'all', label: `Tất cả (${articles.length})` },
-            { id: 'pending_review', label: `⏳ Chờ duyệt (${countPending})`, color: '#D97706', bg: '#FFFBEB' },
-            { id: 'requires_revision', label: `↩️ Yêu cầu sửa (${countRevision})`, color: '#DC2626', bg: '#FEF2F2' },
-            { id: 'approved', label: `✅ Đã duyệt (${countApproved})`, color: '#16A34A', bg: '#F0FDF4' },
-            { id: 'published', label: `🌐 Đã phát hành (${countPublished})`, color: '#2563EB', bg: '#EFF6FF' },
-            { id: 'draft', label: `📝 Bản nháp (${countDrafts})`, color: '#64748B', bg: '#F8FAFC' }
+            { id: 'pending_review', label: `Chờ duyệt (${countPending})`, color: '#B45309', bg: '#FFFBEB' },
+            { id: 'requires_revision', label: `Yêu cầu sửa (${countRevision})`, color: '#B91C1C', bg: '#FEF2F2' },
+            { id: 'approved', label: `Đã duyệt (${countApproved})`, color: '#15803D', bg: '#F0FDF4' },
+            { id: 'published', label: `Đã phát hành (${countPublished})`, color: '#002855', bg: '#EFF6FF' },
+            { id: 'draft', label: `Bản nháp (${countDrafts})`, color: '#475569', bg: '#F8FAFC' }
           ].map(tab => {
             const active = filterStatus === tab.id;
             return (
@@ -426,123 +408,98 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
                       {formattedDate}
                     </td>
 
-                    {/* Nút hành động / Quy trình duyệt */}
-                    <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: '5px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    {/* Nút hành động phân lớp: 1 thao tác chính + menu phụ */}
+                    <td style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-end' }}>
                         {isPublished ? (
-                          <>
-                            {/* Bài ĐÃ DUYỆT ĐĂNG: Khóa modal thẩm định, chỉ mở thẳng bài viết trên Cổng Web */}
-                            <a
-                              href={`/bai-viet.html?id=${article.id}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="Xem bài viết đã phát hành trên Cổng thông tin"
-                              style={{
-                                background: '#EFF6FF',
-                                border: '1.5px solid #60A5FA',
-                                color: '#1D4ED8',
-                                borderRadius: '6px',
-                                padding: '5px 10px',
-                                fontSize: '11.5px',
-                                fontWeight: '800',
-                                textDecoration: 'none',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                boxShadow: '0 1px 3px rgba(37,99,235,0.1)'
-                              }}
-                            >
-                              <i className="fa-solid fa-arrow-up-right-from-square" /> Xem Bài Viết ↗
-                            </a>
-
-                            {/* Nút chia sẻ Zalo 1-Chạm tiện lợi */}
-                            <a
-                              href={`https://zalo.me/share?url=${encodeURIComponent(window.location.origin + '/bai-viet.html?id=' + article.id)}&title=${encodeURIComponent(article.title || '')}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="Chia sẻ nhanh lên Zalo 1-chạm (Không cần Bot)"
-                              style={{
-                                background: '#F0FDF4',
-                                border: '1px solid #86EFAC',
-                                color: '#15803D',
-                                borderRadius: '6px',
-                                padding: '5px 7px',
-                                fontSize: '11px',
-                                fontWeight: '700',
-                                textDecoration: 'none',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px'
-                              }}
-                            >
-                              <i className="fa-solid fa-share-nodes" /> Zalo
-                            </a>
-                          </>
+                          <a
+                            href={`/bai-viet?id=${article.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Mở bài viết trên Cổng thông tin"
+                            style={{
+                              background: '#FFFFFF',
+                              border: '1px solid #CBD5E1',
+                              color: '#002855',
+                              borderRadius: '6px',
+                              padding: '5px 10px',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px'
+                            }}
+                          >
+                            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /> Xem bài
+                          </a>
+                        ) : article.status === 'approved' ? (
+                          <button
+                            type="button"
+                            onClick={() => handlePublishLive(article)}
+                            style={{
+                              background: '#002855',
+                              border: '1px solid #002855',
+                              color: '#FFFFFF',
+                              borderRadius: '6px',
+                              padding: '5px 10px',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px'
+                            }}
+                          >
+                            <i className="fa-solid fa-paper-plane" aria-hidden="true" /> Xuất bản
+                          </button>
                         ) : (
-                          <>
-                            {/* Nút Thẩm Định / Chi Tiết dành cho bài chờ duyệt / yêu cầu sửa */}
-                            <button
-                              onClick={() => setReviewModalArticle(article)}
-                              title="Thẩm định nội dung và phê duyệt"
-                              style={{
-                                background: article.status === 'pending_review' ? '#FEF3C7' : '#EFF6FF',
-                                border: article.status === 'pending_review' ? '1px solid #F59E0B' : '1px solid #BFDBFE',
-                                color: article.status === 'pending_review' ? '#B45309' : '#1D4ED8',
-                                borderRadius: '5px',
-                                padding: '4px 8px',
-                                fontSize: '11.5px',
-                                fontWeight: '700',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '3px'
-                              }}
-                            >
-                              <i className="fa-solid fa-magnifying-glass" />
-                              {article.status === 'pending_review' ? 'Thẩm định' : 'Chi tiết'}
-                            </button>
-
-                            {/* Nút Xuất bản nếu đã duyệt */}
-                            {article.status === 'approved' && (
-                              <button
-                                onClick={() => handlePublishLive(article)}
-                                title="Xuất bản ngay bài viết này"
-                                style={{
-                                  background: '#DCFCE7',
-                                  border: '1px solid #86EFAC',
-                                  color: '#15803D',
-                                  borderRadius: '5px',
-                                  padding: '4px 8px',
-                                  fontSize: '11.5px',
-                                  fontWeight: '700',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}
-                              >
-                                <i className="fa-solid fa-paper-plane" /> Xuất bản
-                              </button>
-                            )}
-                          </>
+                          <button
+                            type="button"
+                            onClick={() => setReviewModalArticle(article)}
+                            style={{
+                              background: article.status === 'pending_review' ? '#002855' : '#FFFFFF',
+                              border: article.status === 'pending_review' ? '1px solid #002855' : '1px solid #CBD5E1',
+                              color: article.status === 'pending_review' ? '#FFFFFF' : '#1E293B',
+                              borderRadius: '6px',
+                              padding: '5px 10px',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px'
+                            }}
+                          >
+                            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                            {article.status === 'pending_review' ? 'Thẩm định' : 'Chi tiết'}
+                          </button>
                         )}
 
-                        {/* Nút Xóa bài viết */}
-                        <button
-                          onClick={() => handleDelete(article.id, article.title)}
-                          title="Xóa bài viết"
-                          style={{
-                            background: '#FEF2F2',
-                            border: '1px solid #FECACA',
-                            color: '#DC2626',
-                            borderRadius: '5px',
-                            padding: '4px 6px',
-                            fontSize: '11px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <i className="fa-solid fa-trash" />
-                        </button>
+                        <RowActionMenu
+                          label={`Tác vụ bài viết ${article.title}`}
+                          items={[
+                            isPublished && {
+                              label: 'Chia sẻ nhanh Zalo',
+                              icon: 'fa-solid fa-share-nodes',
+                              iconColor: '#0068FF',
+                              href: `https://zalo.me/share?url=${encodeURIComponent(window.location.origin + '/bai-viet?id=' + article.id)}&title=${encodeURIComponent(article.title || '')}`,
+                              external: true
+                            },
+                            article.status === 'approved' && {
+                              label: 'Xem lại thẩm định',
+                              icon: 'fa-solid fa-magnifying-glass',
+                              onClick: () => setReviewModalArticle(article)
+                            },
+                            { divider: true },
+                            {
+                              label: 'Xóa bài viết',
+                              icon: 'fa-solid fa-trash',
+                              danger: true,
+                              onClick: () => handleDelete(article.id, article.title)
+                            }
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

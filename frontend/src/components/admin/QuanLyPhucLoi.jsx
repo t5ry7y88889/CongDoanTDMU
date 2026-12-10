@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 const CATEGORIES = [
@@ -344,38 +345,30 @@ export default function QuanLyPhucLoi() {
                     {item.downloads_count || item.LuotTai || 0}
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        onClick={() => openEditModal(item)}
-                        style={{
-                          background: '#EFF6FF',
-                          border: '1px solid #BFDBFE',
-                          color: '#1D4ED8',
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <i className="fa-solid fa-pen-to-square" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(item.id, item.title)}
-                        style={{
-                          background: '#FEF2F2',
-                          border: '1px solid #FECACA',
-                          color: '#DC2626',
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <i className="fa-solid fa-trash" />
-                      </button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ văn bản phúc lợi ${item.title}`}
+                      items={[
+                        {
+                          label: 'Chỉnh sửa',
+                          icon: 'fa-solid fa-pen-to-square',
+                          onClick: () => openEditModal(item)
+                        },
+                        {
+                          label: 'Mở tệp PDF',
+                          icon: 'fa-solid fa-file-pdf',
+                          iconColor: '#B91C1C',
+                          href: item.file_url || '#',
+                          external: true
+                        },
+                        { divider: true },
+                        {
+                          label: 'Xóa văn bản',
+                          icon: 'fa-solid fa-trash',
+                          danger: true,
+                          onClick: () => handleDelete(item.id, item.title)
+                        }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

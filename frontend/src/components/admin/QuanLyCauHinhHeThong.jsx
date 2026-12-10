@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCauHinhHeThong() {
@@ -281,10 +282,11 @@ export default function QuanLyCauHinhHeThong() {
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở dải thanh thông báo động ngay dưới Banner chính</p>
             </div>
             <button
+              type="button"
               onClick={() => openNoticeModal()}
-              style={{ background: 'linear-gradient(135deg,#0284C7,#0369A1)', color: 'white', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Thông Báo Nhanh
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm thông báo
             </button>
           </div>
 
@@ -309,10 +311,14 @@ export default function QuanLyCauHinhHeThong() {
                   <td style={{ padding: '12px 14px', color: '#334155' }}>{n.content}</td>
                   <td style={{ padding: '12px 14px', color: '#0284C7', fontSize: '12px' }}>{n.linkUrl || '—'}</td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button onClick={() => openNoticeModal(n)} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-pen" /></button>
-                      <button onClick={() => deleteNotice(n.id, n.title)} style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-trash" /></button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ thông báo ${n.title}`}
+                      items={[
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openNoticeModal(n) },
+                        { divider: true },
+                        { label: 'Xóa thông báo', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteNotice(n.id, n.title) }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -332,10 +338,11 @@ export default function QuanLyCauHinhHeThong() {
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở cột bên phải trang chủ (Tổng LĐLĐ, LĐLĐ Tỉnh, Cổng ĐH TDMU...)</p>
             </div>
             <button
+              type="button"
               onClick={() => openLinkModal()}
-              style={{ background: 'linear-gradient(135deg,#10B981,#059669)', color: 'white', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Liên Kết Ngoài
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm liên kết
             </button>
           </div>
 
@@ -360,10 +367,14 @@ export default function QuanLyCauHinhHeThong() {
                     <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#0284C7', textDecoration: 'none' }}>{l.url}</a>
                   </td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button onClick={() => openLinkModal(l)} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-pen" /></button>
-                      <button onClick={() => deleteLink(l.id, l.title)} style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-trash" /></button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ liên kết ${l.title}`}
+                      items={[
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openLinkModal(l) },
+                        { divider: true },
+                        { label: 'Xóa liên kết', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteLink(l.id, l.title) }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -383,10 +394,11 @@ export default function QuanLyCauHinhHeThong() {
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Phân loại các tuyến bài viết trên Cổng thông tin (CSDL MSSQL)</p>
             </div>
             <button
+              type="button"
               onClick={() => openCategoryModal()}
-              style={{ background: 'linear-gradient(135deg,#8B5CF6,#7C3AED)', color: 'white', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Chuyên Mục Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm chuyên mục
             </button>
           </div>
 
@@ -411,10 +423,14 @@ export default function QuanLyCauHinhHeThong() {
                   <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#64748B' }}>{c.slug || '—'}</td>
                   <td style={{ padding: '12px 14px', color: '#475569' }}>{c.description || 'Chuyên mục tin bài chính thức'}</td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button onClick={() => openCategoryModal(c)} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-pen" /></button>
-                      <button onClick={() => deleteCategory(c.id, c.name)} style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-trash" /></button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ chuyên mục ${c.name}`}
+                      items={[
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openCategoryModal(c) },
+                        { divider: true },
+                        { label: 'Xóa chuyên mục', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteCategory(c.id, c.name) }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

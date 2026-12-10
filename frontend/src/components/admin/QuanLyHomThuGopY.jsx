@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyHomThuGopY() {
@@ -427,37 +428,41 @@ export default function QuanLyHomThuGopY() {
                       )}
                     </td>
 
-                    {/* Thao tác */}
-                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: '8px' }}>
+                    {/* Thao tác phân lớp: 1 nút chính + menu phụ */}
+                    <td style={{ padding: '14px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <button
+                          type="button"
                           onClick={() => openReplyModal(item)}
-                          title="Mở phiếu trả lời và gửi mail"
+                          title="Mở phiếu trả lời và gửi email phản hồi"
                           style={{
-                            background: hasReply ? '#F0FDF4' : '#0284C7',
-                            border: hasReply ? '1px solid #86EFAC' : 'none',
-                            color: hasReply ? '#166534' : '#FFF',
-                            padding: '6px 12px',
+                            background: hasReply ? '#FFFFFF' : '#002855',
+                            border: hasReply ? '1px solid #CBD5E1' : '1px solid #002855',
+                            color: hasReply ? '#002855' : '#FFFFFF',
+                            padding: '5px 11px',
                             borderRadius: '6px',
                             cursor: 'pointer',
                             fontSize: '12px',
-                            fontWeight: '700',
-                            display: 'flex',
+                            fontWeight: '600',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '5px',
-                            boxShadow: hasReply ? 'none' : '0 2px 4px rgba(2,132,199,0.2)'
+                            gap: '5px'
                           }}
                         >
-                          <i className={hasReply ? "fa-solid fa-pen-to-square" : "fa-solid fa-reply"} />
-                          {hasReply ? 'Xem / Sửa' : 'Trả Lời'}
+                          <i className={hasReply ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-reply'} aria-hidden="true" />
+                          {hasReply ? 'Xem / Sửa' : 'Trả lời'}
                         </button>
-                        <button
-                          onClick={() => handleDelete(id, title)}
-                          title="Xóa góp ý"
-                          style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '6px 9px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                        >
-                          <i className="fa-solid fa-trash" />
-                        </button>
+                        <RowActionMenu
+                          label={`Tác vụ góp ý ${title}`}
+                          items={[
+                            {
+                              label: 'Xóa thư góp ý',
+                              icon: 'fa-solid fa-trash',
+                              danger: true,
+                              onClick: () => handleDelete(id, title)
+                            }
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

@@ -405,7 +405,7 @@ const LienHe = () => {
                                 <i className="fa-solid fa-tag me-1"></i>{item.category || item.ChuDe || 'Góp ý chung'}
                               </span>
                               <span className={`badge ${hasReply ? 'bg-success' : 'bg-warning text-dark'}`}>
-                                {hasReply ? '✓ Đã có phản hồi chính thức' : '⏳ Ban Thường Vụ đang thụ lý'}
+                                {hasReply ? 'Đã có phản hồi chính thức' : 'Ban Thường Vụ đang thụ lý'}
                               </span>
                             </div>
                             {date && (

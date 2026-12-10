@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyBanners() {
@@ -332,55 +333,45 @@ export default function QuanLyBanners() {
                     </div>
                   </div>
 
-                  {/* Actions */}
+                  {/* Actions: 1 primary edit + overflow menu */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #F1F5F9' }}>
-                    <button
-                      onClick={() => toggleActive(b)}
-                      style={{
-                        background: active ? '#FEF2F2' : '#F0FDF4',
-                        border: `1px solid ${active ? '#FECACA' : '#BBF7D0'}`,
-                        color: active ? '#DC2626' : '#16A34A',
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        fontSize: '11.5px',
-                        fontWeight: '700',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <i className={`fa-solid ${active ? 'fa-eye-slash' : 'fa-eye'} me-1`} />
-                      {active ? 'Ẩn Banner' : 'Hiện Banner'}
-                    </button>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '600', color: active ? '#15803D' : '#64748B' }}>
+                      {active ? 'Đang hiển thị' : 'Đang ẩn'}
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <button
+                        type="button"
                         onClick={() => openEditModal(b)}
                         style={{
-                          background: '#EFF6FF',
-                          border: '1px solid #BFDBFE',
-                          color: '#1D4ED8',
-                          padding: '5px 10px',
+                          background: '#FFFFFF',
+                          border: '1px solid #CBD5E1',
+                          color: '#002855',
+                          padding: '5px 11px',
                           borderRadius: '6px',
                           fontSize: '12px',
-                          fontWeight: '700',
+                          fontWeight: '600',
                           cursor: 'pointer'
                         }}
                       >
-                        <i className="fa-solid fa-pen-to-square me-1" /> Sửa
+                        Chỉnh sửa
                       </button>
-                      <button
-                        onClick={() => handleDelete(b.id, title)}
-                        style={{
-                          background: '#FEF2F2',
-                          border: '1px solid #FECACA',
-                          color: '#DC2626',
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <i className="fa-solid fa-trash me-1" /> Xóa
-                      </button>
+                      <RowActionMenu
+                        label={`Tác vụ banner ${title}`}
+                        items={[
+                          {
+                            label: active ? 'Ẩn khỏi trang chủ' : 'Hiển thị lên trang chủ',
+                            icon: active ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye',
+                            onClick: () => toggleActive(b)
+                          },
+                          { divider: true },
+                          {
+                            label: 'Xóa banner',
+                            icon: 'fa-solid fa-trash',
+                            danger: true,
+                            onClick: () => handleDelete(b.id, title)
+                          }
+                        ]}
+                      />
                     </div>
                   </div>
                 </div>

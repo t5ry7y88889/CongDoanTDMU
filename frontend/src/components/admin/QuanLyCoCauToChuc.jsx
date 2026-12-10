@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCoCauToChuc() {
@@ -416,71 +417,70 @@ export default function QuanLyCoCauToChuc() {
             <button
               onClick={openAddUnitModal}
               style={{
-                background: 'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
+                background: '#002855',
                 color: 'white',
                 border: 'none',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontWeight: '700',
-                fontSize: '13.5px',
+                padding: '9px 16px',
+                borderRadius: '6px',
+                fontWeight: '600',
+                fontSize: '13px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2,132,199,0.3)'
+                gap: '7px'
               }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Tổ Công Đoàn Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Tổ Công đoàn
             </button>
           ) : (
             <button
+              type="button"
               onClick={openAddCadreModal}
               style={{
-                background: 'linear-gradient(135deg, #002855 0%, #0284C7 100%)',
+                background: '#002855',
                 color: 'white',
                 border: 'none',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontWeight: '700',
-                fontSize: '13.5px',
+                padding: '9px 16px',
+                borderRadius: '6px',
+                fontWeight: '600',
+                fontSize: '13px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2,132,199,0.25)'
+                gap: '7px'
               }}
             >
-              <i className="fa-solid fa-user-plus" /> Thêm Cán Bộ Mới
+              <i className="fa-solid fa-user-plus" aria-hidden="true" /> Thêm cán bộ
             </button>
           )}
         </div>
       </div>
 
-      {/* Thẻ Thống Kê Nhanh */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #002855' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Tổng Số Cán Bộ</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{cadres.length}</div>
+      {/* Thẻ Thống Kê Nhanh (3x2 cân đối, không viền sọc màu trang trí) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổng số cán bộ</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{cadres.length}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #F59E0B' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Ban Thường Vụ</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#D97706', marginTop: '4px' }}>{countBTV}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ban Thường vụ</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countBTV}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #2563EB' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Ban Chấp Hành</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#2563EB', marginTop: '4px' }}>{countBCH}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ban Chấp hành</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countBCH}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #16A34A' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Ủy Ban Kiểm Tra</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>{countUBKT}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ủy ban Kiểm tra</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countUBKT}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #7C3AED' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#7C3AED', textTransform: 'uppercase' }}>Các Ban / Cơ Quan</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#7C3AED', marginTop: '4px' }}>{boards.length}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Các Ban / Cơ quan</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{boards.length}</div>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '10px', padding: '16px 20px', border: '1px solid #E2E8F0', borderLeft: '4px solid #0284C7' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#0284C7', textTransform: 'uppercase' }}>Tổ Công Đoàn Cơ Sở</div>
-          <div style={{ fontSize: '26px', fontWeight: '800', color: '#0284C7', marginTop: '4px' }}>{units.length}</div>
+        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổ Công đoàn cơ sở</div>
+          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{units.length}</div>
         </div>
       </div>
 
@@ -619,22 +619,23 @@ export default function QuanLyCoCauToChuc() {
                         {c.phone && <div><i className="fa-solid fa-phone me-1" style={{ color: '#16A34A' }} /> {c.phone}</div>}
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: '6px' }}>
-                          <button
-                            onClick={() => openEditCadreModal(c)}
-                            title="Chỉnh sửa thông tin cán bộ"
-                            style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
-                          >
-                            <i className="fa-solid fa-pen-to-square" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteCadre(c.id || c.MaNhanSu, c.name || c.HoVaTen)}
-                            title="Xóa cán bộ"
-                            style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', cursor: 'pointer' }}
-                          >
-                            <i className="fa-solid fa-trash" />
-                          </button>
-                        </div>
+                        <RowActionMenu
+                          label={`Tác vụ cán bộ ${c.name || c.HoVaTen}`}
+                          items={[
+                            {
+                              label: 'Chỉnh sửa thông tin',
+                              icon: 'fa-solid fa-pen-to-square',
+                              onClick: () => openEditCadreModal(c)
+                            },
+                            { divider: true },
+                            {
+                              label: 'Xóa cán bộ',
+                              icon: 'fa-solid fa-trash',
+                              danger: true,
+                              onClick: () => handleDeleteCadre(c.id || c.MaNhanSu, c.name || c.HoVaTen)
+                            }
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -706,22 +707,23 @@ export default function QuanLyCoCauToChuc() {
                     </span>
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        onClick={() => openEditBoardModal(b)}
-                        title="Chỉnh sửa Ban"
-                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
-                      >
-                        <i className="fa-solid fa-pen-to-square me-1" /> Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDeleteBoard(b.id || b.MaToChuc, b.name || b.TenToChuc)}
-                        title="Xóa Ban"
-                        style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', cursor: 'pointer' }}
-                      >
-                        <i className="fa-solid fa-trash" />
-                      </button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ ban ${b.name || b.TenToChuc}`}
+                      items={[
+                        {
+                          label: 'Chỉnh sửa Ban',
+                          icon: 'fa-solid fa-pen-to-square',
+                          onClick: () => openEditBoardModal(b)
+                        },
+                        { divider: true },
+                        {
+                          label: 'Xóa Ban',
+                          icon: 'fa-solid fa-trash',
+                          danger: true,
+                          onClick: () => handleDeleteBoard(b.id || b.MaToChuc, b.name || b.TenToChuc)
+                        }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -735,14 +737,15 @@ export default function QuanLyCoCauToChuc() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
           <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-users-rectangle text-primary" />
-              Danh Sách Tổ Công Đoàn Cơ Sở (dbo.UNION_BRANCHES)
+              <i className="fa-solid fa-users-rectangle text-primary" aria-hidden="true" />
+              Danh sách Tổ Công đoàn cơ sở
             </div>
             <button
+              type="button"
               onClick={openAddUnitModal}
-              style={{ background: '#0284C7', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Tổ Công Đoàn Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Tổ Công đoàn
             </button>
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
@@ -782,22 +785,23 @@ export default function QuanLyCoCauToChuc() {
                     <i className="fa-solid fa-phone me-1 text-success" /> {u.phone || u.SoDienThoai || '0274.3822058'}
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        onClick={() => openEditUnitModal(u)}
-                        title="Chỉnh sửa Tổ Công đoàn"
-                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
-                      >
-                        <i className="fa-solid fa-pen-to-square me-1" /> Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDeleteUnit(u.id || u.MaToCongDoan, u.name || u.TenToCongDoan)}
-                        title="Xóa Tổ Công đoàn"
-                        style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', cursor: 'pointer' }}
-                      >
-                        <i className="fa-solid fa-trash" />
-                      </button>
-                    </div>
+                    <RowActionMenu
+                      label={`Tác vụ tổ ${u.name || u.TenToCongDoan}`}
+                      items={[
+                        {
+                          label: 'Chỉnh sửa Tổ',
+                          icon: 'fa-solid fa-pen-to-square',
+                          onClick: () => openEditUnitModal(u)
+                        },
+                        { divider: true },
+                        {
+                          label: 'Xóa Tổ Công đoàn',
+                          icon: 'fa-solid fa-trash',
+                          danger: true,
+                          onClick: () => handleDeleteUnit(u.id || u.MaToCongDoan, u.name || u.TenToCongDoan)
+                        }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

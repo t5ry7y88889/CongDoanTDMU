@@ -181,7 +181,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
                           border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#0284C740'}`
                         }}
                       >
-                        {ch === 'facebook' ? '📘 Facebook' : ch === 'zalo' ? '💬 Zalo OA' : '🌐 Cổng TTDT'}
+                        {ch === 'facebook' ? 'Facebook' : ch === 'zalo' ? 'Zalo OA' : 'Cổng TTDT'}
                       </span>
                     ))}
                   </div>

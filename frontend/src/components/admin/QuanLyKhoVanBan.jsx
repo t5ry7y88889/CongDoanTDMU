@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
@@ -238,7 +239,25 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                     </a>
                   </td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                    <button onClick={() => deleteDoc(d.id, d.title || d.trich_yeu)} style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-trash" /></button>
+                    <RowActionMenu
+                      label={`Tác vụ văn bản ${d.code || d.so_hieu}`}
+                      items={[
+                        {
+                          label: 'Mở tệp PDF',
+                          icon: 'fa-solid fa-file-pdf',
+                          iconColor: '#B91C1C',
+                          href: d.file_url || d.file_path || '#',
+                          external: true
+                        },
+                        { divider: true },
+                        {
+                          label: 'Xóa văn bản',
+                          icon: 'fa-solid fa-trash',
+                          danger: true,
+                          onClick: () => deleteDoc(d.id, d.title || d.trich_yeu)
+                        }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -253,10 +272,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002855', margin: 0 }}>Kho Biểu Mẫu Nghiệp Vụ Công Đoàn (Word / PDF)</h3>
             <button
+              type="button"
               onClick={openAddTpl}
-              style={{ background: 'linear-gradient(135deg,#0284C7,#0369A1)', color: 'white', border: 'none', padding: '9px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '9px 16px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <i className="fa-solid fa-plus" /> Thêm Biểu Mẫu Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm biểu mẫu
             </button>
           </div>
 
@@ -285,7 +305,25 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                     </a>
                   </td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                    <button onClick={() => deleteTpl(t.id, t.title || t.name)} style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', padding: '4px 8px', borderRadius: '5px', cursor: 'pointer' }}><i className="fa-solid fa-trash" /></button>
+                    <RowActionMenu
+                      label={`Tác vụ biểu mẫu ${t.title || t.name}`}
+                      items={[
+                        {
+                          label: 'Tải tệp biểu mẫu',
+                          icon: 'fa-solid fa-download',
+                          iconColor: '#002855',
+                          href: t.file_url || t.filePath || '#',
+                          external: true
+                        },
+                        { divider: true },
+                        {
+                          label: 'Xóa biểu mẫu',
+                          icon: 'fa-solid fa-trash',
+                          danger: true,
+                          onClick: () => deleteTpl(t.id, t.title || t.name)
+                        }
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

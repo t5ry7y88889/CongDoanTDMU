@@ -280,7 +280,7 @@ export default function ModalThamDinhBaiViet({
                 gap: '6px'
               }}
             >
-              <i className="fa-solid fa-newspaper" /> 🌐 Báo Web Tạp Chí
+              <i className="fa-solid fa-newspaper" aria-hidden="true" /> Bài Web
             </button>
             <button
               onClick={() => setActiveChannelTab('facebook')}
@@ -299,7 +299,7 @@ export default function ModalThamDinhBaiViet({
                 gap: '6px'
               }}
             >
-              <i className="fa-brands fa-facebook" /> 📘 Tin Facebook
+              <i className="fa-brands fa-facebook" aria-hidden="true" /> Facebook
             </button>
             <button
               onClick={() => setActiveChannelTab('zalo')}
@@ -318,7 +318,7 @@ export default function ModalThamDinhBaiViet({
                 gap: '6px'
               }}
             >
-              <i className="fa-solid fa-comment-dots" /> 💬 Tin Zalo OA
+              <i className="fa-solid fa-comment-dots" aria-hidden="true" /> Zalo OA
             </button>
           </div>
 
@@ -416,7 +416,7 @@ export default function ModalThamDinhBaiViet({
                     <i className="fa-solid fa-landmark me-1" /> CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT · BẢN THẨM ĐỊNH
                   </div>
                   <div style={{ fontSize: '12px', color: '#64748B', fontFamily: "system-ui, sans-serif" }}>
-                    <span>📖 {wordCount} từ</span> · <span>⏱️ ~{readTimeMinutes} phút đọc</span>
+                    <span>{wordCount} từ</span> · <span>~{readTimeMinutes} phút đọc</span>
                   </div>
                 </div>
 
@@ -657,15 +657,15 @@ export default function ModalThamDinhBaiViet({
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '5px 8px', borderRadius: '6px' }}>
-                    <span>🌐 Bài Báo Web</span>
+                    <span>Bài viết Web</span>
                     <span style={{ color: article.content ? '#16A34A' : '#DC2626', fontWeight: '700' }}>
                       {article.content ? '✓ Đạt chuẩn' : '✗ Thiếu nội dung'}
                     </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '5px 8px', borderRadius: '6px' }}>
-                    <span>📘 Nội Dung Facebook</span>
+                    <span>Nội dung Facebook</span>
                     <span style={{ color: (article.noi_dung_fb || article.NoiDungFB || fbContent) ? '#16A34A' : '#D97706', fontWeight: '700' }}>
-                      {(article.noi_dung_fb || article.NoiDungFB) ? '✓ Đã đồng bộ' : '⚡ Tự sinh'}
+                      {(article.noi_dung_fb || article.NoiDungFB) ? 'Đã đồng bộ' : 'Tự sinh'}
                     </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '5px 8px', borderRadius: '6px' }}>

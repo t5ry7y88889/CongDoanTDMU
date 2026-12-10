@@ -98,50 +98,32 @@ export default function KhungKhoiDongBaiMoi({
       }}
     >
       <div style={{ maxWidth: '820px', width: '100%' }}>
-        {/* Tiêu đề & Giới thiệu chuẩn mực */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#EFF6FF',
-              color: '#1D4ED8',
-              padding: '6px 16px',
-              borderRadius: '20px',
-              fontSize: 'clamp(11.5px, 0.9vw, 13px)',
-              fontWeight: '700',
-              marginBottom: '14px',
-              border: '1px solid #DBEAFE'
-            }}
-          >
-            <i className="fa-solid fa-feather-pointed" /> CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT
-          </div>
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <h1
             style={{
-              fontSize: 'clamp(22px, 2.4vw, 28px)',
+              fontSize: 'clamp(22px, 2.3vw, 26px)',
               fontWeight: '800',
               color: '#002855',
-              margin: '0 0 10px 0',
+              margin: '0 0 8px 0',
               lineHeight: '1.35',
               wordBreak: 'normal',
               overflowWrap: 'break-word'
             }}
           >
-            Khởi Tạo Bài Viết Mới
+            Khởi tạo bài viết mới
           </h1>
           <p
             style={{
-              fontSize: 'clamp(13px, 1.1vw, 14.5px)',
+              fontSize: 'clamp(13px, 1.05vw, 14px)',
               color: '#475569',
               margin: '0 auto',
-              maxWidth: '620px',
+              maxWidth: '580px',
               lineHeight: '1.6',
               wordBreak: 'normal',
               overflowWrap: 'break-word'
             }}
           >
-            Tải lên tài liệu và hình ảnh sự kiện để tổng hợp tin bài, hỗ trợ đồng bộ xuất bản lên Cổng thông tin, Facebook và Zalo.
+            Tải lên tài liệu và ảnh sự kiện để tổng hợp tin bài đồng bộ cho Cổng thông tin, Facebook và Zalo.
           </p>
         </div>
 
@@ -293,22 +275,21 @@ export default function KhungKhoiDongBaiMoi({
                 setShowDossierModal(true);
               }}
               style={{
-                background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                color: '#FFF',
-                border: 'none',
+                background: '#FFFFFF',
+                color: '#002855',
+                border: '1px solid #CBD5E1',
                 padding: '8px 16px',
                 borderRadius: '6px',
                 fontSize: 'clamp(11.5px, 0.95vw, 13px)',
-                fontWeight: '700',
+                fontWeight: '600',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 2px 8px rgba(16,185,129,0.3)'
+                gap: '6px'
               }}
-              title="Chọn nhanh từ 6 bộ hồ sơ thực tế có sẵn file Word và Ảnh chụp để thử nghiệm AI viết bài"
+              title="Chọn nhanh từ 6 bộ hồ sơ thực tế có sẵn file Word và ảnh chụp"
             >
-              <i className="fa-solid fa-folder-tree" /> 📁 Chọn Hồ Sơ Mẫu (Thử Nghiệm AI)
+              <i className="fa-solid fa-folder-tree" aria-hidden="true" /> Hồ sơ mẫu (6 bộ)
             </button>
           </div>
         </div>
@@ -388,34 +369,33 @@ export default function KhungKhoiDongBaiMoi({
           />
 
           <button
+            type="button"
             onClick={onStartWriting}
             disabled={isGenerating}
             style={{
               width: '100%',
-              background: 'linear-gradient(135deg, #002855 0%, #2563EB 100%)',
+              background: isGenerating ? '#94A3B8' : '#002855',
               color: 'white',
               border: 'none',
               padding: '12px 20px',
               borderRadius: '8px',
               fontWeight: '700',
-              fontSize: 'clamp(13.5px, 1.1vw, 14.5px)',
+              fontSize: 'clamp(13.5px, 1.05vw, 14.5px)',
               cursor: isGenerating ? 'not-allowed' : 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 12px rgba(37,99,235,0.25)',
-              transition: 'opacity 0.2s'
+              gap: '8px'
             }}
           >
             {isGenerating ? (
               <>
-                <i className="fa-solid fa-spinner fa-spin" /> Đang tổng hợp nội dung bài viết...
+                <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" /> Đang tổng hợp nội dung bài viết...
               </>
             ) : (
               <>
-                <i className="fa-solid fa-feather" />
-                TỔNG HỢP VÀ BẮT ĐẦU SOẠN THẢO BÀI VIẾT
+                <i className="fa-solid fa-pen-nib" aria-hidden="true" />
+                Tổng hợp và bắt đầu soạn thảo
               </>
             )}
           </button>
@@ -568,7 +548,7 @@ export default function KhungKhoiDongBaiMoi({
                       title="Nạp ngay hồ sơ và kích hoạt AI chấp bút bài báo trực tiếp"
                     >
                       {isLoadingThis ? <i className="fa-solid fa-spinner fa-spin" /> : <i className="fa-solid fa-bolt" />}
-                      ⚡ Viết Ngay
+                      Viết ngay
                     </button>
                   </div>
                 </div>
@@ -712,7 +692,7 @@ export default function KhungKhoiDongBaiMoi({
                           gap: '6px'
                         }}
                       >
-                        <i className="fa-solid fa-bolt" /> ⚡ Nạp & Chấp Bút AI Ngay
+                        <i className="fa-solid fa-pen-nib" aria-hidden="true" /> Nạp &amp; soạn thảo ngay
                       </button>
                     </div>
                   </div>
