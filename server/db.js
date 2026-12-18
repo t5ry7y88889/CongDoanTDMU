@@ -131,12 +131,23 @@ function loadDB() {
 
 function saveDB(data) {
   normalizeDbAliases(data);
-  fs.writeFileSync(dbFilePath, JSON.stringify(data, null, 2), 'utf8');
-  _cachedDb = data;
+  const tmpPath = `${dbFilePath}.${process.pid}.${Date.now()}.tmp`;
   try {
-    _cachedMtimeMs = fs.statSync(dbFilePath).mtimeMs;
-  } catch {
-    _cachedMtimeMs = Date.now();
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tmpPath, dbFilePath);
+    _cachedDb = data;
+    try {
+      _cachedMtimeMs = fs.statSync(dbFilePath).mtimeMs;
+    } catch {
+      _cachedMtimeMs = Date.now();
+    }
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore temp file cleanup error
+    }
+    throw err;
   }
 }
 

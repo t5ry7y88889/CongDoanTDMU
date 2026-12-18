@@ -8,6 +8,7 @@ const compression = require('compression');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { loadDB, saveDB } = require('./db');
+const { getMssqlPool } = require('./mssql_db');
 const { getJwtSecret } = require('./middleware/auth.middleware');
 
 // Fail fast in production if JWT_SECRET is missing or weak.
@@ -124,8 +125,21 @@ app.post('/api/generate-article', (req, res, next) => {
   triTueNhanTaoRoutes(req, res, next);
 });
 
-function runArticleScheduleSweep() {
+async function runArticleScheduleSweep() {
   try {
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (pool && pool.connected) {
+      try {
+        await pool.request().query(`
+          UPDATE dbo.ARTICLES
+          SET TrangThai = 'published', NgayXuatBan = SYSDATETIME()
+          WHERE TrangThai = 'scheduled' AND NgayHenGio IS NOT NULL AND NgayHenGio <= SYSDATETIME()
+        `);
+      } catch (sqlErr) {
+        console.warn('[Lịch hẹn MSSQL] Bỏ qua quét hẹn giờ SQL:', sqlErr.message);
+      }
+    }
+
     const db = loadDB();
     const now = new Date();
     let changed = false;

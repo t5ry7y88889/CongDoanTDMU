@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const crypto = require('crypto');
+const { execFile, execFileSync } = require('child_process');
 const htmlToDocx = require('html-to-docx');
 const cheerio = require('cheerio');
 
@@ -89,6 +90,17 @@ function cleanBodyForExport(bodyHtml, title, sapo) {
   }
 }
 
+function stripDangerousTagsForPdf(htmlContent) {
+  if (!htmlContent) return '';
+  try {
+    const $ = cheerio.load(htmlContent, null, false);
+    $('script, iframe, object, embed').remove();
+    return $.html();
+  } catch {
+    return String(htmlContent).replace(/<(script|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  }
+}
+
 /**
  * Tạo khung HTML phong cách Báo chí Đại học hiện đại cho PDF
  * (Loại bỏ khuôn mẫu hành chính rập khuôn, tối ưu mỹ thuật tạp chí/báo chí)
@@ -98,7 +110,8 @@ function buildOfficialPdfHtml({ title, sapo, bodyHtml, author = 'Ban Biên Tập
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
 
-  const cleanedBody = cleanBodyForExport(bodyHtml, title, sapo);
+  const safeBody = stripDangerousTagsForPdf(bodyHtml);
+  const cleanedBody = cleanBodyForExport(safeBody, title, sapo);
   const finalBodyHtml = embedImagesAsBase64(cleanedBody);
 
   return `<!DOCTYPE html>
@@ -400,46 +413,82 @@ async function exportToWord({ title, sapo, bodyHtml, author, date }) {
   return docxBuffer;
 }
 
+function resolveBrowserExecutable() {
+  const envPath = (process.env.CHROME_PATH || '').trim();
+  if (envPath && fs.existsSync(envPath)) return envPath;
+
+  const winCandidates = [
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ];
+  for (const p of winCandidates) {
+    if (fs.existsSync(p)) return p;
+  }
+
+  const posixCommands = ['google-chrome', 'chromium', 'chromium-browser'];
+  for (const cmd of posixCommands) {
+    try {
+      const found = execFileSync('which', [cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      if (found) return found;
+    } catch {
+      // not found on PATH
+    }
+  }
+  return null;
+}
+
 /**
- * Xuất bài viết sang tệp PDF (.pdf) bằng Microsoft Edge Headless (Bỏ header/footer mặc định, nhúng ảnh sắc nét)
+ * Xuất bài viết sang tệp PDF (.pdf) bằng Trình duyệt Headless (An toàn đa nền tảng, bỏ header/footer mặc định)
  */
 async function exportToPdf({ title, sapo, bodyHtml, author, date }) {
+  const browserPath = resolveBrowserExecutable();
+  if (!browserPath) {
+    throw new Error('Không tìm thấy trình duyệt Microsoft Edge hoặc Google Chrome trên máy chủ để xuất PDF. Có thể cấu hình biến môi trường CHROME_PATH.');
+  }
+
   const fullHtml = buildOfficialPdfHtml({ title, sapo, bodyHtml, author, date });
   const exportDir = path.join(__dirname, '..', '..', 'public', 'exports');
   if (!fs.existsSync(exportDir)) {
     fs.mkdirSync(exportDir, { recursive: true });
   }
 
-  const timestamp = Date.now();
-  const tempHtmlPath = path.join(exportDir, `temp_${timestamp}.html`);
-  const tempPdfPath = path.join(exportDir, `export_${timestamp}.pdf`);
+  const uniqueId = crypto.randomUUID();
+  const tempHtmlPath = path.join(exportDir, `temp_${uniqueId}.html`);
+  const tempPdfPath = path.join(exportDir, `export_${uniqueId}.pdf`);
+
+  const cleanupTempFiles = () => {
+    try { if (fs.existsSync(tempHtmlPath)) fs.unlinkSync(tempHtmlPath); } catch {}
+    try { if (fs.existsSync(tempPdfPath)) fs.unlinkSync(tempPdfPath); } catch {}
+  };
 
   fs.writeFileSync(tempHtmlPath, fullHtml, 'utf8');
 
-  const edgePath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-  // --no-pdf-header-footer: loại bỏ ngày giờ và URL in ở mép trang
-  // --enable-local-file-access & --run-all-compositor-stages-before-draw: bảo đảm ảnh Base64 render 100% trước khi xuất PDF
-  const cmd = `"${edgePath}" --headless --disable-gpu --no-pdf-header-footer --enable-local-file-access --run-all-compositor-stages-before-draw --print-to-pdf="${tempPdfPath}" "${tempHtmlPath}"`;
+  const args = [
+    '--headless',
+    '--disable-gpu',
+    '--no-pdf-header-footer',
+    '--run-all-compositor-stages-before-draw',
+    `--print-to-pdf=${tempPdfPath}`,
+    tempHtmlPath
+  ];
 
   return new Promise((resolve, reject) => {
-    exec(cmd, (error) => {
-      // Dọn tệp HTML tạm
-      try { if (fs.existsSync(tempHtmlPath)) fs.unlinkSync(tempHtmlPath); } catch {}
-
-      if (error) {
-        return reject(error);
-      }
-
-      if (!fs.existsSync(tempPdfPath)) {
-        return reject(new Error('Tệp PDF không được tạo thành công'));
-      }
-
+    execFile(browserPath, args, { timeout: 30000 }, (error) => {
       try {
+        if (error) {
+          return reject(error);
+        }
+        if (!fs.existsSync(tempPdfPath)) {
+          return reject(new Error('Tệp PDF không được tạo thành công'));
+        }
         const pdfBuffer = fs.readFileSync(tempPdfPath);
-        fs.unlinkSync(tempPdfPath);
-        resolve(pdfBuffer);
+        return resolve(pdfBuffer);
       } catch (err) {
-        reject(err);
+        return reject(err);
+      } finally {
+        cleanupTempFiles();
       }
     });
   });
