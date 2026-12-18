@@ -1,0 +1,51 @@
+# Antigravity / Gemini IDE context ignore rules
+# Keeps agent scans focused on active source code and avoids token waste.
+
+node_modules/
+frontend/node_modules/
+vendor/
+dist/
+build/
+frontend/dist/
+bin/
+obj/
+.git/
+
+# Logs, temporary & generated context bundles
+*.log
+*.tmp
+*.diff
+changes.diff
+context-bundle.xml
+~$*
+
+# Databases, backups & secrets
+.env
+.env.local
+API Key.json
+server/database.json
+backups/
+data/
+server/models/
+
+# Binary media, uploads & archives
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.ico
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.pptx
+*.zip
+*.gguf
+public/uploads/
+public/exports/
+public/Ho_So_Bai_Viet_Tieu_Chuan/
+public/Ho_So_Mau_Tu_Lieu/
+Ho_So_Bai_Viet_Tieu_Chuan/
+screenshots*/
+scratch/

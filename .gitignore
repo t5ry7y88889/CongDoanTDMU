@@ -45,6 +45,9 @@ public/images/thumbs/
 # Exported documents & scratch
 public/exports/
 scratch/
+context-bundle.xml
+changes.diff
+*.diff
 *.backup.*
 *.ckeditor_v4.*
 
