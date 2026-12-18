@@ -42,11 +42,11 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="container my-5 py-5 text-center">
-          <div className="alert alert-warning p-4 shadow-sm mx-auto" style={{ maxWidth: '600px', borderRadius: '12px' }}>
-            <i className="fa-solid fa-triangle-exclamation fa-3x text-warning mb-3"></i>
+          <div className="alert alert-warning p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', border: '1px solid #FCD34D' }}>
+            <i className="fa-solid fa-triangle-exclamation fa-3x text-warning mb-3" aria-hidden="true" />
             <h4 className="fw-bold text-dark">Đã có lỗi xảy ra khi tải nội dung</h4>
             <p className="text-muted small mb-3">Hệ thống đã tự động ghi nhận nhật ký lỗi. Vui lòng bấm làm mới hoặc quay lại trang chủ.</p>
-            {this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <div className="text-start bg-white p-3 rounded border mb-3 overflow-auto" style={{ maxHeight: '200px', fontSize: '12px' }}>
                 <strong className="text-danger">{this.state.error.toString()}</strong>
                 <pre className="text-muted mt-2 mb-0" style={{ fontSize: '11px', whiteSpace: 'pre-wrap' }}>
@@ -101,12 +101,33 @@ const LinkInterceptor = ({ children }) => {
   return <>{children}</>;
 };
 
+const ROUTE_TITLES = [
+  { match: (p) => p === '/' || p === '/index', title: 'Cổng Thông Tin Công Đoàn - Trường Đại học Thủ Dầu Một' },
+  { match: (p) => p === '/gioi-thieu' || p === '/gioithieu', title: 'Giới thiệu - Công đoàn TDMU' },
+  { match: (p) => p === '/co-cau-to-chuc' || p === '/cocautochuc', title: 'Cơ cấu tổ chức - Công đoàn TDMU' },
+  { match: (p) => p === '/tin-tuc' || p === '/tintuc', title: 'Tin tức & Hoạt động - Công đoàn TDMU' },
+  { match: (p) => p === '/bai-viet' || p === '/baiviet', title: 'Chi tiết bài viết - Công đoàn TDMU' },
+  { match: (p) => p === '/phuc-loi' || p === '/phuc-loi-doan-vien' || p === '/phucloi', title: 'Chăm lo & Phúc lợi đoàn viên - Công đoàn TDMU' },
+  { match: (p) => p === '/van-ban' || p === '/vanban', title: 'Kho Văn bản - Công đoàn TDMU' },
+  { match: (p) => p === '/bieu-mau' || p === '/bieumau', title: 'Biểu mẫu nghiệp vụ - Công đoàn TDMU' },
+  { match: (p) => p === '/lien-he' || p === '/lienhe', title: 'Góp ý & Liên hệ - Công đoàn TDMU' },
+  { match: (p) => ['/dang-nhap', '/dangnhap', '/dang-ky', '/dangky'].includes(p), title: 'Đăng nhập & Đăng ký - Công đoàn TDMU' },
+  { match: (p) => ['/ho-so', '/hoso', '/tai-khoan', '/taikhoan'].includes(p), title: 'Hồ sơ cá nhân - Công đoàn TDMU' },
+  { match: (p) => p.startsWith('/admin'), title: 'Phòng Biên Tập & Quản Trị - Công đoàn TDMU' }
+];
+
 function AppContent() {
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
   const { bookmarks, removeBookmark } = useBookmarks();
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin') || location.pathname === '/admin.html';
   const isAuthStandalone = ['/dang-nhap', '/dangnhap', '/dang-ky', '/dangky'].includes(location.pathname);
+
+  useEffect(() => {
+    const pathLower = (location.pathname || '/').toLowerCase();
+    const matched = ROUTE_TITLES.find((r) => r.match(pathLower));
+    document.title = matched ? matched.title : 'Cổng Thông Tin Công Đoàn - Trường Đại học Thủ Dầu Một';
+  }, [location.pathname]);
 
   if (isAdmin) {
     return (

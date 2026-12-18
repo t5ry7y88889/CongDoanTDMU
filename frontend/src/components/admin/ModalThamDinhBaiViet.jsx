@@ -98,8 +98,8 @@ export default function ModalThamDinhBaiViet({
         );
       case 'published':
         return (
-          <span style={{ background: '#DBEAFE', color: '#2563EB', border: '1px solid #93C5FD', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '800', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <i className="fa-solid fa-globe" /> Đã Phát Hành Live
+          <span style={{ background: '#EFF6FF', color: '#002855', border: '1px solid #CBD5E1', padding: '4px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <i className="fa-solid fa-globe" aria-hidden="true" /> Đã phát hành
           </span>
         );
       case 'requires_revision':
@@ -202,7 +202,7 @@ export default function ModalThamDinhBaiViet({
             border-radius: 8px !important;
             margin: 18px auto !important;
             display: block !important;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.08) !important;
+            border: 1px solid #E2E8F0 !important;
           }
           .reader-article-body figure {
             max-width: 100% !important;
@@ -246,17 +246,17 @@ export default function ModalThamDinhBaiViet({
           {/* Trái: Định danh bài viết */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
-              background: '#0284C7',
+              background: '#D97706',
               color: '#FFF',
               padding: '3px 8px',
-              borderRadius: '6px',
-              fontWeight: '800',
+              borderRadius: '4px',
+              fontWeight: '700',
               fontSize: '11px',
-              letterSpacing: '0.5px'
+              letterSpacing: '0.4px'
             }}>
-              TÒA SOẠN & THẨM ĐỊNH
+              TÒA SOẠN &amp; THẨM ĐỊNH
             </div>
-            <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#93C5FD', fontSize: '13px' }}>
+            <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#FCD34D', fontSize: '13px' }}>
               #TDMU-{String(article.id).padStart(3, '0')}
             </span>
             <span style={{ color: '#64748B' }}>|</span>
@@ -264,18 +264,17 @@ export default function ModalThamDinhBaiViet({
             {isResubmitted && (
               <span style={{
                 background: '#EFF6FF',
-                color: '#1D4ED8',
-                border: '1.5px solid #60A5FA',
-                padding: '3px 10px',
-                borderRadius: '16px',
+                color: '#002855',
+                border: '1px solid #CBD5E1',
+                padding: '3px 9px',
+                borderRadius: '4px',
                 fontSize: '11px',
-                fontWeight: '800',
+                fontWeight: '700',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '5px',
-                boxShadow: '0 2px 6px rgba(37,99,235,0.2)'
+                gap: '5px'
               }}>
-                <i className="fa-solid fa-arrows-rotate" /> ĐÃ SỬA & GỬI LẠI
+                <i className="fa-solid fa-arrows-rotate" aria-hidden="true" /> Đã sửa &amp; gửi lại
               </span>
             )}
             <span style={{ fontSize: '12.5px', color: '#E2E8F0' }}>
@@ -390,12 +389,11 @@ export default function ModalThamDinhBaiViet({
                 maxWidth: '840px',
                 margin: '0 auto 40px auto',
                 background: '#FFFFFF',
-                borderRadius: '12px',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
+                borderRadius: '8px',
                 border: '1px solid #E2E8F0',
                 padding: '40px 48px',
                 boxSizing: 'border-box',
-                fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+                fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)"
               }}>
                 {/* Banner Thông Báo Đã Sửa Lại (Nếu tác giả nộp lại sau khi bị yêu cầu sửa) */}
                 {isResubmitted && (
@@ -796,7 +794,7 @@ export default function ModalThamDinhBaiViet({
               {isPublished ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <a
-                    href={`/bai-viet.html?id=${article.id}`}
+                    href={`/bai-viet?id=${article.id}`}
                     target="_blank"
                     rel="noreferrer"
                     style={{
@@ -805,22 +803,21 @@ export default function ModalThamDinhBaiViet({
                       border: 'none',
                       color: '#FFF',
                       padding: '11px 16px',
-                      borderRadius: '8px',
-                      fontWeight: '800',
+                      borderRadius: '6px',
+                      fontWeight: '700',
                       fontSize: '13px',
                       textDecoration: 'none',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '8px',
-                      boxShadow: '0 3px 10px rgba(37,99,235,0.25)',
                       boxSizing: 'border-box'
                     }}
                   >
-                    <i className="fa-solid fa-arrow-up-right-from-square" /> Xem Bài Viết Đã Phát Hành Trên Web ↗
+                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /> Xem bài viết đã phát hành trên Web
                   </a>
                   <a
-                    href={`https://zalo.me/share?url=${encodeURIComponent(typeof window !== 'undefined' ? (window.location.origin + '/bai-viet.html?id=' + article.id) : '')}&title=${encodeURIComponent(article.title || '')}`}
+                    href={`https://zalo.me/share?url=${encodeURIComponent(typeof window !== 'undefined' ? (window.location.origin + '/bai-viet?id=' + article.id) : '')}&title=${encodeURIComponent(article.title || '')}`}
                     target="_blank"
                     rel="noreferrer"
                     style={{
@@ -875,24 +872,23 @@ export default function ModalThamDinhBaiViet({
                       onClick={handleApproveClick}
                       disabled={submitting || isApproved}
                       style={{
-                        background: isApproved ? '#15803D' : '#15803D',
+                        background: '#15803D',
                         border: 'none',
                         color: '#FFF',
                         padding: '10px 8px',
-                        borderRadius: '8px',
-                        fontWeight: '800',
+                        borderRadius: '6px',
+                        fontWeight: '700',
                         fontSize: '12.5px',
                         cursor: (submitting || isApproved) ? 'default' : 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '5px',
-                        boxShadow: isApproved ? 'none' : '0 2px 8px rgba(22,163,74,0.3)',
                         opacity: isApproved ? 0.85 : 1
                       }}
                       title="Phê duyệt bài viết để sẵn sàng phát hành"
                     >
-                      <i className="fa-solid fa-check-double" /> {isApproved ? 'Đã Duyệt' : 'Phê Duyệt'}
+                      <i className="fa-solid fa-check-double" aria-hidden="true" /> {isApproved ? 'Đã duyệt' : 'Phê duyệt'}
                     </button>
                   </div>
 
@@ -914,17 +910,16 @@ export default function ModalThamDinhBaiViet({
                         ? '#002855'
                         : '#E2E8F0',
                       border: isApproved ? 'none' : '1px solid #CBD5E1',
-                      color: isApproved ? '#FFF' : '#94A3B8',
+                      color: isApproved ? '#FFF' : '#64748B',
                       padding: '12px 16px',
-                      borderRadius: '8px',
-                      fontWeight: '800',
+                      borderRadius: '6px',
+                      fontWeight: '700',
                       fontSize: '13.5px',
                       cursor: isApproved ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '8px',
-                      boxShadow: isApproved ? '0 4px 14px rgba(37,99,235,0.3)' : 'none',
                       transition: 'all 0.2s ease'
                     }}
                     title={isApproved ? "Xuất bản bài viết" : "Bắt buộc bấm Phê Duyệt trước khi xuất bản"}

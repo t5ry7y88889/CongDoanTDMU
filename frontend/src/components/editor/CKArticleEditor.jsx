@@ -540,10 +540,10 @@ const CKArticleEditor = forwardRef(({
           font-size: 15px !important;
           line-height: 1.7 !important;
           color: #1E293B !important;
-          background: #F8FAFC !important;
-          border-left: 4px solid #2563EB !important;
+          background: #F7F8FA !important;
+          border: 1px solid #E2E8F0 !important;
           padding: 12px 16px !important;
-          border-radius: 4px 8px 8px 4px !important;
+          border-radius: 8px !important;
           margin-bottom: 20px !important;
         }
         .ckeditor-tdmu-wrapper .ck-content h2 {
@@ -557,7 +557,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h3 {
           font-size: 17px !important;
           font-weight: 700 !important;
-          color: #0369A1 !important;
+          color: #002855 !important;
           margin-top: 18px !important;
           margin-bottom: 10px !important;
         }
@@ -566,12 +566,13 @@ const CKArticleEditor = forwardRef(({
           text-align: justify !important;
         }
         .ckeditor-tdmu-wrapper .ck-content blockquote {
-          border-left: 4px solid #2563EB !important;
-          background: #F0F7FF !important;
+          border: 1px solid #E2E8F0 !important;
+          border-top: 2px solid #D97706 !important;
+          background: #F7F8FA !important;
           padding: 12px 18px !important;
-          border-radius: 0 8px 8px 0 !important;
+          border-radius: 8px !important;
           font-style: italic !important;
-          color: #1E3A8A !important;
+          color: #334155 !important;
           margin: 20px 0 !important;
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image {
@@ -580,7 +581,7 @@ const CKArticleEditor = forwardRef(({
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image img {
           border-radius: 8px !important;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.08) !important;
+          border: 1px solid #E2E8F0 !important;
           max-width: 100% !important;
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image figcaption {
