@@ -16,6 +16,10 @@ const {
   deleteWelfarePostFromDb,
   incrementWelfarePdfDownloadInDb
 } = require('../mssql_db');
+const {
+  validateAndDecodeDocumentBase64,
+  resolveSafePublicFile
+} = require('../utils/fileUpload.util');
 
 /**
  * 1. LẤY DANH SÁCH BÀI ĐĂNG THÔNG BÁO PHÚC LỢI (KÈM PDF)
@@ -82,24 +86,20 @@ async function createWelfarePost(req, res) {
     let savedFileUrl = file_url ? file_url.trim() : '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf';
     let calculatedSize = file_size ? file_size.trim() : '1.8 MB';
 
-    // Xử lý tệp đính kèm tải lên trực tiếp tương tự module Quản lý Văn bản
     if (fileBase64 && fileName) {
-      try {
-        const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '');
-        const buffer = Buffer.from(cleanBase64, 'base64');
-        const safeName = `PL_${Date.now()}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-
-        const uploadDir1 = path.join(__dirname, '../../public/uploads/welfare');
-        if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
-        fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
-
-        savedFileUrl = `/uploads/welfare/${safeName}`;
-        calculatedSize = (buffer.length / 1024 > 1024)
-          ? (buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
-          : (buffer.length / 1024).toFixed(1) + ' KB';
-      } catch (e) {
-        console.error('Lỗi lưu tệp đính kèm phúc lợi:', e);
+      const result = validateAndDecodeDocumentBase64(fileBase64, fileName);
+      if (!result.ok) {
+        return res.status(result.status).json({ success: false, error: result.error });
       }
+      const safeName = `PL_${Date.now()}_${result.safeBaseName}${result.ext}`;
+      const uploadDir1 = path.join(__dirname, '../../public/uploads/welfare');
+      if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
+      fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
+
+      savedFileUrl = `/uploads/welfare/${safeName}`;
+      calculatedSize = (result.buffer.length / 1024 > 1024)
+        ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
+        : (result.buffer.length / 1024).toFixed(1) + ' KB';
     }
 
     const newPost = await insertWelfarePostToDb({
@@ -139,22 +139,19 @@ async function updateWelfarePost(req, res) {
 
     // Xử lý nếu có tải lên tệp đính kèm mới
     if (data.fileBase64 && data.fileName) {
-      try {
-        const cleanBase64 = data.fileBase64.replace(/^data:.*?;base64,/, '');
-        const buffer = Buffer.from(cleanBase64, 'base64');
-        const safeName = `PL_${id}_${data.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-
-        const uploadDir1 = path.join(__dirname, '../../public/uploads/welfare');
-        if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
-        fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
-
-        data.file_url = `/uploads/welfare/${safeName}`;
-        data.file_size = (buffer.length / 1024 > 1024)
-          ? (buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
-          : (buffer.length / 1024).toFixed(1) + ' KB';
-      } catch (e) {
-        console.error('Lỗi cập nhật tệp đính kèm phúc lợi:', e);
+      const result = validateAndDecodeDocumentBase64(data.fileBase64, data.fileName);
+      if (!result.ok) {
+        return res.status(result.status).json({ success: false, error: result.error });
       }
+      const safeName = `PL_${Date.now()}_${result.safeBaseName}${result.ext}`;
+      const uploadDir1 = path.join(__dirname, '../../public/uploads/welfare');
+      if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
+      fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
+
+      data.file_url = `/uploads/welfare/${safeName}`;
+      data.file_size = (result.buffer.length / 1024 > 1024)
+        ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
+        : (result.buffer.length / 1024).toFixed(1) + ' KB';
     }
 
     delete data.fileBase64;
@@ -208,24 +205,15 @@ async function downloadWelfarePdf(req, res) {
  */
 async function downloadWelfareFile(req, res) {
   try {
-    const id = parseInt(req.params.id);
-    await incrementWelfarePdfDownloadInDb(id);
-
+    const id = parseInt(req.params.id, 10);
     const list = await getWelfareFromDb();
     const item = list.find(w => w.id === id);
 
-    let rawFile = ((item && item.file_url) || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf').replace(/^\/+/, '');
-    let filePath = path.join(__dirname, '../../public', rawFile);
+    const rawFile = (item && item.file_url) || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf';
+    const filePath = resolveSafePublicFile(rawFile, 'uploads');
 
-    if (!fs.existsSync(filePath)) {
-      const welfareDir = path.join(__dirname, '../../public/uploads/welfare');
-      if (fs.existsSync(welfareDir)) {
-        const files = fs.readdirSync(welfareDir);
-        if (files.length > 0) filePath = path.join(welfareDir, files[0]);
-      }
-    }
-
-    if (fs.existsSync(filePath)) {
+    if (filePath && fs.existsSync(filePath)) {
+      await incrementWelfarePdfDownloadInDb(id).catch(() => {});
       const downloadName = path.basename(filePath);
       const ext = path.extname(filePath).toLowerCase();
       const mimeMap = {
@@ -235,13 +223,13 @@ async function downloadWelfareFile(req, res) {
         '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         '.xls': 'application/vnd.ms-excel'
       };
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(downloadName)}"`);
       res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
       const stream = fs.createReadStream(filePath);
       return stream.pipe(res);
-    } else {
-      res.status(404).send('Tệp văn bản chính sách phúc lợi không tồn tại trên máy chủ.');
     }
+    return res.status(404).send('Tệp văn bản chính sách phúc lợi không tồn tại trên máy chủ.');
   } catch (err) {
     console.error('Lỗi downloadWelfareFile:', err);
     res.status(500).send('Lỗi máy chủ khi tải tệp.');

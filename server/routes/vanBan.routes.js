@@ -5,6 +5,17 @@ const fs = require('fs');
 const { loadDB, saveDB } = require('../db');
 const { getDocumentsFromDb } = require('../mssql_db');
 const { requireStaff } = require('../middleware/auth.middleware');
+const {
+  validateAndDecodeDocumentBase64,
+  resolveSafePublicFile
+} = require('../utils/fileUpload.util');
+
+function isValidManualDocUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim().replace(/\\/g, '/');
+  if (trimmed.includes('..')) return false;
+  return trimmed.startsWith('uploads/documents/') || trimmed.startsWith('/uploads/documents/');
+}
 
 function stripVietnamese(str) {
   if (!str) return '';
@@ -151,27 +162,31 @@ router.post('/', requireStaff, (req, res) => {
   db.documents = db.documents || [];
   const nextId = db.documents.length > 0 ? Math.max(...db.documents.map(d => parseInt(d.id) || 0)) + 1 : 1;
 
-  let savedFileUrl = file_url || `uploads/documents/van_ban_${nextId}.pdf`;
+  let savedFileUrl = `uploads/documents/van_ban_${nextId}.pdf`;
   let calculatedSize = dung_luong || '1.5 MB';
 
-  // Handle real file upload if provided
   if (fileBase64 && fileName) {
-    try {
-      const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '');
-      const buffer = Buffer.from(cleanBase64, 'base64');
-      const safeName = `VB_${nextId}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      
-      const uploadDir1 = path.join(__dirname, '../../public/uploads/documents');
-      if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
-      fs.writeFileSync(path.join(uploadDir1, safeName), buffer);
-
-      savedFileUrl = `uploads/documents/${safeName}`;
-      calculatedSize = (buffer.length / 1024 > 1024)
-        ? (buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
-        : (buffer.length / 1024).toFixed(1) + ' KB';
-    } catch (e) {
-      console.error('Error saving document file:', e);
+    const result = validateAndDecodeDocumentBase64(fileBase64, fileName);
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, error: result.error });
     }
+    const safeName = `VB_${nextId}_${result.safeBaseName}${result.ext}`;
+    const uploadDir1 = path.join(__dirname, '../../public/uploads/documents');
+    if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
+    fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
+
+    savedFileUrl = `uploads/documents/${safeName}`;
+    calculatedSize = (result.buffer.length / 1024 > 1024)
+      ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
+      : (result.buffer.length / 1024).toFixed(1) + ' KB';
+  } else if (file_url) {
+    if (!isValidManualDocUrl(file_url)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Đường dẫn file_url không hợp lệ. Chỉ chấp nhận tệp nội bộ dưới /uploads/documents/.'
+      });
+    }
+    savedFileUrl = file_url.trim().replace(/^\/+/, '');
   }
 
   const newDoc = {
@@ -225,8 +240,40 @@ router.put('/:id', requireStaff, (req, res) => {
     nguoi_ky,
     hieu_luc,
     dung_luong,
-    file_url
+    file_url,
+    fileBase64,
+    fileName
   } = req.body;
+
+  if (fileBase64 && fileName) {
+    const result = validateAndDecodeDocumentBase64(fileBase64, fileName);
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, error: result.error });
+    }
+    const safeName = `VB_${id}_${result.safeBaseName}${result.ext}`;
+    const uploadDir1 = path.join(__dirname, '../../public/uploads/documents');
+    if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
+    fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
+
+    const relUrl = `uploads/documents/${safeName}`;
+    db.documents[idx].file_url = relUrl;
+    db.documents[idx].FileUrl = relUrl;
+    const calcSize = (result.buffer.length / 1024 > 1024)
+      ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
+      : (result.buffer.length / 1024).toFixed(1) + ' KB';
+    db.documents[idx].dung_luong = calcSize;
+    db.documents[idx].DungLuong = calcSize;
+  } else if (file_url) {
+    if (!isValidManualDocUrl(file_url)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Đường dẫn file_url không hợp lệ. Chỉ chấp nhận tệp nội bộ dưới /uploads/documents/.'
+      });
+    }
+    const cleanUrl = file_url.trim().replace(/^\/+/, '');
+    db.documents[idx].file_url = cleanUrl;
+    db.documents[idx].FileUrl = cleanUrl;
+  }
 
   if (so_hieu) {
     db.documents[idx].so_hieu = so_hieu.trim();
@@ -256,13 +303,9 @@ router.put('/:id', requireStaff, (req, res) => {
   if (hieu_luc) {
     db.documents[idx].hieu_luc = hieu_luc;
   }
-  if (dung_luong) {
+  if (dung_luong && !(fileBase64 && fileName)) {
     db.documents[idx].dung_luong = dung_luong;
     db.documents[idx].DungLuong = dung_luong;
-  }
-  if (file_url) {
-    db.documents[idx].file_url = file_url;
-    db.documents[idx].FileUrl = file_url;
   }
 
   saveDB(db);
@@ -294,39 +337,35 @@ router.get('/download/:id', (req, res) => {
     return res.status(404).send('Không tìm thấy văn bản.');
   }
 
-  // Increment download counter
+  const rawFile = doc.file_url || doc.FileUrl || '';
+  const filePath = resolveSafePublicFile(rawFile, 'uploads');
+
+  if (!filePath || !fs.existsSync(filePath)) {
+    return res.status(404).send('Tệp văn bản gốc chưa được tải lên hoặc không tồn tại trên hệ thống lưu trữ.');
+  }
+
+  // Increment download counter only after verifying file exists
   doc.luot_tai = (doc.luot_tai || 0) + 1;
   doc.LuotTai = doc.luot_tai;
   saveDB(db);
 
-  let rawFile = (doc.file_url || doc.FileUrl || '').replace(/^\/+/, '');
-  let filePath = path.join(__dirname, '../../public', rawFile);
-
-  // Fallback check
-  if (!fs.existsSync(filePath)) {
-    filePath = path.join(__dirname, '../../public/uploads/documents/99_TB_CD_HoiThao2011.pdf');
-  }
-
-  if (fs.existsSync(filePath)) {
-    const downloadName = path.basename(filePath);
-    const ext = path.extname(filePath).toLowerCase();
-    const mimeMap = {
-      '.pdf': 'application/pdf',
-      '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      '.doc': 'application/msword',
-      '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      '.xls': 'application/vnd.ms-excel',
-      '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      '.ppt': 'application/vnd.ms-powerpoint',
-      '.txt': 'text/plain; charset=utf-8'
-    };
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(downloadName)}"`);
-    res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
-    const stream = fs.createReadStream(filePath);
-    stream.pipe(res);
-  } else {
-    res.status(404).send('File văn bản không tồn tại trên hệ thống lưu trữ.');
-  }
+  const downloadName = path.basename(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const mimeMap = {
+    '.pdf': 'application/pdf',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.doc': 'application/msword',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.xls': 'application/vnd.ms-excel',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.ppt': 'application/vnd.ms-powerpoint',
+    '.txt': 'text/plain; charset=utf-8'
+  };
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(downloadName)}"`);
+  res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+  const stream = fs.createReadStream(filePath);
+  stream.pipe(res);
 });
 
 
