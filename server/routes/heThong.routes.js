@@ -75,7 +75,6 @@ function isAllowedProxyHost(hostname) {
   return (
     host === 'tdmu.edu.vn' ||
     host.endsWith('.tdmu.edu.vn') ||
-    host === 'images.unsplash.com' ||
     host.endsWith('.fbcdn.net')
   );
 }

@@ -3,6 +3,16 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
 import { getSiteSettings } from '../utils/siteSettingsCache';
+import { setAuthSession, isStaffUser, getStoredToken } from '../utils/authFetch';
+
+function getSafeRedirect(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return '';
+  }
+  return trimmed;
+}
 
 const DangNhap = () => {
   const navigate = useNavigate();
@@ -32,10 +42,10 @@ const DangNhap = () => {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     if (token) {
       const params = new URLSearchParams(location.search);
-      const redirect = params.get('redirect') || '/ho-so';
+      const redirect = getSafeRedirect(params.get('redirect')) || '/ho-so';
       navigate(redirect, { replace: true });
       return;
     }
@@ -83,16 +93,15 @@ const DangNhap = () => {
 
       if (res.success && res.token) {
         setAlert({ show: true, message: res.message || 'Đăng nhập thành công. Đang chuyển hướng...', isSuccess: true });
-        localStorage.setItem('tdmu_token', res.token);
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
+        setAuthSession(res.token, res.user);
 
         const params = new URLSearchParams(location.search);
-        const redirect = params.get('redirect');
+        const redirect = getSafeRedirect(params.get('redirect'));
 
         setTimeout(() => {
           if (redirect) {
             navigate(redirect);
-          } else if (res.user.role === 'admin' || res.user.role === 'editor' || res.user.role === 'contributor') {
+          } else if (isStaffUser(res.user)) {
             navigate('/admin');
           } else {
             navigate('/ho-so');
@@ -138,8 +147,7 @@ const DangNhap = () => {
 
       if (res.success && res.token) {
         setAlert({ show: true, message: res.message || 'Đăng ký thành công. Đang mở hồ sơ đoàn viên...', isSuccess: true });
-        localStorage.setItem('tdmu_token', res.token);
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
+        setAuthSession(res.token, res.user);
         setTimeout(() => navigate('/ho-so'), 450);
       } else {
         setAlert({ show: true, message: res.error || 'Đăng ký không thành công.', isSuccess: false });

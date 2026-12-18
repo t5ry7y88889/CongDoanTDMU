@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const sql = require('mssql');
 const { loadDB, saveDB } = require('./db');
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
@@ -1037,7 +1039,7 @@ async function getWelfareFromDb(category = 'all', search = '') {
           COALESCE(NoiDung, MoTa) AS content,
           COALESCE(FilePdfUrl, '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf') AS file_url,
           COALESCE(DungLuongPdf, '1.8 MB') AS file_size,
-          COALESCE(HinhAnh, 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=800') AS image,
+          COALESCE(HinhAnh, '/images/banner.jpg') AS image,
           COALESCE(DonViBanHanh, N'Ban Thường Vụ Công Đoàn TDMU') AS issuer,
           COALESCE(NgayBanHanh, CONVERT(VARCHAR(10), NgayTao, 120)) AS date,
           COALESCE(LuotTai, 0) AS downloads_count,
@@ -1091,7 +1093,7 @@ async function insertWelfarePostToDb(data) {
       req.input('content', sql.NVarChar, data.content || data.description || '');
       req.input('fileUrl', sql.VarChar, data.file_url || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf');
       req.input('fileSize', sql.VarChar, data.file_size || '1.8 MB');
-      req.input('image', sql.VarChar, data.image || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=800');
+      req.input('image', sql.VarChar, data.image || '/images/banner.jpg');
       req.input('issuer', sql.NVarChar, data.issuer || 'Ban Thường Vụ Công Đoàn TDMU');
       req.input('date', sql.VarChar, data.date || new Date().toISOString().substring(0, 10));
       req.input('icon', sql.VarChar, data.icon || 'fa-file-pdf');
@@ -1129,7 +1131,7 @@ async function insertWelfarePostToDb(data) {
     content: data.content || '',
     file_url: data.file_url || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf',
     file_size: data.file_size || '1.8 MB',
-    image: data.image || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=800',
+    image: data.image || '/images/banner.jpg',
     issuer: data.issuer || 'Ban Thường Vụ Công Đoàn TDMU',
     date: data.date || new Date().toISOString().substring(0, 10),
     downloads_count: 0,
@@ -1308,16 +1310,17 @@ async function getUserByIdFromDb(userId) {
 
 async function createUserInDb(data) {
   const normEmail = (data.email || '').trim().toLowerCase();
+  const passwordHash = data.password || bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
   let newId = Date.now();
   if (isMssqlConnected && mssqlPool) {
     try {
       const sql = require('mssql');
       const req = mssqlPool.request();
       req.input('email', sql.VarChar, normEmail);
-      req.input('pwd', sql.VarChar, data.password || '123456');
+      req.input('pwd', sql.VarChar, passwordHash);
       req.input('hoten', sql.NVarChar, data.ho_ten || data.name || 'Đoàn viên TDMU');
       req.input('role', sql.VarChar, data.role || 'Member');
-      req.input('avatar', sql.VarChar, data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200');
+      req.input('avatar', sql.VarChar, data.avatar || '/images/default-avatar.svg');
       req.input('phone', sql.NVarChar, data.phone || data.so_dien_thoai || null);
       req.input('unit', sql.NVarChar, data.unit || data.don_vi || 'Đại học Thủ Dầu Một');
       req.input('pos', sql.NVarChar, data.position || data.chuc_vu || 'Đoàn viên công đoàn');
@@ -1348,11 +1351,11 @@ async function createUserInDb(data) {
     role: data.role || 'Member',
     unit: data.unit || data.don_vi || 'Đại học Thủ Dầu Một',
     phone: data.phone || data.so_dien_thoai || '',
-    avatar: data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
+    avatar: data.avatar || '/images/default-avatar.svg',
     position: data.position || 'Đoàn viên công đoàn',
     bio: data.bio || '',
     google_id: data.google_id || null,
-    password: data.password || '123456',
+    password: passwordHash,
     created_at: new Date().toISOString()
   };
   if (existingIdx >= 0) {
@@ -1455,7 +1458,7 @@ async function getBookmarksFromDb(userId, email) {
       const result = await req.query(`
         SELECT b.BookmarkId AS bookmark_id, b.ArticleId AS article_id, b.ArticleId AS id,
                COALESCE(a.TieuDe, b.TieuDe, N'Bài viết đã lưu') AS title,
-               COALESCE(a.HinhAnhTieuDe, b.Thumbnail, 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600') AS thumbnail,
+               COALESCE(a.HinhAnhTieuDe, b.Thumbnail, '/images/banner.jpg') AS thumbnail,
                COALESCE(a.TomTat, b.GhiChu, N'') AS excerpt,
                CONVERT(VARCHAR(19), b.NgayLuu, 120) AS saved_at
         FROM dbo.BOOKMARKS b
