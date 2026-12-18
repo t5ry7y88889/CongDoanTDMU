@@ -16,11 +16,27 @@ import StudioChannelConfigModal from '../components/admin/studio/StudioChannelCo
 import StudioZaloQrModal from '../components/admin/studio/StudioZaloQrModal';
 import StudioWebEditorCanvas from '../components/admin/studio/StudioWebEditorCanvas';
 import StudioAdminModulesRouter from '../components/admin/studio/StudioAdminModulesRouter';
+import StudioRestrictedAccess from '../components/admin/studio/StudioRestrictedAccess';
+import useZaloBot from '../components/admin/studio/useZaloBot';
+import useStudioChannels from '../components/admin/studio/useStudioChannels';
+import {
+  getPublicArticleUrl as buildPublicArticleUrl,
+  getDocumentFiles,
+  buildArticleLinkSnippet,
+  buildDocLinksSnippet,
+  buildPhotoLinksSnippet,
+  buildFacebookPost,
+  buildZaloMessage
+} from '../components/admin/studio/studioChannelText';
 import { exportStudioArticleToWord, exportStudioArticleToPdf } from '../components/admin/studio/studioDocumentExport';
 import { notify, confirmAction } from '../utils/dialog';
 import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import {
   escHtml,
+  createMessageId,
+  nowTimeLabel,
+  setEditorContent,
+  getEditorContent,
   readAsDataURL,
   requestVisionCaption,
   getFilesFromDataTransferItems
@@ -87,47 +103,18 @@ export default function AdminStudio() {
   // ── Zalo Studio ───────────────────────────────────────────────────────────────
   const [zaloText, setZaloText] = useState('');
   const [zaloPhoto, setZaloPhoto] = useState(null);
-  const [senderPhoneInput, setSenderPhoneInput] = useState('0912345678');
-  const [recipientPhoneInput, setRecipientPhoneInput] = useState('0386543483');
-  const [zaloTargetMode] = useState('group'); // 'group' | 'personal'
+  const [zaloTargetMode] = useState('group');
   const [zaloGroupLink, setZaloGroupLink] = useState('https://zalo.me/g/wdhpzaoap7wkxb074exv');
-  const [zaloBotStatus, setZaloBotStatus] = useState({ isConnected: false, botInfo: null });
-  const [zaloQrModalOpen, setZaloQrModalOpen] = useState(false);
-  const [zaloQrImage, setZaloQrImage] = useState('');
-  const [zaloQrMessage, setZaloQrMessage] = useState('');
-  const [zaloQrStatus, setZaloQrStatus] = useState('');
 
   // ── Schedule ──────────────────────────────────────────────────────────────────
   const [scheduledAt, setScheduledAt] = useState('');
   const [scheduleChannels, setScheduleChannels] = useState({ web: true, fb: true, zalo: false });
-  const [schedulesList, setSchedulesList] = useState([]);
 
   // ── Omnichannel Multi-channel Publishing ──────────────────────────────────────
   const [omnichannelModalOpen, setOmnichannelModalOpen] = useState(false);
   const [isPublishingNow, setIsPublishingNow] = useState(false);
   const [publishResult, setPublishResult] = useState(null);
   const [omniChannels, setOmniChannels] = useState({ web: true, fb: true, zalo: true });
-
-  // ── Multi-Account Selection State (Zalo & Facebook) ─────────────────────────
-  const [channelAccounts, setChannelAccounts] = useState({ zalo: [], facebook: [] });
-  const [selectedZaloAccId, setSelectedZaloAccId] = useState('zalo-default');
-  const [selectedFbAccId, setSelectedFbAccId] = useState('fb-default');
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
-  const [editingChannel, setEditingChannel] = useState('zalo');
-  const [editingAccountData, setEditingAccountData] = useState({
-    id: '',
-    name: '',
-    type: 'personal',
-    oaId: '',
-    accessToken: '',
-    pageId: '',
-    pageName: '',
-    oaName: '',
-    senderPhone: '0912345678',
-    recipientPhone: '0386543483',
-    recipientUserId: '',
-    isDefault: false
-  });
 
   // ── Drafts drawer (tự thu gọn trên màn hình <= 1500px để nhường không gian soạn thảo rộng rãi) ──
   const [draftsOpen, setDraftsOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1520 : false));
@@ -196,13 +183,13 @@ export default function AdminStudio() {
   const [_snapshotStack, setSnapshotStack] = useState([]); // [{id, ts, label, by, title, sapo, bodyHtml}]
   const pushSnapshot = useCallback((label = 'Thay đổi', by = 'user') => {
     const snap = {
-      id: Date.now(),
-      ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      id: createMessageId(),
+      ts: nowTimeLabel(),
       label,
       by,
-      title: titleRef.current?.value ?? title,
-      sapo: sapoRef.current?.value ?? sapo,
-      bodyHtml: editorRef.current?.getHTML?.() ?? editorRef.current?.getData?.() ?? editorRef.current?.innerHTML ?? bodyHtml,
+      title,
+      sapo,
+      bodyHtml: getEditorContent(editorRef.current, bodyHtml),
     };
     setSnapshotStack(prev => [...prev.slice(-19), snap]); // Giữ tối đa 20 snapshots
     return snap;
@@ -273,8 +260,6 @@ export default function AdminStudio() {
 
   // ── Refs ──────────────────────────────────────────────────────────────────────
   const editorRef = useRef(null);
-  const titleRef = useRef(null);
-  const sapoRef = useRef(null);
   const chatBottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const folderInputRef = useRef(null);
@@ -363,25 +348,6 @@ export default function AdminStudio() {
     return () => clearTimeout(t);
   }, [authChecking, currentUser, fetchDrafts]);
 
-  // Auto-expand Headline & Sapo textareas according to text content
-  useEffect(() => {
-    if (authChecking) return;
-    const el = titleRef.current;
-    if (el && activeNav === 'ai-creator') {
-      el.style.height = 'auto';
-      el.style.height = `${Math.max(54, el.scrollHeight + 4)}px`;
-    }
-  }, [title, activeChannel, activeNav, authChecking, draftsOpen, rightPinned]);
-
-  useEffect(() => {
-    if (authChecking) return;
-    const el = sapoRef.current;
-    if (el && activeNav === 'ai-creator') {
-      el.style.height = 'auto';
-      el.style.height = `${Math.max(80, el.scrollHeight)}px`;
-    }
-  }, [sapo, activeChannel, activeNav, authChecking, draftsOpen, rightPinned]);
-
   // Switch tab in embedded portal instantly with zero reload
   const syncPortalTab = useCallback((tabId) => {
     if (tabId === 'ai-creator' || !portalIframeRef.current?.contentWindow) return;
@@ -435,8 +401,8 @@ export default function AdminStudio() {
       try {
         const payload = {
           title: title.trim() || 'Bản Thảo Chưa Đặt Tên',
-          summary: sapo, content: editorRef.current?.innerHTML || bodyHtml,
-          status: 'draft', author: 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một', image: featuredPhoto?.url || ''
+          summary: sapo, content: getEditorContent(editorRef.current, bodyHtml),
+          status: 'draft', author: currentUser?.ho_ten || 'Ban Biên Tập Công đoàn TDMU', image: featuredPhoto?.url || ''
         };
         if (activeArticleId) {
           await fetch(`/api/articles/${activeArticleId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -456,10 +422,7 @@ export default function AdminStudio() {
     setActiveArticleStatus('draft'); setActiveArticleReviewNotes('');
     setSelectedText(''); setActiveDiff(null); setAttachedFiles([]); setEventPhotos([]);
     setFbCaption(''); setZaloText('');
-    if (editorRef.current) {
-      if (editorRef.current.setData) editorRef.current.setData('');
-      else editorRef.current.innerHTML = '';
-    }
+    setEditorContent(editorRef.current, '');
     localStorage.removeItem('tdmu_react_studio_draft');
   };
 
@@ -498,10 +461,7 @@ export default function AdminStudio() {
       }
     }
     setBodyHtml(contentToSet);
-    if (editorRef.current) {
-      if (editorRef.current.setData) editorRef.current.setData(contentToSet);
-      else editorRef.current.innerHTML = contentToSet;
-    }
+    setEditorContent(editorRef.current, contentToSet);
   };
 
   const handleHeroAiGenerate = async () => {
@@ -560,10 +520,7 @@ export default function AdminStudio() {
     setFbCaption(fbCap);
     setZaloText(zaloMsg);
 
-    if (editorRef.current) {
-      if (editorRef.current.setData) editorRef.current.setData(cleanBody);
-      else editorRef.current.innerHTML = cleanBody;
-    }
+    setEditorContent(editorRef.current, cleanBody);
   };
 
   const deleteDraft = async (id, e) => {
@@ -591,22 +548,6 @@ export default function AdminStudio() {
     }, 2000);
     return () => clearTimeout(t);
   }, [title, sapo, bodyHtml, activeArticleId]);
-
-  // title auto-resize (dãn theo chữ)
-  useEffect(() => {
-    if (titleRef.current) {
-      titleRef.current.style.height = 'auto';
-      titleRef.current.style.height = `${Math.max(50, titleRef.current.scrollHeight)}px`;
-    }
-  }, [title]);
-
-  // sapo auto-resize
-  useEffect(() => {
-    if (sapoRef.current) {
-      sapoRef.current.style.height = 'auto';
-      sapoRef.current.style.height = `${Math.max(68, sapoRef.current.scrollHeight)}px`;
-    }
-  }, [sapo]);
 
   // Auto-scroll chat to bottom on new messages or progress updates
   useEffect(() => {
@@ -645,17 +586,50 @@ export default function AdminStudio() {
     window.getSelection()?.removeAllRanges();
   }, []);
 
-  const getCurrentEditorHtml = () => (
-    editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml)
-  );
+  const getCurrentEditorHtml = () => getEditorContent(editorRef.current, bodyHtml);
 
   const handleExportWord = () => exportStudioArticleToWord({ title, sapo, bodyHtml: getCurrentEditorHtml() });
   const handleExportPdf = () => exportStudioArticleToPdf({ title, sapo, bodyHtml: getCurrentEditorHtml() });
 
-  const showRollbackToast = (text) => {
+  const showRollbackToast = useCallback((text) => {
     setRollbackNotification(text);
     setTimeout(() => setRollbackNotification(''), 3000);
-  };
+  }, []);
+
+  const studioReady = !authChecking && Boolean(currentUser);
+  const {
+    zaloBotStatus,
+    zaloQrModalOpen,
+    zaloQrImage,
+    zaloQrMessage,
+    zaloQrStatus,
+    startBotQrLogin,
+    logoutZaloBot,
+    closeQrModal
+  } = useZaloBot({ enabled: studioReady, onToast: showRollbackToast });
+
+  const {
+    schedulesList,
+    fetchSchedulesList,
+    channelAccounts,
+    selectedZaloAccId,
+    setSelectedZaloAccId,
+    selectedFbAccId,
+    setSelectedFbAccId,
+    senderPhoneInput,
+    recipientPhoneInput,
+    accountModalOpen,
+    setAccountModalOpen,
+    editingChannel,
+    editingAccountData,
+    setEditingAccountData,
+    openNewAccountModal,
+    openEditAccountModal,
+    handleSaveAccount,
+    handleDeleteAccount,
+    testChannelConnection,
+    handleCancelSchedule
+  } = useStudioChannels({ enabled: studioReady, onToast: showRollbackToast });
 
   const streamAgentResponse = async ({ prompt, assistantMsgId, historyMessages = [], baseContextHtml, overrideSelectedText }) => {
     try {
@@ -827,16 +801,12 @@ export default function AdminStudio() {
 
                   // 2. Thay thế trên đoạn mở đầu Sapo
                   if ((scope === 'all' || scope === 'sapo') && sapo && sapo.includes(findText)) {
-                    const nextSapo = sapo.replaceAll(findText, replaceWith);
-                    setSapo(nextSapo);
-                    if (sapoRef.current) sapoRef.current.value = nextSapo;
+                    setSapo(sapo.replaceAll(findText, replaceWith));
                   }
 
                   // 3. Thay thế trên Tiêu đề bài viết
                   if ((scope === 'all' || scope === 'title') && title && title.includes(findText)) {
-                    const nextTitle = title.replaceAll(findText, replaceWith);
-                    setTitle(nextTitle);
-                    if (titleRef.current) titleRef.current.value = nextTitle;
+                    setTitle(title.replaceAll(findText, replaceWith));
                   }
 
                   showRollbackToast(`Đã thay thế "${findText}" thành "${replaceWith}" trên toàn bài!`);
@@ -867,20 +837,10 @@ export default function AdminStudio() {
                   setBodyHtml(nextHtml);
                 } else if (ev.result.action === 'update_headline' && ev.result.headline) {
                   setTitle(ev.result.headline);
-                  if (titleRef.current) {
-                    titleRef.current.value = ev.result.headline;
-                    titleRef.current.style.height = 'auto';
-                    titleRef.current.style.height = `${Math.max(54, titleRef.current.scrollHeight)}px`;
-                  }
                   showRollbackToast(`Đã cập nhật tiêu đề mới: "${ev.result.headline.slice(0, 35)}..."`);
                 } else if (ev.result.action === 'update_sapo' && ev.result.sapo) {
                   setSapo(ev.result.sapo);
-                  if (sapoRef.current) {
-                    sapoRef.current.value = ev.result.sapo;
-                    sapoRef.current.style.height = 'auto';
-                    sapoRef.current.style.height = `${Math.max(68, sapoRef.current.scrollHeight)}px`;
-                  }
-                  showRollbackToast(`Đã cập nhật đoạn mở đầu Sapo 5W1H!`);
+                  showRollbackToast('Đã cập nhật đoạn mở đầu Sapo 5W1H.');
                 } else if (ev.result.action === 'update_facebook' && ev.result.content) {
                   setFbCaption(ev.result.content);
                 } else if (ev.result.action === 'update_zalo' && ev.result.content) {
@@ -904,10 +864,10 @@ export default function AdminStudio() {
               // Lưu snapshot phiên bản câu trả lời của AI bao gồm đầy đủ Tiêu đề, Sapo, Canvas và Đa kênh
               setChatMessages(prev => prev.map(m => {
                 if (m.id === assistantMsgId) {
-                  const finalHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
+                  const finalHtml = getEditorContent(editorRef.current, bodyHtml);
                   const finalSnap = {
-                    title: titleRef.current?.value !== undefined ? titleRef.current.value : (title || ''),
-                    sapo: sapoRef.current?.value !== undefined ? sapoRef.current.value : (sapo || ''),
+                    title: title || '',
+                    sapo: sapo || '',
                     bodyHtml: finalHtml,
                     fbCaption: fbCaption || '',
                     zaloText: zaloText || ''
@@ -951,9 +911,9 @@ export default function AdminStudio() {
 
   // ── Article Snapshot Helpers (Title, Sapo, Canvas, Facebook, Zalo) ───────────
   const captureArticleSnapshot = () => ({
-    title: titleRef.current?.value !== undefined ? titleRef.current.value : (title || ''),
-    sapo: sapoRef.current?.value !== undefined ? sapoRef.current.value : (sapo || ''),
-    bodyHtml: editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml || ''),
+    title: title || '',
+    sapo: sapo || '',
+    bodyHtml: getEditorContent(editorRef.current, bodyHtml || ''),
     fbCaption: fbCaption || '',
     zaloText: zaloText || ''
   });
@@ -962,47 +922,25 @@ export default function AdminStudio() {
     if (!snap) return;
     if (typeof snap === 'string') {
       setBodyHtml(snap);
-      if (editorRef.current?.setData) editorRef.current.setData(snap);
+      setEditorContent(editorRef.current, snap);
       return;
     }
-    if (snap.title !== undefined) {
-      setTitle(snap.title);
-      if (titleRef.current) {
-        titleRef.current.value = snap.title;
-        titleRef.current.style.height = 'auto';
-        titleRef.current.style.height = `${Math.max(54, titleRef.current.scrollHeight)}px`;
-      }
-    }
-    if (snap.sapo !== undefined) {
-      setSapo(snap.sapo);
-      if (sapoRef.current) {
-        sapoRef.current.value = snap.sapo;
-        sapoRef.current.style.height = 'auto';
-        sapoRef.current.style.height = `${Math.max(68, sapoRef.current.scrollHeight)}px`;
-      }
-    }
+    if (snap.title !== undefined) setTitle(snap.title);
+    if (snap.sapo !== undefined) setSapo(snap.sapo);
     const body = snap.bodyHtml !== undefined ? snap.bodyHtml : null;
     if (body !== null && body !== undefined) {
       setBodyHtml(body);
-      if (editorRef.current?.setData) editorRef.current.setData(body);
+      setEditorContent(editorRef.current, body);
     }
     if (snap.fbCaption !== undefined) setFbCaption(snap.fbCaption);
     if (snap.zaloText !== undefined) setZaloText(snap.zaloText);
   };
 
-  // Cập nhật restoreArticleSnapshot để tương thích TiptapEditor (getHTML/setHTML)
-  const restoreEditorHTML = (html) => {
+  const restoreEditorHTML = useCallback((html) => {
     if (!html) return;
     setBodyHtml(html);
-    if (editorRef.current) {
-      // Tiptap: dùng setHTML
-      if (typeof editorRef.current.setHTML === 'function') editorRef.current.setHTML(html);
-      // CKEditor fallback: dùng setData
-      else if (typeof editorRef.current.setData === 'function') editorRef.current.setData(html);
-      // Plain fallback
-      else editorRef.current.innerHTML = html;
-    }
-  };
+    setEditorContent(editorRef.current, html);
+  }, []);
 
   // ── AI Inline Edit (Bubble Menu → Groq qwen3.8-27b) ─────────────────────────
   const handleAiInlineEdit = useCallback(async (selectedText, instruction) => {
@@ -1060,7 +998,7 @@ export default function AdminStudio() {
     } finally {
       setAiInlineLoading(false);
     }
-  }, [bodyHtml, groqKey, pushSnapshot, log, clearSelection]);
+  }, [bodyHtml, groqKey, pushSnapshot, log, clearSelection, restoreEditorHTML, showRollbackToast]);
 
   const runAi = async (overridePrompt = null) => {
     const prompt = (overridePrompt || aiPrompt).trim();
@@ -1077,9 +1015,9 @@ export default function AdminStudio() {
     setAiLoading(true);
     const capturedSelected = selectedText || editorRef.current?.getSelectedText?.() || '';
     const isSelection = Boolean(capturedSelected);
-    const userMsgId = Date.now();
-    const assistantMsgId = userMsgId + 1;
-    const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
+    const userMsgId = createMessageId();
+    const assistantMsgId = createMessageId();
+    const currentHtml = getEditorContent(editorRef.current, bodyHtml);
     const currentSnap = captureArticleSnapshot();
 
     const newUserMsg = {
@@ -1183,7 +1121,7 @@ export default function AdminStudio() {
     // Khôi phục canvas & toàn bộ bài viết về trạng thái trước khi chạy các lệnh sau
     restoreArticleSnapshot(restoreSnap);
 
-    const assistantMsgId = Date.now() + 1;
+    const assistantMsgId = createMessageId();
     const newAssistantMsg = {
       id: assistantMsgId,
       sender: 'ai',
@@ -1366,12 +1304,12 @@ export default function AdminStudio() {
     if (isAi) {
       // Cắt bỏ lượt trả lời của AI này và tất cả tin nhắn sau nó
       setChatMessages(chatMessages.slice(0, msgIdx));
-      showRollbackToast('↩️ Đã hoàn tác toàn bộ thay đổi của AI và đưa bài viết về trạng thái trước đó!');
+      showRollbackToast('Đã hoàn tác toàn bộ thay đổi của AI và đưa bài viết về trạng thái trước đó.');
     } else {
       // Cắt bỏ lượt lệnh này và các câu trả lời sau nó, đưa text lệnh vào ô nhập để người dùng gõ lại
       setChatMessages(chatMessages.slice(0, msgIdx));
       setAiPrompt(msg.text || '');
-      showRollbackToast('↩️ Đã rollback bài viết về trước lượt lệnh này!');
+      showRollbackToast('Đã đưa bài viết về trước lượt lệnh này.');
     }
   };
 
@@ -1514,7 +1452,7 @@ export default function AdminStudio() {
       ];
     });
     return { files: newFileObjs, photos: newPhotos };
-  }, [title]);
+  }, [title, showRollbackToast]);
 
   const handleDrop = async (e) => {
     e?.preventDefault?.(); e?.stopPropagation?.(); setIsDraggingOver(false);
@@ -1687,10 +1625,7 @@ export default function AdminStudio() {
 
               // Cập nhật state bài viết đồng bộ liên tục
               setBodyHtml(webHtml);
-              if (editorRef.current) {
-                if (editorRef.current.setData) editorRef.current.setData(webHtml);
-                else editorRef.current.innerHTML = webHtml;
-              }
+              setEditorContent(editorRef.current, webHtml);
             } else if (evt.step === 'social_done') {
               fbCap = evt.facebook?.caption || '';
               zaloMsg = evt.zalo?.message || '';
@@ -1747,126 +1682,59 @@ export default function AdminStudio() {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // FB HELPERS
+  // FB & ZALO TEXT HELPERS (delegated to studioChannelText.js)
   // ═══════════════════════════════════════════════════════════════════════════
-  const insertFbEmoji = (emoji) => {
-    setFbCaption(prev => prev + emoji);
-  };
-  const insertFbHashtag = (tag) => {
-    setFbCaption(prev => prev.includes(tag) ? prev : prev.trim() + '\n\n' + tag);
-  };
-  // Helper sinh URL bài viết công khai
-  const getPublicArticleUrl = () => {
-    const origin = window.location.origin;
-    return activeArticleId ? `${origin}/bai-viet.html?id=${activeArticleId}` : `${origin}/bai-viet.html`;
-  };
+  const insertFbEmoji = (emoji) => setFbCaption((prev) => prev + emoji);
+  const insertFbHashtag = (tag) => setFbCaption((prev) => (prev.includes(tag) ? prev : `${prev.trim()}\n\n${tag}`));
+  const getPublicArticleUrl = () => buildPublicArticleUrl(activeArticleId);
 
-  // Helper chèn link bài báo 1-click
   const insertArticleLinkToChannel = (target) => {
-    const url = getPublicArticleUrl();
-    const snippet = target === 'fb' 
-      ? `\n\nĐọc toàn văn bài viết tại: ${url}` 
-      : `\n\n*Đọc toàn văn bài viết tại:*\n${url}`;
-    
+    const snippet = buildArticleLinkSnippet(target, activeArticleId);
     if (target === 'fb') {
-      setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
-      showRollbackToast('Đã chèn link bài báo vào Facebook!');
+      setFbCaption((prev) => (prev ? prev.trim() + snippet : snippet.trim()));
+      showRollbackToast('Đã chèn link bài báo vào Facebook.');
     } else {
-      setZaloText(prev => prev ? prev.trim() + snippet : snippet.trim());
-      showRollbackToast('Đã chèn link bài báo vào Zalo OA!');
+      setZaloText((prev) => (prev ? prev.trim() + snippet : snippet.trim()));
+      showRollbackToast('Đã chèn link bài báo vào Zalo OA.');
     }
   };
 
-  // Helper chèn link tài liệu 1-click
   const insertDocLinksToChannel = (target) => {
-    const docs = (attachedFiles || []).filter(f => f.type !== 'image');
+    const docs = getDocumentFiles(attachedFiles);
     if (docs.length === 0) {
-      notify('Chưa có tệp tài liệu nào trong hồ sơ! Hãy nạp tệp Word, Excel hoặc PDF trước.');
+      notify('Chưa có tệp tài liệu nào trong hồ sơ. Hãy nạp tệp Word, Excel hoặc PDF trước.');
       return;
     }
-    const origin = window.location.origin;
-    const links = docs.map(f => {
-      const fileUrl = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
-      const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${origin}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
-      return `• ${f.name}: ${fullUrl}`;
-    }).join('\n');
-
-    const snippet = target === 'fb'
-      ? `\n\nTÀI LIỆU / VĂN BẢN ĐÍNH KÈM:\n${links}`
-      : `\n\n*TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU ĐÍNH KÈM:*\n${links}`;
-
+    const snippet = buildDocLinksSnippet(target, attachedFiles);
     if (target === 'fb') {
-      setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
-      showRollbackToast(`Đã chèn link ${docs.length} tài liệu vào Facebook!`);
+      setFbCaption((prev) => (prev ? prev.trim() + snippet : snippet.trim()));
+      showRollbackToast(`Đã chèn link ${docs.length} tài liệu vào Facebook.`);
     } else {
-      setZaloText(prev => prev ? prev.trim() + snippet : snippet.trim());
-      showRollbackToast(`Đã chèn link ${docs.length} tài liệu vào Zalo OA!`);
+      setZaloText((prev) => (prev ? prev.trim() + snippet : snippet.trim()));
+      showRollbackToast(`Đã chèn link ${docs.length} tài liệu vào Zalo OA.`);
     }
   };
 
-  // Helper chèn link ảnh sự kiện
   const insertPhotoLinksToChannel = () => {
     if (!eventPhotos || eventPhotos.length === 0) {
-      notify('Chưa có ảnh sự kiện nào trong hồ sơ!');
+      notify('Chưa có ảnh sự kiện nào trong hồ sơ.');
       return;
     }
-    const origin = window.location.origin;
-    const links = eventPhotos.slice(0, 5).map((p, i) => {
-      const fullUrl = p.url.startsWith('http') ? p.url : `${origin}${p.url.startsWith('/') ? '' : '/'}${p.url}`;
-      return `Ảnh ${i + 1}${p.caption ? ` (${p.caption})` : ''}: ${fullUrl}`;
-    }).join('\n');
-
-    const snippet = `\n\nALBUM HÌNH ẢNH SỰ KIỆN:\n${links}`;
-    setFbCaption(prev => prev ? prev.trim() + snippet : snippet.trim());
-    showRollbackToast(`Đã chèn link ${Math.min(eventPhotos.length, 5)} ảnh vào Facebook!`);
+    const snippet = buildPhotoLinksSnippet(eventPhotos, 5);
+    setFbCaption((prev) => (prev ? prev.trim() + snippet : snippet.trim()));
+    showRollbackToast(`Đã chèn link ${Math.min(eventPhotos.length, 5)} ảnh vào Facebook.`);
   };
 
-  // Đồng bộ nhanh từ bài Web (Deterministic instant sync với link bài và tài liệu)
   const syncFbFromWeb = () => {
-    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
-    const cleanTitle = (title || 'Bản Tin Hoạt Động Công Đoàn TDMU').toUpperCase();
-    let summary = sapo ? sapo.trim() : '';
-    if (!summary && bodyHtml) {
-      summary = bodyHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
-    }
-    const articleUrl = getPublicArticleUrl();
-    const docFiles = (attachedFiles || []).filter(f => f.type !== 'image');
-    let docSection = '';
-    if (docFiles.length > 0) {
-      const origin = window.location.origin;
-      docSection = '\n\nTÀI LIỆU ĐÍNH KÈM:\n' + docFiles.map(f => {
-        const fileUrl = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
-        const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${origin}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
-        return `• ${f.name}: ${fullUrl}`;
-      }).join('\n');
-    }
-    let photoNotice = eventPhotos.length > 0 ? `\n\n(Xem trọn bộ album ${Math.min(eventPhotos.length, 4)} ảnh hoạt động bên dưới )` : '';
-
-    setFbCaption(`[TIN HOẠT ĐỘNG CÔNG ĐOÀN TDMU]\n\n${cleanTitle}\n\n${summary}\n\nKính mời quý Thầy/Cô và Đoàn viên xem toàn văn tại:\n${articleUrl}${docSection}${photoNotice}\n\n#CongDoanTDMU #TDMU2026 #HoatDongDoanVien #ChamLoDoanVien`);
-    showRollbackToast('Đã đồng bộ nội dung bài báo lên Facebook!');
+    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên bàn soạn thảo để đồng bộ.'); return; }
+    setFbCaption(buildFacebookPost({ title, sapo, bodyHtml, articleId: activeArticleId, attachedFiles, eventPhotos }));
+    showRollbackToast('Đã đồng bộ nội dung bài báo lên Facebook.');
   };
 
   const syncZaloFromWeb = () => {
-    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên Canvas để đồng bộ!'); return; }
-    const cleanTitle = title || 'Thông Báo Hoạt Động Công Đoàn';
-    let summary = sapo ? sapo.trim() : '';
-    if (!summary && bodyHtml) {
-      summary = bodyHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-    }
-    const articleUrl = getPublicArticleUrl();
-    const docFiles = (attachedFiles || []).filter(f => f.type !== 'image');
-    let docSection = '';
-    if (docFiles.length > 0) {
-      const origin = window.location.origin;
-      docSection = '\n\n*TÀI LIỆU HƯỚNG DẪN / BIỂU MẪU:*\n' + docFiles.map(f => {
-        const fileUrl = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
-        const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${origin}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
-        return `• ${f.name}: ${fullUrl}`;
-      }).join('\n');
-    }
-
-    setZaloText(`*THÔNG BÁO TỪ CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT*\n\nVề việc: *${cleanTitle}*\n\n${summary}\n\n*Đọc toàn văn bài viết tại Cổng thông tin:*\n${articleUrl}${docSection}\n\nTrân trọng kính thông báo!\n- BAN THƯỜNG VỤ CÔNG ĐOÀN TRƯỜNG`);
-    showRollbackToast('Đã đồng bộ nội dung bài báo lên Zalo OA!');
+    if (!title && !sapo && !bodyHtml) { notify('Chưa có nội dung bài viết trên bàn soạn thảo để đồng bộ.'); return; }
+    setZaloText(buildZaloMessage({ title, sapo, bodyHtml, articleId: activeArticleId, attachedFiles }));
+    showRollbackToast('Đã đồng bộ nội dung bài báo lên Zalo OA.');
   };
 
   // Đồng bộ bằng AI chuyên biệt (AI-powered Smart Sync)
@@ -1926,129 +1794,6 @@ export default function AdminStudio() {
     finally { setIsSaving(false); }
   };
 
-  const fetchSchedulesList = useCallback(async () => {
-    try {
-      const res = await fetch('/api/publish/schedules').then(r => r.json());
-      if (res.success) setSchedulesList(res.data || []);
-    } catch {}
-  }, []);
-
-  const fetchChannelAccounts = useCallback(async () => {
-    try {
-      const res = await fetch('/api/publish/accounts').then(r => r.json());
-      if (res.success && res.data) {
-        setChannelAccounts(res.data);
-        const defaultZalo = res.data.zalo?.find(a => a.isDefault)?.id || res.data.zalo?.[0]?.id || 'zalo-default';
-        const defaultFb = res.data.facebook?.find(a => a.isDefault)?.id || res.data.facebook?.[0]?.id || 'fb-default';
-        setSelectedZaloAccId(prev => (res.data.zalo?.some(a => a.id === prev) ? prev : defaultZalo));
-        setSelectedFbAccId(prev => (res.data.facebook?.some(a => a.id === prev) ? prev : defaultFb));
-        const activeZalo = res.data.zalo?.find(a => a.id === (res.data.zalo?.some(a => a.id === selectedZaloAccId) ? selectedZaloAccId : defaultZalo));
-        if (activeZalo?.recipientPhone) {
-          setRecipientPhoneInput(activeZalo.recipientPhone);
-        }
-        if (activeZalo?.senderPhone) {
-          setSenderPhoneInput(activeZalo.senderPhone);
-        }
-      }
-    } catch {}
-  }, [selectedZaloAccId]);
-
-  useEffect(() => {
-    if (authChecking || !currentUser) return;
-    fetchSchedulesList();
-    fetchChannelAccounts();
-  }, [authChecking, currentUser, fetchSchedulesList, fetchChannelAccounts]);
-
-  const openNewAccountModal = (channel) => {
-    setEditingChannel(channel);
-    setEditingAccountData({
-      id: '',
-      name: channel === 'zalo' ? 'Zalo Cá Nhân (Gửi giữa 2 SĐT)' : 'Trang Facebook của tôi',
-      type: 'personal',
-      oaId: '',
-      accessToken: '',
-      pageId: '',
-      pageName: '',
-      oaName: '',
-      senderPhone: '0912345678',
-      recipientPhone: '0386543483',
-      recipientUserId: '',
-      isDefault: false
-    });
-    setAccountModalOpen(true);
-  };
-
-  const openEditAccountModal = (channel, accId) => {
-    const list = channel === 'facebook' ? channelAccounts.facebook : channelAccounts.zalo;
-    const found = list?.find(a => a.id === accId) || list?.[0] || {};
-    setEditingChannel(channel);
-    setEditingAccountData({
-      id: found.id || accId || (channel === 'facebook' ? 'fb-default' : 'zalo-default'),
-      name: found.name || (channel === 'zalo' ? 'Zalo Cá Nhân (Gửi giữa 2 SĐT)' : 'Fanpage Công đoàn (Mặc định)'),
-      type: found.type || (channel === 'facebook' ? 'page' : 'personal'),
-      oaId: found.oaId || '',
-      accessToken: found.accessToken || '',
-      pageId: found.pageId || (channel === 'facebook' ? '1417956021396650' : ''),
-      pageName: found.pageName || (channel === 'facebook' ? 'Công đoàn' : ''),
-      oaName: found.oaName || '',
-      senderPhone: found.senderPhone || senderPhoneInput || '0912345678',
-      recipientPhone: found.recipientPhone || recipientPhoneInput || '0386543483',
-      recipientUserId: found.recipientUserId || '',
-      isDefault: Boolean(found.isDefault !== undefined ? found.isDefault : true)
-    });
-    setAccountModalOpen(true);
-  };
-
-  const handleSaveAccount = async () => {
-    if (!editingAccountData.name.trim()) {
-      notify('Vui lòng nhập tên tài khoản hiển thị!');
-      return;
-    }
-    const cleanAccount = {
-      ...editingAccountData,
-      name: editingAccountData.name.trim(),
-      accessToken: (editingAccountData.accessToken || '').trim(),
-      pageId: (editingAccountData.pageId || '').trim(),
-      oaId: (editingAccountData.oaId || '').trim(),
-      senderPhone: (editingAccountData.senderPhone || '').trim(),
-      recipientPhone: (editingAccountData.recipientPhone || '').trim()
-    };
-    try {
-      const res = await fetch('/api/publish/accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          channel: editingChannel,
-          account: cleanAccount
-        })
-      }).then(r => r.json());
-
-      if (res.success) {
-        showRollbackToast(`${res.message}`);
-        await fetchChannelAccounts();
-        setAccountModalOpen(false);
-      } else {
-        notify('Lỗi lưu tài khoản: ' + res.error);
-      }
-    } catch (e) {
-      notify('Lỗi: ' + e.message);
-    }
-  };
-
-  const handleDeleteAccount = async (channel, accId) => {
-    if (!await confirmAction('Bạn có chắc muốn xóa tài khoản này khỏi danh sách?')) return;
-    try {
-      const res = await fetch(`/api/publish/accounts/${channel}/${accId}`, { method: 'DELETE' }).then(r => r.json());
-      if (res.success) {
-        showRollbackToast('Đã xóa tài khoản');
-        await fetchChannelAccounts();
-        setAccountModalOpen(false);
-      }
-    } catch (e) {
-      notify('Lỗi xóa: ' + e.message);
-    }
-  };
-
   const handleFbPhotoUpload = (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -2073,93 +1818,6 @@ export default function AdminStudio() {
     };
     reader.readAsDataURL(file);
     e.target.value = '';
-  };
-
-  // ── Logic Điều Khiển Bot Zalo Đẩy Tin Vào Nhóm ──────────────────────────────
-  const fetchZaloBotStatus = async () => {
-    try {
-      const res = await fetch('/api/publish/zalo/bot-status');
-      const json = await res.json();
-      if (json.success && json.data) {
-        setZaloBotStatus(json.data);
-      }
-    } catch {}
-  };
-
-  useEffect(() => {
-    if (authChecking || !currentUser) return;
-    fetchZaloBotStatus();
-  }, [authChecking, currentUser]);
-
-  // Bắt đầu tạo QR quét kết nối Bot Zalo
-  const startBotQrLogin = async () => {
-    setZaloQrModalOpen(true);
-    setZaloQrStatus('generating');
-    setZaloQrMessage('Đang khởi tạo mã QR từ máy chủ Zalo...');
-    setZaloQrImage('');
-
-    try {
-      const res = await fetch('/api/publish/zalo/bot-login-qr', { method: 'POST' });
-      const json = await res.json();
-      if (json.success && json.data) {
-        if (json.data.status === 'already_connected') {
-          showRollbackToast('Bot Zalo đã được kết nối từ trước!');
-          setZaloQrModalOpen(false);
-          fetchZaloBotStatus();
-          return;
-        }
-        if (json.data.qrImage) {
-          setZaloQrImage(json.data.qrImage);
-          setZaloQrStatus('waiting');
-          setZaloQrMessage('Vui lòng mở Zalo trên điện thoại, quét mã QR và bấm "Xác nhận đăng nhập"');
-        }
-      }
-
-      // Polling kiểm tra trạng thái mỗi 2 giây
-      const pollTimer = setInterval(async () => {
-        try {
-          const checkRes = await fetch('/api/publish/zalo/bot-status');
-          const checkJson = await checkRes.json();
-          if (checkJson.success && checkJson.data?.isConnected) {
-            clearInterval(pollTimer);
-            setZaloBotStatus(checkJson.data);
-            setZaloQrStatus('success');
-            setZaloQrMessage(`Kết nối thành công với tài khoản: ${checkJson.data.botInfo?.name || 'Bot Zalo'}!`);
-            setTimeout(() => {
-              setZaloQrModalOpen(false);
-              showRollbackToast(`Đã kết nối Bot: ${checkJson.data.botInfo?.name}`);
-            }, 1500);
-          } else if (checkJson.data?.qrState?.status === 'scanned') {
-            setZaloQrStatus('scanned');
-            setZaloQrMessage(`Đã quét bởi [${checkJson.data.qrState.displayName || 'Bạn'}]. Vui lòng bấm Xác nhận trên điện thoại!`);
-          } else if (checkJson.data?.qrState?.status === 'expired') {
-            setZaloQrStatus('expired');
-            setZaloQrMessage('Mã QR đã hết hạn, vui lòng bấm "Tạo lại mã"!');
-          } else if (checkJson.data?.qrState?.status === 'declined') {
-            setZaloQrStatus('declined');
-            setZaloQrMessage('Đăng nhập bị từ chối trên điện thoại.');
-          } else if (checkJson.data?.qrState?.status === 'error') {
-            setZaloQrStatus('error');
-            setZaloQrMessage(checkJson.data.qrState.message || 'Lỗi kết nối Zalo');
-          }
-        } catch {}
-      }, 2000);
-
-      // Tự hủy polling sau 90 giây
-      setTimeout(() => clearInterval(pollTimer), 90000);
-    } catch (err) {
-      setZaloQrStatus('error');
-      setZaloQrMessage('Lỗi kết nối tới dịch vụ Bot: ' + err.message);
-    }
-  };
-
-  const logoutZaloBot = async () => {
-    if (!await confirmAction('Bạn có chắc chắn muốn ngắt kết nối Bot Zalo này không?')) return;
-    try {
-      await fetch('/api/publish/zalo/bot-logout', { method: 'POST' });
-      setZaloBotStatus({ isConnected: false, botInfo: null });
-      showRollbackToast('Đã ngắt kết nối Bot Zalo');
-    } catch {}
   };
 
   const sendZaloMessage = async () => {
@@ -2188,8 +1846,8 @@ export default function AdminStudio() {
           });
           const json = await res.json();
           if (json.success) {
-            notify(`BOT ĐÃ TỰ ĐỘNG ĐẨY TIN VÀO NHÓM ZALO THÀNH CÔNG 100%!\n\nTài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\nNhóm nhận: ${targetLink}\n⏰ Thời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
-            showRollbackToast('Đã gửi bài viết vào Nhóm Zalo qua Bot tự động!');
+            notify(`Bot đã gửi tin vào nhóm Zalo thành công.\n\nTài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\nNhóm nhận: ${targetLink}\nThời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
+            showRollbackToast('Đã gửi bài viết vào Nhóm Zalo qua Bot tự động.');
             return;
           } else {
             throw new Error(json.error || 'Không thể gửi tin');
@@ -2245,23 +1903,6 @@ export default function AdminStudio() {
     notify(`ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
 
-  const testChannelConnection = async (ch) => {
-    try {
-      const accId = ch === 'facebook' ? selectedFbAccId : selectedZaloAccId;
-      const res = await fetch('/api/publish/test-connection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel: ch, accountId: accId })
-      }).then(r => r.json());
-      notify(res.message || (res.error ? 'Lỗi: ' + res.error : 'Kết nối thành công!'));
-      if (res.success) {
-        await fetchChannelAccounts();
-      }
-    } catch (e) {
-      notify('Lỗi kiểm tra kết nối: ' + e.message);
-    }
-  };
-
   const handleConfirmSchedule = async () => {
     if (!scheduledAt) { notify('Vui lòng chọn thời gian xuất bản!'); return; }
     const chs = Object.entries(scheduleChannels).filter(([, v]) => v).map(([k]) => k === 'fb' ? 'facebook' : k);
@@ -2307,19 +1948,6 @@ export default function AdminStudio() {
       }
     } catch (e) {
       notify('Lỗi hẹn lịch: ' + e.message);
-    }
-  };
-
-  const handleCancelSchedule = async (id) => {
-    if (!await confirmAction('Bạn có chắc muốn hủy lịch hẹn xuất bản này?')) return;
-    try {
-      const res = await fetch(`/api/publish/schedule/${id}`, { method: 'DELETE' }).then(r => r.json());
-      if (res.success) {
-        notify('Đã hủy lịch hẹn thành công!');
-        fetchSchedulesList();
-      }
-    } catch (e) {
-      notify('Lỗi: ' + e.message);
     }
   };
 
@@ -2452,42 +2080,15 @@ export default function AdminStudio() {
 
   if (!isAuthorizedCadre) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC', padding: '24px', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
-        <div style={{ maxWidth: '520px', width: '100%', background: '#FFFFFF', borderRadius: '16px', padding: '36px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', textAlign: 'center', border: '1px solid #E2E8F0' }}>
-          <div style={{ width: '68px', height: '68px', borderRadius: '50%', background: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: '30px' }}>
-            <i className="fa-solid fa-shield-halved" />
-          </div>
-          <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#002855', margin: '0 0 10px 0' }}>Khu Vực Hạn Chế Quyền Truy Cập</h2>
-          <div style={{ display: 'inline-block', background: '#F1F5F9', color: '#475569', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '700', marginBottom: '16px' }}>
-            Vai trò hiện tại: {currentUser?.role || 'Đoàn Viên Cơ Sở'}
-          </div>
-          <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: '1.6', margin: '0 0 24px 0' }}>
-            Tài khoản <strong>{currentUser?.ho_ten || currentUser?.email || 'Đoàn viên'}</strong> không có quyền quản trị hoặc biên tập tin bài trong Phòng Biên tập Studio. Vui lòng quay lại Cổng thông tin đoàn viên hoặc đăng nhập bằng tài khoản Cán bộ có thẩm quyền (Admin, Editor, Contributor).
-          </p>
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/" style={{ background: '#002855', color: '#FFF', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: '700', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <i className="fa-solid fa-house" /> Về Cổng Thông Tin
-            </a>
-            <a href="/ho-so.html" style={{ background: '#F8FAFC', color: '#334155', border: '1px solid #CBD5E1', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: '700', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <i className="fa-solid fa-id-card" /> Hồ Sơ Cá Nhân
-            </a>
-            <button type="button" onClick={() => setAuthModalOpen(true)} style={{ background: '#002855', color: '#FFF', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <i className="fa-solid fa-arrow-right-to-bracket" /> Đổi Tài Khoản Cán Bộ
-            </button>
-          </div>
-        </div>
-        {authModalOpen && (
-          <HopThoaiDangNhap
-            isOpen={authModalOpen}
-            onClose={() => setAuthModalOpen(false)}
-            currentUser={currentUser}
-            onLoginSuccess={(u) => {
-              setCurrentUser(u);
-              setAuthModalOpen(false);
-            }}
-          />
-        )}
-      </div>
+      <StudioRestrictedAccess
+        currentUser={currentUser}
+        authModalOpen={authModalOpen}
+        setAuthModalOpen={setAuthModalOpen}
+        onLoginSuccess={(u) => {
+          setCurrentUser(u);
+          setAuthModalOpen(false);
+        }}
+      />
     );
   }
 
@@ -2532,8 +2133,8 @@ export default function AdminStudio() {
 
         <main className="studio-main-workspace">
 
-        {/* 3-PANE STUDIO CANVAS */}
-        <div style={{ flex: 1, display: activeNav === 'ai-creator' ? 'flex' : 'none', overflow: 'hidden', position: 'relative' }}>
+        {activeNav === 'ai-creator' ? (
+        <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
           {/* PANE 1: DRAFTS DRAWER (Khả dụng độc lập ở cả chế độ ban đầu và bàn soạn thảo) */}
           <StudioDraftsDrawer
             isOpen={draftsOpen}
@@ -2579,7 +2180,7 @@ export default function AdminStudio() {
             <>
 
           {/* PANE 2: CENTER EDITOR CANVAS */}
-          <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#FFF', position: 'relative' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#FFF', position: 'relative' }}>
 
             {/* Channel tabs */}
             <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', padding: '0 16px', height: '40px', flexShrink: 0 }}>
@@ -2588,17 +2189,17 @@ export default function AdminStudio() {
                   { id: 'web', label: 'Website (Gốc)', cls: 'active-web' },
                   { id: 'fb', label: 'Facebook', cls: 'active-fb' },
                   { id: 'zalo', label: 'Zalo', cls: 'active-zalo' },
-                  { id: 'schedule', label: '⏰ Hẹn Lịch', cls: 'active-sched' }
+                  { id: 'schedule', label: 'Hẹn lịch', cls: 'active-sched' }
                 ].map(tab => (
-                  <button key={tab.id} onClick={() => setActiveChannel(tab.id)} className={`tab-btn ${activeChannel === tab.id ? tab.cls : ''}`}>{tab.label}</button>
+                  <button key={tab.id} type="button" onClick={() => setActiveChannel(tab.id)} className={`tab-btn ${activeChannel === tab.id ? tab.cls : ''}`}>{tab.label}</button>
                 ))}
               </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11.5px', color: '#64748B' }}>
-                <span>{wordCount} từ</span><span>•</span><span>~{readTime} phút đọc</span>
+              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11.5px', color: '#475569' }}>
+                <span>{wordCount} từ</span><span>·</span><span>~{readTime} phút đọc</span>
               </div>
             </div>
 
-            {/* ── WEB CANVAS (DISTRACTION-FREE GOOGLE DOCS / NOTION STYLE) ── */}
+            {/* ── WEB CANVAS ── */}
             {activeChannel === 'web' && (
               <StudioWebEditorCanvas
                 isDraggingOver={isDraggingOver}
@@ -2608,10 +2209,8 @@ export default function AdminStudio() {
                 activeArticleReviewNotes={activeArticleReviewNotes}
                 currentUser={currentUser}
                 submitForReview={submitForReview}
-                titleRef={titleRef}
                 title={title}
                 setTitle={setTitle}
-                sapoRef={sapoRef}
                 sapo={sapo}
                 setSapo={setSapo}
                 editorRef={editorRef}
@@ -2701,7 +2300,7 @@ export default function AdminStudio() {
               />
             )}
 
-          </main>
+          </div>
 
           {/* DRAGGABLE RESIZER */}
           <div onMouseDown={startResize} style={{ width: '6px', background: '#E2E8F0', cursor: 'col-resize', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.background = '#2563EB'} onMouseLeave={e => e.currentTarget.style.background = '#E2E8F0'} title="Kéo để điều chỉnh">
@@ -2769,15 +2368,15 @@ export default function AdminStudio() {
             </>
           )}
         </div>
-        {/* PERSISTENT EMBEDDED MODULE CANVAS (Zero-reload, instant 0ms switching) */}
+        ) : (
         <div style={{
           flex: 1,
           width: '100%',
           height: '100%',
           overflow: 'hidden',
-          background: '#F8FAFC',
+          background: '#F7F8FA',
           position: 'relative',
-          display: activeNav === 'ai-creator' ? 'none' : 'flex'
+          display: 'flex'
         }}>
           <StudioAdminModulesRouter
             activeNav={activeNav}
@@ -2804,6 +2403,7 @@ export default function AdminStudio() {
             onGoToEditor={() => setActiveNav('ai-creator')}
           />
         </div>
+        )}
         </main>
       </div>
 
@@ -2851,7 +2451,7 @@ export default function AdminStudio() {
       {/* ── POPUP MODAL QUÉT MÃ QR KẾT NỐI BOT ZALO ──────────────────────── */}
       <StudioZaloQrModal
         isOpen={zaloQrModalOpen}
-        onClose={() => setZaloQrModalOpen(false)}
+        onClose={closeQrModal}
         zaloQrImage={zaloQrImage}
         zaloQrStatus={zaloQrStatus}
         zaloQrMessage={zaloQrMessage}

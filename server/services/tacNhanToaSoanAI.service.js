@@ -67,14 +67,20 @@ function createNewsroomTools(agentContext, onToolStatus) {
           }
         }
 
-        // Tìm trong thư mục demo nếu không thấy
+        // Tìm trong kho tư liệu mẫu nếu không thấy trong tệp đính kèm
         if (matches.length === 0) {
-          const demoDir = path.join(__dirname, '..', '..', 'public', 'demo_assets', 'Tinbaiviet');
+          const demoDir = path.join(__dirname, '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
           if (fs.existsSync(demoDir)) {
-            const files = fs.readdirSync(demoDir);
-            for (const f of files) {
-              if (f.toLowerCase().includes(keyword.toLowerCase())) {
-                matches.push({ fileName: f, snippet: `Tệp khớp với từ khóa tìm kiếm: ${f}` });
+            const entries = fs.readdirSync(demoDir, { withFileTypes: true });
+            for (const entry of entries) {
+              if (entry.isDirectory()) {
+                for (const sub of fs.readdirSync(path.join(demoDir, entry.name))) {
+                  if (sub.toLowerCase().includes(keyword.toLowerCase())) {
+                    matches.push({ fileName: sub, snippet: `Tệp tư liệu mẫu khớp từ khóa: ${entry.name}/${sub}` });
+                  }
+                }
+              } else if (entry.name.toLowerCase().includes(keyword.toLowerCase())) {
+                matches.push({ fileName: entry.name, snippet: `Tệp tư liệu mẫu khớp từ khóa: ${entry.name}` });
               }
             }
           }
@@ -106,13 +112,31 @@ function createNewsroomTools(agentContext, onToolStatus) {
           };
         }
 
-        // Tìm trong đĩa
-        const demoPath = path.join(__dirname, '..', '..', 'public', 'demo_assets', 'Tinbaiviet', fileName);
-        if (fs.existsSync(demoPath)) {
-          const buffer = fs.readFileSync(demoPath);
-          const parsed = await parseDocumentBuffer(buffer, fileName);
+        // Tìm trong kho tư liệu mẫu trên đĩa (chống path traversal bằng basename)
+        const safeName = path.basename(String(fileName || ''));
+        const demoRoot = path.join(__dirname, '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
+        let foundPath = null;
+        if (safeName && fs.existsSync(demoRoot)) {
+          const direct = path.join(demoRoot, safeName);
+          if (fs.existsSync(direct) && fs.statSync(direct).isFile()) {
+            foundPath = direct;
+          } else {
+            for (const entry of fs.readdirSync(demoRoot, { withFileTypes: true })) {
+              if (entry.isDirectory()) {
+                const candidate = path.join(demoRoot, entry.name, safeName);
+                if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+                  foundPath = candidate;
+                  break;
+                }
+              }
+            }
+          }
+        }
+        if (foundPath) {
+          const buffer = fs.readFileSync(foundPath);
+          const parsed = await parseDocumentBuffer(buffer, safeName);
           return {
-            fileName,
+            fileName: safeName,
             content: (parsed.markdown || parsed.rawText || '').slice(0, 4000)
           };
         }

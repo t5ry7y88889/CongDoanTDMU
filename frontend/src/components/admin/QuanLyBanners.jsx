@@ -20,8 +20,7 @@ export default function QuanLyBanners() {
     isActive: true
   });
 
-  const loadBanners = async () => {
-    setLoading(true);
+  const fetchBanners = async () => {
     try {
       const res = await fetch('/api/banners?all=1').then(r => r.json());
       if (res.success && Array.isArray(res.data)) {
@@ -34,8 +33,14 @@ export default function QuanLyBanners() {
     }
   };
 
+  const loadBanners = () => {
+    setLoading(true);
+    return fetchBanners();
+  };
+
   useEffect(() => {
-    loadBanners();
+    const t = setTimeout(() => { fetchBanners(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openAddModal = () => {
@@ -166,77 +171,46 @@ export default function QuanLyBanners() {
   });
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-images" style={{ color: '#002855' }} aria-hidden="true" />
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
             Quản Trị Banners &amp; Slider Trang Chủ
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-            Quản lý hình ảnh và khẩu hiệu tuyên truyền trình chiếu trên slider đầu trang chủ.
+            Quản lý hình ảnh và khẩu hiệu tuyên truyền trình chiếu trên khu vực nổi bật đầu trang chủ.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={loadBanners}
-            style={{
-              background: '#FFFFFF',
-              color: '#002855',
-              border: '1px solid #CBD5E1',
-              padding: '9px 16px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className="action-btn studio-btn-secondary"
           >
-            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
           </button>
           <button
             type="button"
             onClick={openAddModal}
-            style={{
-              background: '#002855',
-              color: 'white',
-              border: '1px solid #002855',
-              padding: '9px 18px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            className="action-btn studio-btn-primary"
           >
-            <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Banner Mới
+            <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm banner mới
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng Banner</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{banners.length}</div>
+      <div className="admin-ledger-strip" aria-label="Thống kê banner trang chủ">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng số banner</span>
+          <span className="admin-ledger-value">{banners.length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Đang Hiển Thị Trang Chủ</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>
-            {banners.filter(b => b.isActive || b.IsActive).length}
-          </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Đang hiển thị trang chủ</span>
+          <span className="admin-ledger-value" style={{ color: '#15803D' }}>{banners.filter(b => b.isActive || b.IsActive).length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Đang Ẩn</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#475569', marginTop: '4px' }}>
-            {banners.filter(b => !(b.isActive || b.IsActive)).length}
-          </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Đang ẩn</span>
+          <span className="admin-ledger-value" style={{ color: '#475569' }}>{banners.filter(b => !(b.isActive || b.IsActive)).length}</span>
         </div>
       </div>
 

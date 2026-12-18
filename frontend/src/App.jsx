@@ -5,7 +5,8 @@ import Footer from './components/Footer';
 import BookmarksDrawer from './components/BookmarksDrawer';
 import AppDialogs from './components/common/AppDialogs';
 import Home from './pages/Home';
-import { BookmarkProvider, useBookmarks } from './context/BookmarkContext';
+import { BookmarkProvider } from './context/BookmarkContext';
+import { useBookmarks } from './context/useBookmarks';
 
 const GioiThieu = lazy(() => import('./pages/GioiThieu'));
 const CoCauToChuc = lazy(() => import('./pages/CoCauToChuc'));
@@ -136,13 +137,30 @@ function AppContent() {
 
   return (
     <LinkInterceptor>
+      <a
+        href="#main-content"
+        className="visually-hidden-focusable"
+        style={{
+          position: 'absolute',
+          zIndex: 9999,
+          background: '#002855',
+          color: '#FFFFFF',
+          padding: '10px 16px',
+          fontWeight: 700,
+          textDecoration: 'none',
+          borderRadius: '0 0 6px 0'
+        }}
+      >
+        Chuyển đến nội dung chính
+      </a>
       <div className="main-content-wrapper">
         <Navbar
           onOpenBookmarks={() => setIsBookmarksOpen(true)}
           bookmarkCount={bookmarks.length}
         />
 
-        <ErrorBoundary>
+        <main id="main-content" className="portal-main">
+          <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -181,7 +199,8 @@ function AppContent() {
               <Route path="*" element={<Home />} />
             </Routes>
           </Suspense>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </main>
       </div>
 
       <Footer />

@@ -239,6 +239,9 @@ export default function StudioCopilotSidebar({
                   </button>
                 </div>
 
+                <label htmlFor="autopilot-custom-direction" style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
+                  Trọng tâm tổng hợp (tùy chọn)
+                </label>
                 <textarea
                   id="autopilot-custom-direction"
                   value={autopilotPrompt}
@@ -366,7 +369,9 @@ export default function StudioCopilotSidebar({
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={{ fontSize: '9.5px', color: '#15803D', fontWeight: '700' }}>Sẵn sàng</span>
-                            <button onClick={() => removeAttachedFile(f.name)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', fontSize: '12px', padding: '0 3px', fontWeight: 'bold', lineHeight: '1' }} title="Xóa tệp này khỏi hồ sơ" onMouseEnter={e => e.target.style.color = '#DC2626'} onMouseLeave={e => e.target.style.color = '#94A3B8'}></button>
+                            <button type="button" aria-label={`Xóa tệp ${f.name}`} onClick={() => removeAttachedFile(f.name)} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', lineHeight: '1' }} title="Xóa tệp này khỏi hồ sơ">
+                              <i className="fa-solid fa-xmark" aria-hidden="true" />
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -389,6 +394,7 @@ export default function StudioCopilotSidebar({
                               <div style={{ padding: '2px 3px' }}>
                                 <input
                                   type="text"
+                                  aria-label={`Chú thích ảnh sự kiện ${pidx + 1}`}
                                   value={p.caption || ''}
                                   onChange={e => updatePhotoCaption(pidx, e.target.value)}
                                   style={{
@@ -412,10 +418,14 @@ export default function StudioCopilotSidebar({
                                 )}
                               </div>
                               <div style={{ display: 'flex', gap: '2px', padding: '2px 4px', background: '#F8FAFC', borderTop: '1px solid #F1F5F9' }}>
-                                <button onClick={() => insertPhoto(p.url, p.caption)} style={{ flex: 1, background: '#EFF6FF', color: '#1D4ED8', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px', cursor: 'pointer' }} title="Chèn vào CKEditor 5">+ Chèn</button>
-                                <button onClick={() => triggerAiVision(pidx)} disabled={p.isAnalyzingVision} style={{ background: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 4px', cursor: 'pointer' }} title="Nhờ AI Vision nhìn lại ảnh này và tự đặt tiêu đề mới">AI</button>
-                                <button onClick={() => setFeaturedPhoto(pidx)} style={{ background: p.isFeatured ? '#2563EB' : '#F1F5F9', color: p.isFeatured ? 'white' : '#64748B', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 4px', cursor: 'pointer' }} title={p.isFeatured ? 'Ảnh đại diện' : 'Đặt làm ảnh đại diện'}></button>
-                                <button onClick={() => removePhoto(pidx)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 5px', cursor: 'pointer' }} title="Xóa ảnh này khỏi hồ sơ"></button>
+                                <button type="button" onClick={() => insertPhoto(p.url, p.caption)} style={{ flex: 1, background: '#EFF6FF', color: '#1D4ED8', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px', cursor: 'pointer' }} title="Chèn vào CKEditor 5">+ Chèn</button>
+                                <button type="button" onClick={() => triggerAiVision(pidx)} disabled={p.isAnalyzingVision} style={{ background: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 4px', cursor: 'pointer' }} title="Đặt lại chú thích bằng AI">Mô tả</button>
+                                <button type="button" aria-label={p.isFeatured ? 'Đang là ảnh đại diện' : 'Đặt làm ảnh đại diện'} onClick={() => setFeaturedPhoto(pidx)} style={{ background: p.isFeatured ? '#002855' : '#F1F5F9', color: p.isFeatured ? 'white' : '#475569', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 5px', cursor: 'pointer' }} title={p.isFeatured ? 'Ảnh đại diện' : 'Đặt làm ảnh đại diện'}>
+                                  <i className="fa-solid fa-bookmark" aria-hidden="true" />
+                                </button>
+                                <button type="button" aria-label="Xóa ảnh khỏi hồ sơ" onClick={() => removePhoto(pidx)} style={{ background: '#FFF1F2', color: '#B91C1C', border: 'none', borderRadius: '3px', fontSize: '8.5px', fontWeight: '700', padding: '2px 5px', cursor: 'pointer' }} title="Xóa ảnh này khỏi hồ sơ">
+                                  <i className="fa-solid fa-xmark" aria-hidden="true" />
+                                </button>
                               </div>
                               {p.isFeatured && <span style={{ position: 'absolute', top: '2px', left: '2px', background: '#2563EB', color: 'white', fontSize: '7px', fontWeight: '800', padding: '1px 3px', borderRadius: '2px' }}>Đại diện</span>}
                             </div>
@@ -503,6 +513,7 @@ export default function StudioCopilotSidebar({
                         <span style={{ fontSize: '9px', color: '#64748B' }}>Nhánh mới sẽ được tạo</span>
                       </div>
                       <textarea
+                        aria-label="Chỉnh sửa nội dung câu lệnh"
                         value={editPromptText}
                         onChange={e => setEditPromptText(e.target.value)}
                         rows={3}
@@ -526,12 +537,12 @@ export default function StudioCopilotSidebar({
 
                       {msg.versions && msg.versions.length > 1 && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'rgba(255,255,255,0.18)', borderRadius: '10px', padding: '1px 6px', fontSize: '9px' }}>
-                          <button onClick={() => navigateUserPromptVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'default' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh trước">
-                            <i className="fa-solid fa-chevron-left" />
+                          <button type="button" aria-label="Phiên bản lệnh trước" onClick={() => navigateUserPromptVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh trước">
+                            <i className="fa-solid fa-chevron-left" aria-hidden="true" />
                           </button>
                           <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
-                          <button onClick={() => navigateUserPromptVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'default' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh sau">
-                            <i className="fa-solid fa-chevron-right" />
+                          <button type="button" aria-label="Phiên bản lệnh sau" onClick={() => navigateUserPromptVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#FFF', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Phiên bản lệnh sau">
+                            <i className="fa-solid fa-chevron-right" aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -586,12 +597,12 @@ export default function StudioCopilotSidebar({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {msg.versions && msg.versions.length > 1 && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#E2E8F0', borderRadius: '10px', padding: '1px 5px', fontSize: '8.5px', color: '#334155' }}>
-                          <button onClick={() => navigateAiResponseVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'default' : 'pointer', padding: '0 2px' }} title="Câu trả lời trước">
-                            <i className="fa-solid fa-chevron-left" />
+                          <button type="button" aria-label="Câu trả lời trước" onClick={() => navigateAiResponseVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời trước">
+                            <i className="fa-solid fa-chevron-left" aria-hidden="true" />
                           </button>
                           <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
-                          <button onClick={() => navigateAiResponseVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'default' : 'pointer', padding: '0 2px' }} title="Câu trả lời sau">
-                            <i className="fa-solid fa-chevron-right" />
+                          <button type="button" aria-label="Câu trả lời sau" onClick={() => navigateAiResponseVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#334155', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời sau">
+                            <i className="fa-solid fa-chevron-right" aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -600,8 +611,8 @@ export default function StudioCopilotSidebar({
                         <i className="fa-solid fa-rotate-right" /> Tạo lại
                       </button>
 
-                      <button onClick={() => { navigator.clipboard.writeText(msg.text); showRollbackToast('Đã sao chép nội dung!'); }} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: 0, fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Sao chép nội dung">
-                        <i className="fa-regular fa-copy" />
+                      <button type="button" aria-label="Sao chép nội dung trả lời" onClick={() => { navigator.clipboard.writeText(msg.text); showRollbackToast('Đã sao chép nội dung.'); }} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '0 3px', fontSize: '10px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Sao chép nội dung">
+                        <i className="fa-regular fa-copy" aria-hidden="true" />
                       </button>
 
                       <button onClick={() => rollbackToTurn(msg.id)} style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8', borderRadius: '4px', padding: '2px 7px', fontSize: '9.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Hoàn tác toàn bộ thay đổi do AI thực hiện ở lượt này và quay lại trước đó">
@@ -626,15 +637,19 @@ export default function StudioCopilotSidebar({
               <div style={{ padding: '10px 12px', background: '#F0F9FF', borderBottom: '1px solid #BFDBFE' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ background: '#2563EB', color: 'white', fontWeight: '800', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px' }}>GROQ QWEN</span>
+                    <span style={{ background: '#002855', color: 'white', fontWeight: '800', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px' }}>TRỢ LÝ BIÊN TẬP</span>
                     <span style={{ fontSize: '11px', fontWeight: '700', color: '#0369A1' }}>Biên tập nhanh đoạn chọn</span>
-                    <span style={{ color: '#64748B', fontSize: '10px' }}>({selectedText.length} ký tự)</span>
+                    <span style={{ color: '#475569', fontSize: '10px' }}>({selectedText.length} ký tự)</span>
                   </div>
                   <button
+                    type="button"
+                    aria-label="Bỏ chọn đoạn văn bản"
                     onClick={clearSelection}
-                    style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', padding: '0 4px' }}
+                    style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', padding: '2px 6px' }}
                     title="Bỏ chọn"
-                  ></button>
+                  >
+                    <i className="fa-solid fa-xmark" aria-hidden="true" />
+                  </button>
                 </div>
 
                 <div style={{ fontSize: '11px', color: '#334155', fontStyle: 'italic', background: '#FFFFFF', padding: '6px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', marginBottom: '8px', maxHeight: '48px', overflowY: 'auto', lineHeight: '1.4' }}>
@@ -718,7 +733,10 @@ export default function StudioCopilotSidebar({
               </div>
             ) : null}
 
-            <div style={{ padding: '10px 12px', background: '#FFFFFF', borderTop: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ padding: '10px 12px', background: '#FFFFFF', borderTop: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="ai-prompt-input" style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
+                Chỉ đạo biên tập
+              </label>
               <textarea
                 id="ai-prompt-input"
                 value={aiPrompt}

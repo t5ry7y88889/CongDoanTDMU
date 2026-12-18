@@ -162,7 +162,13 @@ export default function StudioMasterSidebar({
   if (isMobile) {
     return (
       <>
-        <div className="admin-mobile-backdrop" onClick={onCloseMobile} aria-hidden="true" />
+        <button
+          type="button"
+          className="admin-mobile-backdrop"
+          onClick={onCloseMobile}
+          aria-label="Đóng thanh điều hướng"
+          style={{ border: 'none', padding: 0 }}
+        />
         {sidebarContent}
       </>
     );

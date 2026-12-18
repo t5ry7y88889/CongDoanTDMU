@@ -49,8 +49,7 @@ export default function QuanLyCoCauToChuc() {
     office: ''
   });
 
-  const loadOrgData = async () => {
-    setLoading(true);
+  const fetchOrgData = async () => {
     try {
       const res = await fetch('/api/org-full-tree').then(r => r.json());
       if (res.success && res.data) {
@@ -65,8 +64,14 @@ export default function QuanLyCoCauToChuc() {
     }
   };
 
+  const loadOrgData = () => {
+    setLoading(true);
+    return fetchOrgData();
+  };
+
   useEffect(() => {
-    loadOrgData();
+    const t = setTimeout(() => { fetchOrgData(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // ─── CADRE ACTIONS ─────────────────────────────────────────────────────────
@@ -362,73 +367,37 @@ export default function QuanLyCoCauToChuc() {
   });
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-sitemap" style={{ color: '#0284C7' }} />
-            Quản Lý Cơ Cấu Tổ Chức & Cán Bộ Công Đoàn
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+            Quản Lý Cơ Cấu Tổ Chức &amp; Cán Bộ Công Đoàn
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-            Quản trị Ban Thường vụ, Ban Chấp hành, Ủy ban Kiểm tra, các Ban chuyên đề và 16 Tổ Công đoàn cơ sở.
+            Quản trị Ban Thường vụ, Ban Chấp hành, Ủy ban Kiểm tra, các Ban chuyên đề và Tổ Công đoàn cơ sở.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button
+            type="button"
             onClick={loadOrgData}
-            style={{
-              background: '#FFFFFF',
-              color: '#002855',
-              border: '1px solid #CBD5E1',
-              padding: '10px 16px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className="action-btn studio-btn-secondary"
           >
-            <i className="fa-solid fa-rotate" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
           </button>
           {filterTab === 'boards' ? (
             <button
               type="button"
               onClick={openAddBoardModal}
-              style={{
-                background: '#002855',
-                color: 'white',
-                border: 'none',
-                padding: '9px 16px',
-                borderRadius: '6px',
-                fontWeight: '600',
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px'
-              }}
+              className="action-btn studio-btn-primary"
             >
-              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Ban Mới
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Ban mới
             </button>
           ) : filterTab === 'units' ? (
             <button
+              type="button"
               onClick={openAddUnitModal}
-              style={{
-                background: '#002855',
-                color: 'white',
-                border: 'none',
-                padding: '9px 16px',
-                borderRadius: '6px',
-                fontWeight: '600',
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px'
-              }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Tổ Công đoàn
             </button>
@@ -436,51 +405,38 @@ export default function QuanLyCoCauToChuc() {
             <button
               type="button"
               onClick={openAddCadreModal}
-              style={{
-                background: '#002855',
-                color: 'white',
-                border: 'none',
-                padding: '9px 16px',
-                borderRadius: '6px',
-                fontWeight: '600',
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px'
-              }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-user-plus" aria-hidden="true" /> Thêm cán bộ
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* Thẻ Thống Kê Nhanh (3x2 cân đối, không viền sọc màu trang trí) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px', marginBottom: '20px' }}>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổng số cán bộ</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{cadres.length}</div>
+      <div className="admin-ledger-strip" aria-label="Thống kê cơ cấu tổ chức">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng số cán bộ</span>
+          <span className="admin-ledger-value">{cadres.length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ban Thường vụ</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countBTV}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Ban Thường vụ</span>
+          <span className="admin-ledger-value">{countBTV}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ban Chấp hành</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countBCH}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Ban Chấp hành</span>
+          <span className="admin-ledger-value">{countBCH}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Ủy ban Kiểm tra</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countUBKT}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Ủy ban Kiểm tra</span>
+          <span className="admin-ledger-value">{countUBKT}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Các Ban / Cơ quan</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{boards.length}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Các Ban chuyên đề</span>
+          <span className="admin-ledger-value">{boards.length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổ Công đoàn cơ sở</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{units.length}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổ Công đoàn cơ sở</span>
+          <span className="admin-ledger-value">{units.length}</span>
         </div>
       </div>
 
@@ -577,12 +533,12 @@ export default function QuanLyCoCauToChuc() {
                         {String(index + 1).padStart(2, '0')}
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                        <img width="40" height="40"
+                        <img
+                          width="40"
+                          height="40"
                           src={c.photo || c.HinhAnh || '/images/default-avatar.svg'}
                           onError={(e) => { e.target.onerror = null; e.target.src = '/images/default-avatar.svg'; }}
                           alt={c.name || c.HoVaTen || 'Cán bộ Công đoàn'}
-                          width="40"
-                          height="40"
                           style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #E2E8F0' }}
                         />
                       </td>

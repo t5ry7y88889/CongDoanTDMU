@@ -3,6 +3,58 @@ export function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+let messageSeq = 0;
+// Monotonic id for chat messages; lives outside components so render stays pure.
+export function createMessageId() {
+  messageSeq += 1;
+  return Date.now() * 1000 + (messageSeq % 1000);
+}
+
+export function nowTimeLabel() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// Imperative bridge to CKEditor (setData) with a plain-DOM fallback.
+export function setEditorContent(editor, html) {
+  if (!editor) return;
+  if (typeof editor.setHTML === 'function') editor.setHTML(html);
+  else if (typeof editor.setData === 'function') editor.setData(html);
+  else editor.innerHTML = html;
+}
+
+export function getEditorContent(editor, fallback = '') {
+  if (!editor) return fallback;
+  if (typeof editor.getData === 'function') return editor.getData();
+  return editor.innerHTML || fallback;
+}
+
+export function autoResizeTextarea(el, minHeight) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+}
+
+// Reads a text/event-stream body and calls onEvent for every parsed `data:` JSON line.
+export async function readSseStream(response, onEvent) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: !done });
+    else if (done) buffer += decoder.decode();
+    const lines = buffer.split('\n');
+    buffer = done ? '' : (lines.pop() ?? '');
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      let ev;
+      try { ev = JSON.parse(line.slice(6)); } catch { continue; }
+      try { onEvent(ev); } catch (err) { console.warn('[SSE] handler error:', err); }
+    }
+    if (done) break;
+  }
+}
+
 export async function readAsDataURL(file) {
   return new Promise((res, rej) => {
     const r = new FileReader();

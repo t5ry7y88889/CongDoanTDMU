@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useBookmarks } from '../context/BookmarkContext';
+import { useBookmarks } from '../context/useBookmarks';
 import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
 
@@ -12,7 +12,14 @@ const BaiViet = () => {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState({ author_name: 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một', content: '' });
+  const [newComment, setNewComment] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('tdmu_user') || 'null');
+      return { author_name: u?.ho_ten || u?.name || '', content: '' };
+    } catch {
+      return { author_name: '', content: '' };
+    }
+  });
   const [submittingComment, setSubmittingComment] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [relatedArticles, setRelatedArticles] = useState([]);
@@ -246,10 +253,11 @@ const BaiViet = () => {
                   type="button"
                   className="btn btn-primary rounded-circle"
                   onClick={handleToggleSpeech}
-                  style={{ width: '44px', height: '44px', background: isSpeaking ? '#DC2626' : '#002855', borderColor: 'transparent' }}
+                  style={{ width: '44px', height: '44px', background: isSpeaking ? '#B91C1C' : '#002855', borderColor: 'transparent' }}
+                  aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                   title={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                 >
-                  <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`}></i>
+                  <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
                 </button>
                 <div>
                   <div className="fw-bold text-dark">Phát Thanh Bản Tin Trực Tuyến</div>
@@ -276,7 +284,9 @@ const BaiViet = () => {
                 <img
                   src={article.thumbImage || article.image}
                   alt={article.title}
-                  className="img-fluid rounded shadow-sm w-100"
+                  width="800"
+                  height="450"
+                  className="img-fluid rounded w-100"
                   style={{ maxHeight: '480px', objectFit: 'cover' }}
                 />
                 <small className="text-muted d-block mt-2 font-monospace">Hình ảnh: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một</small>
@@ -326,18 +336,19 @@ const BaiViet = () => {
 
             {/* Comments Section */}
             <div className="pt-2">
-              <h5 className="fw-bold mb-3" style={{ color: '#002855' }}>
-                <i className="fa-solid fa-comments text-primary me-2"></i>
-                Ý Kiến &amp; Thảo Luận ({comments.length})
-              </h5>
+              <h2 className="fw-bold mb-3" style={{ color: '#002855', fontSize: '18px' }}>
+                Ý kiến &amp; Thảo luận ({comments.length})
+              </h2>
 
               <form onSubmit={handleSubmitComment} className="mb-4">
                 <div className="row g-2">
                   <div className="col-md-4">
+                    <label htmlFor="commentAuthorInput" className="visually-hidden">Họ và tên người bình luận</label>
                     <input
+                      id="commentAuthorInput"
                       type="text"
                       className="form-control"
-                      placeholder="Họ và tên..."
+                      placeholder="Họ và tên của bạn..."
                       value={newComment.author_name}
                       onChange={(e) => setNewComment({ ...newComment, author_name: e.target.value })}
                       required
@@ -345,7 +356,9 @@ const BaiViet = () => {
                   </div>
                   <div className="col-md-8">
                     <div className="input-group">
+                      <label htmlFor="commentContentInput" className="visually-hidden">Nội dung ý kiến thảo luận</label>
                       <input
+                        id="commentContentInput"
                         type="text"
                         className="form-control"
                         placeholder="Viết ý kiến thảo luận về bài viết..."
@@ -357,9 +370,10 @@ const BaiViet = () => {
                         type="submit"
                         className="btn btn-primary"
                         disabled={submittingComment}
-                        style={{ background: '#002855' }}
+                        aria-label="Gửi ý kiến thảo luận"
+                        style={{ background: '#002855', borderColor: '#002855' }}
                       >
-                        {submittingComment ? <i className="fa-solid fa-spinner fa-spin"></i> : <i className="fa-solid fa-paper-plane"></i>}
+                        {submittingComment ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" /> : <span>Gửi</span>}
                       </button>
                     </div>
                   </div>

@@ -32,8 +32,7 @@ export default function QuanLyPhucLoi() {
     file_size: '2.5 MB'
   });
 
-  const loadPolicies = async () => {
-    setLoading(true);
+  const fetchPolicies = async () => {
     try {
       const res = await fetch('/api/welfare').then(r => r.json());
       if (res.success && Array.isArray(res.data)) {
@@ -46,8 +45,14 @@ export default function QuanLyPhucLoi() {
     }
   };
 
+  const loadPolicies = () => {
+    setLoading(true);
+    return fetchPolicies();
+  };
+
   useEffect(() => {
-    loadPolicies();
+    const t = setTimeout(() => { fetchPolicies(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openAddModal = () => {
@@ -151,77 +156,46 @@ export default function QuanLyPhucLoi() {
   };
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-hand-holding-heart" style={{ color: '#002855' }} aria-hidden="true" />
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
             Quản Lý Văn Bản &amp; Chính Sách Phúc Lợi
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
             Đăng tải và quản lý quy chế, kế hoạch chăm lo đoàn viên đính kèm tệp PDF chính thức.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={loadPolicies}
-            style={{
-              background: '#FFFFFF',
-              color: '#002855',
-              border: '1px solid #CBD5E1',
-              padding: '9px 16px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className="action-btn studio-btn-secondary"
           >
-            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
           </button>
           <button
             type="button"
             onClick={openAddModal}
-            style={{
-              background: '#002855',
-              color: 'white',
-              border: '1px solid #002855',
-              padding: '9px 18px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            className="action-btn studio-btn-primary"
           >
-            <i className="fa-solid fa-file-circle-plus" aria-hidden="true" /> Thêm Văn Bản Phúc Lợi
+            <i className="fa-solid fa-file-circle-plus" aria-hidden="true" /> Thêm văn bản phúc lợi
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng Văn Bản Phúc Lợi</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{policies.length} văn bản</div>
+      <div className="admin-ledger-strip" aria-label="Thống kê văn bản phúc lợi">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng văn bản phúc lợi</span>
+          <span className="admin-ledger-value">{policies.length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Chuyên Mục Chăm Lo</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#1D4ED8', marginTop: '4px' }}>
-            {new Set(policies.map(p => p.category)).size} danh mục
-          </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Chuyên mục chăm lo</span>
+          <span className="admin-ledger-value">{new Set(policies.map(p => p.category)).size}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>Tổng Lượt Tải Tệp PDF</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>
-            {policies.reduce((acc, p) => acc + (parseInt(p.downloads_count || p.LuotTai) || 0), 0)} lượt
-          </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng lượt tải tệp PDF</span>
+          <span className="admin-ledger-value">{policies.reduce((acc, p) => acc + (parseInt(p.downloads_count || p.LuotTai, 10) || 0), 0)}</span>
         </div>
       </div>
 

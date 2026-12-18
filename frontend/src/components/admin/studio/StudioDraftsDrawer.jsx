@@ -47,24 +47,43 @@ export default function StudioDraftsDrawer({
               key={d.id}
               id={`draft-item-${d.id}`}
               data-draft-id={d.id}
-              onClick={() => onSelectDraft(d)}
-              title={`Bản thảo #${d.id} - ${d.title || 'Chưa đặt tên'}${d.reviewNotes ? ' - ' + d.reviewNotes : ''}`}
               style={{
                 padding: '9px 10px',
                 borderRadius: '6px',
                 background: isActive ? '#EFF6FF' : (isRev ? '#FEF2F2' : 'transparent'),
                 border: isActive ? '1px solid #BFDBFE' : (isRev ? '1px solid #FECACA' : '1px solid transparent'),
-                cursor: 'pointer',
-                transition: 'background 0.15s ease'
+                position: 'relative'
               }}
-              onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = isRev ? '#FEE2E2' : '#F1F5F9'; }}
-              onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = isRev ? '#FEF2F2' : 'transparent'; }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ fontSize: '12px', fontWeight: isActive ? '800' : '600', color: isActive ? '#1D4ED8' : (isRev ? '#DC2626' : '#1E293B'), lineHeight: '1.4', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => onSelectDraft(d)}
+                  title={`Bản thảo #${d.id} - ${d.title || 'Chưa đặt tên'}${d.reviewNotes ? ' - ' + d.reviewNotes : ''}`}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    textAlign: 'left',
+                    flex: 1,
+                    fontSize: '12px',
+                    fontWeight: isActive ? '800' : '600',
+                    color: isActive ? '#002855' : (isRev ? '#B91C1C' : '#1E293B'),
+                    lineHeight: '1.4',
+                    cursor: 'pointer'
+                  }}
+                >
                   {d.title || 'Bản thảo chưa đặt tên'}
-                </div>
-                <button onClick={e => onDeleteDraft(d.id, e)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', fontSize: '11px', padding: '0 2px' }} title="Xóa"></button>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Xóa bản thảo ${d.title || d.id}`}
+                  onClick={e => onDeleteDraft(d.id, e)}
+                  style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', flexShrink: 0 }}
+                  title="Xóa bản thảo"
+                >
+                  <i className="fa-solid fa-trash-can" aria-hidden="true" />
+                </button>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
@@ -73,14 +92,14 @@ export default function StudioDraftsDrawer({
                 {hasZalo && <span style={{ fontSize: '9px', background: '#DCFCE7', color: '#15803D', padding: '1px 4px', borderRadius: '2px' }}>Zalo</span>}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '5px', fontSize: '9.5px', color: '#94A3B8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '5px', fontSize: '10px', color: '#475569' }}>
                 <span>
-                  {isRev && <span style={{ color: '#DC2626', fontWeight: '700' }}>↩️ Sửa | </span>}
-                  {isPend && <span style={{ color: '#D97706', fontWeight: '700' }}>⏳ Chờ | </span>}
-                  {isAppr && <span style={{ color: '#16A34A', fontWeight: '700' }}>Duyệt | </span>}
+                  {isRev && <span style={{ color: '#B91C1C', fontWeight: '700' }}>Cần sửa | </span>}
+                  {isPend && <span style={{ color: '#B45309', fontWeight: '700' }}>Chờ duyệt | </span>}
+                  {isAppr && <span style={{ color: '#15803D', fontWeight: '700' }}>Đã duyệt | </span>}
                   {(() => { try { const dt = new Date(d.updatedAt || d.createdAt); return isNaN(dt) ? 'Bản nháp' : dt.toLocaleDateString('vi-VN'); } catch { return 'Bản nháp'; } })()}
                 </span>
-                <span style={{ background: isActive ? '#BFDBFE' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#1D4ED8' : '#475569', fontWeight: '700' }}>#{d.id}</span>
+                <span style={{ background: isActive ? '#BFDBFE' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#002855' : '#475569', fontWeight: '700' }}>#{d.id}</span>
               </div>
             </div>
           );

@@ -11,17 +11,26 @@ export default function ModalThamDinhBaiViet({
   onPublishLive
 }) {
   const [activeChannelTab, setActiveChannelTab] = useState('web'); // 'web' | 'facebook' | 'zalo'
-  const [reviewNotes, setReviewNotes] = useState('');
+  const [reviewNotes, setReviewNotes] = useState(article?.reviewNotes || article?.ghi_chu_kiem_duyet || '');
   const [submitting, setSubmitting] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(article?.status || 'draft');
+  const [prevArticleKey, setPrevArticleKey] = useState(article?.id ?? null);
+
+  if (article && article.id !== prevArticleKey) {
+    setPrevArticleKey(article.id);
+    setReviewNotes(article.reviewNotes || article.ghi_chu_kiem_duyet || '');
+    setActiveChannelTab('web');
+    setCurrentStatus(article.status || (article.isDraft ? 'draft' : 'published'));
+  }
 
   useEffect(() => {
-    if (article) {
-      setReviewNotes(article.reviewNotes || article.ghi_chu_kiem_duyet || '');
-      setActiveChannelTab('web');
-      setCurrentStatus(article.status || (article.isDraft ? 'draft' : 'published'));
-    }
-  }, [article]);
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !article) return null;
 
@@ -141,10 +150,12 @@ export default function ModalThamDinhBaiViet({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Thẩm định bài viết"
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(10, 20, 35, 0.75)', 
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
@@ -152,12 +163,25 @@ export default function ModalThamDinhBaiViet({
         padding: '16px',
         boxSizing: 'border-box'
       }}
-      onClick={onClose}
     >
+      <button
+        type="button"
+        aria-label="Đóng cửa sổ thẩm định"
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(10, 20, 35, 0.65)',
+          border: 'none',
+          padding: 0
+        }}
+      />
       <div
         style={{
+          position: 'relative',
+          zIndex: 1,
           background: '#F8FAFC',
-          borderRadius: '16px',
+          borderRadius: '10px',
           width: '96vw',
           maxWidth: '1360px',
           height: '92vh',
@@ -167,7 +191,6 @@ export default function ModalThamDinhBaiViet({
           overflow: 'hidden',
           border: '1px solid #CBD5E1'
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Style scoped cho nội dung bài đọc chuẩn báo chí, chống vỡ ảnh */}
         <style>{`
@@ -324,12 +347,14 @@ export default function ModalThamDinhBaiViet({
           {/* Phải: Đóng */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <button
+              type="button"
+              aria-label="Đóng cửa sổ thẩm định"
               onClick={onClose}
               style={{
                 border: 'none',
                 background: 'rgba(255,255,255,0.15)',
                 color: '#FFF',
-                borderRadius: '50%',
+                borderRadius: '6px',
                 width: '32px',
                 height: '32px',
                 display: 'flex',
@@ -339,7 +364,7 @@ export default function ModalThamDinhBaiViet({
               }}
               title="Đóng cửa sổ thẩm định"
             >
-              <i className="fa-solid fa-xmark fs-5" />
+              <i className="fa-solid fa-xmark fs-5" aria-hidden="true" />
             </button>
           </div>
         </div>

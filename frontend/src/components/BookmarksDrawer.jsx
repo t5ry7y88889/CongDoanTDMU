@@ -1,58 +1,95 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <>
-      <div className="offcanvas-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose}></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="bookmarksDrawerTitle">
+      <button
+        type="button"
+        aria-label="Đóng tủ sách đọc sau"
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.5)',
+          border: 'none',
+          zIndex: 1040
+        }}
+      />
       <div
-        className="offcanvas offcanvas-end show d-flex flex-column bg-white shadow-lg"
+        className="offcanvas offcanvas-end show d-flex flex-column bg-white"
         tabIndex="-1"
-        style={{ width: '380px', zIndex: 1045, visibility: 'visible' }}
+        style={{
+          width: 'min(380px, 92vw)',
+          zIndex: 1045,
+          visibility: 'visible',
+          borderLeft: '1px solid #E2E8F0',
+          boxShadow: '-12px 0 32px rgba(15, 23, 42, 0.18)'
+        }}
       >
-        {/* Header */}
         <div className="offcanvas-header text-white" style={{ background: '#002855' }}>
-          <h5 className="offcanvas-title fw-bold fs-6">
-            <i className="fa-solid fa-bookmark text-warning me-2"></i>
-            Tủ Sách Đọc Sau ({bookmarks.length})
-          </h5>
-          <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Close"></button>
+          <h2 id="bookmarksDrawerTitle" className="offcanvas-title fw-bold fs-6 mb-0">
+            <i className="fa-regular fa-bookmark me-2" aria-hidden="true" style={{ color: '#FCD34D' }} />
+            Tủ sách đọc sau ({bookmarks.length})
+          </h2>
+          <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Đóng" />
         </div>
 
-        {/* Body */}
-        <div className="offcanvas-body p-3 bg-light flex-grow-1 overflow-auto">
+        <div className="offcanvas-body p-3 flex-grow-1 overflow-auto" style={{ background: '#F8FAFC' }}>
           {bookmarks.length === 0 ? (
-            <div className="text-center py-5 text-muted">
-              <i className="fa-solid fa-book-open fa-3x mb-3 text-secondary opacity-50"></i>
-              <p className="mb-1 fw-semibold">Tủ sách hiện đang trống</p>
-              <small>Bấm vào biểu tượng bookmark ở các bài viết để lưu lại đọc sau bất cứ lúc nào.</small>
+            <div className="text-center py-5" style={{ color: '#475569' }}>
+              <i className="fa-solid fa-book-open fa-2x mb-3 d-block" aria-hidden="true" style={{ color: '#94A3B8' }} />
+              <p className="mb-1 fw-bold" style={{ color: '#0F172A' }}>Tủ sách hiện đang trống</p>
+              <small>Bấm vào biểu tượng đánh dấu trên các bài viết để lưu đọc lại khi cần.</small>
             </div>
           ) : (
             <div className="d-flex flex-column gap-2">
               {bookmarks.map((item) => (
-                <div key={item.id || item.article_id} className="card border-0 shadow-sm p-2 rounded-3 bg-white position-relative">
+                <div key={item.id || item.article_id} className="p-2 rounded bg-white border position-relative">
                   <div className="d-flex gap-2 align-items-start">
                     {item.thumbnail && (
                       <img
                         src={item.thumbnail}
                         alt=""
+                        width="64"
+                        height="54"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = '/images/banner.jpg';
+                        }}
                         className="rounded"
-                        style={{ width: '64px', height: '54px', objectFit: 'cover' }}
+                        style={{ width: '64px', height: '54px', objectFit: 'cover', flexShrink: 0 }}
                       />
                     )}
-                    <div className="flex-grow-1 pe-3">
+                    <div className="flex-grow-1 pe-4">
                       <Link
                         to={`/bai-viet?id=${item.id || item.article_id}`}
-                        className="fw-bold text-dark text-decoration-none text-truncate-2"
-                        style={{ fontSize: '13px', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        className="fw-bold text-decoration-none"
+                        style={{
+                          fontSize: '13px',
+                          color: '#002855',
+                          lineHeight: 1.4,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden'
+                        }}
                         onClick={onClose}
                       >
                         {item.title}
                       </Link>
-                      <div className="text-muted small mt-1" style={{ fontSize: '11px' }}>
-                        <i className="fa-regular fa-clock me-1"></i>
+                      <div className="small mt-1" style={{ fontSize: '11.5px', color: '#475569' }}>
                         {item.date ? String(item.date).slice(0, 10) : 'Gần đây'}
                       </div>
                     </div>
@@ -60,11 +97,11 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
                   {onRemoveBookmark && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-link text-danger position-absolute top-0 end-0 p-1"
+                      className="btn btn-sm btn-link text-danger position-absolute top-0 end-0 p-2"
                       onClick={() => onRemoveBookmark(item.id || item.article_id)}
-                      title="Bỏ lưu"
+                      aria-label={`Bỏ lưu ${item.title}`}
                     >
-                      <i className="fa-solid fa-xmark"></i>
+                      <i className="fa-solid fa-xmark" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -73,13 +110,11 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-3 bg-white border-top text-center text-muted" style={{ fontSize: '11.5px' }}>
-          <i className="fa-solid fa-shield-halved text-success me-1"></i>
-          Danh sách lưu trữ an toàn trên thiết bị của bạn
+        <div className="p-3 bg-white border-top text-center" style={{ fontSize: '12px', color: '#475569' }}>
+          Danh sách lưu trữ trực tiếp trên trình duyệt của bạn.
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

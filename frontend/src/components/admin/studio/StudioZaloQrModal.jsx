@@ -22,10 +22,12 @@ export default function StudioZaloQrModal({
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Đóng hộp thoại kết nối Zalo"
             onClick={onClose}
-            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', borderRadius: '50%', width: '28px', height: '28px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', borderRadius: '6px', width: '32px', height: '32px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </div>
 

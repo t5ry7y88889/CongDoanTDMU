@@ -16,8 +16,11 @@ export default function HopThoaiPhatHanhDaKenh({
   const [publishResults, setPublishResults] = useState(null);
   const [showFbPreview, setShowFbPreview] = useState(false);
   const [showZaloPreview, setShowZaloPreview] = useState(false);
+  const modalSessionKey = isOpen ? `${article?.id ?? 'new'}-open` : 'closed';
+  const [prevSessionKey, setPrevSessionKey] = useState(modalSessionKey);
 
-  useEffect(() => {
+  if (modalSessionKey !== prevSessionKey) {
+    setPrevSessionKey(modalSessionKey);
     if (isOpen) {
       setSelectedChannels({ web: true, facebook: true, zalo: true });
       setIsPublishing(false);
@@ -25,7 +28,16 @@ export default function HopThoaiPhatHanhDaKenh({
       setShowFbPreview(false);
       setShowZaloPreview(false);
     }
-  }, [isOpen, article]);
+  }
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !article) return null;
 
@@ -102,10 +114,12 @@ export default function HopThoaiPhatHanhDaKenh({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Lựa chọn nền tảng xuất bản tin bài"
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(15, 23, 42, 0.75)', 
         zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
@@ -113,12 +127,25 @@ export default function HopThoaiPhatHanhDaKenh({
         padding: '20px',
         boxSizing: 'border-box'
       }}
-      onClick={onClose}
     >
+      <button
+        type="button"
+        aria-label="Đóng hộp thoại phát hành"
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.6)',
+          border: 'none',
+          padding: 0
+        }}
+      />
       <div
         style={{
+          position: 'relative',
+          zIndex: 1,
           background: '#FFFFFF',
-          borderRadius: '16px',
+          borderRadius: '10px',
           width: '100%',
           maxWidth: '680px',
           boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.35)',
@@ -128,7 +155,6 @@ export default function HopThoaiPhatHanhDaKenh({
           flexDirection: 'column',
           maxHeight: '90vh'
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* ─── 1. HEADER ─── */}
         <div style={{
@@ -144,14 +170,14 @@ export default function HopThoaiPhatHanhDaKenh({
             <div style={{
               width: '36px',
               height: '36px',
-              borderRadius: '8px',
+              borderRadius: '6px',
               background: 'rgba(255,255,255,0.15)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '18px'
+              fontSize: '16px'
             }}>
-              
+              <i className="fa-solid fa-paper-plane" aria-hidden="true" />
             </div>
             <div>
               <div style={{ fontSize: '15.5px', fontWeight: '800', letterSpacing: '0.3px' }}>
@@ -163,12 +189,14 @@ export default function HopThoaiPhatHanhDaKenh({
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Đóng cửa sổ"
             onClick={onClose}
             style={{
               border: 'none',
               background: 'rgba(255,255,255,0.15)',
               color: '#FFF',
-              borderRadius: '50%',
+              borderRadius: '6px',
               width: '32px',
               height: '32px',
               display: 'flex',
@@ -178,7 +206,7 @@ export default function HopThoaiPhatHanhDaKenh({
             }}
             title="Đóng cửa sổ"
           >
-            
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </div>
 
@@ -242,75 +270,71 @@ export default function HopThoaiPhatHanhDaKenh({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
               {/* NỀN TẢNG 1: WEBSITE CÔNG ĐOÀN */}
-              <div
-                onClick={() => toggleChannel('web')}
+              <label
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '12px',
                   padding: '12px 16px',
-                  borderRadius: '10px',
-                  border: `2px solid ${selectedChannels.web ? '#0284C7' : '#E2E8F0'}`,
-                  background: selectedChannels.web ? '#F0F9FF' : '#FFFFFF',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
+                  borderRadius: '8px',
+                  border: `1.5px solid ${selectedChannels.web ? '#002855' : '#E2E8F0'}`,
+                  background: selectedChannels.web ? '#F8FAFC' : '#FFFFFF',
+                  cursor: 'pointer'
                 }}
               >
                 <input
                   type="checkbox"
                   checked={selectedChannels.web}
-                  onChange={() => {}}
+                  onChange={() => toggleChannel('web')}
                   style={{ width: '18px', height: '18px', marginTop: '2px', cursor: 'pointer' }}
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className="fa-solid fa-globe text-primary" /> Cổng Thông Tin Điện Tử (Website Gốc TDMU)
+                      <i className="fa-solid fa-globe" aria-hidden="true" /> Cổng Thông Tin Điện Tử TDMU
                     </div>
-                    <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>
+                    <span style={{ fontSize: '10.5px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
                       Chính thức
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px', lineHeight: '1.4' }}>
-                    Cập nhật trạng thái bài viết sang <strong>"Đã Xuất Bản"</strong> trên hệ thống và hiển thị ngay trên trang chủ tin tức Cổng thông tin.
+                  <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px', lineHeight: '1.4' }}>
+                    Chuyển trạng thái bài viết sang <strong>Đã xuất bản</strong> và hiển thị ngay trên Cổng thông tin.
                   </div>
                 </div>
-              </div>
+              </label>
 
               {/* NỀN TẢNG 2: FACEBOOK FANPAGE */}
               <div
                 style={{
-                  borderRadius: '10px',
-                  border: `2px solid ${selectedChannels.facebook ? '#1877F2' : '#E2E8F0'}`,
+                  borderRadius: '8px',
+                  border: `1.5px solid ${selectedChannels.facebook ? '#1877F2' : '#E2E8F0'}`,
                   background: selectedChannels.facebook ? '#EFF6FF' : '#FFFFFF',
-                  padding: '12px 16px',
-                  transition: 'all 0.15s ease'
+                  padding: '12px 16px'
                 }}
               >
-                <div
-                  onClick={() => toggleChannel('facebook')}
+                <label
                   style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer' }}
                 >
                   <input
                     type="checkbox"
                     checked={selectedChannels.facebook}
-                    onChange={() => {}}
+                    onChange={() => toggleChannel('facebook')}
                     style={{ width: '18px', height: '18px', marginTop: '2px', cursor: 'pointer' }}
                   />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#1877F2', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <i className="fa-brands fa-facebook" style={{ fontSize: '16px' }} /> Trang Fanpage Facebook Công Đoàn TDMU
+                        <i className="fa-brands fa-facebook" style={{ fontSize: '16px' }} aria-hidden="true" /> Trang Fanpage Facebook Công Đoàn TDMU
                       </div>
-                      <span style={{ fontSize: '10px', background: '#DBEAFE', color: '#1D4ED8', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>
-                        Meta Graph API
+                      <span style={{ fontSize: '10.5px', background: '#DBEAFE', color: '#1D4ED8', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
+                        Fanpage
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px', lineHeight: '1.4' }}>
-                      Xuất bản bài viết trực tiếp lên dòng thời gian của Fanpage kèm album ảnh và caption tối ưu hóa tương tác.
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px', lineHeight: '1.4' }}>
+                      Đăng bài viết trực tiếp lên dòng thời gian Fanpage kèm ảnh đại diện và nội dung rút gọn.
                     </div>
                   </div>
-                </div>
+                </label>
 
                 {/* Nút xem trước caption Facebook */}
                 {selectedChannels.facebook && (
@@ -342,30 +366,29 @@ export default function HopThoaiPhatHanhDaKenh({
                   transition: 'all 0.15s ease'
                 }}
               >
-                <div
-                  onClick={() => toggleChannel('zalo')}
+                <label
                   style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer' }}
                 >
                   <input
                     type="checkbox"
                     checked={selectedChannels.zalo}
-                    onChange={() => {}}
+                    onChange={() => toggleChannel('zalo')}
                     style={{ width: '18px', height: '18px', marginTop: '2px', cursor: 'pointer' }}
                   />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#0068FF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <i className="fa-solid fa-comment-dots" style={{ fontSize: '16px' }} /> Bot Zalo Tự Động Vào Nhóm Công Đoàn
+                        <i className="fa-solid fa-comment-dots" style={{ fontSize: '16px' }} aria-hidden="true" /> Gửi Tin Nhóm Zalo Công Đoàn
                       </div>
-                      <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
-                        Bot Tự Động (zca-js)
+                      <span style={{ fontSize: '10.5px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '4px', fontWeight: '800' }}>
+                        Zalo
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px', lineHeight: '1.4' }}>
-                      Sử dụng Bot Zalo Công Đoàn (phiên đăng nhập ngầm) để tự động gửi bản tin trực tiếp vào Nhóm Zalo Công Đoàn TDMU.
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px', lineHeight: '1.4' }}>
+                      Gửi tự động thông báo bản tin trực tiếp vào Nhóm Zalo Công đoàn TDMU đã cấu hình.
                     </div>
                   </div>
-                </div>
+                </label>
 
                 {/* Nút xem trước & Tùy chọn chia sẻ Zalo 1-chạm */}
                 {selectedChannels.zalo && (

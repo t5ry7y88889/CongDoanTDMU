@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-
-const BookmarkContext = createContext(null);
+import React, { useState, useCallback } from 'react';
+import { BookmarkContext } from './useBookmarks';
 
 function readInitialBookmarks() {
   try {
@@ -60,5 +59,3 @@ export function BookmarkProvider({ children }) {
     </BookmarkContext.Provider>
   );
 }
-
-export const useBookmarks = () => useContext(BookmarkContext);

@@ -110,14 +110,11 @@ const Home = () => {
             {/* CỘT TRÁI (9 PHẦN): HOẠT ĐỘNG CÔNG ĐOÀN */}
             <div className="col-lg-9">
               <div className="tieudelon d-flex align-items-center justify-content-between mb-3">
-                <div>
-                  <span>
-                    <i className="fa-solid fa-newspaper me-2 text-primary"></i>
-                    HOẠT ĐỘNG CÔNG ĐOÀN
-                  </span>
-                </div>
-                <Link to="/tin-tuc" className="fw-bold" style={{ color: '#005696', textDecoration: 'none' }}>
-                  Xem tất cả <i className="fa-solid fa-angle-right ms-1"></i>
+                <h1 className="m-0" style={{ fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit' }}>
+                  HOẠT ĐỘNG CÔNG ĐOÀN
+                </h1>
+                <Link to="/tin-tuc" className="fw-bold" style={{ color: '#002855', textDecoration: 'none' }}>
+                  Xem tất cả <i className="fa-solid fa-angle-right ms-1" aria-hidden="true" />
                 </Link>
               </div>
 
@@ -135,22 +132,24 @@ const Home = () => {
                   </div>
                 ) : (
                   currentArticles.map((art) => (
-                    <div className="col-md-6 new_item" key={art.id}>
-                      <h3 className="new_item_title">
+                    <article className="col-md-6 new_item" key={art.id}>
+                      <h2 className="new_item_title">
                         <a
-                          href={`#read-${art.id}`}
+                          href={`/bai-viet?id=${art.id}`}
                           onClick={(e) => {
                             e.preventDefault();
                             openQuickArticle(art);
                           }}
-                          title={art.title}
                         >
                           {art.title}
                         </a>
-                      </h3>
-                      <div
-                        style={{ cursor: 'pointer', overflow: 'hidden', borderRadius: '4px' }}
+                      </h2>
+                      <button
+                        type="button"
+                        className="p-0 border-0 bg-transparent w-100 d-block text-start"
+                        style={{ overflow: 'hidden', borderRadius: '6px' }}
                         onClick={() => openQuickArticle(art)}
+                        aria-label={`Xem nhanh: ${art.title}`}
                       >
                         <img
                           src={(() => {
@@ -159,11 +158,13 @@ const Home = () => {
                           })()}
                           className="new_item_img"
                           alt={art.title}
+                          width="420"
+                          height="175"
                           loading="lazy"
                           decoding="async"
                           onError={(e) => { e.target.onerror = null; e.target.src = '/images/banner.jpg'; }}
                         />
-                      </div>
+                      </button>
                       <span className="new_item_time">
                         <i className="fa-regular fa-clock me-1 text-primary"></i>
                         {art.publishedAt ? String(art.publishedAt).slice(0, 16) : (art.createdAt ? String(art.createdAt).slice(0, 16) : 'Vừa cập nhật')} &nbsp;|&nbsp;
@@ -178,7 +179,7 @@ const Home = () => {
                             : art.summary
                           : ''}
                       </span>
-                    </div>
+                    </article>
                   ))
                 )}
               </div>
@@ -266,48 +267,39 @@ const Home = () => {
           <div className="row g-4">
             {/* Cột Trái: Văn bản chỉ đạo */}
             <div className="col-lg-9">
-              <div className="tieudelon-section">
-                <i className="fa-solid fa-folder-open me-2 text-danger"></i>VĂN BẢN CHỈ ĐẠO &amp; ĐIỀU HÀNH
-              </div>
+              <h2 className="tieudelon-section">
+                VĂN BẢN CHỈ ĐẠO &amp; ĐIỀU HÀNH
+              </h2>
               <div className="list-group-vb">
                 {documents.length > 0 ? (
                   documents.map((doc) => (
                     <Link
                       to={`/van-ban#${doc.loai_van_ban || 'tuyen-truyen'}`}
-                      className="list-group-vb-item d-flex justify-content-between align-items-center"
+                      className="list-group-vb-item d-flex justify-content-between align-items-center gap-2"
                       key={doc.id}
                     >
                       <span>
-                        <i className="fa-regular fa-file-pdf text-danger me-2 fa-lg"></i>
+                        <i className="fa-regular fa-file-pdf text-danger me-2" aria-hidden="true" />
                         <strong>[{doc.so_hieu}]</strong> {doc.tieu_de}
                       </span>
-                      <span className="badge bg-light text-primary border">
-                        <i className="fa-solid fa-download me-1"></i>
-                        {doc.dung_luong || '1.5 MB'}
+                      <span className="badge bg-light text-dark border flex-shrink-0">
+                        {doc.dung_luong || 'PDF'}
                       </span>
                     </Link>
                   ))
                 ) : (
-                  <>
-                    <Link to="/van-ban#tuyen-truyen" className="list-group-vb-item d-flex justify-content-between align-items-center">
-                      <span>
-                        <i className="fa-regular fa-file-pdf text-danger me-2 fa-lg"></i>
-                        <strong>[18/CV-CĐCS]</strong> Vận động ủng hộ đồng bào bị thiệt hại do bão số 3
-                      </span>
-                      <span className="badge bg-light text-primary border">
-                        <i className="fa-solid fa-download me-1"></i> 1.2 MB
-                      </span>
-                    </Link>
-                  </>
+                  <div className="p-3 small" style={{ color: '#475569' }}>
+                    Chưa có văn bản chỉ đạo nào được đăng tải.
+                  </div>
                 )}
               </div>
             </div>
 
             {/* Cột Phải: Thông báo nhanh */}
             <div className="col-lg-3">
-              <div className="tieudelon-section">
-                <i className="fa-solid fa-bell me-2 text-warning"></i>THÔNG BÁO NHANH
-              </div>
+              <h2 className="tieudelon-section">
+                THÔNG BÁO NHANH
+              </h2>
               <div className="notice-quick-box">
                 {quickNotices.length > 0 ? (
                   quickNotices.map((notice, idx) => (

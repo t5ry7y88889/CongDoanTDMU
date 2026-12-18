@@ -1,66 +1,74 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const defaultSlides = [
   {
     id: 1,
     image: '/images/thumbs/banner.jpg',
     title: 'CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT',
-    subtitle: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi người lao động',
+    subtitle: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi chính đáng của đoàn viên và người lao động',
     linkUrl: '/gioi-thieu'
   }
 ];
 
 const HeroCarousel = () => {
-  const navigate = useNavigate();
   const [slides, setSlides] = useState(defaultSlides);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    return false;
+  });
 
   useEffect(() => {
-    // 1. Fetch dynamic banners from database first
     fetch('/api/banners')
-      .then(r => r.json())
-      .then(res => {
+      .then((r) => r.json())
+      .then((res) => {
         if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-          const formatted = res.data.map(b => ({
+          const formatted = res.data.map((b) => ({
             id: b.id,
             image: b.thumbImage || b.image || b.HinhAnhUrl || '/images/thumbs/banner.jpg',
             title: b.title || b.TieuDe || '',
             subtitle: b.subtitle || b.PhuDe || '',
-            linkUrl: b.linkUrl || b.DuongDanLienKet || ''
+            linkUrl: b.linkUrl || b.DuongDanLienKet || '/gioi-thieu'
           }));
           setSlides(formatted);
         } else {
-          // Fallback to top published articles if no custom banners
           fetch('/api/articles?status=published&summaryOnly=1')
-            .then(r => r.json())
-            .then(artRes => {
+            .then((r) => r.json())
+            .then((artRes) => {
               if (artRes.success && Array.isArray(artRes.data) && artRes.data.length > 0) {
-                const validArticles = artRes.data.filter(a => a.image && !a.image.includes('banner.jpg')).slice(0, 4);
+                const validArticles = artRes.data.filter((a) => a.image && !a.image.includes('banner.jpg')).slice(0, 4);
                 const topList = validArticles.length >= 2 ? validArticles : artRes.data.slice(0, 4);
-                const formatted = topList.map(a => ({
+                const formatted = topList.map((a) => ({
                   id: a.id,
                   articleId: a.id,
                   image: a.thumbImage || a.image || '/images/banner.jpg',
                   title: a.title,
-                  subtitle: a.summary ? (a.summary.length > 140 ? a.summary.slice(0, 140) + '...' : a.summary) : 'Công đoàn Trường Đại học Thủ Dầu Một',
+                  subtitle: a.summary
+                    ? a.summary.length > 140
+                      ? a.summary.slice(0, 140) + '...'
+                      : a.summary
+                    : 'Công đoàn Trường Đại học Thủ Dầu Một',
                   linkUrl: `/bai-viet?id=${a.id}`
                 }));
                 if (formatted.length > 0) setSlides(formatted);
               }
-            }).catch(() => {});
+            })
+            .catch(() => {});
         }
       })
       .catch(() => {});
   }, []);
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || isPaused) return;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slides.length);
-    }, 5000);
+    }, 6000);
     return () => clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, isPaused]);
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
@@ -70,97 +78,85 @@ const HeroCarousel = () => {
     setCurrentIndex((prev) => (prev + 1) % slides.length);
   };
 
-  const handleSlideClick = (slide) => {
-    if (!slide) return;
-    const targetUrl = slide.linkUrl || (slide.articleId ? `/bai-viet?id=${slide.articleId}` : '');
-    if (!targetUrl) return;
-    if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    } else {
-      navigate(targetUrl);
-    }
-  };
-
   return (
-    <section id="sectionslide" className="my-3">
+    <section id="sectionslide" className="my-3" aria-roledescription="carousel" aria-label="Tiêu điểm Công đoàn TDMU">
       <div className="container">
-        <div className="carousel slide shadow-sm position-relative overflow-hidden rounded" style={{ height: '380px' }}>
-          {/* Indicators */}
-          <div className="carousel-indicators">
-            {slides.map((s, idx) => (
-              <button
-                key={s.id || idx}
-                type="button"
-                className={idx === currentIndex ? 'active' : ''}
-                onClick={() => setCurrentIndex(idx)}
-                aria-label={`Slide ${idx + 1}`}
-              ></button>
-            ))}
-          </div>
+        <div className="hero-banner-stage position-relative overflow-hidden">
+          {slides.map((s, idx) => {
+            const targetUrl = s.linkUrl || (s.articleId ? `/bai-viet?id=${s.articleId}` : '/gioi-thieu');
+            const isExternal = targetUrl.startsWith('http://') || targetUrl.startsWith('https://');
+            const isActiveSlide = idx === currentIndex;
 
-          {/* Slides */}
-          <div className="carousel-inner h-100">
-            {slides.map((s, idx) => (
+            return (
               <div
                 key={s.id || idx}
-                className={`carousel-item h-100 ${idx === currentIndex ? 'active' : ''}`}
-                style={{
-                  display: idx === currentIndex ? 'block' : 'none',
-                  transition: 'opacity 0.6s ease-in-out',
-                  cursor: (s.linkUrl || s.articleId) ? 'pointer' : 'default'
-                }}
-                onClick={() => handleSlideClick(s)}
+                className="hero-banner-slide"
+                style={{ display: isActiveSlide ? 'block' : 'none', height: '100%' }}
+                aria-hidden={!isActiveSlide}
               >
                 <img
                   src={s.image}
-                  className="d-block w-100 h-100"
                   alt={s.title}
-                  style={{ objectFit: 'cover' }}
-                />
-                <div
-                  className="carousel-caption d-none d-md-block"
-                  style={{
-                    background: 'rgba(0, 34, 64, 0.78)',
-                    borderRadius: '6px',
-                    padding: '14px 24px',
-                    bottom: '24px'
+                  width="1200"
+                  height="360"
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = '/images/banner.jpg';
                   }}
-                >
-                  <h5 className="fw-bold text-warning mb-1" style={{ letterSpacing: '0.5px' }}>
-                    {s.title}
-                  </h5>
-                  {s.subtitle && (
-                    <p className="mb-0 text-light" style={{ fontSize: '14px' }}>
-                      {s.subtitle}
-                    </p>
-                  )}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <div className="hero-banner-scrim">
+                  <div className="hero-banner-caption">
+                    <h2 className="hero-banner-title">
+                      {isExternal ? (
+                        <a href={targetUrl} target="_blank" rel="noopener noreferrer" className="hero-banner-link">
+                          {s.title}
+                        </a>
+                      ) : (
+                        <Link to={targetUrl} className="hero-banner-link">
+                          {s.title}
+                        </Link>
+                      )}
+                    </h2>
+                    {s.subtitle && <p className="hero-banner-subtitle">{s.subtitle}</p>}
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
 
-          {/* Controls */}
           {slides.length > 1 && (
-            <>
+            <div className="hero-banner-controls">
               <button
-                className="carousel-control-prev"
                 type="button"
+                className="hero-ctrl-btn"
                 onClick={handlePrev}
-                aria-label="Previous Slide"
+                aria-label="Ảnh trước"
               >
-                <span className="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span className="visually-hidden">Trước</span>
+                <i className="fa-solid fa-chevron-left" aria-hidden="true" />
               </button>
               <button
-                className="carousel-control-next"
                 type="button"
-                onClick={handleNext}
-                aria-label="Next Slide"
+                className="hero-ctrl-btn"
+                onClick={() => setIsPaused((p) => !p)}
+                aria-label={isPaused ? 'Tiếp tục tự động chuyển ảnh' : 'Tạm dừng chuyển ảnh'}
+                title={isPaused ? 'Tiếp tục chuyển ảnh' : 'Tạm dừng chuyển ảnh'}
               >
-                <span className="carousel-control-next-icon" aria-hidden="true"></span>
-                <span className="visually-hidden">Sau</span>
+                <i className={`fa-solid ${isPaused ? 'fa-play' : 'fa-pause'}`} aria-hidden="true" />
               </button>
-            </>
+              <button
+                type="button"
+                className="hero-ctrl-btn"
+                onClick={handleNext}
+                aria-label="Ảnh tiếp theo"
+              >
+                <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+              </button>
+              <span className="hero-slide-counter" aria-live="polite">
+                {currentIndex + 1} / {slides.length}
+              </span>
+            </div>
           )}
         </div>
       </div>

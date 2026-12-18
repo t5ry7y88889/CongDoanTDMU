@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribeConfirms, subscribeToasts } from '../../utils/dialog';
 
 const TOAST_STYLES = {
   success: { accent: '#15803D', bg: '#F0FDF4', border: '#BBF7D0', icon: 'fa-circle-check', label: 'Thành công' },
   error: { accent: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', icon: 'fa-circle-exclamation', label: 'Thông báo lỗi' },
   warning: { accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A', icon: 'fa-triangle-exclamation', label: 'Lưu ý' },
-  info: { accent: '#003366', bg: '#EFF6FF', border: '#BFDBFE', icon: 'fa-circle-info', label: 'Thông tin' }
+  info: { accent: '#002855', bg: '#EFF6FF', border: '#BFDBFE', icon: 'fa-circle-info', label: 'Thông tin' }
 };
 
 export default function AppDialogs() {
@@ -33,6 +33,19 @@ export default function AppDialogs() {
     };
   }, []);
 
+  const handleConfirmChoice = useCallback((accepted) => {
+    setConfirmQueue((prev) => {
+      if (prev.length === 0) return prev;
+      const [current, ...rest] = prev;
+      try {
+        current.resolve(Boolean(accepted));
+      } catch {
+        // ignore callback failure
+      }
+      return rest;
+    });
+  }, []);
+
   const activeConfirm = confirmQueue[0] || null;
 
   useEffect(() => {
@@ -52,23 +65,10 @@ export default function AppDialogs() {
       clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
     };
-  });
+  }, [activeConfirm, handleConfirmChoice]);
 
   const dismissToast = (id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const handleConfirmChoice = (accepted) => {
-    setConfirmQueue((prev) => {
-      if (prev.length === 0) return prev;
-      const [current, ...rest] = prev;
-      try {
-        current.resolve(Boolean(accepted));
-      } catch {
-        // ignore callback failure
-      }
-      return rest;
-    });
   };
 
   return (
@@ -99,8 +99,7 @@ export default function AppDialogs() {
                   pointerEvents: 'auto',
                   background: '#FFFFFF',
                   border: `1px solid ${theme.border}`,
-                  borderLeft: `4px solid ${theme.accent}`,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
                   padding: '12px 14px',
                   display: 'flex',
@@ -125,7 +124,7 @@ export default function AppDialogs() {
                     marginTop: '1px'
                   }}
                 >
-                  <i className={`fa-solid ${theme.icon}`} />
+                  <i className={`fa-solid ${theme.icon}`} aria-hidden="true" />
                 </span>
                 <div style={{ flex: 1, minWidth: 0, whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
                   <div style={{ fontWeight: 700, fontSize: '12px', color: theme.accent, marginBottom: '2px' }}>
@@ -140,15 +139,15 @@ export default function AppDialogs() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#64748B',
+                    color: '#475569',
                     cursor: 'pointer',
-                    padding: '2px 4px',
-                    fontSize: '14px',
+                    padding: '4px 6px',
+                    fontSize: '13px',
                     lineHeight: 1,
                     flexShrink: 0
                   }}
                 >
-                  ✕
+                  <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
               </div>
             );
@@ -161,25 +160,36 @@ export default function AppDialogs() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="tdmu-confirm-title"
-          onClick={() => handleConfirmChoice(false)}
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 10060,
-            background: 'rgba(15, 23, 42, 0.52)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '16px'
           }}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            aria-label="Đóng hộp thoại xác nhận"
+            onClick={() => handleConfirmChoice(false)}
             style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.55)',
+              border: 'none',
+              padding: 0
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 1,
               width: '100%',
               maxWidth: '440px',
               background: '#FFFFFF',
-              borderRadius: '12px',
+              borderRadius: '10px',
               border: '1px solid #E2E8F0',
               boxShadow: '0 20px 45px rgba(15, 23, 42, 0.24)',
               overflow: 'hidden'
@@ -198,18 +208,18 @@ export default function AppDialogs() {
                 style={{
                   width: '32px',
                   height: '32px',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   background: activeConfirm.danger ? '#FEF2F2' : '#EFF6FF',
-                  color: activeConfirm.danger ? '#B91C1C' : '#003366',
+                  color: activeConfirm.danger ? '#B91C1C' : '#002855',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0
                 }}
               >
-                <i className={`fa-solid ${activeConfirm.danger ? 'fa-triangle-exclamation' : 'fa-circle-question'}`} />
+                <i className={`fa-solid ${activeConfirm.danger ? 'fa-triangle-exclamation' : 'fa-circle-question'}`} aria-hidden="true" />
               </span>
-              <h3
+              <h2
                 id="tdmu-confirm-title"
                 style={{
                   margin: 0,
@@ -219,7 +229,7 @@ export default function AppDialogs() {
                 }}
               >
                 {activeConfirm.title}
-              </h3>
+              </h2>
             </div>
 
             <div
@@ -250,7 +260,7 @@ export default function AppDialogs() {
                 onClick={() => handleConfirmChoice(false)}
                 style={{
                   padding: '8px 16px',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   border: '1px solid #CBD5E1',
                   background: '#FFFFFF',
                   color: '#334155',
@@ -267,9 +277,9 @@ export default function AppDialogs() {
                 onClick={() => handleConfirmChoice(true)}
                 style={{
                   padding: '8px 18px',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   border: 'none',
-                  background: activeConfirm.danger ? '#DC2626' : '#003366',
+                  background: activeConfirm.danger ? '#B91C1C' : '#002855',
                   color: '#FFFFFF',
                   fontSize: '13.5px',
                   fontWeight: 700,

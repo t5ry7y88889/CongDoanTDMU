@@ -80,7 +80,6 @@ export default function RowActionMenu({
         <div
           ref={menuRef}
           role="menu"
-          onClick={(e) => e.stopPropagation()}
           style={{
             position: 'fixed',
             top: `${coords.top}px`,

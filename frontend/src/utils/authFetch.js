@@ -27,6 +27,19 @@ export function isStaffUser(user) {
   return STAFF_ROLES.has(String(user.role).trim().toLowerCase());
 }
 
+export function setAuthSession(token, user) {
+  try {
+    if (token) localStorage.setItem('tdmu_token', token);
+    if (user) {
+      localStorage.setItem('tdmu_user', JSON.stringify(user));
+      if (user.id !== undefined) localStorage.setItem('tdmu_user_id', String(user.id));
+      if (user.ho_ten || user.name) localStorage.setItem('tdmu_user_name', user.ho_ten || user.name);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function clearAuthSession() {
   try {
     localStorage.removeItem('tdmu_token');

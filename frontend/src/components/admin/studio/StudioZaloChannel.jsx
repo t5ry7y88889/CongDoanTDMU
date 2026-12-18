@@ -239,12 +239,13 @@ export default function StudioZaloChannel({
                   </div>
                 </div>
               ) : (
-                <div
+                <button
+                  type="button"
                   onClick={() => zaloFileInputRef.current?.click()}
-                  style={{ border: '2px dashed #CBD5E1', borderRadius: '8px', padding: '14px', textAlign: 'center', color: '#64748B', fontSize: '12px', cursor: 'pointer', background: '#F8FAFC' }}
+                  style={{ width: '100%', border: '1.5px dashed #CBD5E1', borderRadius: '8px', padding: '14px', textAlign: 'center', color: '#475569', fontSize: '12px', cursor: 'pointer', background: '#F8FAFC' }}
                 >
                   Chưa có ảnh đính kèm. Nhấn để <strong>tải ảnh từ máy tính</strong>.
-                </div>
+                </button>
               )}
             </div>
           </div>

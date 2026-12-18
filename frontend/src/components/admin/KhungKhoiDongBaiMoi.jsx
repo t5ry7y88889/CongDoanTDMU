@@ -89,7 +89,7 @@ export default function KhungKhoiDongBaiMoi({
       style={{
         flex: 1,
         overflowY: 'auto',
-        background: '#002855',
+        background: '#F7F8FA',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -101,8 +101,9 @@ export default function KhungKhoiDongBaiMoi({
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <h1
             style={{
+              fontFamily: "var(--font-editorial, 'Merriweather', Georgia, serif)",
               fontSize: 'clamp(22px, 2.3vw, 26px)',
-              fontWeight: '800',
+              fontWeight: '700',
               color: '#002855',
               margin: '0 0 8px 0',
               lineHeight: '1.35',
@@ -134,16 +135,12 @@ export default function KhungKhoiDongBaiMoi({
           onDrop={handleDrop}
           style={{
             background: isDragOver ? '#EFF6FF' : '#FFF',
-            border: isDragOver ? '2.5px dashed #2563EB' : '2px dashed #CBD5E1',
-            borderRadius: '14px',
-            padding: 'clamp(24px, 3.5vw, 36px) clamp(16px, 2.5vw, 28px)',
+            border: isDragOver ? '2px dashed #002855' : '1.5px dashed #CBD5E1',
+            borderRadius: '10px',
+            padding: 'clamp(22px, 3vw, 32px) clamp(16px, 2.5vw, 28px)',
             textAlign: 'center',
-            marginBottom: '20px',
-            boxShadow: '0 4px 16px rgba(0, 40, 85, 0.04)',
-            transition: 'all 0.2s ease',
-            cursor: 'pointer'
+            marginBottom: '20px'
           }}
-          onClick={() => fileInputRef.current?.click()}
         >
           <input
             type="file"
@@ -222,7 +219,7 @@ export default function KhungKhoiDongBaiMoi({
             Hỗ trợ tài liệu Word (<code>.docx</code>), PDF (<code>.pdf</code>), Excel (<code>.xlsx</code>) và Ảnh chụp sự kiện (<code>.jpg, .png</code>)
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={(e) => {
@@ -559,25 +556,37 @@ export default function KhungKhoiDongBaiMoi({
         {/* Modal Chọn Toàn Bộ 6 Hồ Sơ Mẫu */}
         {showDossierModal && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Chọn hồ sơ tư liệu mẫu"
             style={{
               position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(0, 40, 85, 0.6)',
+              inset: 0,
               zIndex: 9999,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               padding: '20px'
             }}
-            onClick={() => setShowDossierModal(false)}
           >
+            <button
+              type="button"
+              aria-label="Đóng danh sách hồ sơ mẫu"
+              onClick={() => setShowDossierModal(false)}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(15, 23, 42, 0.6)',
+                border: 'none',
+                padding: 0
+              }}
+            />
             <div
               style={{
+                position: 'relative',
+                zIndex: 1,
                 background: '#FFF',
-                borderRadius: '16px',
+                borderRadius: '10px',
                 width: '100%',
                 maxWidth: '850px',
                 maxHeight: '90vh',
@@ -585,7 +594,6 @@ export default function KhungKhoiDongBaiMoi({
                 boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
                 padding: '24px'
               }}
-              onClick={(e) => e.stopPropagation()}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
                 <div>

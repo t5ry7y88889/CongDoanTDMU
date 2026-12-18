@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import { autoResizeTextarea } from './studioHelpers';
 
 const CKArticleEditor = lazy(() => import('../../editor/CKArticleEditor'));
 
@@ -10,10 +11,8 @@ export default function StudioWebEditorCanvas({
   activeArticleReviewNotes,
   currentUser,
   submitForReview,
-  titleRef,
   title,
   setTitle,
-  sapoRef,
   sapo,
   setSapo,
   editorRef,
@@ -23,6 +22,16 @@ export default function StudioWebEditorCanvas({
   handleAiInlineEdit,
   aiInlineLoading
 }) {
+  const titleRef = useRef(null);
+  const sapoRef = useRef(null);
+
+  useEffect(() => {
+    autoResizeTextarea(titleRef.current, 48);
+  }, [title]);
+
+  useEffect(() => {
+    autoResizeTextarea(sapoRef.current, 64);
+  }, [sapo]);
   return (
     <div
       style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '32px 24px 100px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}
@@ -44,10 +53,9 @@ export default function StudioWebEditorCanvas({
         minHeight: '100%',
         height: 'fit-content',
         background: '#FFFFFF',
-        borderRadius: '12px',
-        boxShadow: '0 4px 25px -4px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
+        borderRadius: '8px',
         border: '1px solid #E2E8F0',
-        padding: '36px 44px 60px',
+        padding: '32px 40px 56px',
         display: 'flex',
         flexDirection: 'column',
         boxSizing: 'border-box'
@@ -132,6 +140,21 @@ export default function StudioWebEditorCanvas({
           </div>
         )}
 
+        <h1 style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
+          {title ? `Biên tập bài viết: ${title}` : 'Bàn soạn thảo tin bài Công đoàn TDMU'}
+        </h1>
+        <label
+          htmlFor="article-title"
+          style={{
+            fontSize: '11.5px',
+            fontWeight: '700',
+            color: '#475569',
+            marginBottom: '6px',
+            display: 'block'
+          }}
+        >
+          Tiêu đề bài viết
+        </label>
         <textarea
           id="article-title"
           ref={titleRef}
@@ -149,34 +172,46 @@ export default function StudioWebEditorCanvas({
           style={{
             width: '100%',
             minHeight: '48px',
-            fontSize: 'clamp(20px, 2.2vw, 26px)',
-            fontWeight: '800',
+            fontSize: 'clamp(20px, 2.2vw, 25px)',
+            fontWeight: '700',
             color: '#002855',
             border: 'none',
-            borderBottom: '1px solid transparent', 
-            fontFamily: 'inherit',
+            borderBottom: '2px solid #E2E8F0',
+            fontFamily: "var(--font-editorial, 'Merriweather', Georgia, serif)",
             padding: '0 0 10px 0',
-            lineHeight: '1.35',
+            lineHeight: '1.4',
             background: 'transparent',
             boxSizing: 'border-box',
             resize: 'none',
             overflowY: 'hidden',
             transition: 'border-color 0.2s',
-            marginBottom: '14px',
+            marginBottom: '16px',
             wordBreak: 'normal',
             overflowWrap: 'break-word'
           }}
-          onFocus={e => { e.target.style.borderBottomColor = '#BFDBFE'; }}
-          onBlur={e => { e.target.style.borderBottomColor = 'transparent'; }}
+          onFocus={e => { e.target.style.borderBottomColor = '#002855'; }}
+          onBlur={e => { e.target.style.borderBottomColor = '#E2E8F0'; }}
         />
 
         <div style={{
-          background: '#F8FAFC',
-          borderLeft: '2px solid #002855',
-          borderRadius: '0 6px 6px 0',
-          padding: '12px 16px',
+          background: '#F7F8FA',
+          border: '1px solid #E2E8F0',
+          borderRadius: '6px',
+          padding: '12px 14px',
           marginBottom: '20px'
         }}>
+          <label
+            htmlFor="article-sapo"
+            style={{
+              fontSize: '11.5px',
+              fontWeight: '700',
+              color: '#475569',
+              marginBottom: '6px',
+              display: 'block'
+            }}
+          >
+            Tóm tắt mở đầu (Sapo)
+          </label>
           <textarea
             id="article-sapo"
             ref={sapoRef}

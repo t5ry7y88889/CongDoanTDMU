@@ -19,8 +19,7 @@ export default function QuanLyHomThuGopY() {
   const [saving, setSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
 
-  const loadFeedbacks = async () => {
-    setLoading(true);
+  const fetchFeedbacks = async () => {
     try {
       const res = await fetch('/api/feedback').then(r => r.json());
       if (res.success && Array.isArray(res.data)) {
@@ -33,8 +32,14 @@ export default function QuanLyHomThuGopY() {
     }
   };
 
+  const loadFeedbacks = () => {
+    setLoading(true);
+    return fetchFeedbacks();
+  };
+
   useEffect(() => {
-    loadFeedbacks();
+    const t = setTimeout(() => { fetchFeedbacks(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openReplyModal = (item) => {
@@ -153,13 +158,10 @@ export default function QuanLyHomThuGopY() {
   const resolveRate = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 100;
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px', minHeight: '100vh', boxSizing: 'border-box' }}>
-      
-      {/* ─── 1. TOP HEADER & METRICS BAR ─── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-envelope-open-text" style={{ color: '#002855' }} aria-hidden="true" />
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
             Quản Lý Hòm Thư Góp Ý &amp; Nguyện Vọng Đoàn Viên
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -170,30 +172,29 @@ export default function QuanLyHomThuGopY() {
           <button
             type="button"
             onClick={loadFeedbacks}
-            style={{ background: '#FFF', color: '#002855', border: '1px solid #CBD5E1', padding: '9px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+            className="action-btn studio-btn-secondary"
           >
-            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm Mới
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* 4 chỉ số tổng quan phẳng */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Tổng thư tiếp nhận</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{totalCount}</div>
+      <div className="admin-ledger-strip" aria-label="Thống kê hòm thư góp ý">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng thư tiếp nhận</span>
+          <span className="admin-ledger-value">{totalCount}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Chờ xử lý</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B45309', marginTop: '4px' }}>{pendingCount}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Chờ phản hồi</span>
+          <span className="admin-ledger-value" style={{ color: pendingCount > 0 ? '#B45309' : '#002855' }}>{pendingCount}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Đã trả lời &amp; gửi mail</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>{resolvedCount}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Đã phản hồi</span>
+          <span className="admin-ledger-value" style={{ color: '#15803D' }}>{resolvedCount}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Tỷ lệ giải quyết</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{resolveRate}%</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tỷ lệ giải quyết</span>
+          <span className="admin-ledger-value">{resolveRate}%</span>
         </div>
       </div>
 

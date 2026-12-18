@@ -4,7 +4,7 @@ import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCauHinhHeThong() {
   const [subTab, setSubTab] = useState('notices'); // 'notices' | 'links' | 'categories' | 'site'
-  const [_loading, setLoading] = useState(false);
+  const [_loading, setLoading] = useState(true);
 
   // 1. Data States
   const [notices, setNotices] = useState([]);
@@ -15,7 +15,7 @@ export default function QuanLyCauHinhHeThong() {
     brandSub: 'THU DAU MOT UNIVERSITY TRADE UNION',
     hotline: '(0274) 3.815.184',
     email: 'congdoan@tdmu.edu.vn',
-    address: 'Số 06, đường Trần Văn Ơn, P. Phú Hòa, TP. Thủ Dầu Một, Bình Dương',
+    address: 'Số 06, đường Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh',
     slogan: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi đoàn viên'
   });
 
@@ -59,8 +59,10 @@ export default function QuanLyCauHinhHeThong() {
   };
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([loadNotices(), loadLinks(), loadCategories(), loadSiteSettings()]).finally(() => setLoading(false));
+    const t = setTimeout(() => {
+      Promise.all([loadNotices(), loadLinks(), loadCategories(), loadSiteSettings()]).finally(() => setLoading(false));
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // CRUD Notices
@@ -213,22 +215,20 @@ export default function QuanLyCauHinhHeThong() {
   };
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-sliders" style={{ color: '#0284C7' }} />
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
             Quản Lý Cấu Hình &amp; Tiện Ích Động Website
           </h1>
-          <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Quản trị các thành phần động trên website: Thông báo nhanh, Liên kết hữu ích ngoài, Chuyên mục tin tức &amp; Thông tin chung
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+            Quản trị thông báo nhanh, liên kết hữu ích ngoài, chuyên mục tin tức và thông tin hành chính chung.
           </p>
         </div>
-      </div>
+      </header>
 
       {/* Sub Tabs Bar */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '24px', borderBottom: '2px solid #E2E8F0', paddingBottom: '12px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
         {[
           { id: 'notices', label: 'Thông Báo Nhanh (Ticker)', icon: 'fa-bullhorn', count: notices.length },
           { id: 'links', label: 'Liên Kết Ngoài Hữu Ích', icon: 'fa-globe', count: links.length },
@@ -236,24 +236,24 @@ export default function QuanLyCauHinhHeThong() {
           { id: 'site', label: 'Cấu Hình Website Chung', icon: 'fa-gear' }
         ].map(t => (
           <button
+            type="button"
             key={t.id}
             onClick={() => setSubTab(t.id)}
             style={{
-              padding: '10px 18px',
-              borderRadius: '8px',
-              border: 'none',
+              padding: '9px 16px',
+              borderRadius: '6px',
+              border: subTab === t.id ? '1px solid #002855' : '1px solid #CBD5E1',
               fontSize: '13px',
-              fontWeight: subTab === t.id ? '800' : '600',
+              fontWeight: subTab === t.id ? '700' : '600',
               cursor: 'pointer',
               background: subTab === t.id ? '#002855' : '#FFFFFF',
-              color: subTab === t.id ? '#FFFFFF' : '#475569',
-              boxShadow: subTab === t.id ? '0 4px 12px rgba(0,40,85,0.2)' : '0 1px 3px rgba(0,0,0,0.05)',
+              color: subTab === t.id ? '#FFFFFF' : '#334155',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
             }}
           >
-            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#38BDF8' : '#64748B' }} />
+            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#FCD34D' : '#475569' }} aria-hidden="true" />
             <span>{t.label}</span>
             {t.count !== undefined && (
               <span style={{

@@ -12,8 +12,7 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
   const [reviewModalArticle, setReviewModalArticle] = useState(null);
   const [publishModalArticle, setPublishModalArticle] = useState(null);
 
-  const loadArticles = async () => {
-    setLoading(true);
+  const fetchArticles = async () => {
     try {
       const res = await fetch('/api/bai-viet');
       const data = await res.json();
@@ -27,8 +26,14 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
     }
   };
 
+  const loadArticles = () => {
+    setLoading(true);
+    return fetchArticles();
+  };
+
   useEffect(() => {
-    loadArticles();
+    const t = setTimeout(() => { fetchArticles(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const handleDelete = async (id, title) => {
@@ -90,7 +95,7 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
       }).then(r => r.json());
 
       if (res.success) {
-        notify('↩️ Đã trả bài và gửi phản hồi chỉnh sửa đến cán bộ viết bài!');
+        notify('Đã trả bài và gửi phản hồi chỉnh sửa đến cán bộ viết bài.');
         loadArticles();
         if (reviewModalArticle && reviewModalArticle.id === articleId) {
           setReviewModalArticle(prev => ({ ...prev, status: 'requires_revision', reviewNotes: notes }));
@@ -185,46 +190,47 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
   };
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px', boxSizing: 'border-box' }}>
-      {/* Tiêu đề & Nút Tạo bài */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0' }}>
-            <i className="fa-solid fa-newspaper" style={{ marginRight: '10px', color: '#2563EB' }} />
-            Quy Trình Kiểm Duyệt & Quản Lý Tin Bài
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+            Quy Trình Kiểm Duyệt &amp; Quản Lý Tin Bài
           </h1>
-          <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Biên tập viên thẩm định bài viết từ cán bộ, gửi nhận xét trả bài hoặc phê duyệt xuất bản đa kênh
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+            Thẩm định bài viết từ cán bộ, phản hồi chỉnh sửa hoặc phê duyệt phát hành đa kênh.
           </p>
         </div>
-      </div>
+        <button type="button" onClick={loadArticles} className="action-btn studio-btn-secondary">
+          <i className="fa-solid fa-rotate" aria-hidden="true" />
+          <span>Làm mới</span>
+        </button>
+      </header>
 
-      {/* Thẻ thống kê quy trình kiểm duyệt (1 hàng 5 thẻ cân đối) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Tổng bài viết</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{articles.length}</div>
+      <div className="admin-ledger-strip" aria-label="Thống kê trạng thái tin bài">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng bài viết</span>
+          <span className="admin-ledger-value">{articles.length}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Chờ thẩm định</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B45309', marginTop: '4px' }}>{countPending}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Chờ thẩm định</span>
+          <span className="admin-ledger-value" style={{ color: countPending > 0 ? '#B45309' : '#002855' }}>{countPending}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Yêu cầu sửa</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#B91C1C', marginTop: '4px' }}>{countRevision}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Yêu cầu sửa</span>
+          <span className="admin-ledger-value" style={{ color: countRevision > 0 ? '#B91C1C' : '#002855' }}>{countRevision}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Đã phê duyệt</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#15803D', marginTop: '4px' }}>{countApproved}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Đã phê duyệt</span>
+          <span className="admin-ledger-value" style={{ color: '#15803D' }}>{countApproved}</span>
         </div>
-        <div style={{ background: '#FFF', borderRadius: '8px', padding: '14px 16px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569' }}>Đã phát hành</div>
-          <div style={{ fontSize: '24px', fontWeight: '800', color: '#002855', marginTop: '4px' }}>{countPublished}</div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Đã phát hành</span>
+          <span className="admin-ledger-value">{countPublished}</span>
         </div>
       </div>
 
       {/* Bộ lọc và Tìm kiếm */}
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '14px 18px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ background: '#FFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '12px 16px', marginBottom: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {[
             { id: 'all', label: `Tất cả (${articles.length})` },

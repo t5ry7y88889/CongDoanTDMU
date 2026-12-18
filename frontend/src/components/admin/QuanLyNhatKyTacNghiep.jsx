@@ -6,42 +6,13 @@ export default function QuanLyNhatKyTacNghiep() {
   const [search, setSearch] = useState('');
   const [filterAction, setFilterAction] = useState('all');
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true);
+  const fetchLogs = useCallback(async () => {
     try {
       const res = await fetch('/api/audits').then(r => r.json());
       if (res.success && Array.isArray(res.data)) {
         setLogs(res.data);
       } else {
-        setLogs([
-          {
-            id: 1,
-            created_at: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-            user_name: 'TS. Lê Thị Kim Út',
-            user_email: 'utltk@tdmu.edu.vn',
-            action: 'XUẤT_BẢN',
-            target: 'Thông báo xét duyệt học bổng con em đoàn viên 2026',
-            details: 'Xuất bản tin tức trực tiếp lên Cổng thông tin CĐCS và Kênh Fanpage'
-          },
-          {
-            id: 2,
-            created_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-            user_name: 'ThS. Nguyễn Minh Oanh',
-            user_email: 'oanhm@tdmu.edu.vn',
-            action: 'CẬP_NHẬT_VĂN_BẢN',
-            target: 'Quy chế chi tiêu nội bộ Công đoàn cơ sở năm học 2025-2026',
-            details: 'Đính kèm tệp PDF mới: Quy_che_chi_tieu_2026.pdf'
-          },
-          {
-            id: 3,
-            created_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-            user_name: 'Quản Trị Viên Hệ Thống',
-            user_email: 'admin@tdmu.edu.vn',
-            action: 'CẤU_HÌNH_HỆ_THỐNG',
-            target: 'Thanh thông báo khẩn Ticker',
-            details: 'Kích hoạt thông báo nóng chào mừng Đại hội Công đoàn'
-          }
-        ]);
+        setLogs([]);
       }
     } catch (e) {
       console.error('Lỗi nạp nhật ký:', e);
@@ -50,10 +21,15 @@ export default function QuanLyNhatKyTacNghiep() {
     }
   }, []);
 
+  const loadLogs = () => {
+    setLoading(true);
+    return fetchLogs();
+  };
+
   useEffect(() => {
-    const t = setTimeout(() => { loadLogs(); }, 0);
+    const t = setTimeout(() => { fetchLogs(); }, 0);
     return () => clearTimeout(t);
-  }, [loadLogs]);
+  }, [fetchLogs]);
 
   const filteredLogs = logs.filter(log => {
     const text = ((log.user_name || '') + (log.user_email || '') + (log.target || '') + (log.details || '') + (log.action || '')).toLowerCase();
@@ -71,13 +47,11 @@ export default function QuanLyNhatKyTacNghiep() {
   };
 
   return (
-    <div style={{ flex: 1, padding: '24px 32px', overflowY: 'auto', background: '#F8FAFC' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-clock-rotate-left" style={{ color: '#002855' }} aria-hidden="true" />
-            <span>Nhật Ký Tác Nghiệp &amp; Vết Kiểm Duyệt</span>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+            Nhật Ký Tác Nghiệp &amp; Vết Kiểm Duyệt
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
             Theo dõi lịch sử biên tập, xuất bản, cập nhật văn bản và thiết lập cấu hình của cán bộ.
@@ -86,24 +60,12 @@ export default function QuanLyNhatKyTacNghiep() {
         <button
           type="button"
           onClick={loadLogs}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'white',
-            border: '1px solid #CBD5E1',
-            borderRadius: '8px',
-            padding: '9px 16px',
-            fontSize: '13px',
-            fontWeight: '600',
-            color: '#334155',
-            cursor: 'pointer'
-          }}
+          className="action-btn studio-btn-secondary"
         >
           <i className="fa-solid fa-rotate-right" aria-hidden="true" />
           <span>Làm mới nhật ký</span>
         </button>
-      </div>
+      </header>
 
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>

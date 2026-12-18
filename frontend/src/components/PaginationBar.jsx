@@ -31,14 +31,14 @@ const PaginationBar = ({
         <ul className="pagination pagination-sm flex-wrap justify-content-center mb-0">
           {/* First page */}
           <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-            <button className="page-link" onClick={() => onPageChange(1)} disabled={currentPage === 1}>
-              <i className="fa-solid fa-angles-left"></i>
+            <button type="button" className="page-link" aria-label="Trang đầu" onClick={() => onPageChange(1)} disabled={currentPage === 1}>
+              <i className="fa-solid fa-angles-left" aria-hidden="true" />
             </button>
           </li>
           {/* Prev page */}
           <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-            <button className="page-link" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
-              <i className="fa-solid fa-angle-left"></i>
+            <button type="button" className="page-link" aria-label="Trang trước" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
+              <i className="fa-solid fa-angle-left" aria-hidden="true" />
             </button>
           </li>
 
@@ -46,7 +46,9 @@ const PaginationBar = ({
           {pages.map((p) => (
             <li key={p} className={`page-item ${p === currentPage ? 'active' : ''}`}>
               <button
+                type="button"
                 className="page-link fw-semibold"
+                aria-current={p === currentPage ? 'page' : undefined}
                 onClick={() => onPageChange(p)}
                 style={p === currentPage ? { backgroundColor: '#002855', borderColor: '#002855' } : {}}
               >
@@ -57,14 +59,14 @@ const PaginationBar = ({
 
           {/* Next page */}
           <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-            <button className="page-link" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages}>
-              <i className="fa-solid fa-angle-right"></i>
+            <button type="button" className="page-link" aria-label="Trang sau" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages}>
+              <i className="fa-solid fa-angle-right" aria-hidden="true" />
             </button>
           </li>
           {/* Last page */}
           <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-            <button className="page-link" onClick={() => onPageChange(totalPages)} disabled={currentPage === totalPages}>
-              <i className="fa-solid fa-angles-right"></i>
+            <button type="button" className="page-link" aria-label="Trang cuối" onClick={() => onPageChange(totalPages)} disabled={currentPage === totalPages}>
+              <i className="fa-solid fa-angles-right" aria-hidden="true" />
             </button>
           </li>
         </ul>
@@ -72,6 +74,7 @@ const PaginationBar = ({
         {/* Page size selector */}
         {pageSizeOptions && pageSizeOptions.length > 1 && (
           <select
+            aria-label="Số mục hiển thị mỗi trang"
             className="form-select form-select-sm"
             style={{ width: 'auto', fontSize: '12.5px' }}
             value={pageSize}

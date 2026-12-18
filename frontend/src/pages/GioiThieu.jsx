@@ -44,49 +44,48 @@ const GioiThieu = () => {
         {/* CỘT TRÁI (9 PHẦN): NỘI DUNG GIỚI THIỆU */}
         <div className="col-lg-9">
           <div className="content-box">
-            <div className="tieudelon">
-              <i className="fa-solid fa-circle-info me-2 text-primary"></i>
+            <h1 className="tieudelon">
               QUÁ TRÌNH HÌNH THÀNH &amp; PHÁT TRIỂN
-            </div>
+            </h1>
             
-            <p className="lead" style={{ fontSize: '15.5px', fontWeight: 600, color: '#003865', lineHeight: 1.7 }}>
-              Công đoàn cơ sở Trường Đại học Thủ Dầu Một là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động thuộc Trường Đại học Thủ Dầu Một, chịu sự lãnh đạo toàn diện của Đảng ủy Trường và sự chỉ đạo của Liên đoàn Lao động Tỉnh Bình Dương.
+            <p className="lead" style={{ fontSize: '15.5px', fontWeight: 600, color: '#002855', lineHeight: 1.7 }}>
+              Công đoàn cơ sở Trường Đại học Thủ Dầu Một là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động thuộc Trường Đại học Thủ Dầu Một, trực thuộc sự lãnh đạo của Đảng ủy Trường và sự chỉ đạo của Liên đoàn Lao động Tỉnh Bình Dương.
             </p>
             
-            <h5 className="fw-bold mt-4 text-primary d-flex align-items-center">
-              <i className="fa-solid fa-bullseye me-2 text-danger"></i>I. TÔN CHỈ &amp; MỤC ĐÍCH
-            </h5>
-            <p style={{ lineHeight: 1.8, textAlign: 'justify' }}>
-              Đại diện, chăm lo và bảo vệ quyền, lợi ích hợp pháp, chính đáng của đoàn viên và người lao động; tham gia quản lý, thanh tra, kiểm tra, giám sát hoạt động của Nhà trường; tuyên truyền, vận động người lao động học tập, nâng cao trình độ chuyên môn, kỹ năng nghề nghiệp, chấp hành pháp luật, đồng hành xây dựng và phát triển Trường Đại học Thủ Dầu Một theo định hướng chuẩn đại học thông minh, đổi mới sáng tạo.
+            <h2 className="fw-bold mt-4 d-flex align-items-center" style={{ fontSize: '17px', color: '#002855' }}>
+              I. TÔN CHỈ &amp; MỤC ĐÍCH HOẠT ĐỘNG
+            </h2>
+            <p style={{ lineHeight: 1.8 }}>
+              Đại diện, chăm lo và bảo vệ quyền, lợi ích hợp pháp, chính đáng của đoàn viên và người lao động; tham gia quản lý, kiểm tra, giám sát hoạt động tại cơ sở; tuyên truyền, vận động cán bộ, viên chức học tập nâng cao trình độ chuyên môn, kỹ năng nghề nghiệp, chấp hành pháp luật, đồng hành xây dựng Trường Đại học Thủ Dầu Một phát triển bền vững.
             </p>
 
-            <h5 className="fw-bold mt-4 text-primary d-flex align-items-center">
-              <i className="fa-solid fa-award me-2 text-warning"></i>II. THÀNH TÍCH ĐẠT ĐƯỢC TIÊU BIỂU
-            </h5>
+            <h2 className="fw-bold mt-4 d-flex align-items-center" style={{ fontSize: '17px', color: '#002855' }}>
+              II. DẤU ẤN PHONG TRÀO TIÊU BIỂU
+            </h2>
             <ul className="list-group list-group-flush mb-4">
               <li className="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
-                <i className="fa-solid fa-medal text-warning mt-1"></i>
-                <div><strong>Cờ thi đua xuất sắc</strong> của Tổng Liên đoàn Lao động Việt Nam nhiều năm liền dành cho Công đoàn cơ sở vững mạnh xuất sắc.</div>
+                <i className="fa-solid fa-check mt-1" aria-hidden="true" style={{ color: '#B45309' }} />
+                <div><strong>Cờ thi đua xuất sắc</strong> của Tổng Liên đoàn Lao động Việt Nam trao tặng cho Công đoàn cơ sở vững mạnh.</div>
               </li>
               <li className="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
-                <i className="fa-solid fa-certificate text-danger mt-1"></i>
-                <div><strong>Bằng khen của Chủ tịch UBND Tỉnh Bình Dương</strong> về thành tích xuất sắc trong phong trào thi đua lao động giỏi, lao động sáng tạo.</div>
+                <i className="fa-solid fa-check mt-1" aria-hidden="true" style={{ color: '#B45309' }} />
+                <div><strong>Bằng khen của Chủ tịch UBND Tỉnh Bình Dương</strong> trong phong trào thi đua lao động giỏi, lao động sáng tạo.</div>
               </li>
               <li className="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
-                <i className="fa-solid fa-star text-primary mt-1"></i>
-                <div><strong>100% Tổ công đoàn bộ phận</strong> đạt danh hiệu hoàn thành tốt nhiệm vụ, tích cực chăm lo bảo vệ lợi ích hợp pháp cho hơn 800 cán bộ viên chức.</div>
+                <i className="fa-solid fa-check mt-1" aria-hidden="true" style={{ color: '#B45309' }} />
+                <div><strong>Mạng lưới 16 Tổ Công đoàn bộ phận</strong> phối hợp chăm lo thiết thực đời sống vật chất, tinh thần cho toàn thể cán bộ, giảng viên và người lao động nhà trường.</div>
               </li>
             </ul>
 
-            <div className="alert alert-light border border-primary-subtle p-3 rounded" style={{ background: '#F8FAFC' }}>
-              <h6 className="fw-bold text-primary mb-1">
-                <i className="fa-solid fa-quote-left me-2"></i>Khẩu hiệu hành động nhiệm kỳ 2023 - 2028:
-              </h6>
-              <p className="mb-0 fw-bold text-dark fs-6" style={{ fontStyle: 'italic' }}>
-                "ĐỔI MỚI - DÂN CHỦ - ĐOÀN KẾT - PHÁT TRIỂN"
+            <div className="p-3 rounded border" style={{ background: '#F8FAFC' }}>
+              <h3 className="fw-bold mb-1" style={{ fontSize: '14.5px', color: '#002855' }}>
+                Phương châm hành động nhiệm kỳ 2023 - 2028:
+              </h3>
+              <p className="mb-1 fw-bold text-dark" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '15.5px' }}>
+                &ldquo;Đổi mới - Dân chủ - Đoàn kết - Phát triển&rdquo;
               </p>
-              <small className="text-muted">
-                Tất cả vì quyền lợi chính đáng của người lao động, đồng hành cùng sự phát triển bền vững của Trường Đại học Thủ Dầu Một.
+              <small style={{ color: '#475569' }}>
+                Vì quyền lợi hợp pháp, chính đáng của đoàn viên và người lao động Trường Đại học Thủ Dầu Một.
               </small>
             </div>
           </div>

@@ -4,10 +4,12 @@ import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
-  useEffect(() => {
-    if (initialTab) setActiveTab(initialTab);
-  }, [initialTab]);
-    const [documents, setDocuments] = useState([]);
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  if (initialTab && initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab);
+    setActiveTab(initialTab);
+  }
+  const [documents, setDocuments] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [_loading, setLoading] = useState(true);
 
@@ -51,8 +53,10 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
   };
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([loadDocuments(), loadTemplates()]).finally(() => setLoading(false));
+    const t = setTimeout(() => {
+      Promise.all([loadDocuments(), loadTemplates()]).finally(() => setLoading(false));
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // CRUD Document
@@ -143,72 +147,86 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
   };
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: '28px 36px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="admin-page">
+      <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#002855', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-folder-open" style={{ color: '#10B981' }} />
-            Quản Lý Kho Văn Bản &amp; Biểu Mẫu Nghiệp Vụ Công Đoàn
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+            Quản Lý Kho Văn Bản &amp; Biểu Mẫu Nghiệp Vụ
           </h1>
-          <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Quản trị các văn bản chỉ đạo điều hành, nghị quyết, kế hoạch và các mẫu đơn nghiệp vụ cho đoàn viên tải về
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+            Quản trị văn bản chỉ đạo điều hành, nghị quyết, kế hoạch và biểu mẫu nghiệp vụ cho đoàn viên tải về.
           </p>
+        </div>
+      </header>
+
+      <div className="admin-ledger-strip" aria-label="Thống kê kho văn bản và biểu mẫu">
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Văn bản chỉ đạo</span>
+          <span className="admin-ledger-value">{documents.length}</span>
+        </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Biểu mẫu nghiệp vụ</span>
+          <span className="admin-ledger-value">{templates.length}</span>
+        </div>
+        <div className="admin-ledger-cell">
+          <span className="admin-ledger-label">Tổng tài liệu lưu trữ</span>
+          <span className="admin-ledger-value">{documents.length + templates.length}</span>
         </div>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '18px', flexWrap: 'wrap' }}>
         <button
+          type="button"
           onClick={() => setActiveTab('documents')}
           style={{
-            padding: '10px 20px',
-            borderRadius: '8px',
-            border: 'none',
+            padding: '9px 18px',
+            borderRadius: '6px',
+            border: activeTab === 'documents' ? '1px solid #002855' : '1px solid #CBD5E1',
             fontSize: '13px',
-            fontWeight: activeTab === 'documents' ? '800' : '600',
+            fontWeight: activeTab === 'documents' ? '700' : '600',
             cursor: 'pointer',
             background: activeTab === 'documents' ? '#002855' : '#FFF',
-            color: activeTab === 'documents' ? '#FFF' : '#475569',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            color: activeTab === 'documents' ? '#FFF' : '#334155',
             display: 'flex',
             alignItems: 'center',
             gap: '8px'
           }}
         >
-          <i className="fa-solid fa-file-pdf" style={{ color: activeTab === 'documents' ? '#F87171' : '#64748B' }} />
-          Kho Văn Bản Chỉ Đạo ({documents.length})
+          <i className="fa-solid fa-file-pdf" aria-hidden="true" />
+          <span>Kho Văn Bản Chỉ Đạo ({documents.length})</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('templates')}
           style={{
-            padding: '10px 20px',
-            borderRadius: '8px',
-            border: 'none',
+            padding: '9px 18px',
+            borderRadius: '6px',
+            border: activeTab === 'templates' ? '1px solid #002855' : '1px solid #CBD5E1',
             fontSize: '13px',
-            fontWeight: activeTab === 'templates' ? '800' : '600',
+            fontWeight: activeTab === 'templates' ? '700' : '600',
             cursor: 'pointer',
             background: activeTab === 'templates' ? '#002855' : '#FFF',
-            color: activeTab === 'templates' ? '#FFF' : '#475569',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            color: activeTab === 'templates' ? '#FFF' : '#334155',
             display: 'flex',
             alignItems: 'center',
             gap: '8px'
           }}
         >
-          <i className="fa-solid fa-file-word" style={{ color: activeTab === 'templates' ? '#38BDF8' : '#64748B' }} />
-          Kho Biểu Mẫu Nghiệp Vụ ({templates.length})
+          <i className="fa-solid fa-file-word" aria-hidden="true" />
+          <span>Kho Biểu Mẫu Nghiệp Vụ ({templates.length})</span>
         </button>
       </div>
 
       {/* DOCUMENTS TAB */}
       {activeTab === 'documents' && (
-        <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002855', margin: 0 }}>Danh Sách Văn Bản Chỉ Đạo &amp; Điều Hành</h3>
+        <div style={{ background: '#FFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '20px', overflowX: 'auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+            <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#002855', margin: 0 }}>Danh Sách Văn Bản Chỉ Đạo &amp; Điều Hành</h2>
             <button
               type="button"
               onClick={openAddDoc}
-              style={{ background: '#002855', color: 'white', border: 'none', padding: '9px 18px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Văn Bản Mới
             </button>

@@ -1,4 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { setAuthSession } from '../../utils/authFetch';
+
+const DEMO_ACCOUNTS = [
+  {
+    name: 'Quản Trị Viên Hệ Thống',
+    email: 'admin@tdmu.edu.vn',
+    badge: 'Quản trị viên',
+    badgeBg: '#ECFDF5',
+    badgeColor: '#065F46'
+  },
+  {
+    name: 'Biên Tập Viên Tin Bài',
+    email: 'editor@tdmu.edu.vn',
+    badge: 'Biên tập viên',
+    badgeBg: '#EFF6FF',
+    badgeColor: '#002855'
+  },
+  {
+    name: 'Cộng Tác Viên Truyền Thông',
+    email: 'contributor@tdmu.edu.vn',
+    badge: 'Cộng tác viên',
+    badgeBg: '#FFFBEB',
+    badgeColor: '#B45309'
+  }
+];
 
 export default function HopThoaiDangNhap({
   isOpen,
@@ -6,169 +31,115 @@ export default function HopThoaiDangNhap({
   currentUser,
   onLoginSuccess
 }) {
-  const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
-
-  // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Register form state
-  const [regName, setRegName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regUnit, setRegUnit] = useState('Tổ Công Đoàn Cơ Sở');
-  const [regRole, setRegRole] = useState('editor');
-  const [regPassword, setRegPassword] = useState('123456');
-  const [regLoading, setRegLoading] = useState(false);
-  const [regMsg, setRegMsg] = useState('');
-  const [regError, setRegError] = useState('');
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  // 1-Click Fast Login for Demo
-  const handleFastLogin = async (email, password = '123456') => {
-    setLoginEmail(email);
-    setLoginPassword(password);
+  const performLogin = async (email, password) => {
     setLoginLoading(true);
     setLoginError('');
-
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
-      }).then(r => r.json());
+      }).then((r) => r.json());
 
       if (res.success && res.user) {
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        if (onLoginSuccess) onLoginSuccess(res.user);
-        onClose();
+        setAuthSession(res.token, res.user);
+        onLoginSuccess?.(res.user);
+        onClose?.();
       } else {
-        setLoginError(res.message || 'Đăng nhập không thành công');
+        setLoginError(res.message || 'Email hoặc mật khẩu không chính xác.');
       }
     } catch (err) {
-      setLoginError('Lỗi kết nối máy chủ xác thực: ' + err.message);
+      setLoginError('Không thể kết nối máy chủ xác thực: ' + err.message);
     } finally {
       setLoginLoading(false);
     }
   };
 
-  const handleCustomLogin = async (e) => {
-    e?.preventDefault();
-    if (!loginEmail.trim()) {
-      setLoginError('Vui lòng nhập email cán bộ!');
-      return;
-    }
-
-    setLoginLoading(true);
-    setLoginError('');
-
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword })
-      }).then(r => r.json());
-
-      if (res.success && res.user) {
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        if (onLoginSuccess) onLoginSuccess(res.user);
-        onClose();
-      } else {
-        setLoginError(res.message || 'Email hoặc mật khẩu không chính xác');
-      }
-    } catch (err) {
-      setLoginError('Lỗi kết nối: ' + err.message);
-    } finally {
-      setLoginLoading(false);
-    }
+  const handleFastLogin = (email) => {
+    setLoginEmail(email);
+    setLoginPassword('123456');
+    performLogin(email, '123456');
   };
 
-  const handleRegister = async (e) => {
-    e?.preventDefault();
-    if (!regName.trim() || !regEmail.trim()) {
-      setRegError('Vui lòng điền họ tên và email cán bộ!');
+  const handleCustomLogin = (e) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword) {
+      setLoginError('Vui lòng nhập đầy đủ email công vụ và mật khẩu.');
       return;
     }
-
-    setRegLoading(true);
-    setRegError('');
-    setRegMsg('');
-
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ho_ten: regName.trim(),
-          email: regEmail.trim(),
-          unit: regUnit.trim(),
-          role: regRole,
-          password: regPassword
-        })
-      }).then(r => r.json());
-
-      if (res.success && res.user) {
-        setRegMsg('Đăng ký tài khoản thành công! Tự động đăng nhập...');
-        setTimeout(() => {
-          localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-          if (onLoginSuccess) onLoginSuccess(res.user);
-          onClose();
-        }, 800);
-      } else {
-        setRegError(res.message || 'Đăng ký không thành công');
-      }
-    } catch (err) {
-      setRegError('Lỗi: ' + err.message);
-    } finally {
-      setRegLoading(false);
-    }
+    performLogin(loginEmail.trim(), loginPassword);
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(15, 23, 42, 0.7)', 
-      zIndex: 100000,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '16px'
-    }}>
-      <div style={{
-        background: '#FFFFFF',
-        borderRadius: '16px',
-        width: '100%',
-        maxWidth: '520px',
-        boxShadow: '0 25px 60px -15px rgba(0, 40, 85, 0.4)',
-        border: '1px solid #CBD5E1',
-        overflow: 'hidden',
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-switch-modal-title"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(15, 23, 42, 0.6)',
+        zIndex: 100000,
         display: 'flex',
-        flexDirection: 'column'
-      }}>
-        {/* Header */}
-        <div style={{
-          background: '#002855',
-          padding: '18px 24px',
-          color: '#FFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px'
+      }}
+    >
+      <div
+        style={{
+          background: '#FFFFFF',
+          borderRadius: '10px',
+          width: '100%',
+          maxWidth: '480px',
+          boxShadow: '0 20px 44px rgba(15, 23, 42, 0.24)',
+          border: '1px solid #CBD5E1',
+          overflow: 'hidden',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
+          flexDirection: 'column'
+        }}
+      >
+        <div
+          style={{
+            background: '#002855',
+            padding: '16px 20px',
+            color: '#FFFFFF',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderBottom: '2px solid #D97706'
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <img width="36" height="36"
+            <img
+              width="34"
+              height="34"
               src="/images/logo_cong_doan.png"
-              alt="Logo"
-              style={{ width: '36px', height: '36px', objectFit: 'contain' }}
-              onError={e => { e.target.style.display = 'none'; }}
+              alt="Logo Công đoàn TDMU"
+              style={{ width: '34px', height: '34px', objectFit: 'contain' }}
+              onError={(e) => { e.target.style.display = 'none'; }}
             />
             <div>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', letterSpacing: '0.2px' }}>
-                XÁC THỰC CÁN BỘ & PHÂN QUYỀN
-              </h3>
-              <div style={{ fontSize: '11px', color: '#BFDBFE', marginTop: '2px' }}>
+              <h2 id="auth-switch-modal-title" style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#FFFFFF' }}>
+                Chuyển đổi phiên cán bộ
+              </h2>
+              <div style={{ fontSize: '11.5px', color: '#CBD5E1', marginTop: '2px' }}>
                 Công đoàn Trường Đại học Thủ Dầu Một
               </div>
             </div>
@@ -176,363 +147,185 @@ export default function HopThoaiDangNhap({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng hộp thoại chuyển đổi phiên"
             style={{
-              background: 'rgba(255,255,255,0.15)',
+              background: 'rgba(255,255,255,0.14)',
               border: 'none',
-              color: '#FFF',
-              borderRadius: '50%',
-              width: '28px',
-              height: '28px',
+              color: '#FFFFFF',
+              borderRadius: '6px',
+              width: '32px',
+              height: '32px',
               cursor: 'pointer',
-              fontSize: '13px',
+              fontSize: '14px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}
           >
-            
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Tab Switcher */}
-        <div style={{
-          display: 'flex',
-          borderBottom: '1px solid #E2E8F0',
-          background: '#F8FAFC'
-        }}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('login')}
-            style={{
-              flex: 1,
-              padding: '12px',
-              border: 'none',
-              background: activeTab === 'login' ? '#FFF' : 'transparent',
-              borderBottom: activeTab === 'login' ? '3px solid #0284C7' : '3px solid transparent',
-              color: activeTab === 'login' ? '#002855' : '#64748B',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-          >
-            <i className="fa-solid fa-right-to-bracket" /> Đăng Nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('register')}
-            style={{
-              flex: 1,
-              padding: '12px',
-              border: 'none',
-              background: activeTab === 'register' ? '#FFF' : 'transparent',
-              borderBottom: activeTab === 'register' ? '3px solid #0284C7' : '3px solid transparent',
-              color: activeTab === 'register' ? '#002855' : '#64748B',
-              fontWeight: '700',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-          >
-            <i className="fa-solid fa-user-plus" /> Đăng Ký Cán Bộ
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div style={{ padding: '22px 24px', maxHeight: '70vh', overflowY: 'auto' }}>
-          {activeTab === 'login' ? (
-            <div>
-              {/* Fast 1-Click Profile Switching for Demo */}
-              <div style={{ marginBottom: '18px', background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '10px', padding: '12px 14px' }}>
-                <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#0369A1', marginBottom: '8px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-paper-plane" /> Chọn nhanh tài khoản mẫu (Demo nghiệm thu):
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => handleFastLogin('admin@tdmu.edu.vn')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #93C5FD',
-                      background: '#FFF',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>Quản Trị Viên Hệ Thống</div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>admin@tdmu.edu.vn</div>
-                    </div>
-                    <span style={{ background: '#DCFCE7', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: '800' }}>
-                      Admin (Toàn Quyền)
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleFastLogin('editor@tdmu.edu.vn')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #93C5FD',
-                      background: '#FFF',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>Biên Tập Viên Tin Bài</div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>editor@tdmu.edu.vn</div>
-                    </div>
-                    <span style={{ background: '#E0F2FE', color: '#0284C7', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: '800' }}>
-                      Editor (Biên Tập Viên)
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleFastLogin('contributor@tdmu.edu.vn')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #93C5FD',
-                      background: '#FFF',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>Cộng Tác Viên Truyền Thông</div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>contributor@tdmu.edu.vn</div>
-                    </div>
-                    <span style={{ background: '#FEF3C7', color: '#B45309', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: '800' }}>
-                      Contributor (Cộng Tác)
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleFastLogin('doanvien@tdmu.edu.vn')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #CBD5E1',
-                      background: '#FFF',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>Nguyễn Văn An</div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>doanvien@tdmu.edu.vn</div>
-                    </div>
-                    <span style={{ background: '#F1F5F9', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: '800' }}>
-                      Member (Đoàn Viên)
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {loginError && (
-                <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '9px 12px', borderRadius: '6px', fontSize: '12px', marginBottom: '14px' }}>
-                  {loginError}
-                </div>
-              )}
-
-              {/* Custom Login Form */}
-              <form onSubmit={handleCustomLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Email Cán Bộ TDMU:
-                  </label>
-                  <input
-                    type="email"
-                    value={loginEmail}
-                    onChange={e => setLoginEmail(e.target.value)}
-                    placeholder="ví dụ: utltk@tdmu.edu.vn"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Mật Khẩu:
-                  </label>
-                  <input
-                    type="password"
-                    value={loginPassword}
-                    onChange={e => setLoginPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu (mặc định: 123)"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loginLoading}
-                  style={{
-                    marginTop: '8px',
-                    padding: '11px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#002855',
-                    color: '#FFF',
-                    fontWeight: '800',
-                    fontSize: '13px',
-                    cursor: loginLoading ? 'wait' : 'pointer'
-                  }}
-                >
-                  {loginLoading ? 'ĐANG XÁC THỰC...' : 'ĐĂNG NHẬP VÀO HỆ THỐNG'}
-                </button>
-              </form>
+        <div style={{ padding: '20px', maxHeight: '72vh', overflowY: 'auto' }}>
+          <div style={{ marginBottom: '16px', background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '12px' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
+              Chuyển nhanh tài khoản kiểm thử phân quyền:
             </div>
-          ) : (
-            <div>
-              {regError && (
-                <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '9px 12px', borderRadius: '6px', fontSize: '12px', marginBottom: '14px' }}>
-                  {regError}
-                </div>
-              )}
-              {regMsg && (
-                <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#047857', padding: '9px 12px', borderRadius: '6px', fontSize: '12px', marginBottom: '14px' }}>
-                  {regMsg}
-                </div>
-              )}
-
-              <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Họ và Tên Cán Bộ: *
-                  </label>
-                  <input
-                    type="text"
-                    value={regName}
-                    onChange={e => setRegName(e.target.value)}
-                    placeholder="VD: TS. Nguyễn Văn A"
-                    required
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Email Công Vụ (@tdmu.edu.vn): *
-                  </label>
-                  <input
-                    type="email"
-                    value={regEmail}
-                    onChange={e => setRegEmail(e.target.value)}
-                    placeholder="VD: nguyenva@tdmu.edu.vn"
-                    required
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Đơn Vị / Khoa / Viện:
-                  </label>
-                  <input
-                    type="text"
-                    value={regUnit}
-                    onChange={e => setRegUnit(e.target.value)}
-                    placeholder="VD: Khoa Công Nghệ Thông Tin"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Cấp Quyền / Vai Trò:
-                  </label>
-                  <select
-                    value={regRole}
-                    onChange={e => setRegRole(e.target.value)}
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box', background: '#FFF' }}
-                  >
-                    <option value="admin">Quản Trị Viên (Admin) - Toàn quyền phê duyệt & xuất bản</option>
-                    <option value="editor">Biên Tập Viên (Editor) - Tạo và biên tập tin bài đa kênh</option>
-                    <option value="contributor">Cộng Tác Viên (Contributor) - Gửi tư liệu & bản thảo</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '4px' }}>
-                    Mật Khẩu Khởi Tạo:
-                  </label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={e => setRegPassword(e.target.value)}
-                    placeholder="Mật khẩu"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }}
-                  />
-                </div>
-
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {DEMO_ACCOUNTS.map((acc) => (
                 <button
-                  type="submit"
-                  disabled={regLoading}
+                  key={acc.email}
+                  type="button"
+                  disabled={loginLoading}
+                  onClick={() => handleFastLogin(acc.email)}
                   style={{
-                    marginTop: '8px',
-                    padding: '11px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#15803D',
-                    color: '#FFF',
-                    fontWeight: '800',
-                    fontSize: '13px',
-                    cursor: regLoading ? 'wait' : 'pointer'
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    cursor: loginLoading ? 'not-allowed' : 'pointer',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px'
                   }}
                 >
-                  {regLoading ? 'ĐANG TẠO TÀI KHOẢN...' : 'HOÀN TẤT ĐĂNG KÝ CÁN BỘ'}
+                  <div>
+                    <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>{acc.name}</div>
+                    <div style={{ fontSize: '11px', color: '#475569' }}>{acc.email}</div>
+                  </div>
+                  <span
+                    style={{
+                      background: acc.badgeBg,
+                      color: acc.badgeColor,
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {acc.badge}
+                  </span>
                 </button>
-              </form>
+              ))}
+            </div>
+          </div>
+
+          {loginError && (
+            <div
+              role="alert"
+              style={{
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                color: '#B91C1C',
+                padding: '9px 12px',
+                borderRadius: '6px',
+                fontSize: '12.5px',
+                marginBottom: '14px'
+              }}
+            >
+              {loginError}
             </div>
           )}
+
+          <form onSubmit={handleCustomLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <label htmlFor="switch-modal-email" style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '5px' }}>
+                Email công vụ
+              </label>
+              <input
+                id="switch-modal-email"
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="ten.canbo@tdmu.edu.vn"
+                autoComplete="email"
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  boxSizing: 'border-box',
+                  color: '#0F172A'
+                }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="switch-modal-password" style={{ fontSize: '12px', fontWeight: '700', color: '#1E293B', display: 'block', marginBottom: '5px' }}>
+                Mật khẩu
+              </label>
+              <input
+                id="switch-modal-password"
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Nhập mật khẩu tài khoản"
+                autoComplete="current-password"
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  boxSizing: 'border-box',
+                  color: '#0F172A'
+                }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              style={{
+                marginTop: '4px',
+                padding: '10px 14px',
+                borderRadius: '6px',
+                border: 'none',
+                background: '#002855',
+                color: '#FFFFFF',
+                fontWeight: '700',
+                fontSize: '13px',
+                cursor: loginLoading ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {loginLoading ? 'Đang xác thực...' : 'Đăng nhập phiên làm việc'}
+            </button>
+          </form>
         </div>
 
-        {/* Footer */}
-        <div style={{
-          padding: '12px 20px',
-          background: '#F1F5F9',
-          borderTop: '1px solid #E2E8F0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '11.5px',
-          color: '#64748B'
-        }}>
-          <div>Hiện tại: <strong style={{ color: '#002855' }}>{currentUser?.ho_ten || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một'}</strong> ({currentUser?.roleName || 'Admin'})</div>
+        <div
+          style={{
+            padding: '12px 20px',
+            background: '#F7F8FA',
+            borderTop: '1px solid #E2E8F0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '11.5px',
+            color: '#475569'
+          }}
+        >
+          <div>
+            Phiên hiện tại:{' '}
+            <strong style={{ color: '#002855' }}>{currentUser?.ho_ten || 'Chưa xác thực'}</strong>
+            {currentUser?.roleName ? ` (${currentUser.roleName})` : ''}
+          </div>
           <button
             type="button"
             onClick={onClose}
             style={{
-              padding: '5px 12px',
+              padding: '6px 12px',
               borderRadius: '6px',
               border: '1px solid #CBD5E1',
-              background: '#FFF',
-              color: '#475569',
+              background: '#FFFFFF',
+              color: '#334155',
               cursor: 'pointer',
-              fontWeight: '600'
+              fontWeight: '600',
+              fontSize: '12px'
             }}
           >
             Đóng

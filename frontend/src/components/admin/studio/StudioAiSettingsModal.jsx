@@ -23,7 +23,9 @@ export default function StudioAiSettingsModal({
             <i className="fa-solid fa-sliders" style={{ color: '#38BDF8' }} />
             <span>Cấu Hình API Key AI Vision &amp; Biên Tập Tin Bài</span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}></button>
+          <button type="button" aria-label="Đóng hộp thoại" onClick={onClose} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}>
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
         </div>
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ fontSize: '12px', color: '#166534', lineHeight: '1.5', background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '10px 12px', borderRadius: '8px' }}>

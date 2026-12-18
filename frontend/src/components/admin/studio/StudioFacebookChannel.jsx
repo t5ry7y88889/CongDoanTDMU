@@ -217,13 +217,14 @@ export default function StudioFacebookChannel({
               </div>
 
               {fbSelectedPhotos.length === 0 ? (
-                <div
+                <button
+                  type="button"
                   onClick={() => fbFileInputRef.current?.click()}
-                  style={{ border: '2px dashed #CBD5E1', borderRadius: '8px', padding: '16px', textAlign: 'center', color: '#64748B', fontSize: '12px', cursor: 'pointer', background: '#F8FAFC' }}
+                  style={{ width: '100%', border: '1.5px dashed #CBD5E1', borderRadius: '8px', padding: '16px', textAlign: 'center', color: '#475569', fontSize: '12px', cursor: 'pointer', background: '#F8FAFC' }}
                 >
-                  <i className="fa-solid fa-image" style={{ fontSize: '24px', color: '#94A3B8', marginBottom: '6px', display: 'block' }} />
-                  Chưa có ảnh nào được chọn. Nhấn để <strong>tải ảnh từ máy tính</strong> hoặc kéo thả ảnh vào đây.
-                </div>
+                  <i className="fa-solid fa-image" aria-hidden="true" style={{ fontSize: '22px', color: '#64748B', marginBottom: '6px', display: 'block' }} />
+                  Chưa có ảnh nào được chọn. Nhấn để <strong>tải ảnh từ máy tính</strong>.
+                </button>
               ) : (
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', maxHeight: '160px', overflowY: 'auto', padding: '4px' }}>
                   {fbSelectedPhotos.map((url, idx) => (

@@ -26,7 +26,9 @@ export default function StudioOmnichannelModal({
             <i className="fa-solid fa-satellite-dish" style={{ color: '#38BDF8' }} />
             <span>Xuất Bản Đa Kênh Tức Thì (Omnichannel Sync)</span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '20px', cursor: 'pointer', lineHeight: '1' }}></button>
+          <button type="button" aria-label="Đóng hộp thoại" onClick={onClose} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}>
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
         </div>
 
         <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '70vh', overflowY: 'auto' }}>

@@ -1,12 +1,118 @@
-/* Admin & Studio workspace design system (TDMU institutional palette) */
+/* Admin & Studio workspace design system (TDMU institutional editorial tokens - DESIGN.md) */
+
+:root {
+  --tdmu-navy: #002855;
+  --tdmu-navy-hover: #003973;
+  --tdmu-gold-rule: #D97706;
+  --tdmu-gold-ink: #B45309;
+  --tdmu-gold-on-navy: #FCD34D;
+  --bg-canvas: #F7F8FA;
+  --bg-paper: #FFFFFF;
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+  --border-hairline: #E2E8F0;
+  --border-control: #CBD5E1;
+  --font-editorial: 'Merriweather', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-tag: 4px;
+  --radius-modal: 10px;
+}
 
 .admin-app-shell {
-  background: #F8FAFC;
+  background: var(--bg-canvas);
   height: 100vh;
   display: flex;
   overflow: hidden;
-  color: #0F172A;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared Newsroom Page Layout & Gazette Rule Motif */
+.admin-page {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg-canvas);
+  padding: 24px 32px 36px;
+}
+
+.admin-app-shell main h1 {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.admin-gazette-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--tdmu-navy);
+  position: relative;
+}
+
+.admin-gazette-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 44px;
+  height: 2px;
+  background: var(--tdmu-gold-rule);
+}
+
+.admin-ledger-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.admin-ledger-cell {
+  flex: 1 1 150px;
+  padding: 11px 16px;
+  border-right: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-ledger-cell:last-child {
+  border-right: none;
+}
+
+.admin-ledger-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.admin-ledger-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--tdmu-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  .admin-page {
+    padding: 16px 14px 28px !important;
+  }
+  .admin-ledger-cell {
+    flex: 1 1 48%;
+    border-bottom: 1px solid var(--border-hairline);
+  }
 }
 
 .admin-app-shell button:not(:disabled),

@@ -19,7 +19,9 @@ export default function StudioChannelConfigModal({
             <i className={editingChannel === 'facebook' ? 'fa-brands fa-facebook' : 'fa-solid fa-comment-dots'} />
             <span>Cấu Hình Tài Khoản {editingChannel === 'facebook' ? 'Facebook Fanpage' : 'Zalo Gửi Tin'}</span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#E2E8F0', fontSize: '20px', cursor: 'pointer', lineHeight: '1' }}></button>
+          <button type="button" aria-label="Đóng hộp thoại" onClick={onClose} style={{ background: 'none', border: 'none', color: '#E2E8F0', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}>
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
         </div>
 
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '72vh', overflowY: 'auto' }}>

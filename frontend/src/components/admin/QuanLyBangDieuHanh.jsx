@@ -31,9 +31,7 @@ export default function QuanLyBangDieuHanh() {
   const [recentAiRuns, setRecentAiRuns] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
 
-  const loadDashboard = async () => {
-    setLoading(true);
-    setErrorMsg('');
+  const fetchDashboardData = async () => {
     try {
       const [artRes, docRes, welfRes, orgRes, fbRes, aiTelRes, aiRunsRes, auditRes] = await Promise.all([
         fetch('/api/articles?summaryOnly=1').then((r) => r.json()).catch(() => ({ data: [] })),
@@ -84,8 +82,15 @@ export default function QuanLyBangDieuHanh() {
     }
   };
 
+  const loadDashboard = () => {
+    setLoading(true);
+    setErrorMsg('');
+    fetchDashboardData();
+  };
+
   useEffect(() => {
-    loadDashboard();
+    const t = setTimeout(() => { fetchDashboardData(); }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openSection = (hash) => {
@@ -95,15 +100,15 @@ export default function QuanLyBangDieuHanh() {
   const pendingEditorial = stats.pendingReviewCount + stats.revisionCount;
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#F8FAFC', padding: 'clamp(16px, 2.5vw, 28px)' }}>
-      <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+    <div className="admin-page">
+      <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
-            <h1 style={{ fontSize: '21px', fontWeight: '800', color: '#002855', margin: '0 0 4px 0' }}>
+            <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
               Bảng Điều Hành Công Đoàn TDMU
             </h1>
             <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-              Theo dõi đầu việc cần duyệt, phản hồi đoàn viên và tình hình xuất bản đa kênh.
+              Theo dõi đầu việc cần thẩm định, phản hồi đoàn viên và tình hình xuất bản đa kênh.
             </p>
           </div>
           <button
@@ -115,7 +120,7 @@ export default function QuanLyBangDieuHanh() {
             <i className={`fa-solid fa-rotate ${loading ? 'fa-spin' : ''}`} aria-hidden="true" />
             <span>{loading ? 'Đang cập nhật...' : 'Cập nhật số liệu'}</span>
           </button>
-        </div>
+        </header>
 
         {errorMsg && (
           <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '600' }}>
@@ -173,35 +178,22 @@ export default function QuanLyBangDieuHanh() {
           </div>
         </section>
 
-        {/* Quiet 4-metric institutional summary strip */}
-        <section aria-label="Tổng quan tài nguyên" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px 18px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px' }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>Tổng số tin bài</div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginTop: '2px' }}>{stats.articlesCount}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>Văn bản &amp; Phúc lợi</div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginTop: '2px' }}>
-                {stats.documentsCount + stats.welfareCount}
-                <span style={{ fontSize: '12px', fontWeight: '500', color: '#475569', marginLeft: '6px' }}>
-                  ({stats.documentsCount} VB · {stats.welfareCount} PL)
-                </span>
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>Cơ cấu tổ chức</div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginTop: '2px' }}>
-                {stats.cadresCount} cán bộ
-                <span style={{ fontSize: '12px', fontWeight: '500', color: '#475569', marginLeft: '6px' }}>
-                  ({stats.unitsCount} tổ CĐ)
-                </span>
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>Lượt xem Cổng thông tin</div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginTop: '2px' }}>{stats.totalViews.toLocaleString('vi-VN')}</div>
-            </div>
+        <section aria-label="Tổng quan tài nguyên" className="admin-ledger-strip" style={{ marginBottom: 0 }}>
+          <div className="admin-ledger-cell">
+            <span className="admin-ledger-label">Tổng số tin bài</span>
+            <span className="admin-ledger-value">{stats.articlesCount}</span>
+          </div>
+          <div className="admin-ledger-cell">
+            <span className="admin-ledger-label">Văn bản &amp; Phúc lợi ({stats.documentsCount} VB · {stats.welfareCount} PL)</span>
+            <span className="admin-ledger-value">{stats.documentsCount + stats.welfareCount}</span>
+          </div>
+          <div className="admin-ledger-cell">
+            <span className="admin-ledger-label">Cơ cấu ({stats.unitsCount} tổ CĐ)</span>
+            <span className="admin-ledger-value">{stats.cadresCount}</span>
+          </div>
+          <div className="admin-ledger-cell">
+            <span className="admin-ledger-label">Lượt xem Cổng thông tin</span>
+            <span className="admin-ledger-value">{stats.totalViews.toLocaleString('vi-VN')}</span>
           </div>
         </section>
 

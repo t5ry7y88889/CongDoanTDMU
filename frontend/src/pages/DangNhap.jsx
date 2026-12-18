@@ -2,22 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
+import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const DangNhap = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
+  const [activeTab, setActiveTab] = useState(
+    location.pathname.includes('dang-ky') || location.pathname.includes('dangky') ? 'register' : 'login'
+  );
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: '', isSuccess: false });
 
-  // Form states
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Register form
   const [regFullName, setRegFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -25,34 +26,48 @@ const DangNhap = () => {
   const [regPassword, setRegPassword] = useState('');
   const [regPasswordConfirm, setRegPasswordConfirm] = useState('');
   const [branches, setBranches] = useState([]);
+  const [siteInfo, setSiteInfo] = useState({
+    hotline: '(0274) 3.815.184',
+    address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'
+  });
 
   useEffect(() => {
-    // Check if already logged in
     const token = localStorage.getItem('tdmu_token');
     if (token) {
       const params = new URLSearchParams(location.search);
       const redirect = params.get('redirect') || '/ho-so';
       navigate(redirect, { replace: true });
+      return;
     }
 
-    // Load branches
     fetch('/api/auth/branches')
-      .then(r => r.json())
-      .then(res => {
+      .then((r) => r.json())
+      .then((res) => {
         if (res.success && Array.isArray(res.data)) {
           setBranches(res.data);
         }
       })
-      .catch(console.warn);
+      .catch(() => {});
+
+    getSiteSettings()
+      .then((res) => {
+        if (res.success && res.data) {
+          setSiteInfo((prev) => ({
+            hotline: res.data.hotline || prev.hotline,
+            address: res.data.address || prev.address
+          }));
+        }
+      })
+      .catch(() => {});
   }, [navigate, location.search]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!loginEmail.trim()) {
-      return setAlert({ show: true, message: 'Vui lòng nhập Email cán bộ / đoàn viên!', isSuccess: false });
+      return setAlert({ show: true, message: 'Vui lòng nhập Email cán bộ hoặc đoàn viên.', isSuccess: false });
     }
     if (!loginPassword) {
-      return setAlert({ show: true, message: 'Vui lòng nhập mật khẩu truy cập!', isSuccess: false });
+      return setAlert({ show: true, message: 'Vui lòng nhập mật khẩu truy cập.', isSuccess: false });
     }
 
     setLoading(true);
@@ -67,7 +82,7 @@ const DangNhap = () => {
       const res = await resp.json();
 
       if (res.success && res.token) {
-        setAlert({ show: true, message: res.message || 'Đăng nhập thành công! Đang chuyển hướng...', isSuccess: true });
+        setAlert({ show: true, message: res.message || 'Đăng nhập thành công. Đang chuyển hướng...', isSuccess: true });
         localStorage.setItem('tdmu_token', res.token);
         localStorage.setItem('tdmu_user', JSON.stringify(res.user));
 
@@ -77,14 +92,14 @@ const DangNhap = () => {
         setTimeout(() => {
           if (redirect) {
             navigate(redirect);
-          } else if (res.user.role === 'admin' || res.user.role === 'editor') {
-            window.location.href = '/admin.html';
+          } else if (res.user.role === 'admin' || res.user.role === 'editor' || res.user.role === 'contributor') {
+            navigate('/admin');
           } else {
             navigate('/ho-so');
           }
-        }, 600);
+        }, 450);
       } else {
-        setAlert({ show: true, message: res.error || 'Đăng nhập thất bại. Kiểm tra lại thông tin!', isSuccess: false });
+        setAlert({ show: true, message: res.error || 'Đăng nhập không thành công. Vui lòng kiểm tra lại email và mật khẩu.', isSuccess: false });
       }
     } catch (err) {
       setAlert({ show: true, message: 'Lỗi kết nối máy chủ xác thực: ' + err.message, isSuccess: false });
@@ -96,16 +111,17 @@ const DangNhap = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     if (!regFullName.trim() || !regEmail.trim() || !regBranch || !regPassword) {
-      return setAlert({ show: true, message: 'Vui lòng điền đầy đủ các trường thông tin (*)!', isSuccess: false });
+      return setAlert({ show: true, message: 'Vui lòng điền đầy đủ các trường bắt buộc (*).', isSuccess: false });
     }
     if (regPassword !== regPasswordConfirm) {
-      return setAlert({ show: true, message: 'Mật khẩu xác nhận không trùng khớp!', isSuccess: false });
+      return setAlert({ show: true, message: 'Mật khẩu xác nhận không trùng khớp.', isSuccess: false });
     }
     if (regPassword.length < 6) {
-      return setAlert({ show: true, message: 'Mật khẩu phải từ 6 ký tự trở lên!', isSuccess: false });
+      return setAlert({ show: true, message: 'Mật khẩu phải từ 6 ký tự trở lên.', isSuccess: false });
     }
 
     setLoading(true);
+    setAlert({ show: false, message: '', isSuccess: false });
     try {
       const resp = await fetch('/api/auth/register', {
         method: 'POST',
@@ -121,12 +137,12 @@ const DangNhap = () => {
       const res = await resp.json();
 
       if (res.success && res.token) {
-        setAlert({ show: true, message: res.message || 'Đăng ký thành công! Đang vào cổng...', isSuccess: true });
+        setAlert({ show: true, message: res.message || 'Đăng ký thành công. Đang mở hồ sơ đoàn viên...', isSuccess: true });
         localStorage.setItem('tdmu_token', res.token);
         localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        setTimeout(() => navigate('/ho-so'), 600);
+        setTimeout(() => navigate('/ho-so'), 450);
       } else {
-        setAlert({ show: true, message: res.error || 'Đăng ký thất bại!', isSuccess: false });
+        setAlert({ show: true, message: res.error || 'Đăng ký không thành công.', isSuccess: false });
       }
     } catch (err) {
       setAlert({ show: true, message: 'Lỗi kết nối: ' + err.message, isSuccess: false });
@@ -135,584 +151,314 @@ const DangNhap = () => {
     }
   };
 
-  const handleGoogleOneTap = async () => {
-    try {
-      const testUser = {
-        email: 'doanvien.google@tdmu.edu.vn',
-        name: 'TS. Nguyễn Văn Tuấn (Google Account)',
-        picture: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-        sub: 'google_oauth_sub_demo_12345'
-      };
-
-      const resp = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ googleUser: testUser })
-      });
-      const res = await resp.json();
-
-      if (res.success && res.token) {
-        setAlert({ show: true, message: res.message, isSuccess: true });
-        localStorage.setItem('tdmu_token', res.token);
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        setTimeout(() => navigate('/ho-so'), 600);
-      } else {
-        setAlert({ show: true, message: res.error || 'Đăng nhập Google thất bại', isSuccess: false });
-      }
-    } catch (err) {
-      setAlert({ show: true, message: 'Lỗi kết nối Google: ' + err.message, isSuccess: false });
-    }
-  };
-
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'radial-gradient(circle at 15% 25%, rgba(0, 40, 85, 0.95), rgba(0, 20, 45, 0.98)), url("/images/banner.jpg") no-repeat center center fixed',
-      backgroundSize: 'cover',
-      position: 'relative',
-      fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif"
-    }}>
-      {/* Dim Blur Overlay */}
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        background: 'rgba(0, 24, 52, 0.78)',
-        backdropFilter: 'blur(14px)',
-        WebkitBackdropFilter: 'blur(14px)',
-        zIndex: 1
-      }} />
-
-      {/* TOP HEADER */}
-      <header style={{
-        position: 'relative',
-        zIndex: 10,
-        background: 'rgba(255, 255, 255, 0.05)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        padding: '12px 30px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '14px', textDecoration: 'none' }}>
-          <img src="/images/logo_cong_doan.png" alt="Logo Công đoàn TDMU" style={{ height: '44px', width: 'auto' }} />
-          <div>
-            <h1 style={{ fontSize: '14.5px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.5px', textTransform: 'uppercase', margin: 0 }}>
-              CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT
-            </h1>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#FCD34D', letterSpacing: '0.8px', textTransform: 'uppercase', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <i className="fa-solid fa-shield-halved text-warning"></i> CỔNG ĐĂNG NHẬP &amp; XÁC THỰC TẬP TRUNG (IDENTITY SSO PORTAL)
+    <div className="auth-shell">
+      <header className="auth-masthead">
+        <div className="container d-flex justify-content-between align-items-center gap-3">
+          <Link to="/" className="d-flex align-items-center gap-3 text-decoration-none">
+            <img
+              src="/images/logo_cong_doan.png"
+              alt="Logo Công đoàn Trường Đại học Thủ Dầu Một"
+              width="44"
+              height="44"
+              style={{ width: '44px', height: '44px', objectFit: 'contain' }}
+            />
+            <div>
+              <div className="auth-masthead-title">CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</div>
+              <div className="auth-masthead-sub">Cổng định danh cán bộ, đoàn viên &amp; Tòa soạn nội bộ</div>
             </div>
-          </div>
-        </Link>
-        <Link to="/" style={{
-          color: 'rgba(255, 255, 255, 0.85)',
-          background: 'rgba(255, 255, 255, 0.1)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          padding: '8px 18px',
-          borderRadius: '30px',
-          fontSize: '13px',
-          fontWeight: 700,
-          textDecoration: 'none',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <i className="fa-solid fa-arrow-left"></i> Về Cổng Thông Tin
-        </Link>
+          </Link>
+          <Link to="/" className="btn-auth-back">
+            <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+            <span>Về Cổng thông tin</span>
+          </Link>
+        </div>
       </header>
 
-      {/* MAIN CARD STAGE */}
-      <main style={{
-        position: 'relative',
-        zIndex: 5,
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '30px 15px'
-      }}>
-        <div style={{
-          background: '#FFFFFF',
-          borderRadius: '24px',
-          overflow: 'hidden',
-          width: '100%',
-          maxWidth: '1120px',
-          minHeight: '640px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          boxShadow: '0 30px 90px -15px rgba(0, 15, 45, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.15)'
-        }}>
-
-          {/* LEFT: INSTITUTIONAL BRAND PANEL */}
-          <section style={{
-            flex: '1 1 440px',
-            background: 'linear-gradient(155deg, #001f42 0%, #002855 50%, #003e7e 100%)',
-            color: '#FFFFFF',
-            padding: '48px 40px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
+      <main className="auth-main">
+        <div className="auth-card">
+          <aside className="auth-editorial-panel" aria-label="Thông tin cổng đoàn viên">
             <div>
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(255, 255, 255, 0.1)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                padding: '6px 14px',
-                borderRadius: '20px',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: '#FCD34D',
-                letterSpacing: '0.5px',
-                textTransform: 'uppercase',
-                backdropFilter: 'blur(10px)',
-                marginBottom: '14px'
-              }}>
-                <i className="fa-solid fa-certificate text-warning"></i> CƠ QUAN CÔNG ĐOÀN CƠ SỞ TDMU
-              </div>
-
-              <h2 style={{ fontSize: '26px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.35, margin: '10px 0 6px', letterSpacing: '-0.3px' }}>
-                Hệ Thống Định Danh Số &amp; Chăm Lo Đời Sống
+              <div className="auth-panel-kicker">CÔNG ĐOÀN CƠ SỞ TDMU</div>
+              <h2 className="auth-panel-heading">
+                Không gian số kết nối đoàn viên, quyền lợi phúc lợi và truyền thông công đoàn
               </h2>
-              <div style={{ fontSize: '13.5px', color: '#FBBF24', fontWeight: 700, fontStyle: 'italic', letterSpacing: '0.3px', marginBottom: '22px' }}>
-                <i className="fa-solid fa-quote-left me-1"></i> Đổi mới &bull; Dân chủ &bull; Đoàn kết &bull; Phát triển <i className="fa-solid fa-quote-right ms-1"></i>
-              </div>
-
-              <p style={{ fontSize: '12.5px', color: 'rgba(255,255,255,0.78)', lineHeight: 1.5, marginBottom: '20px' }}>
-                Cổng xác thực một điểm dành cho toàn thể Cán bộ, Giảng viên, Người lao động và Đoàn viên kết nối với các dịch vụ số công đoàn.
+              <div className="auth-gazette-rule" aria-hidden="true" />
+              <p className="auth-panel-lead">
+                Sử dụng tài khoản thư điện tử công vụ của Trường Đại học Thủ Dầu Một để quản lý hồ sơ sinh hoạt công đoàn, theo dõi phản hồi ý kiến và truy cập Phòng Biên tập tin bài.
               </p>
 
-              {/* 3 Features */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', margin: '20px 0' }}>
-                <div style={{ background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '14px 16px', display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: '#FCD34D' }}>
-                    <i className="fa-solid fa-id-card"></i>
-                  </div>
+              <ul className="auth-service-list">
+                <li>
+                  <i className="fa-solid fa-id-card" aria-hidden="true" />
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', marginBottom: '2px' }}>Hồ Sơ Đoàn Viên &amp; Thẻ Số Hóa</div>
-                    <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.45, margin: 0 }}>Quản lý mã định danh, sinh hoạt 16 Tổ Công đoàn và hồ sơ thi đua khen thưởng.</p>
+                    <strong>Hồ sơ đoàn viên &amp; sinh hoạt 16 Tổ Công đoàn</strong>
+                    <span>Tra cứu mã thẻ đoàn viên, đơn vị trực thuộc và lịch sử bài viết đã lưu.</span>
                   </div>
-                </div>
-
-                <div style={{ background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '14px 16px', display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: '#38BDF8' }}>
-                    <i className="fa-solid fa-hand-holding-heart"></i>
-                  </div>
+                </li>
+                <li>
+                  <i className="fa-solid fa-file-shield" aria-hidden="true" />
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', marginBottom: '2px' }}>Chăm Lo Phúc Lợi &amp; Trợ Cấp</div>
-                    <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.45, margin: 0 }}>Tra cứu chính sách PDF, tiếp nhận hỗ trợ khó khăn, vay vốn quỹ CEP và khám sức khỏe.</p>
+                    <strong>Theo dõi văn bản phúc lợi &amp; phản hồi góp ý</strong>
+                    <span>Nhận thông báo xử lý chính thức từ Ban Thường vụ và tải biểu mẫu nghiệp vụ.</span>
                   </div>
-                </div>
-
-                <div style={{ background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '14px 16px', display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: '#4ADE80' }}>
-                    <i className="fa-solid fa-wand-magic-sparkles"></i>
-                  </div>
+                </li>
+                <li>
+                  <i className="fa-solid fa-newspaper" aria-hidden="true" />
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', marginBottom: '2px' }}>Studio Biên Tập Tin Bài AI</div>
-                    <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.45, margin: 0 }}>Không gian xuất bản nội dung đa kênh, AI tổng hợp tin và quản trị truyền thông.</p>
+                    <strong>Phòng Biên tập &amp; Xuất bản truyền thông</strong>
+                    <span>Dành cho Cán bộ, Biên tập viên và Cộng tác viên các Tổ Công đoàn bộ phận.</span>
                   </div>
-                </div>
-              </div>
+                </li>
+              </ul>
             </div>
 
-            <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', paddingTop: '16px', fontSize: '11.5px', color: 'rgba(255, 255, 255, 0.75)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span><i className="fa-solid fa-shield-halved text-warning me-1"></i> Xác thực tập trung RBAC &bull; Bảo mật TLS</span>
-              <span>Hotline: <strong>(0274) 3.815.184</strong></span>
+            <div className="auth-panel-footer">
+              <span>Văn phòng Công đoàn TDMU</span>
+              <strong>Hotline: {siteInfo.hotline}</strong>
             </div>
-          </section>
+          </aside>
 
-          {/* RIGHT: AUTHENTICATION FORM PANEL */}
-          <section style={{
-            flex: '1 1 500px',
-            padding: '44px 44px 36px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            background: '#FFFFFF'
-          }}>
+          <section className="auth-form-panel">
             <div>
-              {/* SEGMENTED SWITCH */}
-              <div style={{ background: '#F1F5F9', padding: '4px', borderRadius: '12px', display: 'flex', marginBottom: '20px', border: '1px solid #E2E8F0' }}>
+              <div className="auth-tabs" role="tablist" aria-label="Chế độ xác thực">
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('login'); setAlert({ show: false }); }}
-                  style={{
-                    flex: 1,
-                    background: activeTab === 'login' ? '#FFFFFF' : 'transparent',
-                    color: activeTab === 'login' ? '#002855' : '#64748B',
-                    border: 'none',
-                    padding: '9px 12px',
-                    borderRadius: '9px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: activeTab === 'login' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px'
-                  }}
+                  role="tab"
+                  aria-selected={activeTab === 'login'}
+                  className={`auth-tab-btn ${activeTab === 'login' ? 'is-active' : ''}`}
+                  onClick={() => { setActiveTab('login'); setAlert({ show: false, message: '', isSuccess: false }); }}
                 >
-                  <i className="fa-solid fa-right-to-bracket"></i> Đăng Nhập Cổng
+                  Đăng nhập
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('register'); setAlert({ show: false }); }}
-                  style={{
-                    flex: 1,
-                    background: activeTab === 'register' ? '#FFFFFF' : 'transparent',
-                    color: activeTab === 'register' ? '#002855' : '#64748B',
-                    border: 'none',
-                    padding: '9px 12px',
-                    borderRadius: '9px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: activeTab === 'register' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px'
-                  }}
+                  role="tab"
+                  aria-selected={activeTab === 'register'}
+                  className={`auth-tab-btn ${activeTab === 'register' ? 'is-active' : ''}`}
+                  onClick={() => { setActiveTab('register'); setAlert({ show: false, message: '', isSuccess: false }); }}
                 >
-                  <i className="fa-solid fa-user-plus"></i> Đăng Ký Đoàn Viên
+                  Đăng ký đoàn viên
                 </button>
               </div>
 
-              {/* NOTIFICATION ALERT */}
+              <h1 className="auth-form-title">
+                {activeTab === 'login' ? 'Đăng nhập tài khoản công đoàn' : 'Đăng ký tài khoản đoàn viên mới'}
+              </h1>
+              <p className="auth-form-subtitle">
+                {activeTab === 'login'
+                  ? 'Nhập email công vụ (@tdmu.edu.vn) và mật khẩu đã cấp để tiếp tục.'
+                  : 'Điền thông tin cán bộ, giảng viên hoặc người lao động đang công tác tại trường.'}
+              </p>
+
               {alert.show && (
                 <div
+                  role="alert"
                   className={`alert ${alert.isSuccess ? 'alert-success' : 'alert-danger'} py-2 px-3 mb-3 small`}
-                  style={{ borderRadius: '8px' }}
+                  style={{ borderRadius: '6px' }}
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(alert.message) }}
                 />
               )}
 
-              {/* ================= TAB 1: FORM LOGIN ================= */}
-              {activeTab === 'login' && (
-                <div>
-                  {/* Google Workspace Button */}
-                  <button
-                    type="button"
-                    onClick={handleGoogleOneTap}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '12px',
-                      width: '100%',
-                      background: '#FFFFFF',
-                      border: '1.5px solid #E2E8F0',
-                      borderRadius: '12px',
-                      padding: '12px 18px',
-                      fontSize: '14px',
-                      fontWeight: 700,
-                      color: '#1E293B',
-                      cursor: 'pointer',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                    }}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 48 48">
-                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                    </svg>
-                    <span>Đăng nhập nhanh bằng tài khoản Google Trường (@tdmu.edu.vn)</span>
+              {activeTab === 'login' ? (
+                <form onSubmit={handleLogin}>
+                  <div className="mb-3">
+                    <label htmlFor="loginEmail" className="auth-label">
+                      Email cán bộ / đoàn viên <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      id="loginEmail"
+                      type="email"
+                      className="form-control auth-input"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="ten.donvi@tdmu.edu.vn"
+                      autoComplete="username"
+                      required
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label htmlFor="loginPassword" className="auth-label mb-0">
+                        Mật khẩu <span className="text-danger">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="auth-link-btn"
+                        onClick={() =>
+                          notify(`Liên hệ Văn phòng Công đoàn Trường (Hotline: ${siteInfo.hotline}, Email: congdoan@tdmu.edu.vn) để được xác minh và cấp lại mật khẩu.`)
+                        }
+                      >
+                        Quên mật khẩu?
+                      </button>
+                    </div>
+                    <div className="position-relative">
+                      <input
+                        id="loginPassword"
+                        type={showPassword ? 'text' : 'password'}
+                        className="form-control auth-input pe-5"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu truy cập"
+                        autoComplete="current-password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="auth-pwd-toggle"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="d-flex justify-content-between align-items-center mb-4">
+                    <div className="form-check">
+                      <input
+                        id="rememberMeCheck"
+                        type="checkbox"
+                        className="form-check-input"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                      />
+                      <label htmlFor="rememberMeCheck" className="form-check-label small" style={{ color: '#334155' }}>
+                        Duy trì phiên làm việc trên thiết bị này
+                      </label>
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn-auth-submit" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+                        <span>Đang xác thực...</span>
+                      </>
+                    ) : (
+                      <span>Đăng nhập vào hệ thống</span>
+                    )}
                   </button>
-
-                  <div style={{ display: 'flex', alignItems: 'center', textAlign: 'center', margin: '18px 0', color: '#94A3B8', fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                    <div style={{ flex: 1, borderBottom: '1px solid #E2E8F0' }} />
-                    <span style={{ padding: '0 12px' }}>hoặc đăng nhập bằng email &amp; mật khẩu</span>
-                    <div style={{ flex: 1, borderBottom: '1px solid #E2E8F0' }} />
-                  </div>
-
-                  <form onSubmit={handleLogin} autoComplete="off">
-                    <div style={{ marginBottom: '16px' }}>
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                        Email Cán Bộ / Đoàn Viên (*):
+                </form>
+              ) : (
+                <form onSubmit={handleRegister}>
+                  <div className="row g-3 mb-2">
+                    <div className="col-md-6">
+                      <label htmlFor="regFullName" className="auth-label">
+                        Họ và tên <span className="text-danger">*</span>
                       </label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-envelope" style={{ position: 'absolute', left: '14px', color: '#94A3B8', fontSize: '15px' }} />
-                        <input
-                          type="email"
-                          value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
-                          placeholder="admin@tdmu.edu.vn"
-                          autoComplete="off"
-                          required
-                          style={{
-                            width: '100%',
-                            height: '46px',
-                            padding: '10px 14px 10px 42px',
-                            background: '#F8FAFC',
-                            border: '1.5px solid #CBD5E1',
-                            borderRadius: '10px',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            color: '#0F172A',
-                            outline: 'none'
-                          }}
-                        />
-                      </div>
+                      <input
+                        id="regFullName"
+                        type="text"
+                        className="form-control auth-input"
+                        value={regFullName}
+                        onChange={(e) => setRegFullName(e.target.value)}
+                        placeholder="Nhập họ và tên đầy đủ"
+                        required
+                      />
                     </div>
-
-                    <div style={{ marginBottom: '16px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', margin: 0 }}>
-                          Mật khẩu truy cập (*):
-                        </label>
-                        <a
-                          href="#forgot"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            notify('Vui lòng liên hệ Văn phòng Công đoàn Trường (Hotline: 0274.3815.184, Email: congdoan@tdmu.edu.vn) để được cấp lại mật khẩu!');
-                          }}
-                          style={{ fontSize: '12px', color: '#0284C7', textDecoration: 'none', fontWeight: 700 }}
-                        >
-                          Quên mật khẩu?
-                        </a>
-                      </div>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-lock" style={{ position: 'absolute', left: '14px', color: '#94A3B8', fontSize: '15px' }} />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="Nhập mật khẩu truy cập..."
-                          autoComplete="new-password"
-                          required
-                          style={{
-                            width: '100%',
-                            height: '46px',
-                            padding: '10px 42px 10px 42px',
-                            background: '#F8FAFC',
-                            border: '1.5px solid #CBD5E1',
-                            borderRadius: '10px',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            color: '#0F172A',
-                            outline: 'none'
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          style={{ position: 'absolute', right: '12px', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', fontSize: '15px' }}
-                        >
-                          <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569', cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          style={{ width: '16px', height: '16px', accentColor: '#002855' }}
-                        />
-                        Duy trì phiên đăng nhập (30 ngày)
+                    <div className="col-md-6">
+                      <label htmlFor="regEmail" className="auth-label">
+                        Email công vụ TDMU <span className="text-danger">*</span>
                       </label>
-                      <span style={{ fontSize: '11.5px', color: '#059669', fontWeight: 700 }}>
-                        <i className="fa-solid fa-lock me-1"></i> Kết nối an toàn
-                      </span>
+                      <input
+                        id="regEmail"
+                        type="email"
+                        className="form-control auth-input"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        placeholder="email@tdmu.edu.vn"
+                        required
+                      />
                     </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      style={{
-                        width: '100%',
-                        height: '48px',
-                        background: 'linear-gradient(135deg, #002855 0%, #004b99 100%)',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: '11px',
-                        fontSize: '14.5px',
-                        fontWeight: 800,
-                        letterSpacing: '0.3px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        boxShadow: '0 4px 14px rgba(0, 40, 85, 0.3)'
-                      }}
-                    >
-                      {loading ? (
-                        <>
-                          <i className="fa-solid fa-spinner fa-spin"></i> Đang xác thực...
-                        </>
-                      ) : (
-                        <>
-                          <span>XÁC THỰC &amp; ĐĂNG NHẬP VÀO CỔNG</span>
-                          <i className="fa-solid fa-arrow-right"></i>
-                        </>
-                      )}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* ================= TAB 2: FORM REGISTER ================= */}
-              {activeTab === 'register' && (
-                <form onSubmit={handleRegister} autoComplete="off">
-                  <div className="row g-2 mb-2">
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Họ và tên (*):</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-user" style={{ position: 'absolute', left: '14px', color: '#94A3B8' }} />
-                        <input
-                          type="text"
-                          value={regFullName}
-                          onChange={(e) => setRegFullName(e.target.value)}
-                          placeholder="Nguyễn Văn A"
-                          required
-                          style={{ width: '100%', height: '44px', padding: '10px 14px 10px 42px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
-                        />
-                      </div>
+                    <div className="col-md-6">
+                      <label htmlFor="regPhone" className="auth-label">Số điện thoại</label>
+                      <input
+                        id="regPhone"
+                        type="tel"
+                        className="form-control auth-input"
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        placeholder="09xxxxxxxx"
+                      />
                     </div>
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Email TDMU (*):</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-envelope" style={{ position: 'absolute', left: '14px', color: '#94A3B8' }} />
-                        <input
-                          type="email"
-                          value={regEmail}
-                          onChange={(e) => setRegEmail(e.target.value)}
-                          placeholder="an.nv@tdmu.edu.vn"
-                          required
-                          style={{ width: '100%', height: '44px', padding: '10px 14px 10px 42px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="row g-2 mb-2">
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Số điện thoại:</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-phone" style={{ position: 'absolute', left: '14px', color: '#94A3B8' }} />
-                        <input
-                          type="tel"
-                          value={regPhone}
-                          onChange={(e) => setRegPhone(e.target.value)}
-                          placeholder="09xxxxxxxx"
-                          style={{ width: '100%', height: '44px', padding: '10px 14px 10px 42px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Tổ Công đoàn cơ sở (*):</label>
+                    <div className="col-md-6">
+                      <label htmlFor="regBranch" className="auth-label">
+                        Tổ Công đoàn cơ sở <span className="text-danger">*</span>
+                      </label>
                       <select
+                        id="regBranch"
+                        className="form-select auth-input"
                         value={regBranch}
                         onChange={(e) => setRegBranch(e.target.value)}
                         required
-                        style={{ width: '100%', height: '44px', padding: '10px 14px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
                       >
-                        <option value="">-- Chọn 1 trong 16 Tổ CĐ --</option>
+                        <option value="">Chọn Tổ Công đoàn trực thuộc</option>
                         {branches.map((b, idx) => (
                           <option key={idx} value={b}>{b}</option>
                         ))}
                       </select>
                     </div>
+                    <div className="col-md-6">
+                      <label htmlFor="regPassword" className="auth-label">
+                        Mật khẩu <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        id="regPassword"
+                        type="password"
+                        className="form-control auth-input"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Tối thiểu 6 ký tự"
+                        minLength={6}
+                        autoComplete="new-password"
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label htmlFor="regPasswordConfirm" className="auth-label">
+                        Nhập lại mật khẩu <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        id="regPasswordConfirm"
+                        type="password"
+                        className="form-control auth-input"
+                        value={regPasswordConfirm}
+                        onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                        placeholder="Xác nhận mật khẩu"
+                        minLength={6}
+                        autoComplete="new-password"
+                        required
+                      />
+                    </div>
                   </div>
 
-                  <div className="row g-2 mb-3">
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Mật khẩu (*):</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-lock" style={{ position: 'absolute', left: '14px', color: '#94A3B8' }} />
-                        <input
-                          type="password"
-                          value={regPassword}
-                          onChange={(e) => setRegPassword(e.target.value)}
-                          placeholder="Tối thiểu 6 ký tự"
-                          required
-                          style={{ width: '100%', height: '44px', padding: '10px 14px 10px 42px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6 mb-2">
-                      <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>Xác nhận lại (*):</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <i className="fa-solid fa-check-double" style={{ position: 'absolute', left: '14px', color: '#94A3B8' }} />
-                        <input
-                          type="password"
-                          value={regPasswordConfirm}
-                          onChange={(e) => setRegPasswordConfirm(e.target.value)}
-                          placeholder="Nhập lại mật khẩu"
-                          required
-                          style={{ width: '100%', height: '44px', padding: '10px 14px 10px 42px', background: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '10px', fontSize: '13.5px', outline: 'none' }}
-                        />
-                      </div>
-                    </div>
+                  <div className="mt-3">
+                    <button type="submit" className="btn-auth-submit" disabled={loading}>
+                      {loading ? (
+                        <>
+                          <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+                          <span>Đang khởi tạo hồ sơ...</span>
+                        </>
+                      ) : (
+                        <span>Hoàn tất đăng ký đoàn viên</span>
+                      )}
+                    </button>
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    style={{
-                      width: '100%',
-                      height: '48px',
-                      background: 'linear-gradient(135deg, #002855 0%, #004b99 100%)',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '11px',
-                      fontSize: '14.5px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      boxShadow: '0 4px 14px rgba(0, 40, 85, 0.3)'
-                    }}
-                  >
-                    {loading ? (
-                      <>
-                        <i className="fa-solid fa-spinner fa-spin"></i> Đang đăng ký...
-                      </>
-                    ) : (
-                      <>
-                        <span>GỬI ĐĂNG KÝ GIA NHẬP ĐOÀN VIÊN</span>
-                        <i className="fa-solid fa-paper-plane"></i>
-                      </>
-                    )}
-                  </button>
                 </form>
               )}
             </div>
 
-            <div style={{ fontSize: '11.5px', color: '#94A3B8', textAlign: 'center', marginTop: '18px', borderTop: '1px solid #F1F5F9', paddingTop: '12px' }}>
-              Cổng thông tin &amp; Cơ sở dữ liệu Công đoàn Trường Đại học Thủ Dầu Một &bull; Hệ thống phân quyền RBAC
+            <div className="auth-form-note">
+              Tài khoản cán bộ biên tập do Ban Thường vụ Công đoàn phân quyền theo quy chế quản trị nội bộ.
             </div>
           </section>
-
         </div>
       </main>
 
-      {/* FOOTER */}
-      <footer style={{
-        position: 'relative',
-        zIndex: 10,
-        textAlign: 'center',
-        padding: '14px',
-        fontSize: '12px',
-        color: 'rgba(255, 255, 255, 0.65)'
-      }}>
-        &copy; 2026 CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT &bull; Địa chỉ: Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh
+      <footer className="auth-footer">
+        &copy; 2026 Công đoàn cơ sở Trường Đại học Thủ Dầu Một &middot; Địa chỉ: {siteInfo.address}
       </footer>
     </div>
   );

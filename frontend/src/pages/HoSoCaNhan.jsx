@@ -8,43 +8,30 @@ const HoSoCaNhan = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '', isSuccess: true });
 
-  const [activeTab, setActiveTab] = useState('info'); // 'info' | 'security' | 'bookmarks' | 'feedback' | 'aid'
+  const [activeTab, setActiveTab] = useState('info'); // 'info' | 'security' | 'bookmarks' | 'feedback'
   const [branches, setBranches] = useState([]);
 
-  // Form states
   const [editFullName, setEditFullName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editPosition, setEditPosition] = useState('');
   const [editBranch, setEditBranch] = useState('');
   const [editBio, setEditBio] = useState('');
 
-  // Password change states
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
-  // Activity stats & lists
   const [activity, setActivity] = useState({
     bookmarks: [],
     feedback: [],
-    aidRequests: [],
     articles: []
   });
 
-  // Avatar modal
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [customAvatarUrl, setCustomAvatarUrl] = useState('');
-
-  const avatarPresets = [
-    'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200',
-    'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-    'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200'
-  ];
 
   const showNotification = (message, isSuccess = true) => {
     setToast({ show: true, message, isSuccess });
@@ -54,26 +41,33 @@ const HoSoCaNhan = () => {
   };
 
   useEffect(() => {
+    if (!showAvatarModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowAvatarModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAvatarModal]);
+
+  useEffect(() => {
     const token = localStorage.getItem('tdmu_token');
     if (!token) {
       navigate('/dang-nhap?redirect=/ho-so', { replace: true });
       return;
     }
 
-    // Load branches
     fetch('/api/auth/branches')
-      .then(r => r.json())
-      .then(res => {
+      .then((r) => r.json())
+      .then((res) => {
         if (res.success && res.data) setBranches(res.data);
       })
       .catch(() => {});
 
-    // Load current profile
     fetch('/api/auth/me', {
-      headers: { 'Authorization': 'Bearer ' + token }
+      headers: { Authorization: 'Bearer ' + token }
     })
-      .then(r => r.json())
-      .then(res => {
+      .then((r) => r.json())
+      .then((res) => {
         if (res.success && res.user) {
           setUser(res.user);
           setEditFullName(res.user.ho_ten || '');
@@ -91,14 +85,17 @@ const HoSoCaNhan = () => {
         setLoading(false);
       });
 
-    // Load activity
     fetch('/api/auth/activity', {
-      headers: { 'Authorization': 'Bearer ' + token }
+      headers: { Authorization: 'Bearer ' + token }
     })
-      .then(r => r.json())
-      .then(res => {
+      .then((r) => r.json())
+      .then((res) => {
         if (res.success && res.data) {
-          setActivity(res.data);
+          setActivity({
+            bookmarks: res.data.bookmarks || [],
+            feedback: res.data.feedback || [],
+            articles: res.data.articles || []
+          });
         }
       })
       .catch(() => {});
@@ -114,7 +111,7 @@ const HoSoCaNhan = () => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token
+          Authorization: 'Bearer ' + token
         },
         body: JSON.stringify({
           ho_ten: editFullName.trim(),
@@ -131,9 +128,9 @@ const HoSoCaNhan = () => {
         localStorage.setItem('tdmu_user', JSON.stringify(res.user));
         localStorage.setItem('tdmu_user_name', res.user.ho_ten);
         window.dispatchEvent(new Event('tdmu_auth_change'));
-        showNotification(res.message || 'Cập nhật thông tin thành công!');
+        showNotification(res.message || 'Đã lưu cập nhật hồ sơ đoàn viên.');
       } else {
-        showNotification(res.message || 'Lỗi cập nhật hồ sơ!', false);
+        showNotification(res.message || 'Không thể cập nhật hồ sơ.', false);
       }
     } catch (err) {
       showNotification('Lỗi kết nối máy chủ: ' + err.message, false);
@@ -145,7 +142,7 @@ const HoSoCaNhan = () => {
   const handleChangePassword = async (e) => {
     if (e) e.preventDefault();
     if (newPassword !== confirmNewPassword) {
-      return showNotification('Mật khẩu mới và xác nhận mật khẩu không khớp!', false);
+      return showNotification('Mật khẩu mới và xác nhận mật khẩu không trùng khớp.', false);
     }
     const token = localStorage.getItem('tdmu_token');
     setSaving(true);
@@ -155,19 +152,19 @@ const HoSoCaNhan = () => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token
+          Authorization: 'Bearer ' + token
         },
         body: JSON.stringify({ oldPassword, newPassword })
       });
       const res = await resp.json();
 
       if (res.success) {
-        showNotification('Đổi mật khẩu thành công! Vui lòng lưu lại mật khẩu mới.');
+        showNotification('Đã đổi mật khẩu thành công.');
         setOldPassword('');
         setNewPassword('');
         setConfirmNewPassword('');
       } else {
-        showNotification(res.message || 'Lỗi đổi mật khẩu!', false);
+        showNotification(res.message || 'Không thể đổi mật khẩu.', false);
       }
     } catch (err) {
       showNotification('Lỗi kết nối: ' + err.message, false);
@@ -183,7 +180,7 @@ const HoSoCaNhan = () => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token
+          Authorization: 'Bearer ' + token
         },
         body: JSON.stringify({ avatar: url })
       });
@@ -193,10 +190,37 @@ const HoSoCaNhan = () => {
         localStorage.setItem('tdmu_user', JSON.stringify(res.user));
         window.dispatchEvent(new Event('tdmu_auth_change'));
         setShowAvatarModal(false);
-        showNotification('Đổi ảnh đại diện thành công!');
+        showNotification('Đã cập nhật ảnh đại diện.');
       }
     } catch (e) {
-      showNotification('Lỗi đổi ảnh: ' + e.message, false);
+      showNotification('Lỗi cập nhật ảnh: ' + e.message, false);
+    }
+  };
+
+  const handleUploadAvatarFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const token = localStorage.getItem('tdmu_token');
+    setUploadingAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const resp = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+        body: fd
+      });
+      const data = await resp.json();
+      if (data.success && (data.url || data.imageUrl)) {
+        await updateAvatar(data.url || data.imageUrl);
+      } else {
+        notify(data.error || 'Không thể tải ảnh lên máy chủ.');
+      }
+    } catch (err) {
+      notify('Lỗi tải ảnh lên: ' + err.message);
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
     }
   };
 
@@ -205,18 +229,18 @@ const HoSoCaNhan = () => {
     try {
       const resp = await fetch('/api/auth/bookmarks/' + articleId, {
         method: 'DELETE',
-        headers: { 'Authorization': 'Bearer ' + token }
+        headers: { Authorization: 'Bearer ' + token }
       });
       const res = await resp.json();
       if (res.success) {
-        showNotification('Đã xóa bài viết khỏi tủ sách đọc sau!');
-        setActivity(prev => ({
+        showNotification('Đã bỏ lưu bài viết khỏi tủ sách đọc sau.');
+        setActivity((prev) => ({
           ...prev,
-          bookmarks: prev.bookmarks.filter(b => (b.article_id != articleId && b.id != articleId))
+          bookmarks: prev.bookmarks.filter((b) => b.article_id != articleId && b.id != articleId)
         }));
       }
     } catch (err) {
-      showNotification('Lỗi khi xóa bài viết: ' + err.message, false);
+      showNotification('Lỗi khi xóa bài viết đã lưu: ' + err.message, false);
     }
   };
 
@@ -234,8 +258,8 @@ const HoSoCaNhan = () => {
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <i className="fa-solid fa-spinner fa-spin fa-2x text-primary mb-2"></i>
-        <p className="text-muted">Đang tải hồ sơ cán bộ & đoàn viên...</p>
+        <i className="fa-solid fa-spinner fa-spin fa-2x text-primary mb-2" aria-hidden="true" />
+        <p className="text-muted">Đang tải hồ sơ cán bộ và đoàn viên...</p>
       </div>
     );
   }
@@ -243,524 +267,555 @@ const HoSoCaNhan = () => {
   if (!user) return null;
 
   const role = (user.role || 'member').toLowerCase();
-  const isCadre = (role === 'admin' || role === 'editor' || role === 'contributor');
-  const roleName = user.roleName || (role === 'admin' ? 'Quản Trị Viên (Admin)' : (role === 'editor' ? 'Biên Tập Viên (Editor)' : (role === 'contributor' ? 'Cộng Tác Viên (Contributor)' : 'Đoàn Viên Công Đoàn')));
-
-  let roleBadgeClass = 'badge bg-warning text-dark';
-  if (role === 'admin') roleBadgeClass = 'badge bg-danger text-white';
-  else if (role === 'editor') roleBadgeClass = 'badge bg-primary text-white';
-  else if (role === 'contributor') roleBadgeClass = 'badge bg-success text-white';
+  const isCadre = role === 'admin' || role === 'editor' || role === 'contributor';
+  const roleName =
+    user.roleName ||
+    (role === 'admin'
+      ? 'Quản trị viên'
+      : role === 'editor'
+        ? 'Biên tập viên'
+        : role === 'contributor'
+          ? 'Cộng tác viên'
+          : 'Đoàn viên Công đoàn');
 
   return (
-    <div style={{ backgroundColor: '#f1f5f9', minHeight: '85vh', padding: '25px 0' }}>
-      <div className="container">
-        {/* Breadcrumb */}
-        <nav aria-label="breadcrumb" className="mb-3">
-          <ol className="breadcrumb" style={{ fontSize: '13.5px' }}>
-            <li className="breadcrumb-item"><Link to="/" className="text-decoration-none text-muted"><i className="fa-solid fa-house me-1"></i> Trang chủ</Link></li>
-            <li className="breadcrumb-item"><span className="text-muted">Cổng đoàn viên</span></li>
-            <li className="breadcrumb-item active text-primary fw-bold" aria-current="page">Hồ sơ cá nhân & Quản lý tài khoản</li>
-          </ol>
-        </nav>
+    <div className="container my-4">
+      <div className="breadcrumb-box mb-3">
+        <Link to="/">Trang chủ</Link> / <span>Hồ sơ đoàn viên</span>
+      </div>
 
-        {/* Toast Alert */}
-        {toast.show && (
-          <div className={`alert ${toast.isSuccess ? 'alert-success' : 'alert-danger'} mb-3 py-2 px-3 small shadow-sm`} role="alert">
-            {toast.message}
-          </div>
-        )}
+      {toast.show && (
+        <div className={`alert ${toast.isSuccess ? 'alert-success' : 'alert-danger'} mb-3 py-2 px-3 small`} role="alert">
+          {toast.message}
+        </div>
+      )}
 
-        <div className="row g-4">
-          {/* ================= LEFT COLUMN: PROFILE CARD ================= */}
-          <div className="col-lg-4">
-            <div className="bg-white rounded-4 shadow-sm border p-0 overflow-hidden mb-4 text-center">
-              {/* Cover Banner */}
-              <div style={{ height: '110px', background: 'linear-gradient(135deg, #002855, #004080)' }}></div>
-
-              {/* Avatar */}
-              <div style={{ marginTop: '-55px', position: 'relative', display: 'inline-block' }}>
+      <div className="row g-4">
+        {/* CỘT TRÁI: THẺ ĐOÀN VIÊN SỐ */}
+        <div className="col-lg-4">
+          <div className="content-box p-0 overflow-hidden mb-3">
+            <div style={{ background: '#002855', height: '76px', borderBottom: '3px solid #D97706' }} />
+            <div className="px-4 pb-4 text-center">
+              <div style={{ marginTop: '-44px', position: 'relative', display: 'inline-block' }}>
                 <img
-                  src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200'}
-                  alt="Avatar"
-                  className="rounded-circle border border-4 border-white shadow-sm"
-                  style={{ width: '105px', height: '105px', objectFit: 'cover' }}
+                  src={user.avatar || '/images/default-avatar.svg'}
+                  alt={`Ảnh đại diện ${user.ho_ten || 'Đoàn viên'}`}
+                  width="92"
+                  height="92"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = '/images/default-avatar.svg';
+                  }}
+                  style={{
+                    width: '92px',
+                    height: '92px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    border: '3px solid #FFFFFF',
+                    background: '#FFFFFF'
+                  }}
                 />
                 <button
                   type="button"
-                  className="btn btn-warning rounded-circle position-absolute bottom-0 end-0 p-1 border border-2 border-white d-flex align-items-center justify-content-center shadow-sm"
-                  style={{ width: '32px', height: '32px' }}
-                  title="Đổi ảnh đại diện"
                   onClick={() => setShowAvatarModal(true)}
+                  aria-label="Đổi ảnh đại diện"
+                  title="Đổi ảnh đại diện"
+                  style={{
+                    position: 'absolute',
+                    right: '-4px',
+                    bottom: '-2px',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: '#002855',
+                    color: '#FFFFFF',
+                    border: '2px solid #FFFFFF',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
                 >
-                  <i className="fa-solid fa-camera fa-xs text-dark"></i>
+                  <i className="fa-solid fa-camera fa-xs" aria-hidden="true" />
                 </button>
               </div>
 
-              {/* User Name & Role */}
-              <h5 className="fw-bold mt-3 mb-1 text-dark">{user.ho_ten}</h5>
+              <h2 className="mt-3 mb-1 fw-bold" style={{ fontSize: '18px', color: '#0F172A' }}>
+                {user.ho_ten}
+              </h2>
               <div className="mb-2">
-                <span className={`${roleBadgeClass} px-3 py-1 rounded-pill fw-semibold`} style={{ fontSize: '11.5px' }}>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    background: '#EFF6FF',
+                    color: '#002855',
+                    border: '1px solid #BFDBFE',
+                    borderRadius: '4px',
+                    padding: '2px 10px',
+                    fontSize: '12px',
+                    fontWeight: 700
+                  }}
+                >
                   {roleName}
                 </span>
               </div>
-
-              <p className="text-muted small px-3 mb-3">
-                <i className="fa-solid fa-sitemap me-1 text-primary"></i> {user.unit || 'Đại học Thủ Dầu Một'}
+              <p className="small mb-3" style={{ color: '#475569' }}>
+                {user.unit || 'Trường Đại học Thủ Dầu Một'}
               </p>
 
-              {/* Info Details List */}
-              <div className="px-4 text-start small border-top pt-3 text-muted">
-                <div className="d-flex justify-content-between py-1 border-bottom">
-                  <span><i className="fa-solid fa-id-card me-1 text-secondary"></i> Số thẻ đoàn viên:</span>
-                  <strong className="text-dark">DV-TDMU-{String(user.id).padStart(3, '0')}</strong>
+              <div className="text-start small border-top pt-3" style={{ color: '#334155' }}>
+                <div className="d-flex justify-content-between py-2 border-bottom">
+                  <span style={{ color: '#475569' }}>Mã đoàn viên</span>
+                  <strong>DV-TDMU-{String(user.id).padStart(3, '0')}</strong>
                 </div>
-                <div className="d-flex justify-content-between py-1 border-bottom">
-                  <span><i className="fa-solid fa-envelope me-1 text-secondary"></i> Email:</span>
-                  <strong className="text-dark">{user.email}</strong>
+                <div className="d-flex justify-content-between py-2 border-bottom gap-2">
+                  <span style={{ color: '#475569' }}>Email công vụ</span>
+                  <strong className="text-truncate">{user.email}</strong>
                 </div>
-                <div className="d-flex justify-content-between py-1 border-bottom">
-                  <span><i className="fa-solid fa-phone me-1 text-secondary"></i> Điện thoại:</span>
-                  <strong className="text-dark">{user.phone || 'Chưa cập nhật'}</strong>
+                <div className="d-flex justify-content-between py-2 border-bottom">
+                  <span style={{ color: '#475569' }}>Điện thoại</span>
+                  <strong>{user.phone || 'Chưa cập nhật'}</strong>
                 </div>
-                <div className="d-flex justify-content-between py-1">
-                  <span><i className="fa-solid fa-calendar-check me-1 text-secondary"></i> Ngày tham gia:</span>
-                  <strong className="text-dark">{user.created_at ? user.created_at.substring(0, 10) : '01/09/2026'}</strong>
+                <div className="d-flex justify-content-between py-2">
+                  <span style={{ color: '#475569' }}>Ngày ghi nhận</span>
+                  <strong>{user.created_at ? user.created_at.substring(0, 10) : '-'}</strong>
                 </div>
               </div>
 
-              {/* Quick Actions */}
-              <div className="px-4 mt-3 pb-4 d-grid gap-2">
+              <div className="mt-3 d-grid gap-2">
                 {isCadre && (
-                  <a href="/admin.html" className="btn btn-outline-primary btn-sm rounded-pill fw-semibold">
-                    <i className="fa-solid fa-wand-magic-sparkles me-1"></i> Mở Studio Biên Tập AI
-                  </a>
+                  <Link to="/admin" className="btn-portal-access justify-content-center">
+                    <i className="fa-solid fa-pen-nib me-2" aria-hidden="true" />
+                    <span>Mở Phòng Biên Tập</span>
+                  </Link>
                 )}
-                <button type="button" className="btn btn-outline-danger btn-sm rounded-pill fw-semibold" onClick={handleLogout}>
-                  <i className="fa-solid fa-arrow-right-from-bracket me-1"></i> Đăng Xuất Tài Khoản
+                <button
+                  type="button"
+                  className="btn btn-outline-danger btn-sm fw-semibold py-2"
+                  style={{ borderRadius: '6px' }}
+                  onClick={handleLogout}
+                >
+                  <i className="fa-solid fa-arrow-right-from-bracket me-1" aria-hidden="true" />
+                  <span>Đăng xuất tài khoản</span>
                 </button>
-              </div>
-            </div>
-
-            {/* Overview Quick Stats */}
-            <div className="bg-white rounded-4 shadow-sm border p-3">
-              <h6 className="fw-bold text-dark mb-3">
-                <i className="fa-solid fa-chart-pie me-2 text-primary"></i>Tổng quan hoạt động
-              </h6>
-              <div className="row g-2">
-                <div className="col-6">
-                  <div className="p-3 bg-light rounded-3 text-center border">
-                    <div className="fs-4 fw-bold text-primary">{activity.bookmarks.length}</div>
-                    <div className="text-muted" style={{ fontSize: '11px' }}>Bài viết đã lưu</div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div className="p-3 bg-light rounded-3 text-center border">
-                    <div className="fs-4 fw-bold text-success">{activity.feedback.length}</div>
-                    <div className="text-muted" style={{ fontSize: '11px' }}>Ý kiến phản ánh</div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div className="p-3 bg-light rounded-3 text-center border">
-                    <div className="fs-4 fw-bold text-warning">{activity.aidRequests.length}</div>
-                    <div className="text-muted" style={{ fontSize: '11px' }}>Đơn trợ cấp</div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div className="p-3 bg-light rounded-3 text-center border">
-                    <div className="fs-4 fw-bold text-info">{activity.articles.length}</div>
-                    <div className="text-muted" style={{ fontSize: '11px' }}>Bài viết đóng góp</div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
 
-          {/* ================= RIGHT COLUMN: INTERACTIVE TABS ================= */}
-          <div className="col-lg-8">
-            <div className="bg-white rounded-4 shadow-sm border p-4">
-              {/* Tab Navigation */}
-              <ul className="nav nav-pills border-bottom pb-3 mb-4 flex-wrap gap-2" role="tablist">
-                <li className="nav-item">
-                  <button
-                    className={`nav-link rounded-pill fw-semibold px-3 py-2 ${activeTab === 'info' ? 'active' : 'text-dark bg-light'}`}
-                    onClick={() => setActiveTab('info')}
-                  >
-                    <i className="fa-solid fa-user-pen me-1"></i> Thông Tin Cá Nhân
-                  </button>
-                </li>
-                <li className="nav-item">
-                  <button
-                    className={`nav-link rounded-pill fw-semibold px-3 py-2 ${activeTab === 'security' ? 'active' : 'text-dark bg-light'}`}
-                    onClick={() => setActiveTab('security')}
-                  >
-                    <i className="fa-solid fa-key me-1"></i> Đổi Mật Khẩu
-                  </button>
-                </li>
-                <li className="nav-item">
-                  <button
-                    className={`nav-link rounded-pill fw-semibold px-3 py-2 ${activeTab === 'bookmarks' ? 'active' : 'text-dark bg-light'}`}
-                    onClick={() => setActiveTab('bookmarks')}
-                  >
-                    <i className="fa-solid fa-bookmark me-1 text-warning"></i> Tủ Sách Đọc Sau ({activity.bookmarks.length})
-                  </button>
-                </li>
-                <li className="nav-item">
-                  <button
-                    className={`nav-link rounded-pill fw-semibold px-3 py-2 ${activeTab === 'feedback' ? 'active' : 'text-dark bg-light'}`}
-                    onClick={() => setActiveTab('feedback')}
-                  >
-                    <i className="fa-solid fa-envelope-open-text me-1 text-success"></i> Ý Kiến Phản Ánh ({activity.feedback.length})
-                  </button>
-                </li>
-                <li className="nav-item">
-                  <button
-                    className={`nav-link rounded-pill fw-semibold px-3 py-2 ${activeTab === 'aid' ? 'active' : 'text-dark bg-light'}`}
-                    onClick={() => setActiveTab('aid')}
-                  >
-                    <i className="fa-solid fa-hand-holding-heart me-1 text-danger"></i> Đơn Xin Trợ Cấp ({activity.aidRequests.length})
-                  </button>
-                </li>
-              </ul>
+          <div className="panel-tdmu">
+            <div className="panel-heading-tdmu">Tóm tắt sinh hoạt số</div>
+            <div className="p-3 small">
+              <div className="d-flex justify-content-between py-1 border-bottom">
+                <span>Bài viết lưu đọc sau</span>
+                <strong>{activity.bookmarks.length}</strong>
+              </div>
+              <div className="d-flex justify-content-between py-1 border-bottom">
+                <span>Ý kiến đã gửi Ban Thường vụ</span>
+                <strong>{activity.feedback.length}</strong>
+              </div>
+              <div className="d-flex justify-content-between py-1">
+                <span>Tin bài đã đóng góp</span>
+                <strong>{activity.articles.length}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
 
-              {/* Tab 1: Profile Edit */}
-              {activeTab === 'info' && (
-                <div>
-                  <h5 className="fw-bold text-dark mb-3">Chỉnh Sửa Hồ Sơ Đoàn Viên & Cán Bộ</h5>
-                  <form onSubmit={handleUpdateProfile}>
-                    <div className="row g-3">
-                      <div className="col-md-6">
-                        <label className="form-label fw-semibold small text-muted">Họ và tên</label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={editFullName}
-                          onChange={(e) => setEditFullName(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label fw-semibold small text-muted">Địa chỉ Email</label>
-                        <input
-                          type="email"
-                          className="form-control bg-light"
-                          value={user.email}
-                          readOnly
-                        />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label fw-semibold small text-muted">Số điện thoại liên hệ</label>
-                        <input
-                          type="tel"
-                          className="form-control"
-                          value={editPhone}
-                          onChange={(e) => setEditPhone(e.target.value)}
-                          placeholder="0901234567"
-                        />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label fw-semibold small text-muted">Chức vụ công đoàn / chuyên môn</label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={editPosition}
-                          onChange={(e) => setEditPosition(e.target.value)}
-                          placeholder="Đoàn viên công đoàn"
-                        />
-                      </div>
-                      <div className="col-12">
-                        <label className="form-label fw-semibold small text-muted">Tổ Công Đoàn trực thuộc (16 Tổ TDMU)</label>
-                        <select
-                          className="form-select"
-                          value={editBranch}
-                          onChange={(e) => setEditBranch(e.target.value)}
-                          required
-                        >
-                          <option value="">-- Chọn Tổ Công Đoàn --</option>
-                          {branches.map((b, i) => (
-                            <option key={i} value={b}>{b}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="col-12">
-                        <label className="form-label fw-semibold small text-muted">Giới thiệu bản thân / Ghi chú</label>
-                        <textarea
-                          className="form-control"
-                          rows="3"
-                          value={editBio}
-                          onChange={(e) => setEditBio(e.target.value)}
-                          placeholder="Giới thiệu đôi nét về bản thân hoặc nguyện vọng công tác công đoàn..."
-                        ></textarea>
-                      </div>
-                    </div>
+        {/* CỘT PHẢI: QUẢN LÝ HỒ SƠ & TƯƠNG TÁC */}
+        <div className="col-lg-8">
+          <div className="content-box">
+            <h1 className="tieudelon mb-3">HỒ SƠ CÁ NHÂN &amp; TÀI KHOẢN ĐOÀN VIÊN</h1>
 
-                    <div className="mt-4 text-end">
-                      <button type="submit" className="btn btn-primary px-4 fw-bold rounded-pill" disabled={saving}>
-                        {saving ? (
-                          <span><i className="fa-solid fa-spinner fa-spin me-1"></i> Đang lưu...</span>
-                        ) : (
-                          <span><i className="fa-solid fa-floppy-disk me-1"></i> Lưu Cập Nhật Hồ Sơ</span>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
+            <div className="doc-filter-bar mb-4" role="tablist" aria-label="Các mục hồ sơ cá nhân">
+              {[
+                { id: 'info', label: 'Thông tin cá nhân', icon: 'fa-user-pen' },
+                { id: 'security', label: 'Đổi mật khẩu', icon: 'fa-key' },
+                { id: 'bookmarks', label: `Tủ sách đọc sau (${activity.bookmarks.length})`, icon: 'fa-bookmark' },
+                { id: 'feedback', label: `Ý kiến đã gửi (${activity.feedback.length})`, icon: 'fa-envelope-open-text' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  className={`doc-tab-btn ${activeTab === t.id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(t.id)}
+                >
+                  <i className={`fa-solid ${t.icon} me-1`} aria-hidden="true" />
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-              {/* Tab 2: Change Password */}
-              {activeTab === 'security' && (
-                <div>
-                  <h5 className="fw-bold text-dark mb-3">Thiết Lập Bảo Mật & Đổi Mật Khẩu</h5>
-                  <form onSubmit={handleChangePassword} style={{ maxWidth: '500px' }}>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold small text-muted">Mật khẩu hiện tại</label>
-                      <input
-                        type="password"
-                        className="form-control"
-                        value={oldPassword}
-                        onChange={(e) => setOldPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold small text-muted">Mật khẩu mới</label>
-                      <input
-                        type="password"
-                        className="form-control"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        required
-                        minLength={6}
-                      />
-                      <div className="form-text" style={{ fontSize: '11.5px' }}>Mật khẩu tối thiểu 6 ký tự.</div>
-                    </div>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold small text-muted">Nhập lại mật khẩu mới</label>
-                      <input
-                        type="password"
-                        className="form-control"
-                        value={confirmNewPassword}
-                        onChange={(e) => setConfirmNewPassword(e.target.value)}
-                        required
-                        minLength={6}
-                      />
-                    </div>
-
-                    <button type="submit" className="btn btn-warning px-4 fw-bold rounded-pill text-dark" disabled={saving}>
-                      {saving ? (
-                        <span><i className="fa-solid fa-spinner fa-spin me-1"></i> Đang xử lý...</span>
-                      ) : (
-                        <span><i className="fa-solid fa-shield-halved me-1"></i> Cập Nhật Mật Khẩu</span>
-                      )}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* Tab 3: Bookmarks */}
-              {activeTab === 'bookmarks' && (
-                <div>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="fw-bold text-dark mb-0">Tủ Sách Đọc Sau Của Bạn</h5>
-                    <span className="badge bg-secondary rounded-pill">{activity.bookmarks.length} bài</span>
+            {activeTab === 'info' && (
+              <form onSubmit={handleUpdateProfile}>
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <label htmlFor="profileFullName" className="form-label fw-semibold small">
+                      Họ và tên <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      id="profileFullName"
+                      type="text"
+                      className="form-control"
+                      value={editFullName}
+                      onChange={(e) => setEditFullName(e.target.value)}
+                      required
+                    />
                   </div>
+                  <div className="col-md-6">
+                    <label htmlFor="profileEmail" className="form-label fw-semibold small">
+                      Email công vụ (không thay đổi)
+                    </label>
+                    <input
+                      id="profileEmail"
+                      type="email"
+                      className="form-control bg-light"
+                      value={user.email}
+                      readOnly
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label htmlFor="profilePhone" className="form-label fw-semibold small">
+                      Số điện thoại liên hệ
+                    </label>
+                    <input
+                      id="profilePhone"
+                      type="tel"
+                      className="form-control"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      placeholder="09xxxxxxxx"
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label htmlFor="profilePosition" className="form-label fw-semibold small">
+                      Chức danh công đoàn / chuyên môn
+                    </label>
+                    <input
+                      id="profilePosition"
+                      type="text"
+                      className="form-control"
+                      value={editPosition}
+                      onChange={(e) => setEditPosition(e.target.value)}
+                      placeholder="Giảng viên, Đoàn viên Công đoàn"
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label htmlFor="profileBranch" className="form-label fw-semibold small">
+                      Tổ Công đoàn trực thuộc <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      id="profileBranch"
+                      className="form-select"
+                      value={editBranch}
+                      onChange={(e) => setEditBranch(e.target.value)}
+                      required
+                    >
+                      <option value="">Chọn Tổ Công đoàn cơ sở</option>
+                      {branches.map((b, i) => (
+                        <option key={i} value={b}>{b}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-12">
+                    <label htmlFor="profileBio" className="form-label fw-semibold small">
+                      Ghi chú công tác
+                    </label>
+                    <textarea
+                      id="profileBio"
+                      className="form-control"
+                      rows="3"
+                      value={editBio}
+                      onChange={(e) => setEditBio(e.target.value)}
+                      placeholder="Ghi chú chuyên môn hoặc lĩnh vực tham gia phong trào công đoàn..."
+                    />
+                  </div>
+                </div>
 
-                  {activity.bookmarks.length === 0 ? (
-                    <div className="text-center py-5 text-muted">
-                      <i className="fa-solid fa-bookmark fa-2x mb-2 text-secondary opacity-50"></i>
-                      <p className="mb-0">Bạn chưa lưu bài viết nào vào tủ sách đọc sau.</p>
-                    </div>
+                <div className="mt-4 text-end">
+                  <button type="submit" className="btn-portal-access border-0" disabled={saving}>
+                    {saving ? (
+                      <span><i className="fa-solid fa-spinner fa-spin me-1" aria-hidden="true" /> Đang lưu...</span>
+                    ) : (
+                      <span><i className="fa-solid fa-floppy-disk me-2" aria-hidden="true" /> Lưu cập nhật hồ sơ</span>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {activeTab === 'security' && (
+              <form onSubmit={handleChangePassword} style={{ maxWidth: '480px' }}>
+                <div className="mb-3">
+                  <label htmlFor="secOldPwd" className="form-label fw-semibold small">
+                    Mật khẩu hiện tại <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    id="secOldPwd"
+                    type="password"
+                    className="form-control"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label htmlFor="secNewPwd" className="form-label fw-semibold small">
+                    Mật khẩu mới <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    id="secNewPwd"
+                    type="password"
+                    className="form-control"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={6}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <div className="form-text small">Sử dụng tối thiểu 6 ký tự.</div>
+                </div>
+                <div className="mb-3">
+                  <label htmlFor="secConfirmPwd" className="form-label fw-semibold small">
+                    Nhập lại mật khẩu mới <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    id="secConfirmPwd"
+                    type="password"
+                    className="form-control"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    minLength={6}
+                    autoComplete="new-password"
+                    required
+                  />
+                </div>
+
+                <button type="submit" className="btn-portal-access border-0" disabled={saving}>
+                  {saving ? (
+                    <span><i className="fa-solid fa-spinner fa-spin me-1" aria-hidden="true" /> Đang xử lý...</span>
                   ) : (
-                    <div className="d-flex flex-column gap-3">
-                      {activity.bookmarks.map((item, idx) => (
-                        <div key={idx} className="d-flex align-items-center justify-content-between p-3 border rounded-3 bg-white">
-                          <div className="d-flex align-items-center gap-3">
-                            <img src={item.thumbnail} alt="Thumbnail" className="rounded" style={{ width: '70px', height: '50px', objectFit: 'cover' }} />
-                            <div>
-                              <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none text-dark fw-bold" style={{ fontSize: '14.5px' }}>
-                                {item.title}
-                              </Link>
-                              <div className="text-muted small mt-1">
-                                <i className="fa-solid fa-clock me-1"></i> Đã lưu: {item.saved_at || 'Gần đây'}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="d-flex gap-2">
-                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="btn btn-sm btn-outline-primary rounded-pill px-3">
-                              <i className="fa-solid fa-book-open me-1"></i> Đọc
+                    <span><i className="fa-solid fa-shield-halved me-2" aria-hidden="true" /> Cập nhật mật khẩu</span>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {activeTab === 'bookmarks' && (
+              <div>
+                {activity.bookmarks.length === 0 ? (
+                  <div className="text-center py-5" style={{ color: '#475569' }}>
+                    <p className="fw-semibold mb-1" style={{ color: '#0F172A' }}>Chưa có bài viết nào trong tủ sách đọc sau</p>
+                    <p className="small mb-3">Bấm biểu tượng đánh dấu trên các bản tin để lưu đọc lại khi cần.</p>
+                    <Link to="/tin-tuc" className="btn-portal-access">Xem chuyên trang Tin tức</Link>
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {activity.bookmarks.map((item, idx) => (
+                      <div key={idx} className="d-flex align-items-center justify-content-between p-3 border rounded bg-white gap-3 flex-wrap">
+                        <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                          <img
+                            src={item.thumbnail || '/images/banner.jpg'}
+                            alt=""
+                            width="72"
+                            height="50"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = '/images/banner.jpg';
+                            }}
+                            style={{ width: '72px', height: '50px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
+                          />
+                          <div className="min-w-0">
+                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none fw-bold d-block" style={{ color: '#002855', fontSize: '14.5px' }}>
+                              {item.title}
                             </Link>
-                            <button type="button" className="btn btn-sm btn-outline-danger rounded-pill px-2" onClick={() => removeBookmarkItem(item.article_id || item.id)}>
-                              <i className="fa-solid fa-trash-can"></i>
-                            </button>
+                            <div className="small mt-1" style={{ color: '#475569' }}>
+                              Đã lưu: {item.saved_at || 'Gần đây'}
+                            </div>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Tab 4: Feedback */}
-              {activeTab === 'feedback' && (
-                <div>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="fw-bold text-dark mb-0">Ý Kiến, Đề Xuất & Phản Ánh Đã Gửi</h5>
-                    <Link to="/lien-he#hop-thu-gop-y" className="btn btn-sm btn-outline-success rounded-pill fw-semibold">
-                      <i className="fa-solid fa-plus me-1"></i> Gửi Ý Kiến Mới
-                    </Link>
+                        <div className="d-flex gap-2">
+                          <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="btn btn-sm btn-outline-primary">
+                            Đọc bài
+                          </Link>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            aria-label={`Bỏ lưu ${item.title}`}
+                            onClick={() => removeBookmarkItem(item.article_id || item.id)}
+                          >
+                            <i className="fa-solid fa-trash-can" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+                )}
+              </div>
+            )}
 
-                  {activity.feedback.length === 0 ? (
-                    <div className="text-center py-5 text-muted">
-                      <i className="fa-solid fa-comments fa-2x mb-2 text-secondary opacity-50"></i>
-                      <p className="mb-0">Bạn chưa gửi ý kiến hay phản ánh nào lên Công đoàn TDMU.</p>
-                    </div>
-                  ) : (
-                    <div className="d-flex flex-column gap-3">
-                      {activity.feedback.map((item, idx) => {
-                        const replyContent = item.reply || item.response || item.TraLoi;
-                        const isResolved = Boolean(replyContent) || item.status === 'Đã phản hồi' || item.status === 'Đã xử lý' || item.status === 'resolved';
-                        let badgeClass = isResolved ? 'bg-success text-white' : 'bg-warning text-dark';
-                        let statusText = isResolved ? 'Đã phản hồi' : (item.status || 'Chờ tiếp nhận');
-
-                        return (
-                          <div key={idx} className="p-3 border rounded-3 bg-white shadow-sm">
-                            <div className="d-flex justify-content-between align-items-start mb-2">
-                              <div>
-                                <span className="badge bg-light text-primary border me-1">{item.topic || item.category || 'Góp ý chung'}</span>
-                                <span className={`badge ${badgeClass}`}>{statusText}</span>
-                              </div>
-                              <small className="text-muted"><i className="fa-solid fa-clock me-1"></i> {item.created_at || item.submitted_at || ''}</small>
-                            </div>
-                            <h6 className="fw-bold text-dark mb-1">{item.title}</h6>
-                            <p className="text-muted small mb-2" style={{ whiteSpace: 'pre-line' }}>{item.content}</p>
-
-                            {replyContent ? (
-                              <div className="p-3 rounded-3 bg-light border-start border-4 border-success mt-2">
-                                <div className="fw-bold text-success small mb-1">
-                                  <i className="fa-solid fa-reply-all me-1"></i> Phản hồi chính thức từ Ban Thường Vụ Công Đoàn TDMU:
-                                </div>
-                                <div className="small text-dark" style={{ whiteSpace: 'pre-line', lineHeight: '1.6' }}>{replyContent}</div>
-                              </div>
-                            ) : (
-                              <div className="small text-muted fst-italic">
-                                <i className="fa-solid fa-hourglass-half me-1"></i> Ban Thường Vụ đang thụ lý và sẽ có phản hồi sớm nhất.
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+            {activeTab === 'feedback' && (
+              <div>
+                <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                  <span className="small" style={{ color: '#475569' }}>
+                    Danh sách ý kiến đóng góp gắn với tài khoản của bạn
+                  </span>
+                  <Link to="/lien-he" className="btn btn-sm btn-outline-primary fw-semibold">
+                    + Gửi ý kiến mới
+                  </Link>
                 </div>
-              )}
 
-              {/* Tab 5: Aid Requests */}
-              {activeTab === 'aid' && (
-                <div>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="fw-bold text-dark mb-0">Hồ Sơ Đề Nghị Chăm Lo & Trợ Cấp</h5>
-                    <Link to="/phuc-loi-doan-vien" className="btn btn-sm btn-outline-danger rounded-pill fw-semibold">
-                      <i className="fa-solid fa-plus me-1"></i> Nộp Hồ Sơ Mới
-                    </Link>
+                {activity.feedback.length === 0 ? (
+                  <div className="text-center py-5" style={{ color: '#475569' }}>
+                    <p className="fw-semibold mb-1" style={{ color: '#0F172A' }}>Bạn chưa gửi ý kiến phản ánh nào</p>
+                    <p className="small mb-3">Mọi tâm tư, đề xuất chính sách phúc lợi sẽ được Ban Thường vụ tiếp nhận và phản hồi chính thức.</p>
+                    <Link to="/lien-he" className="btn-portal-access">Mở Hộp thư góp ý</Link>
                   </div>
+                ) : (
+                  <div className="d-flex flex-column gap-3">
+                    {activity.feedback.map((item, idx) => {
+                      const replyContent = item.reply || item.response || item.TraLoi;
+                      const isResolved = Boolean(replyContent) || item.status === 'Đã phản hồi' || item.status === 'Đã xử lý' || item.status === 'resolved';
 
-                  {activity.aidRequests.length === 0 ? (
-                    <div className="text-center py-5 text-muted">
-                      <i className="fa-solid fa-hand-holding-heart fa-2x mb-2 text-secondary opacity-50"></i>
-                      <p className="mb-0">Bạn chưa có đơn đề nghị chăm lo hay trợ cấp nào.</p>
-                    </div>
-                  ) : (
-                    <div className="d-flex flex-column gap-3">
-                      {activity.aidRequests.map((item, idx) => {
-                        let badgeClass = 'bg-warning text-dark';
-                        if (item.status === 'Đã chi trả' || item.status === 'Đã duyệt') badgeClass = 'bg-success text-white';
-                        else if (item.status === 'Từ chối') badgeClass = 'bg-danger text-white';
-
-                        const amountReq = item.amount_requested ? new Intl.NumberFormat('vi-VN').format(item.amount_requested) + ' đ' : 'Chưa xác định';
-                        const amountApp = item.amount_approved ? new Intl.NumberFormat('vi-VN').format(item.amount_approved) + ' đ' : '-';
-
-                        return (
-                          <div key={idx} className="p-3 border rounded-3 bg-white">
-                            <div className="d-flex justify-content-between align-items-start mb-2">
-                              <div>
-                                <span className="badge bg-light text-danger border me-1">{item.aid_type}</span>
-                                <span className={`badge ${badgeClass}`}>{item.status || 'Đang thẩm định'}</span>
-                              </div>
-                              <small className="text-muted"><i className="fa-solid fa-calendar me-1"></i> Nộp ngày: {item.submitted_at || ''}</small>
+                      return (
+                        <div key={idx} className="p-3 border rounded bg-white">
+                          <div className="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                            <div className="d-flex gap-2 align-items-center">
+                              <span className="badge bg-light text-dark border">{item.topic || item.category || 'Góp ý chung'}</span>
+                              <span
+                                style={{
+                                  fontSize: '11.5px',
+                                  fontWeight: 700,
+                                  padding: '2px 8px',
+                                  borderRadius: '4px',
+                                  background: isResolved ? '#F0FDF4' : '#FFFBEB',
+                                  color: isResolved ? '#15803D' : '#B45309',
+                                  border: `1px solid ${isResolved ? '#BBF7D0' : '#FDE68A'}`
+                                }}
+                              >
+                                {isResolved ? 'Đã phản hồi' : (item.status || 'Đang thụ lý')}
+                              </span>
                             </div>
-                            <div className="row g-2 my-2 text-dark small">
-                              <div className="col-md-6">
-                                <span className="text-muted">Mức đề xuất:</span> <strong className="text-primary">{amountReq}</strong>
-                              </div>
-                              <div className="col-md-6">
-                                <span className="text-muted">Mức duyệt chi:</span> <strong className="text-success">{amountApp}</strong>
-                              </div>
-                            </div>
-                            <div className="small text-muted mb-2"><strong>Lý do:</strong> {item.reason || ''}</div>
-                            {item.note && (
-                              <div className="small bg-light p-2 rounded text-secondary border">
-                                <strong>Ghi chú BCH:</strong> {item.note}
-                              </div>
-                            )}
+                            <small style={{ color: '#475569' }}>{item.created_at || item.submitted_at || ''}</small>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+                          <h3 className="fw-bold mb-1" style={{ fontSize: '15px', color: '#002855' }}>{item.title}</h3>
+                          <p className="small mb-2" style={{ color: '#334155', whiteSpace: 'pre-line' }}>{item.content}</p>
 
-            </div>
+                          {replyContent ? (
+                            <div className="p-3 rounded mt-2" style={{ background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                              <div className="fw-bold small mb-1" style={{ color: '#15803D' }}>
+                                Phản hồi chính thức từ Ban Thường vụ Công đoàn TDMU:
+                              </div>
+                              <div className="small text-dark" style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{replyContent}</div>
+                            </div>
+                          ) : (
+                            <div className="small fst-italic" style={{ color: '#475569' }}>
+                              Ban Thường vụ đang thụ lý và sẽ phản hồi qua hệ thống và email công vụ.
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Avatar Picker Modal */}
       {showAvatarModal && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content rounded-4 border-0 shadow">
-              <div className="modal-header border-bottom">
-                <h6 className="modal-title fw-bold"><i className="fa-solid fa-image text-primary me-2"></i>Chọn Ảnh Đại Diện Đoàn Viên</h6>
-                <button type="button" className="btn-close" onClick={() => setShowAvatarModal(false)}></button>
-              </div>
-              <div className="modal-body p-4">
-                <p className="small text-muted mb-3">Chọn ảnh mẫu đại diện hoặc dán liên kết URL hình ảnh:</p>
-                <div className="d-flex flex-wrap gap-3 justify-content-center mb-4">
-                  {avatarPresets.map((url, i) => (
-                    <img
-                      key={i}
-                      src={url}
-                      className="rounded-circle border"
-                      style={{ width: '60px', height: '60px', cursor: 'pointer', objectFit: 'cover' }}
-                      alt="Preset"
-                      onClick={() => updateAvatar(url)}
-                    />
-                  ))}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label small fw-semibold text-muted">Hoặc URL ảnh tùy chọn:</label>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="avatarModalTitle"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            zIndex: 1055,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div style={{ background: '#FFFFFF', borderRadius: '10px', width: '100%', maxWidth: '460px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 20px 40px rgba(15, 23, 42, 0.22)' }}>
+            <div style={{ background: '#002855', color: '#FFFFFF', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 id="avatarModalTitle" style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>
+                Cập nhật ảnh đại diện đoàn viên
+              </h2>
+              <button
+                type="button"
+                aria-label="Đóng hộp thoại"
+                onClick={() => setShowAvatarModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#CBD5E1', fontSize: '18px' }}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-4">
+              <div className="mb-3">
+                <label className="form-label small fw-bold d-block">1. Tải ảnh chân dung từ máy tính</label>
+                <label
+                  className="btn-portal-access"
+                  style={{ cursor: uploadingAvatar ? 'wait' : 'pointer' }}
+                >
+                  <i className={`fa-solid ${uploadingAvatar ? 'fa-spinner fa-spin' : 'fa-upload'} me-2`} aria-hidden="true" />
+                  <span>{uploadingAvatar ? 'Đang tải ảnh lên...' : 'Chọn tệp ảnh (.jpg, .png, .webp)'}</span>
                   <input
-                    type="url"
-                    className="form-control"
-                    placeholder="https://example.com/avatar.jpg"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleUploadAvatarFile}
+                    disabled={uploadingAvatar}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              </div>
+
+              <div className="mb-3 border-top pt-3">
+                <label htmlFor="customAvatarUrlInput" className="form-label small fw-bold">
+                  2. Hoặc nhập đường dẫn ảnh nội bộ / HTTPS
+                </label>
+                <div className="d-flex gap-2">
+                  <input
+                    id="customAvatarUrlInput"
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="/uploads/anh-chan-dung.jpg"
                     value={customAvatarUrl}
                     onChange={(e) => setCustomAvatarUrl(e.target.value)}
                   />
-                </div>
-                <div className="text-end">
                   <button
                     type="button"
-                    className="btn btn-primary rounded-pill px-4"
+                    className="btn btn-sm btn-primary text-nowrap"
+                    style={{ background: '#002855', borderColor: '#002855' }}
                     onClick={() => {
-                      if (!customAvatarUrl.trim()) return notify('Vui lòng nhập đường dẫn hình ảnh hợp lệ!');
+                      if (!customAvatarUrl.trim()) return notify('Vui lòng nhập đường dẫn hình ảnh hợp lệ.');
                       updateAvatar(customAvatarUrl.trim());
                     }}
                   >
-                    Áp Dụng
+                    Áp dụng
                   </button>
                 </div>
+              </div>
+
+              <div className="border-top pt-3 d-flex justify-content-between align-items-center">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => updateAvatar('/images/default-avatar.svg')}
+                >
+                  Dùng biểu tượng mặc định
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-light border"
+                  onClick={() => setShowAvatarModal(false)}
+                >
+                  Đóng
+                </button>
               </div>
             </div>
           </div>
