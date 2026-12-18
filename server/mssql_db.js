@@ -170,6 +170,68 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
   return list;
 }
 
+async function getArticleByIdFromDb(id) {
+  const numericId = parseInt(id, 10);
+  if (isMssqlConnected && mssqlPool) {
+    if (!numericId || Number.isNaN(numericId)) return null;
+    try {
+      const request = mssqlPool.request();
+      request.input('id', sql.Int, numericId);
+      const query = `
+        SELECT TOP 1
+          a.ArticleId AS id,
+          a.TieuDe AS title,
+          a.Slug AS slug,
+          a.CategoryId AS categoryId,
+          COALESCE(c.TenChuyenMuc, N'Chung') AS categoryName,
+          a.MaTacGia AS authorId,
+          COALESCE(ns.HoVaTen, u.HoTen, N'Ban Thường Vụ') AS author,
+          a.TomTat AS summary,
+          a.NoiDung AS content,
+          a.NoiDungFB AS noi_dung_fb,
+          a.NoiDungFB AS fbCaption,
+          a.NoiDungZalo AS noi_dung_zalo,
+          a.NoiDungZalo AS zaloText,
+          COALESCE(a.HinhAnhDaiDien, 'images/banner.jpg') AS image,
+          a.TrangThai AS status,
+          CASE 
+            WHEN a.TrangThai = 'published' THEN N'Đã Xuất Bản'
+            WHEN a.TrangThai = 'approved' THEN N'Đã Duyệt'
+            WHEN a.TrangThai = 'pending_review' THEN N'Chờ Duyệt'
+            WHEN a.TrangThai = 'requires_revision' THEN N'Yêu Cầu Sửa'
+            WHEN a.TrangThai = 'draft' THEN N'Bản Nháp'
+            ELSE a.TrangThai
+          END AS statusName,
+          a.IsAiGenerated AS isAiGenerated,
+          a.FbPostId AS fbPostId,
+          a.ZaloMsgId AS zaloMsgId,
+          a.GhiChuKiemDuyet AS reviewNotes,
+          a.GhiChuKiemDuyet AS ghi_chu_kiem_duyet,
+          COALESCE(a.LuotXem, 0) AS viewsCount,
+          COALESCE(a.LuotThich, 0) AS likesCount,
+          COALESCE(a.LuotVoTay, 0) AS clapsCount,
+          CONVERT(VARCHAR(19), a.NgayXuatBan, 120) AS publishedAt,
+          CONVERT(VARCHAR(19), a.NgayTao, 120) AS createdAt,
+          CONVERT(VARCHAR(19), COALESCE(a.NgayCapNhat, a.NgayTao), 120) AS updatedAt
+        FROM dbo.ARTICLES a
+        LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
+        LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
+        LEFT JOIN dbo.USERS u ON u.MaNhanSu = ns.MaNhanSu
+        WHERE a.DeletedAt IS NULL AND a.ArticleId = @id
+      `;
+      const result = await request.query(query);
+      return result.recordset[0] || null;
+    } catch (err) {
+      console.error('MSSQL GetById Error, using JSON fallback:', err.message);
+    }
+  }
+
+  const db = loadDB();
+  const list = db.articles || db.tin_tuc || [];
+  const item = list.find((a) => !a.deletedAt && !a.DeletedAt && String(a.id) === String(id));
+  return item || null;
+}
+
 async function insertArticleToDb(data) {
   if (isMssqlConnected && mssqlPool) {
     const sql = require('mssql');
@@ -2666,6 +2728,7 @@ module.exports = {
   isMssqlConnected: () => isMssqlConnected,
   getMssqlPool: () => mssqlPool,
   getArticlesFromDb,
+  getArticleByIdFromDb,
   insertArticleToDb,
   updateArticleInDb,
   deleteArticleFromDb,

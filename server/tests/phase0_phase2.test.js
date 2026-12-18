@@ -176,6 +176,48 @@ test('RBAC Enforcement, Bcrypt Auth, SVG XSS Block & Local AI Removal', async ()
   assert.equal('node-llama-cpp' in (pkg.dependencies || {}), false);
 });
 
+test('Article Draft Visibility & Contributor Publish RBAC', async () => {
+  const pubDraftRes = await fetch(`${BASE}/api/articles?status=draft`);
+  assert.equal(pubDraftRes.status, 200);
+  const pubDraftJson = await pubDraftRes.json();
+  assert.ok(Array.isArray(pubDraftJson.data));
+  assert.equal(pubDraftJson.data.some((a) => a.status && a.status !== 'published'), false, 'Public unauthenticated GET /api/articles?status=draft must only return published articles');
+
+  const contrib = await loginAs('contributor@tdmu.edu.vn');
+  assert.equal(contrib.status, 200);
+  assert.ok(contrib.data.token);
+
+  const createRes = await fetch(`${BASE}/api/articles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${contrib.data.token}` },
+    body: JSON.stringify({
+      title: 'Test Contributor Article RBAC',
+      summary: 'Kiem tra chan tu xuat ban',
+      content: '<p>Noi dung thu nghiem</p>',
+      status: 'published'
+    })
+  });
+  assert.equal(createRes.status, 201);
+  const createJson = await createRes.json();
+  assert.equal(createJson.data?.status, 'pending_review', 'Contributor trying to create published article must be downgraded to pending_review');
+
+  const createdId = createJson.data?.id;
+  assert.ok(createdId);
+
+  const updatePubRes = await fetch(`${BASE}/api/articles/${createdId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${contrib.data.token}` },
+    body: JSON.stringify({ status: 'published' })
+  });
+  assert.equal(updatePubRes.status, 403, 'Contributor trying to self-publish via PUT must receive 403');
+
+  const admin = await loginAs('admin@tdmu.edu.vn');
+  await fetch(`${BASE}/api/articles/${createdId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${admin.data.token}` }
+  });
+});
+
 test('Live MSSQL Readiness, Migrations, AI_RUNS, MEDIA_ASSETS & Unified AUDIT_LOGS', async (t) => {
   const r = await fetch(`${BASE}/api/readyz`);
   if (r.status === 503 && process.env.REQUIRE_MSSQL !== '1') {
