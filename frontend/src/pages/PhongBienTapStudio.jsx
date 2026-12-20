@@ -116,6 +116,8 @@ export default function AdminStudio() {
   const [isPublishingNow, setIsPublishingNow] = useState(false);
   const [publishResult, setPublishResult] = useState(null);
   const [omniChannels, setOmniChannels] = useState({ web: true, fb: true, zalo: true });
+  const [factCheckReport, setFactCheckReport] = useState(null);
+  const [factCheckLoading, setFactCheckLoading] = useState(false);
 
   // ── Drafts drawer (tự thu gọn trên màn hình <= 1500px để nhường không gian soạn thảo rộng rãi) ──
   const [isStartingNewArticle, setIsStartingNewArticle] = useState(true);
@@ -838,6 +840,13 @@ export default function AdminStudio() {
                     setZaloText(prev => prev ? prev.trim() + '\n\n' + ev.result.zaloSnippet : ev.result.zaloSnippet);
                     showRollbackToast('Đã chèn liên kết vào Zalo OA!');
                   }
+                } else if (ev.result.action === 'apply_block_patches' && typeof ev.result.nextHtml === 'string') {
+                  if (editorRef.current?.setData) editorRef.current.setData(ev.result.nextHtml);
+                  setBodyHtml(ev.result.nextHtml);
+                  showRollbackToast(ev.result.reason || `Đã cập nhật ${ev.result.appliedCount || 1} khối nội dung trên bài viết.`);
+                } else if (ev.result.action === 'fact_check_report' && ev.result.report) {
+                  setFactCheckReport(ev.result.report);
+                  showRollbackToast(`Kiểm chứng xong: Độ tin cậy ${ev.result.report.trustScore}/100.`);
                 } else if (ev.result.action === 'insert_photo') {
                   insertPhoto(ev.result.imageUrl, ev.result.caption);
                 } else if (ev.result.action === 'draft_saved') {
@@ -1295,6 +1304,71 @@ export default function AdminStudio() {
       setChatMessages(chatMessages.slice(0, msgIdx));
       setAiPrompt(msg.text || '');
       showRollbackToast('Đã đưa bài viết về trước lượt lệnh này.');
+    }
+  };
+
+  const runFactCheck = async (useLlm = false) => {
+    const currentHtml = getEditorContent(editorRef.current, bodyHtml);
+    if (!String(title || sapo || currentHtml).trim()) {
+      showRollbackToast('Bài viết chưa có nội dung để kiểm chứng.');
+      return;
+    }
+    setFactCheckLoading(true);
+    try {
+      const res = await fetch('/api/ai/fact-check-audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          sapo,
+          bodyHtml: currentHtml,
+          attachedFiles: attachedFiles.filter((f) => f.type !== 'image').map((f) => ({
+            name: f.name,
+            rawText: (f.rawText || f.text || '').slice(0, 8000),
+            markdown: (f.markdown || '').slice(0, 8000)
+          })),
+          apiKey: apiKey || '',
+          groqApiKey: groqApiKey || '',
+          useLlm
+        })
+      }).then((r) => r.json());
+      if (res.success && res.data) {
+        setFactCheckReport(res.data);
+        showRollbackToast(`Kiểm chứng xong: ${res.data.trustScore}/100 (${res.data.counts?.contradicted || 0} sai lệch).`);
+      } else {
+        showRollbackToast(res.error || 'Không thể chạy kiểm chứng.');
+      }
+    } catch {
+      showRollbackToast('Lỗi kết nối máy chủ khi kiểm chứng.');
+    } finally {
+      setFactCheckLoading(false);
+    }
+  };
+
+  const applySuggestedFactFix = (fix) => {
+    if (!fix?.findText || !fix?.replaceWith) return;
+    const { findText, replaceWith } = fix;
+    let changed = false;
+    if (title && title.includes(findText)) {
+      setTitle(title.replaceAll(findText, replaceWith));
+      changed = true;
+    }
+    if (sapo && sapo.includes(findText)) {
+      setSapo(sapo.replaceAll(findText, replaceWith));
+      changed = true;
+    }
+    const curHtml = getEditorContent(editorRef.current, bodyHtml);
+    if (curHtml && curHtml.includes(findText)) {
+      const nextHtml = curHtml.replaceAll(findText, replaceWith);
+      if (editorRef.current?.setData) editorRef.current.setData(nextHtml);
+      setBodyHtml(nextHtml);
+      changed = true;
+    }
+    if (changed) {
+      showRollbackToast(`Đã sửa "${findText}" thành "${replaceWith}".`);
+      setTimeout(() => runFactCheck(false), 150);
+    } else {
+      showRollbackToast('Không tìm thấy cụm từ gốc trên bài để sửa tự động.');
     }
   };
 
@@ -2353,6 +2427,11 @@ export default function AdminStudio() {
             runAi={runAi}
             aiPrompt={aiPrompt}
             setAiPrompt={setAiPrompt}
+            factCheckReport={factCheckReport}
+            factCheckLoading={factCheckLoading}
+            onRunFactCheck={runFactCheck}
+            onApplyFactFix={applySuggestedFactFix}
+            onClearFactReport={() => setFactCheckReport(null)}
           />
             </>
           )}

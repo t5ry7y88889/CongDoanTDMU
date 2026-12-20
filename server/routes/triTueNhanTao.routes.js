@@ -9,7 +9,13 @@ const router = express.Router();
 const aiCtrl = require('../controllers/triTueNhanTao.controller');
 const docExportCtrl = require('../controllers/taiLieuXuatBanAI.controller');
 const editorialCtrl = require('../controllers/tacNhanBienTapAI.controller');
-const { requireStaff } = require('../middleware/auth.middleware');
+const { requireStaff, requireRole } = require('../middleware/auth.middleware');
+const {
+  getKnowledgeBaseStatus,
+  syncKnowledgeBaseFromDb,
+  searchKnowledgeBase,
+  lookupOfficialEntities
+} = require('../services/knowledgeBase.service');
 const {
   aiTelemetryMiddleware,
   getAiTelemetrySummary,
@@ -35,6 +41,42 @@ router.get('/runs', async (req, res) => {
   try {
     const runs = await getRecentAiRuns(req.query.limit || 30);
     res.json({ success: true, count: runs.length, data: runs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Kho Tri Thức AI (Hybrid RAG: MSSQL dbo.KNOWLEDGE_CHUNKS + Structured Lookup)
+router.get('/knowledge/status', async (_req, res) => {
+  try {
+    const status = await getKnowledgeBaseStatus();
+    res.json({ success: true, data: status });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/knowledge/reindex', requireRole('admin', 'editor'), async (req, res) => {
+  try {
+    const { withEmbeddings = true, apiKey = '' } = req.body || {};
+    const stats = await syncKnowledgeBaseFromDb({
+      apiKey,
+      withEmbeddings: Boolean(withEmbeddings)
+    });
+    res.json({ success: true, data: stats });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/knowledge/search', async (req, res) => {
+  try {
+    const { query = '', topK = 6, sourceTypes = null, includeInactive = false, apiKey = '' } = req.body || {};
+    const [rag, entities] = await Promise.all([
+      searchKnowledgeBase(query, { topK, sourceTypes, includeInactive, apiKey }),
+      lookupOfficialEntities(query, 'all')
+    ]);
+    res.json({ success: true, data: { ...rag, structuredEntities: entities } });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

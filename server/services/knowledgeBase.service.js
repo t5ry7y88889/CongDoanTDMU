@@ -1,0 +1,987 @@
+/**
+ * ============================================================================
+ * TDMU INSTITUTIONAL KNOWLEDGE BASE & HYBRID RAG ENGINE
+ * - Tang 1: Structured Truth Lookup truc tiep tu MSSQL (ORG, DOCUMENTS, WELFARE, SITE_SETTINGS)
+ * - Tang 2: Structured Chunking (Dieu/Khoan/Muc/H2) + dbo.KNOWLEDGE_CHUNKS + Lifecycle
+ * - Tang 3: Hybrid Retrieval (Lexical BM25 + Exact Code/Entity + Gemini Vector Cosine + RRF)
+ * ============================================================================
+ */
+
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const sql = require('mssql');
+const { loadDB } = require('../db');
+const {
+  getMssqlPool,
+  isMssqlConnected,
+  getArticlesFromDb,
+  getDocumentsFromDb,
+  getTemplatesFromDb,
+  getWelfareFromDb,
+  getOrgDataFromDb,
+  getSiteSettingsFromDb
+} = require('../mssql_db');
+const { parseDocumentBuffer } = require('./dichVuDocTaiLieu.service');
+const { getValidGeminiKey } = require('../utils/noiDungBaoChi.util');
+
+const EMBEDDING_MODELS = ['gemini-embedding-001', 'text-embedding-004'];
+
+const SOURCE_LABELS = {
+  site_setting: 'Thông tin chính thức Công đoàn TDMU',
+  org_leader: 'Cơ cấu lãnh đạo / BCH',
+  org_board: 'Ban chuyên môn',
+  org_unit: 'Tổ Công đoàn bộ phận',
+  document: 'Văn bản chỉ đạo',
+  template: 'Biểu mẫu nghiệp vụ',
+  welfare: 'Chính sách phúc lợi',
+  article: 'Tin bài đã xuất bản'
+};
+
+let memoryChunksCache = [];
+let cacheLoadedAt = 0;
+let lastSyncStats = null;
+
+function normalizeVietnamese(str) {
+  if (!str) return '';
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9/.\-\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripHtmlToPlain(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<(h[1-4]|p|div|li|tr|blockquote)[^>]*>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function sha256(text) {
+  return crypto.createHash('sha256').update(String(text || ''), 'utf8').digest('hex');
+}
+
+function tokenizeNormalized(normText) {
+  if (!normText) return [];
+  const stop = new Set([
+    'va', 'cua', 'cac', 'cho', 'trong', 'voi', 'la', 'duoc', 'co', 'de', 'mot',
+    'nhung', 'nhieu', 've', 'nhu', 'tu', 'theo', 'tai', 'ra', 'khi', 'den', 'nay',
+    'do', 'thi', 'o', 'lai', 'boi', 'da', 'se', 'dang', 'phai', 'khong', 'hay', 'nao'
+  ]);
+  return normText
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !stop.has(w));
+}
+
+/**
+ * Cat van ban theo cau truc hanh chinh Viet Nam (Chuong / Dieu / Muc I, II / doan)
+ */
+function chunkStructuredText(rawText, { maxChars = 900, minChars = 80 } = {}) {
+  const text = String(rawText || '').trim();
+  if (!text) return [];
+  if (text.length <= maxChars) {
+    return [{ sectionHeader: '', contentText: text }];
+  }
+
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const headingRegex = /^(Chương\s+[IVXLC0-9]+|Điều\s+\d+|Mục\s+[IVXLC0-9]+|[IVX]+\.\s+|\d+\.\s+[A-ZÀ-Ỹ])/i;
+  const chunks = [];
+  let currentHeader = '';
+  let buffer = [];
+  let bufferLen = 0;
+
+  const flush = () => {
+    const joined = buffer.join('\n').trim();
+    if (joined.length >= minChars || (joined.length > 0 && chunks.length === 0)) {
+      chunks.push({ sectionHeader: currentHeader, contentText: joined });
+    } else if (joined.length > 0 && chunks.length > 0) {
+      chunks[chunks.length - 1].contentText += '\n' + joined;
+    }
+    buffer = [];
+    bufferLen = 0;
+  };
+
+  for (const line of lines) {
+    if (headingRegex.test(line) && line.length <= 160) {
+      if (bufferLen >= minChars) flush();
+      currentHeader = line;
+      buffer.push(line);
+      bufferLen += line.length + 1;
+      continue;
+    }
+
+    if (bufferLen + line.length + 1 > maxChars && buffer.length > 0) {
+      flush();
+    }
+    buffer.push(line);
+    bufferLen += line.length + 1;
+  }
+  flush();
+
+  return chunks;
+}
+
+function l2Normalize(vec) {
+  if (!Array.isArray(vec) || vec.length === 0) return null;
+  let sumSq = 0;
+  for (let i = 0; i < vec.length; i++) sumSq += vec[i] * vec[i];
+  const norm = Math.sqrt(sumSq);
+  if (!norm) return null;
+  return vec.map((v) => Number((v / norm).toFixed(6)));
+}
+
+function cosineSimilarity(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) return 0;
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+  return dot;
+}
+
+async function embedSingleText(text, apiKey) {
+  const activeKey = getValidGeminiKey(apiKey);
+  if (!activeKey || !text) return null;
+
+  for (const model of EMBEDDING_MODELS) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${encodeURIComponent(activeKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: { parts: [{ text: String(text).slice(0, 3500) }] }
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const values = data?.embedding?.values;
+      if (Array.isArray(values) && values.length > 0) {
+        return { model, vector: l2Normalize(values) };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+async function tryReadLocalUploadedFile(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return '';
+  if (/^https?:\/\//i.test(fileUrl)) return '';
+  const cleanRel = fileUrl.split('?')[0].replace(/^\/+/, '');
+  if (!cleanRel) return '';
+  const baseDir = path.resolve(__dirname, '..', '..');
+  const candidates = [
+    path.join(baseDir, 'public', cleanRel),
+    path.join(baseDir, cleanRel)
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const ext = path.extname(candidate).toLowerCase();
+        if (['.docx', '.pdf', '.txt', '.md', '.xlsx', '.xls'].includes(ext)) {
+          const stat = fs.statSync(candidate);
+          if (stat.size <= 4 * 1024 * 1024) {
+            const buf = fs.readFileSync(candidate);
+            const parsed = await parseDocumentBuffer(buf, path.basename(candidate));
+            return (parsed?.markdown || parsed?.rawText || '').slice(0, 12000);
+          }
+        }
+      }
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+/**
+ * Lay Structured Ground Truth truc tiep tu MSSQL (fallback JSON neu mat ket noi)
+ */
+async function getOfficialGroundTruthSnapshot() {
+  let siteSettings = null;
+  let orgData = null;
+  let documents = [];
+  let templates = [];
+  let welfare = [];
+  let articles = [];
+
+  try {
+    const [s, o, d, t, w, a] = await Promise.all([
+      getSiteSettingsFromDb().catch(() => null),
+      getOrgDataFromDb().catch(() => null),
+      getDocumentsFromDb().catch(() => []),
+      getTemplatesFromDb().catch(() => []),
+      getWelfareFromDb().catch(() => []),
+      getArticlesFromDb({ status: 'published' }).catch(() => [])
+    ]);
+    siteSettings = s;
+    orgData = o;
+    documents = Array.isArray(d) ? d : [];
+    templates = Array.isArray(t) ? t : [];
+    welfare = Array.isArray(w) ? w : [];
+    articles = Array.isArray(a) ? a : [];
+  } catch {}
+
+  const fallback = loadDB();
+  if (!siteSettings) {
+    siteSettings = fallback.siteSettings || {
+      siteName: 'CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT',
+      hotline: '(0274) 3.815.184',
+      email: 'congdoan@tdmu.edu.vn',
+      address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'
+    };
+  }
+
+  const leaders = [];
+  const seenLeaderIds = new Set();
+  const pushLeader = (item, groupLabel) => {
+    if (!item) return;
+    const id = String(item.id || item.MaCanBo || item.code || item.name || item.HoTen || '');
+    if (!id || seenLeaderIds.has(id)) return;
+    seenLeaderIds.add(id);
+    leaders.push({
+      id,
+      code: item.code || item.MaCanBo || id,
+      name: (item.name || item.HoTen || '').trim(),
+      degree: (item.degree || item.HocVi || '').trim(),
+      role: (item.role || item.position || item.ChucVuCongDoan || item.ChucVu || '').trim(),
+      department: (item.department || item.unit || item.DonViChuyenMon || '').trim(),
+      email: (item.email || item.Email || '').trim(),
+      group: groupLabel
+    });
+  };
+
+  const boardAssignMap = new Map();
+  for (const mb of (orgData?.memberBoards || [])) {
+    const key = String(mb.memberId || '');
+    if (!key) continue;
+    const list = boardAssignMap.get(key) || [];
+    list.push(`${mb.boardName}${mb.boardRole ? ` (${mb.boardRole})` : ''}`);
+    boardAssignMap.set(key, list);
+  }
+
+  if (orgData) {
+    (orgData.cadres || []).forEach((x) => {
+      const extraBoards = boardAssignMap.get(String(x.id || '')) || [];
+      pushLeader(
+        { ...x, department: x.unit || x.department || '', extraBoards },
+        extraBoards.length ? extraBoards.join('; ') : 'Ban Chấp hành Công đoàn'
+      );
+    });
+    (orgData.standingCommittee || orgData.banThuongVu || []).forEach((x) => pushLeader(x, 'Ban Thường vụ'));
+    (orgData.executiveCommittee || orgData.banChapHanh || []).forEach((x) => pushLeader(x, 'Ban Chấp hành'));
+    (orgData.inspectionCommittee || orgData.uyBanKiemTra || []).forEach((x) => pushLeader(x, 'Ủy ban Kiểm tra'));
+    (orgData.allLeaders || orgData.leaders || []).forEach((x) => pushLeader(x, 'Cán bộ Công đoàn'));
+  }
+
+  const boards = (orgData?.specializedBoards || orgData?.boards || []).map((b, idx) => ({
+    id: String(b.id || b.MaBan || idx + 1),
+    name: (b.name || b.TenBan || '').trim(),
+    head: (b.head || b.TruongBan || '').trim(),
+    description: (b.description || b.NhiemVu || '').trim()
+  }));
+
+  const units = (orgData?.unionBranches || orgData?.units || orgData?.toCongDoan || fallback.union_branches || []).map((u, idx) => ({
+    id: String(u.id || u.MaToCongDoan || idx + 1),
+    code: (u.code || u.MaDinhDanh || '').trim(),
+    name: (u.name || u.TenToCongDoan || '').trim(),
+    leader: (u.leader || u.ToTruong || '').trim(),
+    units: (u.units || u.DonViThanhPhan || u.KhoiTrucThuoc || '').trim(),
+    email: (u.email || u.EmailLienHe || '').trim(),
+    phone: (u.phone || u.SoDienThoai || '').trim()
+  }));
+
+  return {
+    siteSettings,
+    leaders,
+    boards,
+    units,
+    documents,
+    templates,
+    welfare,
+    articles
+  };
+}
+
+/**
+ * Tra cuu chinh xac Structured Truth theo tu khoa (dung cho Tool & Fact-Check)
+ */
+async function lookupOfficialEntities(query, entityType = 'all') {
+  const snap = await getOfficialGroundTruthSnapshot();
+  const qNorm = normalizeVietnamese(query || '');
+  const tokens = tokenizeNormalized(qNorm);
+
+  const matchScore = (text) => {
+    if (!qNorm) return 1;
+    const norm = normalizeVietnamese(text);
+    if (norm.includes(qNorm)) return 10;
+    let hits = 0;
+    for (const tk of tokens) {
+      if (norm.includes(tk)) hits++;
+    }
+    return tokens.length ? (hits / tokens.length) * 6 : 0;
+  };
+
+  const out = {};
+
+  if (entityType === 'all' || entityType === 'site') {
+    out.siteSettings = snap.siteSettings;
+  }
+
+  if (entityType === 'all' || entityType === 'leaders') {
+    out.leaders = snap.leaders
+      .map((l) => ({ ...l, _score: matchScore(`${l.name} ${l.degree} ${l.role} ${l.department} ${l.code}`) }))
+      .filter((l) => !qNorm || l._score >= 2.5)
+      .sort((a, b) => b._score - a._score)
+      .slice(0, 12)
+      .map((item) => {
+        const copy = { ...item };
+        delete copy._score;
+        return copy;
+      });
+  }
+
+  if (entityType === 'all' || entityType === 'units') {
+    out.units = snap.units
+      .map((u) => ({ ...u, _score: matchScore(`${u.code} ${u.name} ${u.leader} ${u.units} ${u.email}`) }))
+      .filter((u) => !qNorm || u._score >= 2.5)
+      .sort((a, b) => b._score - a._score)
+      .slice(0, 16)
+      .map((item) => {
+        const copy = { ...item };
+        delete copy._score;
+        return copy;
+      });
+  }
+
+  if (entityType === 'all' || entityType === 'boards') {
+    out.boards = snap.boards
+      .map((b) => ({ ...b, _score: matchScore(`${b.name} ${b.head} ${b.description}`) }))
+      .filter((b) => !qNorm || b._score >= 2)
+      .sort((a, b) => b._score - a._score)
+      .slice(0, 10)
+      .map((item) => {
+        const copy = { ...item };
+        delete copy._score;
+        return copy;
+      });
+  }
+
+  if (entityType === 'all' || entityType === 'documents') {
+    out.documents = snap.documents
+      .map((d) => ({
+        id: d.id,
+        code: d.code || d.SoHieu || '',
+        title: d.title || d.TieuDe || '',
+        type: d.type || d.LoaiVanBan || '',
+        issuer: d.issuer || d.CoQuanBanHanh || '',
+        issueDate: d.issueDate || d.NgayBanHanh || '',
+        status: d.status || 'active',
+        fileUrl: d.fileUrl || d.DuongDanFile || '',
+        _score: matchScore(`${d.code || d.SoHieu} ${d.title || d.TieuDe} ${d.summary || d.TrichYeu || ''} ${d.issuer || ''}`)
+      }))
+      .filter((d) => !qNorm || d._score >= 2)
+      .sort((a, b) => b._score - a._score)
+      .slice(0, 10)
+      .map((item) => {
+        const copy = { ...item };
+        delete copy._score;
+        return copy;
+      });
+  }
+
+  if (entityType === 'all' || entityType === 'welfare') {
+    out.welfare = snap.welfare
+      .map((w) => ({
+        id: w.id,
+        code: w.code || w.SoHieu || '',
+        title: w.title || w.TieuDe || '',
+        category: w.category || '',
+        targetGroup: w.targetGroup || w.DoiTuong || '',
+        deadline: w.deadline || w.HanDangKy || '',
+        description: (w.description || w.MoTa || '').slice(0, 400),
+        _score: matchScore(`${w.code || ''} ${w.title || ''} ${w.description || ''} ${w.targetGroup || ''}`)
+      }))
+      .filter((w) => !qNorm || w._score >= 2)
+      .sort((a, b) => b._score - a._score)
+      .slice(0, 8)
+      .map((item) => {
+        const copy = { ...item };
+        delete copy._score;
+        return copy;
+      });
+  }
+
+  return out;
+}
+
+/**
+ * Xay dung toan bo danh sach chunks tu nguon du lieu that cua he thong
+ */
+async function buildAllKnowledgeChunks() {
+  const snap = await getOfficialGroundTruthSnapshot();
+  const chunks = [];
+
+  // 1. Site settings
+  const ss = snap.siteSettings || {};
+  const siteText = [
+    `Cơ quan: ${ss.siteName || 'CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT'}`,
+    `Địa chỉ chính thức: ${ss.address || 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'}`,
+    `Điện thoại / Hotline: ${ss.hotline || '(0274) 3.815.184'}`,
+    `Email chính thức: ${ss.email || 'congdoan@tdmu.edu.vn'}`,
+    ss.slogan ? `Phương châm: ${ss.slogan}` : ''
+  ].filter(Boolean).join('\n');
+  chunks.push({
+    sourceType: 'site_setting',
+    sourceId: 'official_contact',
+    chunkIndex: 0,
+    title: 'Thông tin liên hệ chính thức Công đoàn TDMU',
+    sectionHeader: 'Thông tin hành chính',
+    contentText: siteText,
+    effectiveStatus: 'active',
+    publishedDate: '',
+    metadata: { canonical: true }
+  });
+
+  // 2. Leaders
+  for (const l of snap.leaders) {
+    const text = `Cán bộ: ${l.name} (Mã: ${l.code}). Học vị: ${l.degree || 'Chưa ghi'}. Chức vụ Công đoàn: ${l.role || 'Ủy viên'}. Đơn vị chuyên môn: ${l.department || 'Trường ĐH Thủ Dầu Một'}. Khối: ${l.group}.${l.email ? ` Email: ${l.email}.` : ''}`;
+    chunks.push({
+      sourceType: 'org_leader',
+      sourceId: l.code || l.id,
+      chunkIndex: 0,
+      title: `${l.name} — ${l.role || 'Cán bộ Công đoàn'}`,
+      sectionHeader: l.group,
+      contentText: text,
+      effectiveStatus: 'active',
+      publishedDate: '',
+      metadata: { name: l.name, degree: l.degree, role: l.role, department: l.department }
+    });
+  }
+
+  // 3. Boards
+  for (const b of snap.boards) {
+    const text = `Ban chuyên môn: ${b.name}. Trưởng ban / phụ trách: ${b.head || 'Ban Thường vụ phân công'}. Nhiệm vụ: ${b.description || 'Thực hiện chức năng theo Điều lệ Công đoàn.'}`;
+    chunks.push({
+      sourceType: 'org_board',
+      sourceId: b.id,
+      chunkIndex: 0,
+      title: b.name,
+      sectionHeader: 'Ban chuyên môn',
+      contentText: text,
+      effectiveStatus: 'active',
+      publishedDate: '',
+      metadata: { head: b.head }
+    });
+  }
+
+  // 4. 16 Union Branches
+  for (const u of snap.units) {
+    const text = `Tổ Công đoàn: ${u.name}${u.code ? ` (${u.code})` : ''}. Tổ trưởng / Đại diện: ${u.leader || 'Đang kiện toàn'}. Đơn vị trực thuộc: ${u.units || 'Trường ĐH Thủ Dầu Một'}.${u.email ? ` Email: ${u.email}.` : ''}${u.phone ? ` Điện thoại: ${u.phone}.` : ''}`;
+    chunks.push({
+      sourceType: 'org_unit',
+      sourceId: u.code || u.id,
+      chunkIndex: 0,
+      title: u.name,
+      sectionHeader: 'Mạng lưới Tổ Công đoàn bộ phận',
+      contentText: text,
+      effectiveStatus: 'active',
+      publishedDate: '',
+      metadata: { code: u.code, leader: u.leader, units: u.units }
+    });
+  }
+
+  // 5. Documents (bao gom doc file dinh kem neu co)
+  for (const d of snap.documents) {
+    const code = d.code || d.SoHieu || '';
+    const title = d.title || d.TieuDe || 'Văn bản Công đoàn';
+    const summary = d.summary || d.TrichYeu || d.description || '';
+    const issuer = d.issuer || d.CoQuanBanHanh || 'Công đoàn Trường ĐH Thủ Dầu Một';
+    const issueDate = String(d.issueDate || d.NgayBanHanh || '').slice(0, 10);
+    const fileText = await tryReadLocalUploadedFile(d.fileUrl || d.DuongDanFile);
+    const headerPrefix = `[Văn bản ${code || '#' + d.id} | Ban hành: ${issueDate || 'N/A'} | Cơ quan: ${issuer}] ${title}`;
+    const fullBody = [headerPrefix, summary, fileText].filter(Boolean).join('\n');
+    const subChunks = chunkStructuredText(fullBody, { maxChars: 950 });
+    subChunks.forEach((sc, idx) => {
+      chunks.push({
+        sourceType: 'document',
+        sourceId: String(d.id || code),
+        chunkIndex: idx,
+        title: code ? `${code}: ${title}` : title,
+        sectionHeader: sc.sectionHeader || (code || 'Nội dung văn bản'),
+        contentText: idx === 0 ? sc.contentText : `${headerPrefix}\n${sc.contentText}`,
+        effectiveStatus: d.status === 'expired' || d.status === 'superseded' ? d.status : 'active',
+        publishedDate: issueDate,
+        metadata: { code, issuer, fileUrl: d.fileUrl || d.DuongDanFile || '' }
+      });
+    });
+  }
+
+  // 6. Templates
+  for (const t of snap.templates) {
+    const title = t.title || t.TenBieuMau || 'Biểu mẫu Công đoàn';
+    const text = `Biểu mẫu nghiệp vụ: ${title}. Nhóm: ${t.category || t.NhomBieuMau || 'Hành chính'}. Mô tả: ${t.description || t.MoTa || ''}. Tệp tải: ${t.fileUrl || t.DuongDanFile || ''}.`;
+    chunks.push({
+      sourceType: 'template',
+      sourceId: String(t.id),
+      chunkIndex: 0,
+      title,
+      sectionHeader: t.category || 'Biểu mẫu nghiệp vụ',
+      contentText: text,
+      effectiveStatus: 'active',
+      publishedDate: String(t.updatedAt || t.createdAt || '').slice(0, 10),
+      metadata: { fileUrl: t.fileUrl || '' }
+    });
+  }
+
+  // 7. Welfare programs (tu danh gia expired neu qua han)
+  const nowTs = Date.now();
+  for (const w of snap.welfare) {
+    const code = w.code || w.SoHieu || '';
+    const title = w.title || w.TieuDe || 'Chính sách phúc lợi';
+    const deadline = String(w.deadline || w.HanDangKy || '').slice(0, 10);
+    let eff = 'active';
+    if (deadline) {
+      const dlTs = Date.parse(deadline);
+      if (!Number.isNaN(dlTs) && dlTs < nowTs - 86400000) eff = 'expired';
+    }
+    const text = [
+      `Chương trình phúc lợi${code ? ` (${code})` : ''}: ${title}`,
+      w.targetGroup || w.DoiTuong ? `Đối tượng thụ hưởng: ${w.targetGroup || w.DoiTuong}` : '',
+      deadline ? `Thời hạn áp dụng / đăng ký: ${deadline}` : '',
+      w.issuer ? `Đơn vị ban hành: ${w.issuer}` : '',
+      stripHtmlToPlain(w.description || w.MoTa || '')
+    ].filter(Boolean).join('\n');
+
+    const subChunks = chunkStructuredText(text, { maxChars: 950 });
+    subChunks.forEach((sc, idx) => {
+      chunks.push({
+        sourceType: 'welfare',
+        sourceId: String(w.id),
+        chunkIndex: idx,
+        title: code ? `${code}: ${title}` : title,
+        sectionHeader: sc.sectionHeader || 'Chính sách phúc lợi',
+        contentText: sc.contentText,
+        effectiveStatus: eff,
+        publishedDate: String(w.issueDate || w.createdAt || '').slice(0, 10),
+        metadata: { code, deadline }
+      });
+    });
+  }
+
+  // 8. Published Articles only (KHONG dua ban nhap vao kho chan ly)
+  for (const a of snap.articles.slice(0, 60)) {
+    if (a.status && a.status !== 'published') continue;
+    const title = a.title || a.TieuDe || '';
+    const summary = a.summary || a.TomTat || '';
+    const plainBody = stripHtmlToPlain(a.content_web || a.content || a.NoiDung || '');
+    const pubDate = String(a.publishedAt || a.createdAt || '').slice(0, 10);
+    const header = `[Tin đã xuất bản #${a.id} | Ngày: ${pubDate || 'N/A'}] ${title}`;
+    const full = [header, summary, plainBody].filter(Boolean).join('\n');
+    const subChunks = chunkStructuredText(full, { maxChars: 1000 }).slice(0, 4);
+    subChunks.forEach((sc, idx) => {
+      chunks.push({
+        sourceType: 'article',
+        sourceId: String(a.id),
+        chunkIndex: idx,
+        title,
+        sectionHeader: sc.sectionHeader || 'Tin bài đã xuất bản',
+        contentText: idx === 0 ? sc.contentText : `${header}\n${sc.contentText}`,
+        effectiveStatus: 'active',
+        publishedDate: pubDate,
+        metadata: { articleId: a.id, category: a.categoryName || '' }
+      });
+    });
+  }
+
+  return chunks.map((c) => {
+    const normalizedText = normalizeVietnamese(`${c.title} ${c.sectionHeader} ${c.contentText}`);
+    return {
+      ...c,
+      normalizedText,
+      contentHash: sha256(`${c.effectiveStatus}|${c.title}|${c.sectionHeader}|${c.contentText}`)
+    };
+  });
+}
+
+async function loadChunksFromMssql() {
+  const pool = getMssqlPool();
+  if (!isMssqlConnected() || !pool) return null;
+  try {
+    const res = await pool.request().query(`
+      SELECT ChunkId, SourceType, SourceId, ChunkIndex, Title, SectionHeader,
+             ContentText, NormalizedText, EffectiveStatus, PublishedDate,
+             MetadataJson, ContentHash, EmbeddingModel, EmbeddingJson, UpdatedAt
+      FROM dbo.KNOWLEDGE_CHUNKS
+    `);
+    const rows = (res.recordset || []).map((r) => {
+      let embedding = null;
+      if (r.EmbeddingJson) {
+        try {
+          embedding = JSON.parse(r.EmbeddingJson);
+        } catch {}
+      }
+      let metadata = {};
+      if (r.MetadataJson) {
+        try {
+          metadata = JSON.parse(r.MetadataJson);
+        } catch {}
+      }
+      return {
+        chunkId: r.ChunkId,
+        sourceType: r.SourceType,
+        sourceId: r.SourceId,
+        chunkIndex: r.ChunkIndex,
+        title: r.Title,
+        sectionHeader: r.SectionHeader || '',
+        contentText: r.ContentText,
+        normalizedText: r.NormalizedText,
+        effectiveStatus: r.EffectiveStatus || 'active',
+        publishedDate: r.PublishedDate || '',
+        metadata,
+        contentHash: r.ContentHash,
+        embeddingModel: r.EmbeddingModel || null,
+        embedding,
+        updatedAt: r.UpdatedAt
+      };
+    });
+    memoryChunksCache = rows;
+    cacheLoadedAt = Date.now();
+    return rows;
+  } catch (err) {
+    console.warn('[KnowledgeBase] Cannot read dbo.KNOWLEDGE_CHUNKS:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Dong bo kho tri thuc vao MSSQL dbo.KNOWLEDGE_CHUNKS (chi re-embed khi doi contentHash)
+ */
+async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, maxNewEmbeddings = 40 } = {}) {
+  const startedAt = Date.now();
+  const builtChunks = await buildAllKnowledgeChunks();
+  const pool = getMssqlPool();
+
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let removed = 0;
+  let embeddedCount = 0;
+  const activeKey = withEmbeddings ? getValidGeminiKey(apiKey) : '';
+
+  if (isMssqlConnected() && pool) {
+    const existingRes = await pool.request().query(`
+      SELECT ChunkId, SourceType, SourceId, ChunkIndex, ContentHash, EmbeddingModel, EmbeddingJson
+      FROM dbo.KNOWLEDGE_CHUNKS
+    `);
+    const existingMap = new Map();
+    for (const row of existingRes.recordset || []) {
+      existingMap.set(`${row.SourceType}|${row.SourceId}|${row.ChunkIndex}`, row);
+    }
+
+    const activeKeys = new Set();
+
+    for (const c of builtChunks) {
+      const key = `${c.sourceType}|${c.sourceId}|${c.chunkIndex}`;
+      activeKeys.add(key);
+      const prev = existingMap.get(key);
+
+      let embeddingModel = prev?.EmbeddingModel || null;
+      let embeddingJson = prev?.EmbeddingJson || null;
+      const hashChanged = !prev || prev.ContentHash !== c.contentHash;
+
+      if ((hashChanged || !embeddingJson) && activeKey && embeddedCount < maxNewEmbeddings) {
+        const emb = await embedSingleText(`${c.title}\n${c.contentText}`, activeKey);
+        if (emb?.vector) {
+          embeddingModel = emb.model;
+          embeddingJson = JSON.stringify(emb.vector);
+          embeddedCount++;
+        }
+      }
+
+      if (!prev) {
+        await pool.request()
+          .input('SourceType', sql.NVarChar(40), c.sourceType)
+          .input('SourceId', sql.NVarChar(80), c.sourceId)
+          .input('ChunkIndex', sql.Int, c.chunkIndex)
+          .input('Title', sql.NVarChar(500), c.title.slice(0, 500))
+          .input('SectionHeader', sql.NVarChar(400), (c.sectionHeader || '').slice(0, 400))
+          .input('ContentText', sql.NVarChar(sql.MAX), c.contentText)
+          .input('NormalizedText', sql.NVarChar(sql.MAX), c.normalizedText)
+          .input('EffectiveStatus', sql.NVarChar(20), c.effectiveStatus)
+          .input('PublishedDate', sql.NVarChar(40), c.publishedDate || null)
+          .input('MetadataJson', sql.NVarChar(sql.MAX), JSON.stringify(c.metadata || {}))
+          .input('ContentHash', sql.VarChar(64), c.contentHash)
+          .input('EmbeddingModel', sql.NVarChar(80), embeddingModel)
+          .input('EmbeddingJson', sql.NVarChar(sql.MAX), embeddingJson)
+          .query(`
+            INSERT INTO dbo.KNOWLEDGE_CHUNKS
+              (SourceType, SourceId, ChunkIndex, Title, SectionHeader, ContentText, NormalizedText,
+               EffectiveStatus, PublishedDate, MetadataJson, ContentHash, EmbeddingModel, EmbeddingJson, UpdatedAt)
+            VALUES
+              (@SourceType, @SourceId, @ChunkIndex, @Title, @SectionHeader, @ContentText, @NormalizedText,
+               @EffectiveStatus, @PublishedDate, @MetadataJson, @ContentHash, @EmbeddingModel, @EmbeddingJson, SYSUTCDATETIME())
+          `);
+        inserted++;
+      } else if (hashChanged || (embeddingJson && !prev.EmbeddingJson)) {
+        await pool.request()
+          .input('ChunkId', sql.Int, prev.ChunkId)
+          .input('Title', sql.NVarChar(500), c.title.slice(0, 500))
+          .input('SectionHeader', sql.NVarChar(400), (c.sectionHeader || '').slice(0, 400))
+          .input('ContentText', sql.NVarChar(sql.MAX), c.contentText)
+          .input('NormalizedText', sql.NVarChar(sql.MAX), c.normalizedText)
+          .input('EffectiveStatus', sql.NVarChar(20), c.effectiveStatus)
+          .input('PublishedDate', sql.NVarChar(40), c.publishedDate || null)
+          .input('MetadataJson', sql.NVarChar(sql.MAX), JSON.stringify(c.metadata || {}))
+          .input('ContentHash', sql.VarChar(64), c.contentHash)
+          .input('EmbeddingModel', sql.NVarChar(80), embeddingModel)
+          .input('EmbeddingJson', sql.NVarChar(sql.MAX), embeddingJson)
+          .query(`
+            UPDATE dbo.KNOWLEDGE_CHUNKS
+            SET Title = @Title,
+                SectionHeader = @SectionHeader,
+                ContentText = @ContentText,
+                NormalizedText = @NormalizedText,
+                EffectiveStatus = @EffectiveStatus,
+                PublishedDate = @PublishedDate,
+                MetadataJson = @MetadataJson,
+                ContentHash = @ContentHash,
+                EmbeddingModel = @EmbeddingModel,
+                EmbeddingJson = @EmbeddingJson,
+                UpdatedAt = SYSUTCDATETIME()
+            WHERE ChunkId = @ChunkId
+          `);
+        updated++;
+      } else {
+        unchanged++;
+      }
+    }
+
+    // Xoa chunk mo coi
+    for (const [key, row] of existingMap.entries()) {
+      if (!activeKeys.has(key)) {
+        await pool.request()
+          .input('ChunkId', sql.Int, row.ChunkId)
+          .query('DELETE FROM dbo.KNOWLEDGE_CHUNKS WHERE ChunkId = @ChunkId');
+        removed++;
+      }
+    }
+
+    await loadChunksFromMssql();
+  } else {
+    memoryChunksCache = builtChunks.map((c, idx) => ({ ...c, chunkId: idx + 1, embedding: null }));
+    cacheLoadedAt = Date.now();
+    inserted = builtChunks.length;
+  }
+
+  lastSyncStats = {
+    totalChunks: memoryChunksCache.length,
+    inserted,
+    updated,
+    unchanged,
+    removed,
+    embeddedCount,
+    mssqlPersisted: Boolean(isMssqlConnected() && pool),
+    durationMs: Date.now() - startedAt,
+    syncedAt: new Date().toISOString()
+  };
+
+  return lastSyncStats;
+}
+
+/**
+ * Hybrid Search: Lexical BM25/Exact + Cosine Vector + RRF + Lifecycle Penalty
+ */
+async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includeInactive = false, apiKey = '' } = {}) {
+  if (!memoryChunksCache.length || Date.now() - cacheLoadedAt > 5 * 60 * 1000) {
+    const loaded = await loadChunksFromMssql();
+    if (!loaded || loaded.length === 0) {
+      await syncKnowledgeBaseFromDb({ apiKey, withEmbeddings: false });
+    }
+  }
+
+  const qRaw = String(query || '').trim();
+  const qNorm = normalizeVietnamese(qRaw);
+  const qTokens = tokenizeNormalized(qNorm);
+
+  let poolChunks = memoryChunksCache;
+  if (Array.isArray(sourceTypes) && sourceTypes.length > 0) {
+    const allowed = new Set(sourceTypes);
+    poolChunks = poolChunks.filter((c) => allowed.has(c.sourceType));
+  }
+  if (!includeInactive) {
+    poolChunks = poolChunks.filter((c) => c.effectiveStatus !== 'draft');
+  }
+
+  if (!qNorm || poolChunks.length === 0) {
+    return { query: qRaw, totalIndexed: memoryChunksCache.length, retrievalMode: 'empty', results: [] };
+  }
+
+  // 1. Lexical BM25-like + Exact Phrase + Document Code Boost
+  const docFreq = new Map();
+  for (const tk of qTokens) {
+    let df = 0;
+    for (const c of poolChunks) {
+      if (c.normalizedText.includes(tk)) df++;
+    }
+    docFreq.set(tk, df);
+  }
+  const N = poolChunks.length;
+
+  const lexicalScored = poolChunks.map((c) => {
+    let score = 0;
+    const titleNorm = normalizeVietnamese(c.title);
+
+    if (c.normalizedText.includes(qNorm)) score += 12;
+    if (titleNorm.includes(qNorm)) score += 10;
+
+    for (const tk of qTokens) {
+      const df = docFreq.get(tk) || 0;
+      const idf = Math.log((N + 1) / (df + 0.5)) + 1;
+      if (c.normalizedText.includes(tk)) {
+        score += idf * 1.8;
+        if (titleNorm.includes(tk)) score += idf * 1.4;
+      }
+    }
+
+    // Boost neu khop so hieu van ban (VD: 14/kh-cdcs)
+    const codeTokens = qNorm.match(/\b\d+\/[a-z0-9-]+\b/g) || [];
+    for (const ct of codeTokens) {
+      if (c.normalizedText.includes(ct)) score += 18;
+    }
+
+    return { chunk: c, lexScore: score };
+  }).filter((x) => x.lexScore > 0)
+    .sort((a, b) => b.lexScore - a.lexScore);
+
+  // 2. Dense Vector Cosine (neu co chunk da embed + co Gemini key)
+  const hasAnyVectors = poolChunks.some((c) => Array.isArray(c.embedding) && c.embedding.length > 0);
+  let vectorRanked = [];
+  let retrievalMode = 'lexical_hybrid';
+
+  if (hasAnyVectors && getValidGeminiKey(apiKey)) {
+    const qEmb = await embedSingleText(qRaw, apiKey);
+    if (qEmb?.vector) {
+      retrievalMode = 'hybrid_bm25_vector_rrf';
+      vectorRanked = poolChunks
+        .filter((c) => Array.isArray(c.embedding) && c.embedding.length === qEmb.vector.length)
+        .map((c) => ({ chunk: c, vecScore: cosineSimilarity(qEmb.vector, c.embedding) }))
+        .filter((x) => x.vecScore >= 0.35)
+        .sort((a, b) => b.vecScore - a.vecScore);
+    }
+  }
+
+  // 3. Reciprocal Rank Fusion (RRF) + Lifecycle Multiplier
+  const rrfK = 40;
+  const scoreMap = new Map();
+
+  lexicalScored.slice(0, 30).forEach((item, rank) => {
+    const id = `${item.chunk.sourceType}|${item.chunk.sourceId}|${item.chunk.chunkIndex}`;
+    const entry = scoreMap.get(id) || { chunk: item.chunk, rrf: 0, lexScore: item.lexScore, vecScore: 0 };
+    entry.rrf += 1 / (rrfK + rank + 1);
+    entry.lexScore = item.lexScore;
+    scoreMap.set(id, entry);
+  });
+
+  vectorRanked.slice(0, 30).forEach((item, rank) => {
+    const id = `${item.chunk.sourceType}|${item.chunk.sourceId}|${item.chunk.chunkIndex}`;
+    const entry = scoreMap.get(id) || { chunk: item.chunk, rrf: 0, lexScore: 0, vecScore: item.vecScore };
+    entry.rrf += 1 / (rrfK + rank + 1);
+    entry.vecScore = item.vecScore;
+    scoreMap.set(id, entry);
+  });
+
+  const lifecycleMultiplier = (status) => {
+    if (status === 'superseded') return 0.45;
+    if (status === 'expired') return 0.7;
+    return 1.0;
+  };
+
+  const results = [...scoreMap.values()]
+    .map((entry) => {
+      const finalScore = entry.rrf * lifecycleMultiplier(entry.chunk.effectiveStatus);
+      const label = SOURCE_LABELS[entry.chunk.sourceType] || entry.chunk.sourceType;
+      return {
+        chunkId: entry.chunk.chunkId,
+        sourceType: entry.chunk.sourceType,
+        sourceLabel: label,
+        sourceId: entry.chunk.sourceId,
+        citation: `[Nguồn: ${label} — ${entry.chunk.title}]`,
+        title: entry.chunk.title,
+        sectionHeader: entry.chunk.sectionHeader,
+        snippet: entry.chunk.contentText.slice(0, 500),
+        effectiveStatus: entry.chunk.effectiveStatus,
+        publishedDate: entry.chunk.publishedDate,
+        score: Number(finalScore.toFixed(4)),
+        lexicalScore: Number(entry.lexScore.toFixed(2)),
+        vectorScore: Number(entry.vecScore.toFixed(4))
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, Math.max(1, Math.min(20, Number(topK) || 6)));
+
+  return {
+    query: qRaw,
+    totalIndexed: memoryChunksCache.length,
+    retrievalMode,
+    results
+  };
+}
+
+async function getKnowledgeBaseStatus() {
+  if (!memoryChunksCache.length) {
+    await loadChunksFromMssql();
+  }
+  const bySource = {};
+  let withVector = 0;
+  let activeCount = 0;
+  let expiredCount = 0;
+  let latestUpdated = null;
+
+  for (const c of memoryChunksCache) {
+    bySource[c.sourceType] = (bySource[c.sourceType] || 0) + 1;
+    if (Array.isArray(c.embedding) && c.embedding.length > 0) withVector++;
+    if (c.effectiveStatus === 'active') activeCount++;
+    else expiredCount++;
+    if (c.updatedAt && (!latestUpdated || new Date(c.updatedAt) > new Date(latestUpdated))) {
+      latestUpdated = c.updatedAt;
+    }
+  }
+
+  return {
+    totalChunks: memoryChunksCache.length,
+    withVector,
+    activeCount,
+    expiredCount,
+    bySource,
+    sourceLabels: SOURCE_LABELS,
+    mssqlConnected: isMssqlConnected(),
+    lastUpdatedAt: latestUpdated,
+    lastSyncStats
+  };
+}
+
+module.exports = {
+  SOURCE_LABELS,
+  normalizeVietnamese,
+  stripHtmlToPlain,
+  chunkStructuredText,
+  getOfficialGroundTruthSnapshot,
+  lookupOfficialEntities,
+  syncKnowledgeBaseFromDb,
+  searchKnowledgeBase,
+  getKnowledgeBaseStatus
+};

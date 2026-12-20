@@ -82,7 +82,12 @@ export default function StudioCopilotSidebar({
   insertPhotoLinksToChannel,
   runAi,
   aiPrompt,
-  setAiPrompt
+  setAiPrompt,
+  factCheckReport,
+  factCheckLoading,
+  onRunFactCheck,
+  onApplyFactFix,
+  onClearFactReport
 }) {
   const currentAgent = AGENT_PROFILES[activeChannel] || AGENT_PROFILES.web;
   const [sourcePanelOpen, setSourcePanelOpen] = useState(false);
@@ -155,6 +160,77 @@ export default function StudioCopilotSidebar({
               </button>
             </div>
           </div>
+
+          {/* Layer 1b: Grounded Fact-Check Bar (3-way verification against MSSQL + Dossier) */}
+          {activeChannel === 'web' && onRunFactCheck && (
+            <div style={{ background: '#FFFFFF', borderBottom: '1px solid #E2E8F0', padding: '8px 12px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#002855', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                  <span>Kiểm chứng Đúng/Sai</span>
+                </span>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  <button
+                    type="button"
+                    disabled={factCheckLoading}
+                    onClick={() => onRunFactCheck(false)}
+                    style={{ background: '#F7F8FA', border: '1px solid #CBD5E1', color: '#002855', borderRadius: '5px', padding: '3px 8px', fontSize: '11px', fontWeight: '700', cursor: factCheckLoading ? 'wait' : 'pointer' }}
+                    title="Đối chiếu trực tiếp với CSDL TDMU và tài liệu đính kèm"
+                  >
+                    {factCheckLoading ? 'Đang soát...' : 'Soát CSDL'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={factCheckLoading}
+                    onClick={() => onRunFactCheck(true)}
+                    style={{ background: '#002855', border: '1px solid #002855', color: '#FFFFFF', borderRadius: '5px', padding: '3px 8px', fontSize: '11px', fontWeight: '700', cursor: factCheckLoading ? 'wait' : 'pointer' }}
+                    title="Đối chiếu sâu bằng Hybrid RAG + AI"
+                  >
+                    Soát sâu
+                  </button>
+                </div>
+              </div>
+
+              {factCheckReport && (
+                <div style={{ marginTop: '8px', maxHeight: '170px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', padding: '4px 8px', borderRadius: '5px', background: factCheckReport.counts?.contradicted ? '#FEF2F2' : '#F0FDF4', border: `1px solid ${factCheckReport.counts?.contradicted ? '#FECACA' : '#BBF7D0'}` }}>
+                    <strong style={{ color: factCheckReport.counts?.contradicted ? '#991B1B' : '#166534' }}>
+                      Tin cậy {factCheckReport.trustScore}/100 ({factCheckReport.counts?.contradicted || 0} sai · {factCheckReport.counts?.unsupported || 0} thiếu nguồn)
+                    </strong>
+                    {onClearFactReport && (
+                      <button type="button" aria-label="Đóng bảng kiểm chứng" onClick={onClearFactReport} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '11px', padding: '0 2px' }}>
+                        <i className="fa-solid fa-xmark" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  {(factCheckReport.findings || []).map((f) => {
+                    const isErr = f.status === 'CONTRADICTED' || f.status === 'OUTDATED';
+                    const isWarn = f.status === 'UNSUPPORTED';
+                    return (
+                      <div key={f.id} style={{ fontSize: '11px', padding: '6px 8px', borderRadius: '5px', background: isErr ? '#FEF2F2' : (isWarn ? '#FFFBEB' : '#F8FAFC'), border: `1px solid ${isErr ? '#FECACA' : (isWarn ? '#FDE68A' : '#E2E8F0')}` }}>
+                        <div style={{ fontWeight: '700', color: isErr ? '#991B1B' : (isWarn ? '#92400E' : '#166534') }}>
+                          {isErr ? 'Sai lệch' : (isWarn ? 'Thiếu nguồn' : 'Khớp nguồn')}: {f.claim}
+                        </div>
+                        <div style={{ color: '#334155', marginTop: '2px', lineHeight: 1.4 }}>{f.evidence}</div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '3px', gap: '6px' }}>
+                          <span style={{ fontSize: '10px', color: '#475569' }}>{f.sourceRef}</span>
+                          {f.suggestedFix && onApplyFactFix && (
+                            <button
+                              type="button"
+                              onClick={() => onApplyFactFix(f.suggestedFix)}
+                              style={{ background: '#002855', color: '#FFFFFF', border: 'none', borderRadius: '4px', padding: '2px 7px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                            >
+                              Sửa ngay
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Layer 1: Collapsible Source Dossier & Autopilot synthesis drawer */}
           <div style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
@@ -725,9 +801,10 @@ export default function StudioCopilotSidebar({
                 ))}
 
                 {(activeChannel === 'web' || activeChannel === 'schedule') && [
-                  { icon: 'fa-spell-check', label: 'Rà soát chính tả', action: () => runAi('Rà soát chuẩn mực ngữ pháp và chính tả toàn bài') },
-                  { icon: 'fa-align-left', label: 'Rút gọn súc tích', action: () => runAi('Rút gọn bài viết cho súc tích, giữ nguyên số liệu chính xác') },
-                  { icon: 'fa-table', label: 'Đọc kinh phí Excel', action: () => runAi('Đọc file Excel dự toán kinh phí') }
+                  { icon: 'fa-shield-halved', label: 'Kiểm chứng Đúng/Sai', action: () => runAi('Hãy gọi verify_article_facts kiểm chứng toàn bộ tên cán bộ, chức vụ, địa chỉ và số liệu trong bài viết') },
+                  { icon: 'fa-quote-left', label: 'Chèn hộp trích dẫn', action: () => runAi('Tra chức vụ chính xác từ CSDL TDMU và chèn 1 khối hộp trích dẫn phát biểu nổi bật vào bài bằng insert_design_block') },
+                  { icon: 'fa-rectangle-list', label: 'Chèn hộp chính sách', action: () => runAi('Tóm tắt đối tượng, thời hạn và đầu mối liên hệ thành 1 khối policy_box chèn vào bài viết') },
+                  { icon: 'fa-table', label: 'Chèn bảng từ Excel', action: () => runAi('Đọc dữ liệu kinh phí hoặc số liệu từ file đính kèm và chèn bảng chuẩn vào bài bằng insert_design_block') }
                 ].map(chip => (
                   <button key={chip.label} type="button" onClick={() => { setQuickChipsOpen(false); chip.action(); }} style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', color: '#1E293B', cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                     <i className={`fa-solid ${chip.icon}`} style={{ color: '#002855' }} aria-hidden="true" /> {chip.label}

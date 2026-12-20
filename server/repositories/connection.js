@@ -17,7 +17,7 @@ const sqlConfig = {
 
 let mssqlPool = null;
 let connected = false;
-let mssqlConnecting = false;
+let mssqlInitPromise = null;
 let mssqlRetryTimer = null;
 
 function scheduleMssqlRetry() {
@@ -30,22 +30,27 @@ function scheduleMssqlRetry() {
 }
 
 async function initMssqlConnection() {
-  if (mssqlConnecting || connected) return;
-  mssqlConnecting = true;
-  try {
-    mssqlPool = await sql.connect(sqlConfig);
-    connected = true;
-    console.log('====================================================');
-    console.log('🟢 MICROSOFT SQL SERVER V2 LIVE CONNECTED!');
-    console.log(`🗄️ Database: ${sqlConfig.database} @ ${serverName} (Port ${sqlConfig.port})`);
-    console.log('====================================================');
-  } catch (err) {
-    connected = false;
-    console.log(`🟡 Operating in JSON DB Fallback mode: ${err.message}`);
-    scheduleMssqlRetry();
-  } finally {
-    mssqlConnecting = false;
-  }
+  if (connected && mssqlPool) return mssqlPool;
+  if (mssqlInitPromise) return mssqlInitPromise;
+  mssqlInitPromise = (async () => {
+    try {
+      mssqlPool = await sql.connect(sqlConfig);
+      connected = true;
+      console.log('====================================================');
+      console.log('🟢 MICROSOFT SQL SERVER V2 LIVE CONNECTED!');
+      console.log(`🗄️ Database: ${sqlConfig.database} @ ${serverName} (Port ${sqlConfig.port})`);
+      console.log('====================================================');
+      return mssqlPool;
+    } catch (err) {
+      connected = false;
+      console.log(`🟡 Operating in JSON DB Fallback mode: ${err.message}`);
+      scheduleMssqlRetry();
+      return null;
+    } finally {
+      mssqlInitPromise = null;
+    }
+  })();
+  return mssqlInitPromise;
 }
 
 initMssqlConnection();

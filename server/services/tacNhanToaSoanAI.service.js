@@ -6,7 +6,23 @@ const { createGoogleGenerativeAI } = require('@ai-sdk/google');
 const { parseDocumentBuffer, fixVietnameseFont } = require('./dichVuDocTaiLieu.service');
 const { exportToWord, exportToPdf } = require('./dichVuXuatFile.service');
 const { isGeminiQuotaExhausted, callGroqAPI } = require('./dichVuAI.service');
-const { loadDB } = require('../db');
+const { loadDB, saveDB } = require('../db');
+const { insertArticleToDb, updateArticleInDb } = require('../mssql_db');
+const { getChannelCredentials } = require('./dichVuCauHinhKenh.service');
+const {
+  lookupOfficialEntities,
+  searchKnowledgeBase
+} = require('./knowledgeBase.service');
+const { verifyArticleFacts } = require('./factVerification.service');
+const {
+  parseHtmlToBlocks,
+  summarizeDocumentOutline,
+  applyBlockPatches,
+  buildQuoteBoxHtml,
+  buildPolicyBoxHtml,
+  buildDataTableHtml,
+  buildPhotoPairHtml
+} = require('../utils/documentBlocks.util');
 
 /**
  * Thư mục lưu trữ tệp xuất bản
@@ -27,19 +43,164 @@ function createNewsroomTools(agentContext, onToolStatus) {
   } = agentContext;
 
   return {
-    // ── 1. Đọc bài viết hiện tại trên Editor ─────────────────────────────────────
+    // ── 1. Đọc dàn ý & chỉ số toàn bài viết (không cắt cụt 3.000 ký tự) ──────────
     read_current_article: tool({
-      description: 'Đọc tiêu đề, sapo, toàn bộ HTML nội dung và danh sách ảnh hiện có trên trình soạn thảo.',
+      description: 'Đọc tiêu đề, sapo, dàn ý toàn bộ các khối B1..Bn và thống kê ảnh hiện có trên trình soạn thảo.',
       parameters: z.object({}),
       execute: async () => {
-        if (onToolStatus) onToolStatus('read_current_article', 'Đang đọc nội dung bài viết trên editor...');
+        if (onToolStatus) onToolStatus('read_current_article', 'Đang đọc dàn ý toàn bộ bài viết...');
+        const blocks = parseHtmlToBlocks(article.bodyHtml || '');
         return {
           title: article.title || '',
           sapo: article.sapo || '',
-          bodyLength: (article.bodyHtml || '').length,
-          bodyPreview: (article.bodyHtml || '').slice(0, 3000),
+          totalBlocks: blocks.length,
+          outline: blocks.map((b) => ({ blockId: b.blockId, tag: b.tag, preview: b.preview })),
           wordCount: (article.bodyHtml || '').replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length,
           photosCount: eventPhotos.length
+        };
+      }
+    }),
+
+    // ── 1b. Đọc chi tiết toàn văn các khối cụ thể B1..Bn ─────────────────────────
+    read_document_blocks: tool({
+      description: 'Đọc nguyên văn HTML của một hoặc nhiều khối theo mã blockId (ví dụ: ["B3", "B4"]) hoặc toàn bài khi cần biên tập sâu.',
+      parameters: z.object({
+        blockIds: z.array(z.string()).optional().describe('Danh sách mã block cần đọc (để trống nếu muốn đọc toàn bộ danh sách block)')
+      }),
+      execute: async ({ blockIds } = {}) => {
+        if (onToolStatus) onToolStatus('read_document_blocks', 'Đang đọc chi tiết các khối bài viết...');
+        const blocks = parseHtmlToBlocks(article.bodyHtml || '');
+        const wanted = Array.isArray(blockIds) && blockIds.length > 0
+          ? new Set(blockIds.map((id) => String(id).toUpperCase()))
+          : null;
+        const selected = wanted
+          ? blocks.filter((b) => wanted.has(b.blockId.toUpperCase()))
+          : blocks.slice(0, 40);
+        return {
+          totalBlocks: blocks.length,
+          blocks: selected.map((b) => ({ blockId: b.blockId, tag: b.tag, html: b.html }))
+        };
+      }
+    }),
+
+    // ── 1c. Tra cứu chính xác CSDL chính thức TDMU (Structured Truth) ────────────
+    lookup_official_info: tool({
+      description: 'Tra cứu chính xác từ CSDL chính thức Công đoàn TDMU: tên & chức vụ Ban Chấp hành, 16 Tổ Công đoàn, 6 Ban chuyên môn, Kho văn bản, Phúc lợi và địa chỉ/hotline chính thức.',
+      parameters: z.object({
+        query: z.string().describe('Từ khóa tra cứu (tên cán bộ, tên Tổ CĐ, số hiệu văn bản, hoặc "địa chỉ")'),
+        entityType: z.enum(['all', 'leaders', 'units', 'boards', 'documents', 'welfare', 'site']).optional().describe('Loại thực thể cần tra cứu')
+      }),
+      execute: async ({ query, entityType = 'all' }) => {
+        if (onToolStatus) onToolStatus('lookup_official_info', `Đang tra CSDL TDMU cho "${query}"...`);
+        return await lookupOfficialEntities(query, entityType);
+      }
+    }),
+
+    // ── 1d. Truy xuất Kho Tri Thức Hybrid RAG (BM25 + Vector + Hiệu lực) ─────────
+    search_knowledge_base: tool({
+      description: 'Tìm kiếm ngữ nghĩa + từ khóa trong Kho Tri Thức Công đoàn TDMU (Văn bản, Nghị quyết, Chính sách phúc lợi, Tin bài đã xuất bản) kèm trích dẫn nguồn và trạng thái hiệu lực.',
+      parameters: z.object({
+        query: z.string().describe('Câu hỏi hoặc nội dung cần tra cứu trong kho tri thức TDMU'),
+        topK: z.number().optional().describe('Số kết quả tối đa (mặc định 5)')
+      }),
+      execute: async ({ query, topK = 5 }) => {
+        if (onToolStatus) onToolStatus('search_knowledge_base', `Đang tìm trong Kho Tri Thức TDMU: "${query.slice(0, 40)}"...`);
+        return await searchKnowledgeBase(query, { topK: Math.min(10, topK || 5) });
+      }
+    }),
+
+    // ── 1e. Kiểm chứng Đúng/Sai 3 chiều (CSDL TDMU + Văn bản + Hồ sơ nguồn) ──────
+    verify_article_facts: tool({
+      description: 'Kiểm chứng sự thật toàn bộ bài viết hiện tại đối chiếu với CSDL Công đoàn TDMU (chức vụ lãnh đạo, địa chỉ, hotline, số hiệu văn bản) và hồ sơ sự kiện đính kèm.',
+      parameters: z.object({}),
+      execute: async () => {
+        if (onToolStatus) onToolStatus('verify_article_facts', 'Đang đối chiếu Đúng/Sai với CSDL TDMU và tài liệu gốc...');
+        const report = await verifyArticleFacts({
+          title: article.title || '',
+          sapo: article.sapo || '',
+          bodyHtml: article.bodyHtml || '',
+          attachedFiles,
+          useLlm: false
+        });
+        return {
+          action: 'fact_check_report',
+          report
+        };
+      }
+    }),
+
+    // ── 1f. Vá/Sửa chính xác theo mã khối blockId (Patch Blocks an toàn) ─────────
+    patch_article_blocks: tool({
+      description: 'Chỉnh sửa, chèn thêm hoặc xóa các khối cụ thể của bài viết bằng mã blockId (B1, B2...) thay vì tìm thay chuỗi mù. Luôn ưu tiên dùng tool này khi sửa đoạn văn, thêm mục mới hoặc tái cấu trúc bài.',
+      parameters: z.object({
+        patches: z.array(z.object({
+          op: z.enum(['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend']),
+          blockId: z.string().optional().describe('Mã khối B1, B2... (bắt buộc với replace, insert_after, insert_before, delete)'),
+          html: z.string().optional().describe('Mã HTML chuẩn cho khối mới/thay thế')
+        })),
+        reason: z.string().optional().describe('Tóm tắt lý do chỉnh sửa để hiển thị cho biên tập viên')
+      }),
+      execute: async ({ patches, reason }) => {
+        if (onToolStatus) onToolStatus('patch_article_blocks', `Đang áp dụng ${patches.length} chỉnh sửa cấu trúc bài viết...`);
+        const applied = applyBlockPatches(article.bodyHtml || '', patches);
+        if (applied.appliedCount > 0) {
+          article.bodyHtml = applied.nextHtml;
+        }
+        return {
+          action: 'apply_block_patches',
+          nextHtml: applied.nextHtml,
+          appliedCount: applied.appliedCount,
+          changes: applied.changes,
+          reason: reason || 'Cập nhật cấu trúc bài viết theo yêu cầu biên tập'
+        };
+      }
+    }),
+
+    // ── 1g. Chèn khối thiết kế báo chí chuẩn TDMU DESIGN.md ─────────────────────
+    insert_design_block: tool({
+      description: 'Thiết kế và chèn khối bố cục báo chí chuẩn Công đoàn TDMU: hộp trích dẫn phát biểu (quote_box), hộp tóm tắt chính sách/hạn chót (policy_box), bảng số liệu (data_table), hoặc cụm ảnh (photo_pair).',
+      parameters: z.object({
+        blockType: z.enum(['quote_box', 'policy_box', 'data_table', 'photo_pair']),
+        afterBlockId: z.string().optional().describe('Chèn sau mã khối B1, B2... (để trống sẽ chèn cuối bài)'),
+        speaker: z.string().optional(),
+        role: z.string().optional(),
+        quote: z.string().optional(),
+        title: z.string().optional(),
+        deadline: z.string().optional(),
+        target: z.string().optional(),
+        contact: z.string().optional(),
+        steps: z.array(z.string()).optional(),
+        caption: z.string().optional(),
+        headers: z.array(z.string()).optional(),
+        rows: z.array(z.array(z.string())).optional(),
+        photos: z.array(z.object({ url: z.string(), caption: z.string().optional() })).optional()
+      }),
+      execute: async (params) => {
+        if (onToolStatus) onToolStatus('insert_design_block', `Đang dựng khối thiết kế ${params.blockType}...`);
+        let html = '';
+        if (params.blockType === 'quote_box') {
+          html = buildQuoteBoxHtml(params);
+        } else if (params.blockType === 'policy_box') {
+          html = buildPolicyBoxHtml(params);
+        } else if (params.blockType === 'data_table') {
+          html = buildDataTableHtml(params);
+        } else if (params.blockType === 'photo_pair') {
+          html = buildPhotoPairHtml({
+            photos: params.photos?.length ? params.photos : eventPhotos.slice(0, 2).map((p) => ({ url: p.url, caption: p.caption }))
+          });
+        }
+        if (!html) return { error: 'Thiếu dữ liệu để dựng khối thiết kế.' };
+        const patch = params.afterBlockId
+          ? [{ op: 'insert_after', blockId: params.afterBlockId, html }]
+          : [{ op: 'append', html }];
+        const applied = applyBlockPatches(article.bodyHtml || '', patch);
+        article.bodyHtml = applied.nextHtml;
+        return {
+          action: 'apply_block_patches',
+          nextHtml: applied.nextHtml,
+          appliedCount: applied.appliedCount,
+          changes: applied.changes,
+          reason: `Chèn khối thiết kế báo chí (${params.blockType})`
         };
       }
     }),
@@ -362,16 +523,17 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }),
       execute: async ({ channel: _channel = 'facebook' }) => {
         if (onToolStatus) onToolStatus('insert_channel_links', 'Đang trích xuất liên kết bài viết & tài liệu...');
-        const articleUrl = article.id 
-          ? `http://localhost:3000/bai-viet.html?id=${article.id}` 
-          : 'http://localhost:3000/bai-viet.html';
+        const publicDomain = (getChannelCredentials()?.web?.domain || process.env.PUBLIC_BASE_URL || 'https://congdoan.tdmu.edu.vn').replace(/\/+$/, '');
+        const articleUrl = article.id
+          ? `${publicDomain}/bai-viet?id=${article.id}`
+          : `${publicDomain}/tin-tuc`;
 
         const docFiles = (attachedFiles || []).filter(f => f.type !== 'image');
         const docLinks = docFiles.map(f => {
           const url = f.url || `/api/documents/download/${f.id || encodeURIComponent(f.name)}`;
           return {
             name: f.name,
-            url: url.startsWith('http') ? url : `http://localhost:3000${url.startsWith('/') ? '' : '/'}${url}`
+            url: url.startsWith('http') ? url : `${publicDomain}${url.startsWith('/') ? '' : '/'}${url}`
           };
         });
 
@@ -475,37 +637,282 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }
     }),
 
-    // ── 17. Lưu bản thảo bài viết ──────────────────────────────────────────────
+    // ── 17. Lưu bản thảo bài viết THẬT vào MSSQL & JSON ─────────────────────────
     save_draft: tool({
-      description: 'Lưu trữ bản thảo hiện tại vào Cơ sở dữ liệu và cập nhật Tủ Bản Thảo.',
+      description: 'Lưu bản thảo hiện tại vào Cơ sở dữ liệu MSSQL thật và cập nhật Tủ bản thảo.',
       parameters: z.object({}),
       execute: async () => {
-        if (onToolStatus) onToolStatus('save_draft', 'Đang lưu bản thảo vào Cơ sở dữ liệu...');
-        
-        let savedId = Date.now();
+        if (onToolStatus) onToolStatus('save_draft', 'Đang lưu bản thảo vào Cơ sở dữ liệu MSSQL...');
+        const payload = {
+          title: article.title || 'Bản thảo mới',
+          summary: article.sapo || '',
+          content: article.bodyHtml || '',
+          status: article.status || 'draft'
+        };
+        let savedId = article.id || null;
+        let persistedToMssql = false;
         try {
-          const db = await loadDB();
-          const newArt = {
-            id: savedId,
-            tieu_de: article.title || 'Bản thảo mới',
-            tom_tat: article.sapo || '',
-            noi_dung_web: article.bodyHtml || '',
-            trang_thai: 'draft',
-            created_at: new Date().toISOString()
-          };
-          db.articles = db.articles || [];
-          db.articles.unshift(newArt);
-        } catch {}
+          if (savedId) {
+            const updated = await updateArticleInDb(savedId, payload);
+            if (updated) persistedToMssql = true;
+          } else {
+            const created = await insertArticleToDb(payload);
+            if (created?.id) {
+              savedId = created.id;
+              article.id = savedId;
+              persistedToMssql = true;
+            }
+          }
+        } catch (err) {
+          console.warn('[Agent save_draft MSSQL warning]:', err.message);
+        }
+
+        if (!persistedToMssql) {
+          try {
+            const db = loadDB();
+            db.articles = db.articles || [];
+            if (!savedId) savedId = Date.now();
+            const existingIdx = db.articles.findIndex((a) => String(a.id) === String(savedId));
+            const record = {
+              id: savedId,
+              title: payload.title,
+              summary: payload.summary,
+              content: payload.content,
+              status: payload.status,
+              updatedAt: new Date().toISOString()
+            };
+            if (existingIdx >= 0) db.articles[existingIdx] = { ...db.articles[existingIdx], ...record };
+            else db.articles.unshift({ ...record, createdAt: record.updatedAt });
+            saveDB(db);
+          } catch {}
+        }
 
         return {
           action: 'draft_saved',
           articleId: savedId,
+          persistedToMssql,
           savedAt: new Date().toLocaleTimeString('vi-VN'),
-          message: 'Bản thảo đã được lưu trữ an toàn.'
+          message: persistedToMssql
+            ? `Đã lưu bản thảo #${savedId} vào cơ sở dữ liệu MSSQL.`
+            : `Đã lưu bản thảo #${savedId} vào bộ nhớ cục bộ.`
         };
       }
     })
   };
+}
+
+/**
+ * Groq OpenAI-Compatible Tool-Calling Loop (giu nguyen kha nang sua bai & tra DB khi Gemini 429)
+ */
+const GROQ_TOOL_SCHEMAS = [
+  {
+    type: 'function',
+    function: {
+      name: 'lookup_official_info',
+      description: 'Tra cứu chính xác CSDL Công đoàn TDMU (cán bộ BCH, 16 Tổ CĐ, văn bản, phúc lợi, địa chỉ/hotline).',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+          entityType: { type: 'string', enum: ['all', 'leaders', 'units', 'boards', 'documents', 'welfare', 'site'] }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_knowledge_base',
+      description: 'Tìm kiếm Hybrid RAG trong Kho Tri Thức Công đoàn TDMU kèm trích dẫn nguồn và hiệu lực.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+          topK: { type: 'number' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'verify_article_facts',
+      description: 'Kiểm chứng Đúng/Sai bài viết đối chiếu CSDL TDMU và tài liệu gốc.',
+      parameters: { type: 'object', properties: {} }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_document_blocks',
+      description: 'Đọc toàn văn HTML các khối B1..Bn của bài viết.',
+      parameters: {
+        type: 'object',
+        properties: {
+          blockIds: { type: 'array', items: { type: 'string' } }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'patch_article_blocks',
+      description: 'Sửa, chèn hoặc xóa các khối bài viết theo mã blockId (B1, B2...).',
+      parameters: {
+        type: 'object',
+        properties: {
+          patches: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                op: { type: 'string', enum: ['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend'] },
+                blockId: { type: 'string' },
+                html: { type: 'string' }
+              },
+              required: ['op']
+            }
+          },
+          reason: { type: 'string' }
+        },
+        required: ['patches']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'insert_design_block',
+      description: 'Chèn khối thiết kế chuẩn TDMU (quote_box, policy_box, data_table, photo_pair).',
+      parameters: {
+        type: 'object',
+        properties: {
+          blockType: { type: 'string', enum: ['quote_box', 'policy_box', 'data_table', 'photo_pair'] },
+          afterBlockId: { type: 'string' },
+          speaker: { type: 'string' },
+          role: { type: 'string' },
+          quote: { type: 'string' },
+          title: { type: 'string' },
+          deadline: { type: 'string' },
+          target: { type: 'string' },
+          contact: { type: 'string' },
+          steps: { type: 'array', items: { type: 'string' } },
+          caption: { type: 'string' },
+          headers: { type: 'array', items: { type: 'string' } },
+          rows: { type: 'array', items: { type: 'array', items: { type: 'string' } } }
+        },
+        required: ['blockType']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'find_and_replace',
+      description: 'Tìm và thay thế chính xác 1 cụm từ, tên, chức vụ hoặc ngày tháng sai trên bài viết.',
+      parameters: {
+        type: 'object',
+        properties: {
+          findText: { type: 'string' },
+          replaceWith: { type: 'string' },
+          scope: { type: 'string', enum: ['all', 'body', 'sapo', 'title'] }
+        },
+        required: ['findText', 'replaceWith']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_headline',
+      description: 'Cập nhật tiêu đề bài viết.',
+      parameters: { type: 'object', properties: { newHeadline: { type: 'string' } }, required: ['newHeadline'] }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_sapo',
+      description: 'Cập nhật đoạn mở bài Sapo.',
+      parameters: { type: 'object', properties: { newSapo: { type: 'string' } }, required: ['newSapo'] }
+    }
+  }
+];
+
+async function runGroqToolCallingFallback({ groqApiKey, systemPrompt, messages, tools, emit }) {
+  const convo = [
+    { role: 'system', content: systemPrompt },
+    ...(Array.isArray(messages) ? messages : [])
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: String(m.text || m.content || '').trim()
+      }))
+      .filter((m) => m.content.length > 0)
+  ];
+  if (convo.length <= 1) return false;
+
+  let produced = false;
+  for (let step = 0; step < 4; step++) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${groqApiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: convo,
+        tools: GROQ_TOOL_SCHEMAS,
+        tool_choice: 'auto',
+        temperature: 0.25,
+        max_tokens: 1600
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const msg = data?.choices?.[0]?.message;
+    if (!msg) break;
+
+    if (Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0) {
+      convo.push({ role: 'assistant', content: msg.content || '', tool_calls: msg.tool_calls });
+      for (const tc of msg.tool_calls) {
+        const name = tc.function?.name;
+        let args = {};
+        try {
+          args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+        } catch {}
+        emit('tool-call', { toolName: name, toolCallId: tc.id, args });
+        let result = { error: `Không hỗ trợ tool ${name}` };
+        if (tools[name] && typeof tools[name].execute === 'function') {
+          try {
+            result = await tools[name].execute(args);
+          } catch (toolErr) {
+            result = { error: toolErr.message };
+          }
+        }
+        produced = true;
+        emit('tool-result', { toolName: name, toolCallId: tc.id, result });
+        convo.push({
+          role: 'tool',
+          tool_call_id: tc.id,
+          content: JSON.stringify(result).slice(0, 6000)
+        });
+      }
+      continue;
+    }
+
+    if (msg.content && msg.content.trim()) {
+      produced = true;
+      emit('text-delta', { delta: fixVietnameseFont(msg.content.trim()) });
+    }
+    break;
+  }
+
+  return produced;
 }
 
 /**
@@ -549,12 +956,12 @@ QUY TẮC BẮT BUỘC:
 Bạn không chỉ trả lời bằng lời nói, mà BẠN CÓ ĐẦY ĐỦ CÁC CÔNG CỤ (TOOLS) ĐỂ TRỰC TIẾP HÀNH ĐỘNG.
 
 NGUYÊN TẮC HOẠT ĐỘNG TỰ HÀNH (AUTONOMOUS REACT):
-1. Khi người dùng yêu cầu sửa ngày tháng, sửa số liệu cụ thể, đổi từ A thành B, sửa lỗi chính tả: BẮT BUỘC gọi tool "find_and_replace" với findText và replaceWith chính xác.
-2. Khi người dùng yêu cầu kiểm tra tài liệu nguồn (Excel, Word): Hãy chủ động gọi tool "read_document", "extract_financial_data" hoặc "search_sources".
-3. Khi người dùng yêu cầu chỉnh sửa, viết lại: Hãy chủ động gọi tool "rewrite_selection", "update_headline", "update_sapo", "replace_block" hoặc "insert_block".
-4. Khi người dùng yêu cầu xuất file Word hoặc PDF: Hãy lập tức gọi tool "export_word_document" hoặc "export_pdf_document".
-5. Khi người dùng yêu cầu rà soát chất lượng bài: Gọi tool "audit_journalism_compliance".
-6. Sau khi công cụ hoàn tất hành động, hãy giải thích ngắn gọn, trang trọng kết quả cho người dùng.
+1. Khi kiểm tra thông tin cán bộ, chức vụ, 16 Tổ Công đoàn, văn bản hay chính sách phúc lợi: BẮT BUỘC gọi "lookup_official_info" hoặc "search_knowledge_base" trước — TUYỆT ĐỐI KHÔNG tự bịa tên, chức vụ hay số hiệu văn bản.
+2. Khi người dùng yêu cầu kiểm tra đúng/sai hoặc soát lỗi sự thật: BẮT BUỘC gọi "verify_article_facts".
+3. Khi sửa đoạn văn, thêm mục mới, xóa đoạn hoặc thiết kế lại bố cục: Ưu tiên dùng "patch_article_blocks" theo mã khối B1..Bn (gọi "read_document_blocks" nếu cần đọc toàn văn khối đó) và "insert_design_block" (quote_box, policy_box, data_table, photo_pair). Dùng "find_and_replace" khi đổi chính xác 1 từ/ngày/số liệu trên toàn bài.
+4. Khi người dùng yêu cầu kiểm tra tài liệu sự kiện đính kèm (Excel, Word): Gọi "read_document", "extract_financial_data" hoặc "search_sources".
+5. Khi người dùng yêu cầu xuất file Word/PDF hoặc lưu nháp: Gọi "export_word_document", "export_pdf_document" hoặc "save_draft".
+6. Sau khi công cụ hoàn tất, báo ngắn gọn đúng những gì đã đối chiếu/chỉnh sửa kèm nguồn trích dẫn nếu có.
 
 Phong cách ứng xử: Chuyên nghiệp, nhã nhặn, tôn trọng chuẩn mực đạo đức báo chí Công đoàn Việt Nam.`;
   }
@@ -566,11 +973,12 @@ Phong cách ứng xử: Chuyên nghiệp, nhã nhặn, tôn trọng chuẩn mự
     return;
   }
 
+  const docOutline = summarizeDocumentOutline(context.article?.bodyHtml || '');
   const dynamicInstructions = `${systemInstruction}
-${context.selectedText ? `\n[VĂN BẢN ĐANG ĐƯỢC CHỌN TRÊN CANVAS (SELECTED TEXT)]: "${context.selectedText}"\nNếu người dùng yêu cầu sửa, rút gọn, trau chuốt hoặc viết lại đoạn này, BẮT BUỘC bạn phải gọi tool "rewrite_selection" với targetText là đoạn trên và revisedText là đoạn mới do bạn trau chuốt.` : ''}
+${context.selectedText ? `\n[VĂN BẢN ĐANG ĐƯỢC CHỌN TRÊN CANVAS (SELECTED TEXT)]: "${context.selectedText}"\nNếu người dùng yêu cầu sửa, rút gọn, trau chuốt hoặc viết lại đoạn này, BẮT BUỘC gọi tool "rewrite_selection" với targetText là đoạn trên và revisedText là đoạn mới.` : ''}
 ${context.article?.title ? `\n[TIÊU ĐỀ BÀI BÁO HIỆN TẠI]: "${context.article.title}"` : ''}
 ${context.article?.sapo ? `\n[ĐOẠN MỞ BÀI SAPO HIỆN TẠI]: "${context.article.sapo}"` : ''}
-${context.article?.bodyHtml ? `\n[NỘI DUNG BÀI HIỆN TẠI]: ${(context.article.bodyHtml).slice(0, 3000)}...` : ''}`;
+\n[DÀN Ý ĐẦY ĐỦ CÁC KHỐI BÀI VIẾT (B1..Bn)]:\n${docOutline}`;
 
   const errorReasons = [];
 
@@ -632,16 +1040,6 @@ ${context.article?.bodyHtml ? `\n[NỘI DUNG BÀI HIỆN TẠI]: ${(context.arti
               toolCallId: part.toolCallId,
               result: toolOutput
             });
-            if (part.toolName === 'find_and_replace' && toolOutput?.findText) {
-              emit('tool-result', {
-                toolName: 'replace_block',
-                result: {
-                  action: 'replace_block',
-                  headingTarget: toolOutput.findText,
-                  newBlockHtml: toolOutput.replaceWith || ''
-                }
-              });
-            }
           } else if (part.type === 'text-delta') {
             const delta = part.text || part.textDelta || '';
             if (delta) {
@@ -667,9 +1065,21 @@ ${context.article?.bodyHtml ? `\n[NỘI DUNG BÀI HIỆN TẠI]: ${(context.arti
     }
   }
 
-  // 2. Fallback sang Groq Cloud LLM nếu Gemini không khả dụng
+  // 2. Fallback sang Groq Cloud LLM CO HO TRO TOOL CALLING (llama-3.3-70b-versatile)
   if (activeGroq && lastUserMsg.trim()) {
     try {
+      const groqOk = await runGroqToolCallingFallback({
+        groqApiKey: activeGroq,
+        systemPrompt: dynamicInstructions,
+        messages,
+        tools,
+        emit
+      });
+      if (groqOk) {
+        emit('finish', { success: true });
+        return;
+      }
+
       const groqReply = await callGroqAPI(lastUserMsg, dynamicInstructions, activeGroq, {
         requireJson: false,
         maxTokens: 1500,

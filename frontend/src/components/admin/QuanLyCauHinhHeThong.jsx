@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import RowActionMenu from '../common/RowActionMenu';
 import QuanLyBanners from './QuanLyBanners';
+import QuanLyKhoTriThucAI from './QuanLyKhoTriThucAI';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
@@ -235,6 +236,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
           { id: 'notices', label: 'Thông báo nhanh', icon: 'fa-bullhorn', count: notices.length },
           { id: 'links', label: 'Liên kết ngoài', icon: 'fa-globe', count: links.length },
           { id: 'categories', label: 'Chuyên mục tin tức', icon: 'fa-folder-tree', count: categories.length },
+          { id: 'knowledge', label: 'Kho tri thức AI', icon: 'fa-database' },
           { id: 'site', label: 'Cấu hình chung', icon: 'fa-gear' }
         ].map(t => (
           <button
@@ -279,6 +281,8 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
           <QuanLyBanners embedded />
         </div>
       )}
+
+      {subTab === 'knowledge' && <QuanLyKhoTriThucAI />}
 
       {/* ── SUBTAB 1: THÔNG BÁO NHANH ──────────────────────────────── */}
       {subTab === 'notices' && (

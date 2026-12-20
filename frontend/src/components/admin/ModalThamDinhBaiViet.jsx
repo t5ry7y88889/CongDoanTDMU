@@ -15,13 +15,42 @@ export default function ModalThamDinhBaiViet({
   const [submitting, setSubmitting] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(article?.status || 'draft');
   const [prevArticleKey, setPrevArticleKey] = useState(article?.id ?? null);
+  const [factReport, setFactReport] = useState(null);
+  const [checkingFacts, setCheckingFacts] = useState(false);
 
   if (article && article.id !== prevArticleKey) {
     setPrevArticleKey(article.id);
     setReviewNotes(article.reviewNotes || article.ghi_chu_kiem_duyet || '');
     setActiveChannelTab('web');
     setCurrentStatus(article.status || (article.isDraft ? 'draft' : 'published'));
+    setFactReport(null);
   }
+
+  const handleRunFactCheck = async () => {
+    if (!article) return;
+    setCheckingFacts(true);
+    try {
+      const res = await fetch('/api/ai/fact-check-audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: article.title || '',
+          sapo: article.summary || article.sapo || '',
+          bodyHtml: article.content || article.content_web || '',
+          useLlm: false
+        })
+      }).then((r) => r.json());
+      if (res.success && res.data) {
+        setFactReport(res.data);
+      } else {
+        notify(res.error || 'Không thể chạy kiểm chứng bài viết.');
+      }
+    } catch {
+      notify('Lỗi kết nối máy chủ khi kiểm chứng.');
+    } finally {
+      setCheckingFacts(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -699,7 +728,71 @@ export default function ModalThamDinhBaiViet({
                 </div>
               </div>
 
-              {/* Khối 2: Lời Phê Của Biên Tập Viên & Quick Presets */}
+              {/* Khối 1b: Kiểm chứng thông tin tự động so với CSDL TDMU */}
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} /> Kiểm chứng CSDL TDMU
+                  </div>
+                  <button
+                    type="button"
+                    disabled={checkingFacts}
+                    onClick={handleRunFactCheck}
+                    style={{
+                      background: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      color: '#002855',
+                      borderRadius: '5px',
+                      padding: '4px 9px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      cursor: checkingFacts ? 'wait' : 'pointer'
+                    }}
+                  >
+                    {checkingFacts ? 'Đang soát...' : (factReport ? 'Soát lại' : 'Kiểm chứng')}
+                  </button>
+                </div>
+
+                {!factReport ? (
+                  <div style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.45 }}>
+                    Đối chiếu tự động tên &amp; chức danh BCH, địa chỉ, hotline và số hiệu văn bản với cơ sở dữ liệu trường.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', background: factReport.counts?.contradicted ? '#FEF2F2' : '#F0FDF4', border: `1px solid ${factReport.counts?.contradicted ? '#FECACA' : '#BBF7D0'}`, borderRadius: '6px', padding: '6px 10px' }}>
+                      <strong style={{ color: factReport.counts?.contradicted ? '#991B1B' : '#166534' }}>
+                        Độ tin cậy: {factReport.trustScore}/100
+                      </strong>
+                      <span style={{ fontSize: '11px', color: '#334155' }}>
+                        {factReport.counts?.contradicted || 0} sai · {factReport.counts?.unsupported || 0} thiếu nguồn · {factReport.counts?.verified || 0} khớp
+                      </span>
+                    </div>
+                    {(factReport.findings || []).slice(0, 5).map((f) => {
+                      const isErr = f.status === 'CONTRADICTED' || f.status === 'OUTDATED';
+                      const isWarn = f.status === 'UNSUPPORTED';
+                      return (
+                        <div key={f.id} style={{ fontSize: '11.5px', padding: '6px 8px', borderRadius: '5px', background: isErr ? '#FEF2F2' : (isWarn ? '#FFFBEB' : '#F8FAFC'), border: `1px solid ${isErr ? '#FECACA' : (isWarn ? '#FDE68A' : '#E2E8F0')}` }}>
+                          <div style={{ fontWeight: '700', color: isErr ? '#991B1B' : (isWarn ? '#92400E' : '#166534') }}>
+                            {isErr ? 'Sai lệch' : (isWarn ? 'Cần xác nhận' : 'Đã xác thực')}: {f.claim}
+                          </div>
+                          <div style={{ color: '#334155', marginTop: '2px', lineHeight: 1.4 }}>{f.evidence}</div>
+                          {isErr && (
+                            <button
+                              type="button"
+                              onClick={() => applyQuickPreset(`Sửa lại thông tin: ${f.claim} (${f.evidence})`)}
+                              style={{ marginTop: '4px', background: 'none', border: 'none', padding: 0, color: '#002855', fontSize: '11px', fontWeight: '700', textDecoration: 'underline', cursor: 'pointer' }}
+                            >
+                              + Chèn vào lời phê yêu cầu sửa
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Khối 2: Lời phê của biên tập viên */}
               <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <i className="fa-solid fa-pen-nib" style={{ color: '#002855' }} /> Lời phê & yêu cầu chỉnh sửa

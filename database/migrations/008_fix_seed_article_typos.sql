@@ -15,12 +15,16 @@ BEGIN
 END;
 
 IF OBJECT_ID('dbo.ARTICLE_VARIANTS', 'U') IS NOT NULL
+  AND COL_LENGTH('dbo.ARTICLE_VARIANTS', 'Title') IS NOT NULL
+  AND COL_LENGTH('dbo.ARTICLE_VARIANTS', 'Content') IS NOT NULL
 BEGIN
-  UPDATE dbo.ARTICLE_VARIANTS
-  SET
-    Title = REPLACE(Title, N'Thủ Dầy Một', N'Thủ Dầu Một'),
-    Content = REPLACE(Content, N'Thủ Dầy Một', N'Thủ Dầu Một')
-  WHERE
-    Title LIKE N'%Thủ Dầy Một%'
-    OR Content LIKE N'%Thủ Dầy Một%';
+  EXEC(N'
+    UPDATE dbo.ARTICLE_VARIANTS
+    SET
+      Title = REPLACE(Title, N''Thủ Dầy Một'', N''Thủ Dầu Một''),
+      Content = REPLACE(Content, N''Thủ Dầy Một'', N''Thủ Dầu Một'')
+    WHERE
+      Title LIKE N''%Thủ Dầy Một%''
+      OR Content LIKE N''%Thủ Dầy Một%'';
+  ');
 END;

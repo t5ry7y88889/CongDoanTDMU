@@ -1,5 +1,6 @@
 const { loadDB } = require('../db');
 const { insertArticleToDb } = require('../mssql_db');
+const { verifyArticleFacts } = require('../services/factVerification.service');
 const { fixVietnameseFont } = require('../services/dichVuDocTaiLieu.service');
 const {
   GoogleGenAI,
@@ -811,75 +812,52 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
 }
 
 async function auditFactCheck(req, res) {
-  const { content, factSheet, apiKey } = req.body;
-  const activeKey = getValidGeminiKey(apiKey);
+  const {
+    title = '',
+    sapo = '',
+    content = '',
+    bodyHtml = '',
+    attachedFiles = [],
+    sourceText = '',
+    factSheet = null,
+    apiKey = '',
+    groqApiKey = '',
+    useLlm = true
+  } = req.body || {};
 
-  if (!content) {
+  const targetHtml = bodyHtml || content;
+  if (!String(targetHtml || title || sapo).trim()) {
     return res.status(400).json({ success: false, error: 'Nội dung bài viết rỗng!' });
   }
 
-  const rawEvidence = `BẢNG SỰ THẬT ĐÃ DUYỆT (FACT SHEET):
-${JSON.stringify(factSheet || {}, null, 2)}
-
-BÀI BÁO CẦN THẨM ĐỊNH (DRAFT CONTENT):
-"""
-${content.replace(/<[^>]*>/g, ' ').slice(0, 3000)}
-"""`;
-
-  const systemPrompt = `BẠN LÀ TRƯỞNG BAN KIỂM CHỨNG & THẨM ĐỊNH NỘI DUNG CÔNG ĐOÀN TDMU.
-Nhiệm vụ của bạn là đối chiếu bản thảo bài viết với Bảng sự thật (Fact Sheet) để phát hiện sai sót, số liệu sai lệch hoặc thông tin suy đoán không có cơ sở.
-
-ĐÁNH GIÁ 4 TIÊU CHÍ:
-1. Độ chính xác dữ liệu (Fact Accuracy): Soát thời gian, địa điểm, đại biểu, số lượng người tham dự, kinh phí.
-2. Tuân thủ văn phong Công đoàn (Tone & Style): Chuẩn mực hành chính, không giật gân, ngôn từ tôn vinh người lao động.
-3. Cấu trúc báo chí (Journalistic Structure): Tiêu đề, Sapo 5W1H, các đoạn phân tích, trích dẫn.
-4. Phát hiện ảo giác (Hallucination Detection): Liệu bài viết có tự chế đại biểu hay số liệu nằm ngoài Fact Sheet không?
-
-TRẢ VỀ JSON DUY NHẤT:
-{
-  "overallScore": 96,
-  "factMatchPercentage": 98,
-  "checks": [
-    { "name": "Độ chính xác dữ liệu & Fact Match", "score": "98/100", "status": "pass" },
-    { "name": "Văn phong chuẩn mực Công đoàn TDMU", "score": "95/100", "status": "pass" },
-    { "name": "Thể thức báo chí & Sapo 5W1H", "score": "96/100", "status": "pass" },
-    { "name": "Kiểm soát ảo giác & số liệu vô căn cứ", "score": "97/100", "status": "pass" }
-  ],
-  "verifiedFacts": [
-    "Thời gian và địa điểm hoàn toàn trùng khớp với Fact Sheet",
-    "Đơn vị tổ chức và đại biểu tham dự chính xác"
-  ],
-  "warnings": [
-    "Khuyến nghị rà soát thêm trích dẫn phát biểu của lãnh đạo trước khi xuất bản chính thức."
-  ]
-}`;
-
-  if (!activeKey) {
-    return res.status(400).json({
-      success: false,
-      error: 'Chưa cấu hình Gemini API Key để thẩm định đối chiếu Fact Sheet.'
-    });
-  }
-
   try {
-    const ai = new GoogleGenAI({ apiKey: activeKey });
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: systemPrompt + '\n\n' + rawEvidence,
-      config: { responseMimeType: 'application/json' }
+    const mergedSource = [
+      sourceText || '',
+      factSheet ? JSON.stringify(factSheet) : ''
+    ].filter(Boolean).join('\n\n');
+
+    const report = await verifyArticleFacts({
+      title,
+      sapo,
+      bodyHtml: targetHtml,
+      attachedFiles: Array.isArray(attachedFiles) ? attachedFiles : [],
+      sourceText: mergedSource,
+      apiKey,
+      groqApiKey,
+      useLlm: useLlm !== false
     });
 
-    const parsed = extractJsonFromText(response.text);
     return res.json({
       success: true,
-      source: 'Google Gemini 2.5 Flash Fact-Check Auditor',
-      audit: parsed
+      source: report.llmUsed ? 'TDMU Grounded Verification + Hybrid RAG + LLM' : 'TDMU Deterministic Grounded Verification (MSSQL)',
+      data: report,
+      audit: report
     });
   } catch (err) {
     console.error('Fact check audit error:', err);
-    return res.status(502).json({
+    return res.status(500).json({
       success: false,
-      error: 'Lỗi thẩm định bài viết: ' + err.message
+      error: 'Lỗi kiểm chứng thông tin bài viết: ' + err.message
     });
   }
 }
