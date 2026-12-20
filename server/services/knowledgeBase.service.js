@@ -667,10 +667,42 @@ async function loadChunksFromMssql() {
   }
 }
 
+async function batchEmbedTexts(texts, apiKey) {
+  const activeKey = getValidGeminiKey(apiKey);
+  if (!activeKey || !Array.isArray(texts) || texts.length === 0) return null;
+
+  for (const model of EMBEDDING_MODELS) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(activeKey)}`;
+      const requests = texts.map((t) => ({
+        model: `models/${model}`,
+        content: { parts: [{ text: String(t || '').slice(0, 3000) }] }
+      }));
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requests }),
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (Array.isArray(data?.embeddings) && data.embeddings.length === texts.length) {
+        return {
+          model,
+          vectors: data.embeddings.map((e) => l2Normalize(e?.values))
+        };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 /**
  * Dong bo kho tri thuc vao MSSQL dbo.KNOWLEDGE_CHUNKS (chi re-embed khi doi contentHash)
  */
-async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, maxNewEmbeddings = 40 } = {}) {
+async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, maxNewEmbeddings = 250 } = {}) {
   const startedAt = Date.now();
   const builtChunks = await buildAllKnowledgeChunks();
   const pool = getMssqlPool();
@@ -692,6 +724,35 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
       existingMap.set(`${row.SourceType}|${row.SourceId}|${row.ChunkIndex}`, row);
     }
 
+    // Batch-embed cac chunk moi hoac bi thay doi contentHash (lo 20 chunk/request)
+    const pendingEmbedKeys = [];
+    for (const c of builtChunks) {
+      const key = `${c.sourceType}|${c.sourceId}|${c.chunkIndex}`;
+      const prev = existingMap.get(key);
+      const hashChanged = !prev || prev.ContentHash !== c.contentHash;
+      if ((hashChanged || !prev?.EmbeddingJson) && activeKey && pendingEmbedKeys.length < maxNewEmbeddings) {
+        pendingEmbedKeys.push({ key, text: `${c.title}\n${c.contentText}` });
+      }
+    }
+
+    const newlyEmbeddedMap = new Map();
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < pendingEmbedKeys.length; i += BATCH_SIZE) {
+      const batch = pendingEmbedKeys.slice(i, i + BATCH_SIZE);
+      const batchRes = await batchEmbedTexts(batch.map((b) => b.text), activeKey);
+      if (batchRes?.vectors) {
+        batch.forEach((b, idx) => {
+          if (batchRes.vectors[idx]) {
+            newlyEmbeddedMap.set(b.key, {
+              model: batchRes.model,
+              json: JSON.stringify(batchRes.vectors[idx])
+            });
+            embeddedCount++;
+          }
+        });
+      }
+    }
+
     const activeKeys = new Set();
 
     for (const c of builtChunks) {
@@ -702,14 +763,10 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
       let embeddingModel = prev?.EmbeddingModel || null;
       let embeddingJson = prev?.EmbeddingJson || null;
       const hashChanged = !prev || prev.ContentHash !== c.contentHash;
-
-      if ((hashChanged || !embeddingJson) && activeKey && embeddedCount < maxNewEmbeddings) {
-        const emb = await embedSingleText(`${c.title}\n${c.contentText}`, activeKey);
-        if (emb?.vector) {
-          embeddingModel = emb.model;
-          embeddingJson = JSON.stringify(emb.vector);
-          embeddedCount++;
-        }
+      const freshEmb = newlyEmbeddedMap.get(key);
+      if (freshEmb) {
+        embeddingModel = freshEmb.model;
+        embeddingJson = freshEmb.json;
       }
 
       if (!prev) {
