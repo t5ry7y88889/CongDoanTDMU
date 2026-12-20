@@ -341,7 +341,7 @@ const HoSoCaNhan = () => {
                 <span
                   style={{
                     display: 'inline-block',
-                    background: '#EFF6FF',
+                    background: '#F7F8FA',
                     color: '#002855',
                     border: '1px solid #BFDBFE',
                     borderRadius: '4px',
@@ -446,7 +446,7 @@ const HoSoCaNhan = () => {
                 <div className="row g-3">
                   <div className="col-md-6">
                     <label htmlFor="profileFullName" className="form-label fw-semibold small">
-                      Họ và tên <span className="text-danger">*</span>
+                      Họ và tên <span className="required-mark">*</span>
                     </label>
                     <input
                       id="profileFullName"
@@ -497,7 +497,7 @@ const HoSoCaNhan = () => {
                   </div>
                   <div className="col-12">
                     <label htmlFor="profileBranch" className="form-label fw-semibold small">
-                      Tổ Công đoàn trực thuộc <span className="text-danger">*</span>
+                      Tổ Công đoàn trực thuộc <span className="required-mark">*</span>
                     </label>
                     <select
                       id="profileBranch"
@@ -543,7 +543,7 @@ const HoSoCaNhan = () => {
               <form onSubmit={handleChangePassword} style={{ maxWidth: '480px' }}>
                 <div className="mb-3">
                   <label htmlFor="secOldPwd" className="form-label fw-semibold small">
-                    Mật khẩu hiện tại <span className="text-danger">*</span>
+                    Mật khẩu hiện tại <span className="required-mark">*</span>
                   </label>
                   <input
                     id="secOldPwd"
@@ -557,7 +557,7 @@ const HoSoCaNhan = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="secNewPwd" className="form-label fw-semibold small">
-                    Mật khẩu mới <span className="text-danger">*</span>
+                    Mật khẩu mới <span className="required-mark">*</span>
                   </label>
                   <input
                     id="secNewPwd"
@@ -573,7 +573,7 @@ const HoSoCaNhan = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="secConfirmPwd" className="form-label fw-semibold small">
-                    Nhập lại mật khẩu mới <span className="text-danger">*</span>
+                    Nhập lại mật khẩu mới <span className="required-mark">*</span>
                   </label>
                   <input
                     id="secConfirmPwd"

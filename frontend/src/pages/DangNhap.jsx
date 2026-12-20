@@ -272,7 +272,7 @@ const DangNhap = () => {
                 <form onSubmit={handleLogin}>
                   <div className="mb-3">
                     <label htmlFor="loginEmail" className="auth-label">
-                      Email cán bộ / đoàn viên <span className="text-danger">*</span>
+                      Email cán bộ / đoàn viên <span className="required-mark">*</span>
                     </label>
                     <input
                       id="loginEmail"
@@ -289,7 +289,7 @@ const DangNhap = () => {
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label htmlFor="loginPassword" className="auth-label mb-0">
-                        Mật khẩu <span className="text-danger">*</span>
+                        Mật khẩu <span className="required-mark">*</span>
                       </label>
                       <button
                         type="button"
@@ -354,7 +354,7 @@ const DangNhap = () => {
                   <div className="row g-3 mb-2">
                     <div className="col-md-6">
                       <label htmlFor="regFullName" className="auth-label">
-                        Họ và tên <span className="text-danger">*</span>
+                        Họ và tên <span className="required-mark">*</span>
                       </label>
                       <input
                         id="regFullName"
@@ -368,7 +368,7 @@ const DangNhap = () => {
                     </div>
                     <div className="col-md-6">
                       <label htmlFor="regEmail" className="auth-label">
-                        Email công vụ TDMU <span className="text-danger">*</span>
+                        Email công vụ TDMU <span className="required-mark">*</span>
                       </label>
                       <input
                         id="regEmail"
@@ -393,7 +393,7 @@ const DangNhap = () => {
                     </div>
                     <div className="col-md-6">
                       <label htmlFor="regBranch" className="auth-label">
-                        Tổ Công đoàn cơ sở <span className="text-danger">*</span>
+                        Tổ Công đoàn cơ sở <span className="required-mark">*</span>
                       </label>
                       <select
                         id="regBranch"
@@ -410,7 +410,7 @@ const DangNhap = () => {
                     </div>
                     <div className="col-md-6">
                       <label htmlFor="regPassword" className="auth-label">
-                        Mật khẩu <span className="text-danger">*</span>
+                        Mật khẩu <span className="required-mark">*</span>
                       </label>
                       <input
                         id="regPassword"
@@ -426,7 +426,7 @@ const DangNhap = () => {
                     </div>
                     <div className="col-md-6">
                       <label htmlFor="regPasswordConfirm" className="auth-label">
-                        Nhập lại mật khẩu <span className="text-danger">*</span>
+                        Nhập lại mật khẩu <span className="required-mark">*</span>
                       </label>
                       <input
                         id="regPasswordConfirm"

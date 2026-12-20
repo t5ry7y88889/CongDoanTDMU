@@ -217,7 +217,7 @@ const LienHe = () => {
               <div className="row g-3">
                 <div className="col-md-6">
                   <label htmlFor="fbSenderName" className="form-label small fw-bold">
-                    Họ và tên đoàn viên / viên chức <span className="text-danger">*</span>
+                    Họ và tên đoàn viên / viên chức <span className="required-mark">*</span>
                   </label>
                   <input
                     id="fbSenderName"
@@ -232,7 +232,7 @@ const LienHe = () => {
                 </div>
                 <div className="col-md-6">
                   <label htmlFor="fbUnit" className="form-label small fw-bold">
-                    Tổ Công đoàn / Đơn vị công tác <span className="text-danger">*</span>
+                    Tổ Công đoàn / Đơn vị công tác <span className="required-mark">*</span>
                   </label>
                   <input
                     id="fbUnit"
@@ -247,7 +247,7 @@ const LienHe = () => {
                 </div>
                 <div className="col-md-6">
                   <label htmlFor="fbEmail" className="form-label small fw-bold">
-                    Email nhận phản hồi <span className="text-danger">*</span>
+                    Email nhận phản hồi <span className="required-mark">*</span>
                   </label>
                   <input
                     id="fbEmail"
@@ -294,7 +294,7 @@ const LienHe = () => {
                 </div>
                 <div className="col-12">
                   <label htmlFor="fbTitle" className="form-label small fw-bold">
-                    Tiêu đề ý kiến <span className="text-danger">*</span>
+                    Tiêu đề ý kiến <span className="required-mark">*</span>
                   </label>
                   <input
                     id="fbTitle"
@@ -309,7 +309,7 @@ const LienHe = () => {
                 </div>
                 <div className="col-12">
                   <label htmlFor="fbContent" className="form-label small fw-bold">
-                    Nội dung chi tiết <span className="text-danger">*</span>
+                    Nội dung chi tiết <span className="required-mark">*</span>
                   </label>
                   <textarea
                     id="fbContent"
@@ -372,7 +372,7 @@ const LienHe = () => {
 
             {loadingFeedbacks ? (
               <div className="text-center py-4" style={{ color: '#475569' }}>
-                <div className="spinner-border spinner-border-sm text-primary mb-2" role="status" />
+                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#002855' }} role="status" />
                 <div className="small">Đang tải danh sách ý kiến...</div>
               </div>
             ) : publicFeedbacks.length === 0 ? (

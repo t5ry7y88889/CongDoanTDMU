@@ -1742,6 +1742,15 @@ blockquote,
   color: var(--tdmu-gold-on-navy);
 }
 
+.required-mark {
+  color: #B91C1C;
+  font-weight: 700;
+}
+
+.btn-tdmu-danger-text {
+  color: #B91C1C;
+}
+
 @media (max-width: 575.98px) {
   .news-row-item {
     flex-direction: column;

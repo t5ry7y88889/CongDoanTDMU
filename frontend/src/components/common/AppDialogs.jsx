@@ -5,7 +5,7 @@ const TOAST_STYLES = {
   success: { accent: '#15803D', bg: '#F0FDF4', border: '#BBF7D0', icon: 'fa-circle-check', label: 'Thành công' },
   error: { accent: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', icon: 'fa-circle-exclamation', label: 'Thông báo lỗi' },
   warning: { accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A', icon: 'fa-triangle-exclamation', label: 'Lưu ý' },
-  info: { accent: '#002855', bg: '#EFF6FF', border: '#BFDBFE', icon: 'fa-circle-info', label: 'Thông tin' }
+  info: { accent: '#002855', bg: '#F7F8FA', border: '#CBD5E1', icon: 'fa-circle-info', label: 'Thông tin' }
 };
 
 export default function AppDialogs() {
@@ -209,7 +209,7 @@ export default function AppDialogs() {
                   width: '32px',
                   height: '32px',
                   borderRadius: '6px',
-                  background: activeConfirm.danger ? '#FEF2F2' : '#EFF6FF',
+                  background: activeConfirm.danger ? '#FEF2F2' : '#F7F8FA',
                   color: activeConfirm.danger ? '#B91C1C' : '#002855',
                   display: 'inline-flex',
                   alignItems: 'center',

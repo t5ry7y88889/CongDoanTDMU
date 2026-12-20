@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { formatViDate } from '../utils/formatDate';
 
 const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) => {
   useEffect(() => {
@@ -89,15 +90,15 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
                       >
                         {item.title}
                       </Link>
-                      <div className="small mt-1" style={{ fontSize: '11.5px', color: '#475569' }}>
-                        {item.date ? String(item.date).slice(0, 10) : 'Gần đây'}
+                      <div className="small mt-1" style={{ fontSize: '12px', color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                        {formatViDate(item.date) || 'Gần đây'}
                       </div>
                     </div>
                   </div>
                   {onRemoveBookmark && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-link text-danger position-absolute top-0 end-0 p-2"
+                      className="btn btn-sm btn-link btn-tdmu-danger-text position-absolute top-0 end-0 p-2"
                       onClick={() => onRemoveBookmark(item.id || item.article_id)}
                       aria-label={`Bỏ lưu ${item.title}`}
                     >
