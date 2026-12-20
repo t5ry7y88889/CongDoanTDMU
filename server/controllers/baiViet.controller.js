@@ -152,7 +152,7 @@ async function createArticle(req, res) {
       title: cleanTitle.slice(0, 250),
       summary: (rawData.summary || rawData.sapo || cleanTitle).trim(),
       content: rawData.content || rawData.noi_dung || cleanTitle,
-      image: rawData.image || rawData.featuredImage || 'images/banner.jpg',
+      image: rawData.image || rawData.featuredImage || '/uploads/thumbs/art_3_cover.jpg',
       categoryId: catId,
       authorId: parseInt(req.user?.id, 10) || 1,
       author: rawData.author || req.user?.ho_ten || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một',

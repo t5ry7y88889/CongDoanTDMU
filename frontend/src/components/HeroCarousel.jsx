@@ -44,7 +44,7 @@ const HeroCarousel = () => {
                 const formatted = topList.map((a) => ({
                   id: a.id,
                   articleId: a.id,
-                  image: a.thumbImage || a.image || '/images/banner.jpg',
+                  image: a.thumbImage || a.image || '/uploads/thumbs/art_3_cover.jpg',
                   title: a.title,
                   subtitle: a.summary
                     ? a.summary.length > 140

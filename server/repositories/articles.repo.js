@@ -60,7 +60,7 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
           a.MaTacGia AS authorId,
           COALESCE(ns.HoVaTen, u.HoTen, N'Ban Thường Vụ') AS author,
           a.TomTat AS summary,${bodyColumns}
-          COALESCE(a.HinhAnhDaiDien, 'images/banner.jpg') AS image,
+          COALESCE(a.HinhAnhDaiDien, '/uploads/thumbs/art_3_cover.jpg') AS image,
           a.TrangThai AS status,
           CASE 
             WHEN a.TrangThai = 'published' THEN N'Đã Xuất Bản'
@@ -157,7 +157,7 @@ async function getArticleByIdFromDb(id) {
           a.NoiDungFB AS fbCaption,
           a.NoiDungZalo AS noi_dung_zalo,
           a.NoiDungZalo AS zaloText,
-          COALESCE(a.HinhAnhDaiDien, 'images/banner.jpg') AS image,
+          COALESCE(a.HinhAnhDaiDien, '/uploads/thumbs/art_3_cover.jpg') AS image,
           a.TrangThai AS status,
           CASE 
             WHEN a.TrangThai = 'published' THEN N'Đã Xuất Bản'
@@ -223,9 +223,13 @@ async function insertArticleToDb(data) {
       req.input('authorId', sql.Int, authId);
       req.input('summary', sql.NVarChar, (data.summary || cleanTitle).trim());
       req.input('content', sql.NVarChar, data.content || cleanTitle);
-      let safeImage = data.image || 'images/banner.jpg';
-      if (typeof safeImage === 'string' && (safeImage.startsWith('data:image/') || safeImage.length > 490)) {
-        safeImage = safeImage.startsWith('data:image/') ? 'images/banner.jpg' : safeImage.slice(0, 490);
+      let safeImage = data.image || '/uploads/thumbs/art_3_cover.jpg';
+      if (typeof safeImage === 'string' && safeImage.startsWith('data:image/')) {
+        const { persistBase64Photo } = require('../utils/noiDungBaoChi.util');
+        const persisted = persistBase64Photo({ url: safeImage });
+        safeImage = (persisted?.url && !persisted.url.startsWith('data:')) ? persisted.url : '/uploads/thumbs/art_3_cover.jpg';
+      } else if (typeof safeImage === 'string' && safeImage.length > 490) {
+        safeImage = safeImage.slice(0, 490);
       }
       req.input('image', sql.VarChar, safeImage);
       req.input('status', sql.VarChar, data.status || 'draft');
@@ -288,7 +292,13 @@ async function updateArticleInDb(id, data) {
 
       let safeUpdateImage = data.image || null;
       if (typeof safeUpdateImage === 'string' && (safeUpdateImage.startsWith('data:image/') || safeUpdateImage.length > 490)) {
-        safeUpdateImage = safeUpdateImage.startsWith('data:image/') ? 'images/banner.jpg' : safeUpdateImage.slice(0, 490);
+        if (typeof safeUpdateImage === 'string' && safeUpdateImage.startsWith('data:image/')) {
+          const { persistBase64Photo } = require('../utils/noiDungBaoChi.util');
+          const persisted = persistBase64Photo({ url: safeUpdateImage });
+          safeUpdateImage = (persisted?.url && !persisted.url.startsWith('data:')) ? persisted.url : '/uploads/thumbs/art_3_cover.jpg';
+        } else {
+          safeUpdateImage = safeUpdateImage.slice(0, 490);
+        }
       }
 
       const req = new sql.Request(transaction);
@@ -332,7 +342,7 @@ async function updateArticleInDb(id, data) {
         insertReq.input('authorId', sql.Int, data.authorId || 1);
         insertReq.input('summary', sql.NVarChar, data.summary || data.title || '');
         insertReq.input('content', sql.NVarChar, data.content || '');
-        insertReq.input('image', sql.VarChar, safeUpdateImage || 'images/banner.jpg');
+        insertReq.input('image', sql.VarChar, safeUpdateImage || '/uploads/thumbs/art_3_cover.jpg');
         insertReq.input('status', sql.VarChar, data.status || 'draft');
         insertReq.input('isAiGenerated', sql.Bit, data.isAiGenerated ? 1 : 0);
         insertReq.input('aiPrompt', sql.NVarChar, data.aiPrompt || null);

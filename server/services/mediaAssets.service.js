@@ -14,6 +14,23 @@ function computeSha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
+async function getMediaAssetByHash(sha256Hash) {
+  try {
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (!pool || !pool.connected || !sha256Hash) return null;
+    const res = await pool.request()
+      .input('hash', sql.VarChar(64), sha256Hash)
+      .query(`
+        SELECT TOP 1 AssetId, FileName, ObjectKey, ThumbKey, MimeType, SizeBytes, Sha256Hash, AltText, AiCaption
+        FROM dbo.MEDIA_ASSETS
+        WHERE Sha256Hash = @hash
+      `);
+    return res.recordset?.[0] || null;
+  } catch {
+    return null;
+  }
+}
+
 async function registerMediaAsset({
   storageProvider = 'local',
   fileName,
@@ -33,13 +50,18 @@ async function registerMediaAsset({
 
     const hash = sha256Hash || (buffer ? computeSha256(buffer) : null);
 
-    // Chống trùng bản ghi cùng ObjectKey hoặc cùng Sha256Hash
+    // Chống trùng bản ghi cùng Sha256Hash
     if (hash) {
-      const existing = await pool.request()
-        .input('hash', sql.VarChar(64), hash)
-        .query('SELECT TOP 1 AssetId, FileName, ObjectKey, ThumbKey, MimeType, SizeBytes FROM dbo.MEDIA_ASSETS WHERE Sha256Hash = @hash');
-      if (existing.recordset && existing.recordset[0]) {
-        return existing.recordset[0];
+      const existing = await getMediaAssetByHash(hash);
+      if (existing) {
+        if (aiCaption && !existing.AiCaption) {
+          await pool.request()
+            .input('assetId', sql.Int, existing.AssetId)
+            .input('aiCaption', sql.NVarChar(1000), String(aiCaption).slice(0, 1000))
+            .query('UPDATE dbo.MEDIA_ASSETS SET AiCaption = @aiCaption WHERE AssetId = @assetId');
+          existing.AiCaption = String(aiCaption).slice(0, 1000);
+        }
+        return existing;
       }
     }
 
@@ -60,7 +82,7 @@ async function registerMediaAsset({
         StorageProvider, FileName, ObjectKey, ThumbKey, MimeType,
         SizeBytes, Sha256Hash, AltText, AiCaption, UploadedBy
       )
-      OUTPUT INSERTED.AssetId, INSERTED.FileName, INSERTED.ObjectKey, INSERTED.ThumbKey, INSERTED.MimeType, INSERTED.SizeBytes
+      OUTPUT INSERTED.AssetId, INSERTED.FileName, INSERTED.ObjectKey, INSERTED.ThumbKey, INSERTED.MimeType, INSERTED.SizeBytes, INSERTED.Sha256Hash, INSERTED.AiCaption
       VALUES (
         @provider, @fileName, @objectKey, @thumbKey, @mimeType,
         @sizeBytes, @sha256, @altText, @aiCaption, @uploadedBy
@@ -69,6 +91,58 @@ async function registerMediaAsset({
     return ins.recordset?.[0] || null;
   } catch (err) {
     console.warn('[MediaAssets] Lỗi ghi dbo.MEDIA_ASSETS:', err.message);
+    return null;
+  }
+}
+
+async function saveMediaAssetAiCaption({
+  sha256Hash,
+  objectKey = null,
+  fileName = 'asset',
+  mimeType = 'image/jpeg',
+  sizeBytes = 0,
+  aiCaption
+} = {}) {
+  try {
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (!pool || !pool.connected || !aiCaption) return null;
+    const cleanCaption = String(aiCaption).slice(0, 1000);
+
+    if (sha256Hash) {
+      const existing = await getMediaAssetByHash(sha256Hash);
+      if (existing) {
+        await pool.request()
+          .input('assetId', sql.Int, existing.AssetId)
+          .input('aiCaption', sql.NVarChar(1000), cleanCaption)
+          .query('UPDATE dbo.MEDIA_ASSETS SET AiCaption = @aiCaption WHERE AssetId = @assetId');
+        return { ...existing, AiCaption: cleanCaption };
+      }
+    }
+
+    if (objectKey) {
+      const byPath = await pool.request()
+        .input('objectKey', sql.NVarChar(500), String(objectKey).slice(0, 500))
+        .query('SELECT TOP 1 AssetId, FileName, ObjectKey FROM dbo.MEDIA_ASSETS WHERE ObjectKey = @objectKey OR ThumbKey = @objectKey');
+      if (byPath.recordset?.[0]) {
+        await pool.request()
+          .input('assetId', sql.Int, byPath.recordset[0].AssetId)
+          .input('aiCaption', sql.NVarChar(1000), cleanCaption)
+          .input('hash', sql.VarChar(64), sha256Hash || null)
+          .query('UPDATE dbo.MEDIA_ASSETS SET AiCaption = @aiCaption, Sha256Hash = COALESCE(Sha256Hash, @hash) WHERE AssetId = @assetId');
+        return { ...byPath.recordset[0], AiCaption: cleanCaption };
+      }
+    }
+
+    return await registerMediaAsset({
+      fileName,
+      objectKey: objectKey || `/uploads/${fileName}`,
+      mimeType,
+      sizeBytes,
+      sha256Hash,
+      aiCaption: cleanCaption
+    });
+  } catch (err) {
+    console.warn('[MediaAssets] Lỗi lưu AiCaption:', err.message);
     return null;
   }
 }
@@ -92,6 +166,8 @@ async function listMediaAssets(limit = 60) {
 
 module.exports = {
   computeSha256,
+  getMediaAssetByHash,
   registerMediaAsset,
+  saveMediaAssetAiCaption,
   listMediaAssets
 };

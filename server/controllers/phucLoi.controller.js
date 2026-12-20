@@ -112,7 +112,7 @@ async function createWelfarePost(req, res) {
       content: content ? content.trim() : description || '',
       file_url: savedFileUrl,
       file_size: calculatedSize,
-      image: image || '/images/banner.jpg',
+      image: image || null,
       issuer: issuer ? issuer.trim() : 'Ban Thường Vụ Công Đoàn TDMU',
       date: date || new Date().toISOString().substring(0, 10),
       status: status || 'published'

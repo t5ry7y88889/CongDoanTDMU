@@ -611,13 +611,13 @@ const HoSoCaNhan = () => {
                       <div key={idx} className="d-flex align-items-center justify-content-between p-3 border rounded bg-white gap-3 flex-wrap">
                         <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
                           <img
-                            src={item.thumbnail || '/images/banner.jpg'}
+                            src={item.thumbnail || '/uploads/thumbs/art_3_cover.jpg'}
                             alt=""
                             width="72"
                             height="50"
                             onError={(e) => {
                               e.target.onerror = null;
-                              e.target.src = '/images/banner.jpg';
+                              e.target.src = '/uploads/thumbs/art_3_cover.jpg';
                             }}
                             style={{ width: '72px', height: '50px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
                           />

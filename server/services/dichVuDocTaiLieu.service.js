@@ -209,6 +209,19 @@ function saveExtractedImage(imageBuffer, ext = 'png', prefix = 'doc') {
       fs.writeFileSync(targetFile1, imageBuffer);
     }
 
+    // Register extracted image into dbo.MEDIA_ASSETS (fire-and-forget safe, avoids circular import)
+    try {
+      const { registerMediaAsset, computeSha256 } = require('./mediaAssets.service');
+      const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+      registerMediaAsset({
+        fileName,
+        objectKey: `/uploads/${fileName}`,
+        mimeType: mimeMap[cleanExt] || 'image/png',
+        sizeBytes: imageBuffer.length,
+        sha256Hash: computeSha256(imageBuffer)
+      }).catch(() => {});
+    } catch {}
+
     return {
       url: `/uploads/${fileName}`,
       fileName
@@ -380,12 +393,31 @@ async function parsePdf(buffer, originalFilename = 'document.pdf') {
       caption: `Trang scan: ${path.basename(originalFilename)}`
     }));
 
-    // 2. Set informative scan notice for raw inspection (instant, no slow network AI blocking upload)
-    if (!clean || clean.length < 50) {
-      clean = `[Tài Liệu Scan]: Văn bản scan gồm ${extractedImages.length} trang giấy từ tệp "${path.basename(originalFilename)}". Toàn bộ nội dung sẽ được AI tự động đọc hiểu khi phân tích bài báo.`;
+    // 2. Run real Gemini Vision OCR across up to 6 scanned pages when key is configured
+    const ocrTexts = [];
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const { ocrImageWithGeminiVision } = require('./dichVuAI.service');
+        for (let i = 0; i < Math.min(scannedPages.length, 6); i++) {
+          const ocrRes = await ocrImageWithGeminiVision({
+            filePath: scannedPages[i].url,
+            apiKey: process.env.GEMINI_API_KEY
+          });
+          if (ocrRes?.success && ocrRes.text) {
+            ocrTexts.push(`### Trang scan ${i + 1}\n${ocrRes.text}`);
+          }
+        }
+      } catch (ocrErr) {
+        console.warn('[PDF Scan OCR Warning]:', ocrErr.message);
+      }
+    }
+
+    if (ocrTexts.length > 0) {
+      clean = cleanAndFilterText(ocrTexts.join('\n\n'));
+    } else if (!clean || clean.length < 50) {
+      clean = `[Tài Liệu Scan]: Văn bản scan gồm ${extractedImages.length} trang giấy từ tệp "${path.basename(originalFilename)}". Chưa trích xuất được chữ tự động (kiểm tra GEMINI_API_KEY hoặc chất lượng ảnh scan).`;
     }
     // 3. For a scanned document, DO NOT treat the black & white scanned paper pages as event photos!
-    // Event photos are photos of people, ceremonies, banners. Scanned pages are document text.
     finalImages = [];
   } else {
     // Normal digital PDF with embedded illustrations / photos

@@ -36,7 +36,7 @@ export function BookmarkProvider({ children }) {
       id: articleId,
       article_id: articleId,
       title: article.title || article.tieu_de || 'Bài viết Công đoàn',
-      thumbnail: article.thumbImage || article.image || article.thumbnail || '/images/banner.jpg',
+      thumbnail: article.thumbImage || article.image || article.thumbnail || '/uploads/thumbs/art_3_cover.jpg',
       date: article.createdAt || article.date || new Date().toISOString()
     };
     saveBookmarksToStorage([item, ...bookmarks]);

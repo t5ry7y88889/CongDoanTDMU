@@ -104,7 +104,7 @@ function normalizeArticleHtml(html) {
 }
 
 function persistBase64Photo(p) {
-  if (!p || !p.url) return { url: '/images/banner.jpg', caption: 'Hình ảnh sự kiện' };
+  if (!p || !p.url) return { url: '', caption: 'Hình ảnh sự kiện' };
   if (typeof p.url === 'string' && p.url.startsWith('data:image/')) {
     try {
       const matches = p.url.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
@@ -120,6 +120,20 @@ function persistBase64Photo(p) {
       if (!fs.existsSync(target)) {
         fs.writeFileSync(target, buf);
       }
+
+      // Register persisted photo into dbo.MEDIA_ASSETS (fire-and-forget safe)
+      try {
+        const { registerMediaAsset, computeSha256 } = require('../services/mediaAssets.service');
+        const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+        registerMediaAsset({
+          fileName: filename,
+          objectKey: `/uploads/${filename}`,
+          mimeType: mimeMap[ext] || 'image/jpeg',
+          sizeBytes: buf.length,
+          sha256Hash: computeSha256(buf)
+        }).catch(() => {});
+      } catch {}
+
       return { ...p, url: `/uploads/${filename}` };
     } catch (e) {
       console.warn('[Photo Persist Error]:', e.message);

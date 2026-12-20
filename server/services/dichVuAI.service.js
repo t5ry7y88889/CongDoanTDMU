@@ -338,11 +338,14 @@ function normalizeAiChatOutput(parsed) {
   return { reply, editAction, editContent };
 }
 
-async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, context = '', apiKey = '', groqApiKey: _groqApiKey = '' }) {
+async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, context = '', apiKey = '', groqApiKey: _groqApiKey = '', bypassCache = false }) {
   const fs = require('fs');
   const path = require('path');
+  const { computeSha256, getMediaAssetByHash, saveMediaAssetAiCaption } = require('./mediaAssets.service');
   let finalBase64 = '';
+  let finalBuffer = null;
   let finalMime = mimeType || 'image/jpeg';
+  let diskFileName = '';
 
   // 1. Extract base64 and mimeType (treat path strings as filePath instead of raw base64)
   const isPathLike = (s) => typeof s === 'string' && !s.startsWith('data:') && (
@@ -365,6 +368,9 @@ async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, conte
     } else {
       finalBase64 = rawBase64;
     }
+    try {
+      finalBuffer = Buffer.from(finalBase64, 'base64');
+    } catch {}
   } else if (resolvedPath) {
     const cleanRel = resolvedPath.replace(/^\/+/, '');
     const candidates = path.isAbsolute(resolvedPath) && fs.existsSync(resolvedPath)
@@ -376,7 +382,9 @@ async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, conte
     for (const c of candidates) {
       if (fs.existsSync(c)) {
         try {
-          finalBase64 = fs.readFileSync(c).toString('base64');
+          finalBuffer = fs.readFileSync(c);
+          finalBase64 = finalBuffer.toString('base64');
+          diskFileName = path.basename(c);
           const ext = path.extname(c).toLowerCase().replace('.', '');
           finalMime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
           break;
@@ -392,6 +400,20 @@ async function inspectPhotoWithAiVision({ imageBase64, mimeType, filePath, conte
       error: 'Không tìm thấy hoặc không đọc được tệp ảnh để AI Vision phân tích.',
       source: 'error'
     };
+  }
+
+  // 2. Check dbo.MEDIA_ASSETS AiCaption cache by SHA-256 (instant, saves Vision quota)
+  const imgHash = finalBuffer ? computeSha256(finalBuffer) : null;
+  if (!bypassCache && imgHash) {
+    const cached = await getMediaAssetByHash(imgHash);
+    if (cached?.AiCaption && cached.AiCaption.trim().length > 8) {
+      return {
+        success: true,
+        caption: cached.AiCaption.trim(),
+        source: 'MEDIA_ASSETS Cache',
+        cached: true
+      };
+    }
   }
 
   const activeGemini = apiKey || process.env.GEMINI_API_KEY;
@@ -437,7 +459,17 @@ QUY ĐỊNH BẮT BUỘC:
     text = text.replace(/^["'“](.*)["'”]$/, '$1').trim();
     text = fixVietnameseFont(text);
     if (text.length > 8) {
-      return { success: true, caption: text, source: 'Gemini Vision' };
+      // Persist Vision caption into dbo.MEDIA_ASSETS for reuse
+      await saveMediaAssetAiCaption({
+        sha256Hash: imgHash,
+        objectKey: resolvedPath ? (resolvedPath.startsWith('/') ? resolvedPath : '/' + resolvedPath) : null,
+        fileName: diskFileName || (imgHash ? `photo_${imgHash.slice(0, 12)}.jpg` : 'photo.jpg'),
+        mimeType: finalMime,
+        sizeBytes: finalBuffer ? finalBuffer.length : 0,
+        aiCaption: text
+      }).catch(() => {});
+
+      return { success: true, caption: text, source: 'Gemini Vision', cached: false };
     }
     lastVisionError = 'AI Vision trả về chú thích quá ngắn hoặc rỗng.';
   } catch (gErr) {
@@ -453,6 +485,56 @@ QUY ĐỊNH BẮT BUỘC:
   };
 }
 
+/**
+ * OCR van ban hanh chinh / PDF scan tieng Viet bang Gemini Vision
+ */
+async function ocrImageWithGeminiVision({ filePath, imageBase64, mimeType = 'image/jpeg', apiKey = '' }) {
+  const fs = require('fs');
+  const path = require('path');
+  const activeGemini = apiKey || process.env.GEMINI_API_KEY;
+  if (!activeGemini) {
+    return { success: false, text: '', error: 'Chưa cấu hình GEMINI_API_KEY để chạy OCR.' };
+  }
+
+  let finalBase64 = '';
+  let finalMime = mimeType;
+  if (imageBase64) {
+    finalBase64 = String(imageBase64).replace(/^data:.*?;base64,/, '');
+  } else if (filePath) {
+    const cleanRel = String(filePath).replace(/^\/+/, '');
+    const candidates = path.isAbsolute(filePath) && fs.existsSync(filePath)
+      ? [filePath]
+      : [path.join(__dirname, '../../public', cleanRel), path.join(__dirname, '../..', cleanRel)];
+    for (const c of candidates) {
+      if (fs.existsSync(c)) {
+        finalBase64 = fs.readFileSync(c).toString('base64');
+        const ext = path.extname(c).toLowerCase().replace('.', '');
+        finalMime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+        break;
+      }
+    }
+  }
+
+  if (!finalBase64 || finalBase64.length < 20) {
+    return { success: false, text: '', error: 'Không đọc được ảnh trang scan.' };
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: activeGemini });
+    const res = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        { inlineData: { mimeType: finalMime, data: finalBase64 } },
+        'Trích xuất TOÀN BỘ văn bản tiếng Việt trong trang tài liệu scan này chính xác từng chữ. Giữ nguyên số hiệu văn bản, ngày tháng, tên riêng, chữ ký, và chuyển bảng biểu (nếu có) thành bảng Markdown. KHÔNG bình luận thêm, KHÔNG bịa chữ bị mờ (ghi [mờ] nếu không đọc được).'
+      ]
+    });
+    const text = fixVietnameseFont((res.text || '').trim());
+    return { success: text.length > 0, text, source: 'Gemini Vision OCR' };
+  } catch (err) {
+    return { success: false, text: '', error: err.message || 'Lỗi OCR Gemini Vision' };
+  }
+}
+
 module.exports = {
   GoogleGenAI,
   isGeminiQuotaExhausted,
@@ -464,6 +546,7 @@ module.exports = {
   normalizeAiGenerateOutput,
   normalizeAiChatOutput,
   inspectPhotoWithAiVision,
+  ocrImageWithGeminiVision,
   GEMINI_MODELS
 };
 

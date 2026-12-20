@@ -130,7 +130,7 @@ Hãy viết MỘT BÀI BÁO WEBSITE DUY NHẤT. YÊU CẦU BẮT BUỘC:
 - Đoạn tiếp theo là Sapo in đậm (<p class="sapo"><strong>...</strong></p>) tóm tắt 5W1H.
 - Thân bài chia các thẻ <h2> mạch lạc (Không ghi Phần 1, Phần 2).
 - Văn phong báo chí chính luận tự nhiên, mượt mà, không gượng ép trích dẫn khuôn mẫu.
-- Có gợi ý chèn ảnh bằng <figure class="image"><img src="https://via.placeholder.com/800x450" alt="placeholder"><figcaption>Chú thích ảnh sự kiện</figcaption></figure>.
+- Tuyệt đối KHÔNG tự bịa đường dẫn ảnh placeholder (không dùng via.placeholder.com hay URL giả). Chỉ chèn thẻ <figure> khi hồ sơ đính kèm có URL ảnh thật.
 `;
 
     let webContent = '';
