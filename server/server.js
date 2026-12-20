@@ -89,7 +89,15 @@ app.use('/uploads', express.static(path.join(__dirname, '../public/uploads'), { 
 app.use('/Ho_So_Mau_Tu_Lieu', express.static(path.join(__dirname, '../public/Ho_So_Mau_Tu_Lieu'), { maxAge: '1d', etag: true }));
 app.use('/images', express.static(path.join(__dirname, '../public/images'), { maxAge: '7d', etag: true }));
 app.use('/css', express.static(path.join(__dirname, '../public/css'), { maxAge: '1d', etag: true }));
-app.use(express.static(distDir, { etag: true, maxAge: '1h' }));
+app.use(express.static(distDir, {
+  etag: true,
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    }
+  }
+}));
 
 app.use('/api/ai', triTueNhanTaoRoutes);
 app.use('/api/tri-tue-nhan-tao', triTueNhanTaoRoutes);
@@ -125,15 +133,12 @@ async function runArticleScheduleSweep() {
   try {
     const pool = getMssqlPool ? getMssqlPool() : null;
     if (pool && pool.connected) {
-      try {
-        await pool.request().query(`
-          UPDATE dbo.ARTICLES
-          SET TrangThai = 'published', NgayXuatBan = SYSDATETIME()
-          WHERE TrangThai = 'scheduled' AND NgayHenGio IS NOT NULL AND NgayHenGio <= SYSDATETIME()
-        `);
-      } catch (sqlErr) {
-        console.warn('[Lịch hẹn MSSQL] Bỏ qua quét hẹn giờ SQL:', sqlErr.message);
-      }
+      await pool.request().query(`
+        UPDATE dbo.ARTICLES
+        SET TrangThai = 'published', NgayXuatBan = SYSDATETIME()
+        WHERE TrangThai = 'scheduled' AND NgayHenGio IS NOT NULL AND NgayHenGio <= SYSDATETIME()
+      `);
+      return;
     }
 
     const db = loadDB();

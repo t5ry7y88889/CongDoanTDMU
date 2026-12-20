@@ -78,7 +78,8 @@ function tokenizeNormalized(normText) {
   const stop = new Set([
     'va', 'cua', 'cac', 'cho', 'trong', 'voi', 'la', 'duoc', 'co', 'de', 'mot',
     'nhung', 'nhieu', 've', 'nhu', 'tu', 'theo', 'tai', 'ra', 'khi', 'den', 'nay',
-    'do', 'thi', 'o', 'lai', 'boi', 'da', 'se', 'dang', 'phai', 'khong', 'hay', 'nao'
+    'do', 'thi', 'o', 'lai', 'boi', 'da', 'se', 'dang', 'phai', 'khong', 'hay', 'nao',
+    'ai', 'gi', 'dau', 'sao', 'bao', 'may', 'the'
   ]);
   return normText
     .split(/\s+/)
@@ -384,14 +385,14 @@ async function lookupOfficialEntities(query, entityType = 'all') {
     out.documents = snap.documents
       .map((d) => ({
         id: d.id,
-        code: d.code || d.SoHieu || '',
-        title: d.title || d.TieuDe || '',
-        type: d.type || d.LoaiVanBan || '',
-        issuer: d.issuer || d.CoQuanBanHanh || '',
-        issueDate: d.issueDate || d.NgayBanHanh || '',
-        status: d.status || 'active',
-        fileUrl: d.fileUrl || d.DuongDanFile || '',
-        _score: matchScore(`${d.code || d.SoHieu} ${d.title || d.TieuDe} ${d.summary || d.TrichYeu || ''} ${d.issuer || ''}`)
+        code: d.code || d.so_hieu || d.SoHieu || d.SoHieuVanBan || '',
+        title: d.title || d.tieu_de || d.TieuDe || d.TenVanBan || '',
+        type: d.type || d.loai_van_ban || d.LoaiVanBan || '',
+        issuer: d.issuer || d.co_quan_ban_hanh || d.CoQuanBanHanh || '',
+        issueDate: d.issueDate || d.ngay_ban_hanh || d.NgayBanHanh || '',
+        status: d.status || (d.hieu_luc === 'het_hieu_luc' ? 'expired' : 'active'),
+        fileUrl: d.fileUrl || d.file_url || d.DuongDanFile || d.TepDinhKem || '',
+        _score: matchScore(`${d.code || d.so_hieu || d.SoHieu || ''} ${d.title || d.tieu_de || d.TieuDe || ''} ${d.summary || d.ghi_chu || d.TrichYeu || ''} ${d.issuer || d.co_quan_ban_hanh || ''}`)
       }))
       .filter((d) => !qNorm || d._score >= 2)
       .sort((a, b) => b._score - a._score)
@@ -506,13 +507,16 @@ async function buildAllKnowledgeChunks() {
 
   // 5. Documents (bao gom doc file dinh kem neu co)
   for (const d of snap.documents) {
-    const code = d.code || d.SoHieu || '';
-    const title = d.title || d.TieuDe || 'Văn bản Công đoàn';
-    const summary = d.summary || d.TrichYeu || d.description || '';
-    const issuer = d.issuer || d.CoQuanBanHanh || 'Công đoàn Trường ĐH Thủ Dầu Một';
-    const issueDate = String(d.issueDate || d.NgayBanHanh || '').slice(0, 10);
-    const fileText = await tryReadLocalUploadedFile(d.fileUrl || d.DuongDanFile);
-    const headerPrefix = `[Văn bản ${code || '#' + d.id} | Ban hành: ${issueDate || 'N/A'} | Cơ quan: ${issuer}] ${title}`;
+    const code = d.code || d.so_hieu || d.SoHieu || d.SoHieuVanBan || '';
+    const title = d.title || d.tieu_de || d.TieuDe || d.TenVanBan || 'Văn bản Công đoàn';
+    const summary = d.summary || d.ghi_chu || d.TrichYeu || d.description || '';
+    const issuer = d.issuer || d.co_quan_ban_hanh || d.CoQuanBanHanh || 'Công đoàn Trường ĐH Thủ Dầu Một';
+    const signer = d.nguoi_ky || d.NguoiKy || '';
+    const issueDate = String(d.issueDate || d.ngay_ban_hanh || d.NgayBanHanh || '').slice(0, 10);
+    const fileUrl = d.fileUrl || d.file_url || d.DuongDanFile || d.TepDinhKem || '';
+    const fileText = await tryReadLocalUploadedFile(fileUrl);
+    const docStatus = (d.status === 'expired' || d.status === 'superseded' || d.hieu_luc === 'het_hieu_luc') ? 'expired' : 'active';
+    const headerPrefix = `[Văn bản ${code || '#' + d.id} | Ban hành: ${issueDate || 'N/A'} | Cơ quan: ${issuer}${signer ? ` | Người ký: ${signer}` : ''}] ${title}`;
     const fullBody = [headerPrefix, summary, fileText].filter(Boolean).join('\n');
     const subChunks = chunkStructuredText(fullBody, { maxChars: 950 });
     subChunks.forEach((sc, idx) => {
@@ -523,9 +527,9 @@ async function buildAllKnowledgeChunks() {
         title: code ? `${code}: ${title}` : title,
         sectionHeader: sc.sectionHeader || (code || 'Nội dung văn bản'),
         contentText: idx === 0 ? sc.contentText : `${headerPrefix}\n${sc.contentText}`,
-        effectiveStatus: d.status === 'expired' || d.status === 'superseded' ? d.status : 'active',
+        effectiveStatus: docStatus,
         publishedDate: issueDate,
-        metadata: { code, issuer, fileUrl: d.fileUrl || d.DuongDanFile || '' }
+        metadata: { code, issuer, signer, fileUrl }
       });
     });
   }
@@ -533,17 +537,26 @@ async function buildAllKnowledgeChunks() {
   // 6. Templates
   for (const t of snap.templates) {
     const title = t.title || t.TenBieuMau || 'Biểu mẫu Công đoàn';
-    const text = `Biểu mẫu nghiệp vụ: ${title}. Nhóm: ${t.category || t.NhomBieuMau || 'Hành chính'}. Mô tả: ${t.description || t.MoTa || ''}. Tệp tải: ${t.fileUrl || t.DuongDanFile || ''}.`;
+    const fileUrl = t.fileUrl || t.file_url || t.DuongDanFile || '';
+    const code = t.code || t.MaHieu || '';
+    const cat = t.categoryName || t.category || t.NhomBieuMau || 'Hành chính';
+    const desc = t.description || t.MoTa || '';
+    const parts = [
+      `Biểu mẫu nghiệp vụ${code ? ` (${code})` : ''}: ${title}.`,
+      `Nhóm: ${cat}.`,
+      desc ? `Mô tả: ${desc}.` : '',
+      fileUrl ? `Tệp tải: ${fileUrl}.` : ''
+    ].filter(Boolean);
     chunks.push({
       sourceType: 'template',
       sourceId: String(t.id),
       chunkIndex: 0,
       title,
       sectionHeader: t.category || 'Biểu mẫu nghiệp vụ',
-      contentText: text,
+      contentText: parts.join(' '),
       effectiveStatus: 'active',
-      publishedDate: String(t.updatedAt || t.createdAt || '').slice(0, 10),
-      metadata: { fileUrl: t.fileUrl || '' }
+      publishedDate: String(t.updatedAt || t.createdAt || t.created_at || '').slice(0, 10),
+      metadata: { code, fileUrl }
     });
   }
 
@@ -887,31 +900,47 @@ async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includ
     return { query: qRaw, totalIndexed: memoryChunksCache.length, retrievalMode: 'empty', results: [] };
   }
 
-  // 1. Lexical BM25-like + Exact Phrase + Document Code Boost
+  // 1. Lexical BM25-like + Word-Boundary + Exact Phrase + Document Code Boost
+  const hasWord = (paddedText, token) => paddedText.includes(` ${token} `);
+  const paddedChunks = poolChunks.map((c) => ({
+    chunk: c,
+    paddedText: ` ${c.normalizedText} `,
+    paddedTitle: ` ${normalizeVietnamese(c.title)} `
+  }));
+
   const docFreq = new Map();
   for (const tk of qTokens) {
     let df = 0;
-    for (const c of poolChunks) {
-      if (c.normalizedText.includes(tk)) df++;
+    for (const pc of paddedChunks) {
+      if (hasWord(pc.paddedText, tk)) df++;
     }
     docFreq.set(tk, df);
   }
   const N = poolChunks.length;
 
-  const lexicalScored = poolChunks.map((c) => {
-    let score = 0;
-    const titleNorm = normalizeVietnamese(c.title);
+  const asksPresidentOnly = /\bchu tich\b/.test(qNorm) && !/\bpho\s+chu\s+tich\b/.test(qNorm);
+  const asksVicePresident = /\bpho\s+chu\s+tich\b/.test(qNorm);
 
-    if (c.normalizedText.includes(qNorm)) score += 12;
-    if (titleNorm.includes(qNorm)) score += 10;
+  const lexicalScored = paddedChunks.map(({ chunk: c, paddedText, paddedTitle }) => {
+    let score = 0;
+
+    if (paddedText.includes(` ${qNorm} `)) score += 12;
+    if (paddedTitle.includes(` ${qNorm} `)) score += 10;
 
     for (const tk of qTokens) {
       const df = docFreq.get(tk) || 0;
       const idf = Math.log((N + 1) / (df + 0.5)) + 1;
-      if (c.normalizedText.includes(tk)) {
+      if (hasWord(paddedText, tk)) {
         score += idf * 1.8;
-        if (titleNorm.includes(tk)) score += idf * 1.4;
+        if (hasWord(paddedTitle, tk)) score += idf * 1.4;
       }
+    }
+
+    // Exact Vietnamese role phrase boost (prevents "chu"/"tich" partial noise from drowning org leaders)
+    if (asksPresidentOnly && c.sourceType === 'org_leader' && paddedTitle.includes(' chu tich ') && !paddedTitle.includes(' pho chu tich ')) {
+      score += 22;
+    } else if (asksVicePresident && c.sourceType === 'org_leader' && paddedTitle.includes(' pho chu tich ')) {
+      score += 18;
     }
 
     // Boost neu khop so hieu van ban (VD: 14/kh-cdcs)
@@ -967,9 +996,28 @@ async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includ
     return 1.0;
   };
 
+  // Authority weighting: structured official records outrank news articles for role/contact/code intents
+  const isLeaderIntent = /\b(chu tich|pho chu tich|chu nhiem|ubkt|ban thuong vu|ban chap hanh|uy vien|lanh dao|la ai)\b/.test(qNorm);
+  const isContactIntent = /\b(dia chi|hotline|so dien thoai|dien thoai|email|lien he|van phong)\b/.test(qNorm);
+
+  const authorityMultiplier = (chunk) => {
+    if (isLeaderIntent) {
+      if (chunk.sourceType === 'org_leader') {
+        const titleNorm = normalizeVietnamese(chunk.title);
+        if (asksPresidentOnly && /\bchu tich\b/.test(titleNorm) && !/\bpho\s+chu\s+tich\b/.test(titleNorm)) {
+          return 1.55;
+        }
+        return 1.3;
+      }
+      if (chunk.sourceType === 'org_board') return 1.15;
+    }
+    if (isContactIntent && chunk.sourceType === 'site_setting') return 1.4;
+    return 1.0;
+  };
+
   const results = [...scoreMap.values()]
     .map((entry) => {
-      const finalScore = entry.rrf * lifecycleMultiplier(entry.chunk.effectiveStatus);
+      const finalScore = entry.rrf * lifecycleMultiplier(entry.chunk.effectiveStatus) * authorityMultiplier(entry.chunk);
       const label = SOURCE_LABELS[entry.chunk.sourceType] || entry.chunk.sourceType;
       return {
         chunkId: entry.chunk.chunkId,

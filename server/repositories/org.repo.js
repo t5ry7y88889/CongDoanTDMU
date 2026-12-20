@@ -40,6 +40,7 @@ async function getOrgDataFromDb() {
         LEFT JOIN dbo.UNION_BRANCHES tb ON m.MaToCongDoan = tb.MaToCongDoan
         LEFT JOIN dbo.ORGANIZATIONS o ON m.MaToChuc = o.MaToChuc
         LEFT JOIN dbo.USERS u ON u.MaNhanSu = m.MaNhanSu
+        WHERE COALESCE(m.TrangThai, 1) = 1
         ORDER BY m.MaNhanSu ASC
       `)).recordset.map((c) => ({
         ...c,

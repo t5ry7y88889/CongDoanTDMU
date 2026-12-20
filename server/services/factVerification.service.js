@@ -198,17 +198,19 @@ async function verifyArticleFacts({
     });
   }
 
-  const wrongPhoneRe = /\b0274[.\s-]?3\.?822\.?058\b/g;
-  const wrongPhoneMatch = fullPlain.match(wrongPhoneRe);
-  if (wrongPhoneMatch && wrongPhoneMatch.length > 0) {
+  const officialPhoneDigits = String(officialHotline).replace(/\D/g, '');
+  const landlineRe = /\(?\b0274\)?[\s.-]*\d(?:[\s.]?\d){5,7}\b/g;
+  const wrongPhones = [...new Set((fullPlain.match(landlineRe) || []).map((p) => p.trim()))]
+    .filter((p) => p.replace(/\D/g, '') !== officialPhoneDigits);
+  for (const wrongPhone of wrongPhones) {
     pushFinding({
       status: 'CONTRADICTED',
       category: 'Thông tin liên hệ',
-      claim: `Số điện thoại "${wrongPhoneMatch[0]}"`,
+      claim: `Số điện thoại "${wrongPhone}"`,
       evidence: `Số điện thoại Văn phòng Công đoàn TDMU chính thức là ${officialHotline}.`,
       sourceRef: 'Thông tin chính thức · SITE_SETTINGS',
       suggestedFix: {
-        findText: wrongPhoneMatch[0],
+        findText: wrongPhone,
         replaceWith: officialHotline
       }
     });
@@ -221,14 +223,14 @@ async function verifyArticleFacts({
   const matchedCodes = [...new Set([...fullPlain.matchAll(docCodeRe)].map((m) => m[1]))];
   const allOfficialDocs = [
     ...snap.documents.map((d) => ({
-      code: d.code || d.SoHieu || '',
-      title: d.title || d.TieuDe || '',
-      status: d.status || 'active',
+      code: d.code || d.so_hieu || d.SoHieu || d.SoHieuVanBan || '',
+      title: d.title || d.tieu_de || d.TieuDe || d.TenVanBan || '',
+      status: d.status || (d.hieu_luc === 'het_hieu_luc' ? 'expired' : 'active'),
       kind: 'Kho văn bản'
     })),
     ...snap.welfare.map((w) => ({
-      code: w.code || w.SoHieu || '',
-      title: w.title || w.TieuDe || '',
+      code: w.code || w.ma_phuc_loi || w.SoHieu || '',
+      title: w.title || w.tieu_de || w.TieuDe || '',
       status: w.deadline && Date.parse(w.deadline) < Date.now() - 86400000 ? 'expired' : 'active',
       kind: 'Chính sách phúc lợi'
     }))

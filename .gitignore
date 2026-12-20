@@ -6,6 +6,7 @@ vendor/
 ~$*
 backups/
 data/
+server/data/email_outbox.json
 server/database.json
 
 # Project documentation & presentations (kept in local archive)
