@@ -1,48 +1,26 @@
-# DESIGN.md - Hệ Thống Thiết Kế Cổng Thông Tin & Tòa Soạn Công Đoàn TDMU
+# DESIGN.md - Hệ Thống Thiết Kế Cổng Thông Tin & Tòa Soạn Công Đoàn TDMU (v4 Cool Academic)
 
 ## 1. Design Read & Dials
 
-Reading this as: Institutional Trade Union Newsroom & Member Portal for Thu Dau Mot University faculty and staff, in a Vietnamese civic-editorial gazette and newsroom workspace language, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
+Reading this as: Modern Vietnamese University Trade Union Portal & Newsroom for Thu Dau Mot University faculty and staff, in a clean cool-academic editorial language (`ENERGY 2 / RHYTHM 3 / MOTION 1`).
 
-- `Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`
-- **ENERGY 1 (Calm Civic Authority):** Tin cậy, chững chạc, ưu tiên độ tương phản chữ và trật tự thông tin của một cơ quan đoàn thể đại học công lập, không dùng màu neon hay hiệu ứng quảng cáo SaaS.
-- **RHYTHM 2 (Editorial Variation):** Trang tin tức và trang chủ phân tầng rõ giữa tin tiêu điểm (bố cục bất đối xứng 7/5), lưới bản tin 2 cột và danh mục văn bản hành chính; khu vực Tòa soạn (Admin) dùng dải sổ cái (ledger strip) gọn thay vì lặp lại các hàng thẻ KPI phồng to giống nhau ở mọi trang.
-- **MOTION 1 (Restrained Interaction):** Chỉ phản hồi tức thời trên `:hover`, `:active`, `:focus-visible`. Mọi chuyển động tự động trên 5 giây (như slider trang chủ) bắt buộc tôn trọng `prefers-reduced-motion` và có nút Tạm dừng / Tiếp tục tường minh.
+- **Core Temperature:** 100% Cool Blue-Slate unified neutral scale (zero warm cream vs cool grey clashes, zero rusty amber/brown accents).
+- **Surface Ladder (`Hallmark craft.md §3`):** Whitespace -> `1px` hairline divider (`#DCE3EE`) -> flat cool well (`#F4F6FA`, no border) -> clean flat surface (`#FFFFFF`). Zero card-in-card nesting, zero decorative 3px colored stripes.
+- **Vertical Spine (`Hallmark layout.md §1`):** Locked `8fr : 4fr` editorial axis (`gap: 40px`) aligned from Band 1 down through Band 3; generous vertical breathing room (`56px` band padding).
 
----
+## 2. Bảng Màu Cốt Lõi (Đo kiểm bằng `antislop-contrast` WCAG 2.2 AA/AAA)
 
-## 2. Bảng Màu Cốt Lõi (2 Màu Chủ Đạo + 1 Điểm Nhấn Có Chủ Đích)
-
-| Vai trò | Token | Mã màu | Tương phản đo kiểm (WCAG 2.2) | Lý do sử dụng (R-31) |
+| Vai trò | Token | Mã màu | Tương phản đo kiểm | Lý do sử dụng |
 | :--- | :--- | :--- | :--- | :--- |
-| **Core 1: TDMU Navy** | `--tdmu-navy` | `#002855` | `14.75:1` với `#FFFFFF` (AAA) | Màu nhận diện chính thức của Trường Đại học Thủ Dầu Một cho thanh điều hướng, nút hành động chính và tiêu đề mục lớn. |
-| **Core 2: Editorial Ink & Paper** | `--bg-paper` / `--bg-canvas` / `--ink-primary` / `--ink-secondary` / `--ink-muted` | `#FFFFFF` / `#F7F8FA` / `#0F172A` / `#334155` / `#475569` | `#475569` trên `#FFFFFF` = `7.00:1` (AAA) | Nền giấy sáng dịu và 3 cấp mực xám xanh đảm bảo đọc văn bản dài và bảng dữ liệu dày không mỏi mắt. |
-| **Accent duy nhất: Emblem Gold** | `--tdmu-gold-ink` (nền sáng) / `--tdmu-gold-on-navy` (nền navy) | `#B45309` / `#FCD34D` | `#B45309` trên `#FFFFFF` = `5.02:1` (AA); `#FCD34D` trên `#002855` = `11.4:1` (AAA) | Gợi sắc vàng huy hiệu Công đoàn Việt Nam; chỉ đặt tại vạch mở đầu đường kẻ mục lớn (Identity Motif) và vạch đánh dấu mục đang mở trên thanh điều hướng tối. |
+| **Core 1: Academic Navy** | `--tdmu-navy` / `--tdmu-navy-deep` | `#0B2545` / `#071A33` | `14.22:1` trên `#F4F6FA` (AAA) | Thanh điều hướng, tiêu đề chính, nút hành động chính, chân trang. |
+| **Accent duy nhất: Academic Cobalt** | `--tdmu-accent` / `--tdmu-accent-soft` | `#1D4ED8` / `#EFF6FF` | `6.70:1` trên `#FFFFFF`; `6.16:1` trên `#EFF6FF` (AA) | Điểm nhấn có chủ đích (<5% khung nhìn): liên kết đang hover, tab đang chọn, nhãn chuyên mục, focus ring. |
+| **Cool Paper & Ink** | `--bg-surface` / `--bg-canvas` / `--text-primary` / `--text-secondary` / `--text-muted` | `#FFFFFF` / `#F4F6FA` / `#0B172A` / `#334155` / `#52627A` | `#52627A` trên `#F4F6FA` = `5.73:1` (AA) | Đồng nhất sắc độ xanh lạnh giúp mắt đọc tài liệu và bản tin dài sạch, thoáng và hiện đại. |
+| **On-Navy Highlight** | `--tdmu-on-navy-accent` | `#93C5FD` | `8.53:1` trên `#0B2545` (AAA) | Điểm nhấn phụ nhẹ trên thanh điều hướng tối và chân trang. |
 
-### Màu trạng thái nghiệp vụ (chỉ gắn khi biểu đạt trạng thái thật)
-- **Đã xuất bản / Đã phản hồi / Hoạt động:** Chữ `#15803D` (`5.13:1` trên trắng), nền `#F0FDF4`, viền `#BBF7D0`.
-- **Chờ thẩm định / Đang thụ lý:** Chữ `#B45309` (`5.02:1` trên trắng), nền `#FFFBEB`, viền `#FDE68A`.
-- **Cảnh báo / Đã khóa / Xóa:** Chữ `#B91C1C` (`6.47:1` trên trắng), nền `#FEF2F2`, viền `#FECACA`.
+## 3. Tỉ lệ Chữ (Typography Scale — 1440px)
 
----
-
-## 3. Hệ Chữ (Typography) & Lý Do Chọn (R-06, R-31)
-
-- **Tiêu đề báo chí & bài viết (`--font-editorial`: `'Merriweather', Georgia, serif`):** Font serif hỗ trợ đầy đủ dấu tiếng Việt, tạo giọng điệu báo chí chính thống cho tiêu đề bài báo (`.article-headline`, tiêu điểm trang Tin tức, tiêu đề trang Giới thiệu) và tách biệt rõ nội dung biên tập khỏi các nút điều khiển.
-- **Giao diện, biểu mẫu & bảng nghiệp vụ (`--font-sans`: `'Plus Jakarta Sans', system-ui, -apple-system, sans-serif`):** Tối ưu độ rõ nét ở cỡ chữ nhỏ (`12.5px` - `15px`) cho bảng văn bản, danh bạ 16 Tổ công đoàn và Phòng Biên Tập.
-- **Số liệu, ngày tháng, số hiệu văn bản:** Áp dụng `font-variant-numeric: tabular-nums` để các cột số liệu, lượt tải và mã văn bản (`08/HD-CĐCS`) thẳng hàng tuyệt đối.
-
----
-
-## 4. Identity Motif & Quy Tắc Cấu Trúc (R-11, R-12, R-20)
-
-1. **Vạch Kẻ Tòa Soạn TDMU (The Gazette Rule):** Mọi tiêu đề chuyên mục công khai (`.tieudelon`) và tiêu đề phân hệ quản trị đều đặt trên đường kẻ mảnh `2px` gồm đoạn dẫn màu vàng huy hiệu (`36px`, `#D97706`) nối tiếp màu xanh học thuật (`#002855`). Chi tiết nhỏ nhưng nhất quán này tạo dấu ấn riêng của Cổng thông tin Công đoàn TDMU mà không cần dùng thẻ màu loè loẹt.
-2. **Phân cấp bo góc có chủ đích (R-11 - không bo tròn kiểu viên thuốc tràn lan):**
-   - Khung nội dung & bảng: `8px` (`--radius-card`)
-   - Nút bấm, ô nhập liệu, ô chọn: `6px` (`--radius-control`)
-   - Nhãn phân loại, mã số hiệu văn bản: `4px` (`--radius-tag`)
-   - Hộp thoại nổi (Modal): `10px` (`--radius-modal`)
-3. **Độ nổi mặt phẳng (R-12 - mặt nền phẳng, chỉ đổ bóng lớp nổi thật sự):**
-   - Mọi khung bài viết, bảng biểu, thẻ cán bộ nằm phẳng trên nền giấy với viền `1px solid #E2E8F0` (`box-shadow: none`).
-   - Đổ bóng chỉ dành cho 3 lớp thực sự nổi phía trên trang: thanh điều hướng ghim khi cuộn, menu thả xuống (`RowActionMenu`, dropdown), và hộp thoại Modal / Drawer.
-4. **Không lặp khuôn thẻ KPI vô nghĩa ở trang CRUD:** Chỉ Bảng Điều Hành mới có hàng đợi quyết định; các phân hệ danh sách (Banners, Phúc lợi, Cán bộ, Hòm thư, Cơ cấu) tích hợp số đếm trực tiếp vào dải tóm tắt gọn hoặc thanh lọc để đẩy bảng dữ liệu chính lên ngay tầm mắt đầu tiên.
+- **Display / Lead H1 (`--font-editorial`: Merriweather):** `clamp(26px, 2.5vw, 36px)`, `line-height: 1.22`, `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **Section H2 (`--font-editorial`):** `clamp(20px, 1.65vw, 24px)`, `line-height: 1.3`.
+- **Item Title H3:** `16px–17.5px`, `line-height: 1.4`.
+- **Body (`--font-sans`: Plus Jakarta Sans):** `15.5px–16px`, `line-height: 1.65`, độ rộng dòng đọc `65–72ch`.
+- **Meta & Table (`tabular-nums`):** `13px–13.5px`, viết thường tự nhiên (sentence case), không dùng tracked ALL CAPS.

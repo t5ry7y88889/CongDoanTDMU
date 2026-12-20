@@ -62,7 +62,7 @@ const Footer = () => {
             </ul>
           </div>
 
-          <div className="col-lg-3 col-sm-6 text-lg-end text-start">
+          <div className="col-lg-3 col-sm-6 text-start">
             <h2 className="footer-heading footer-heading-accent">Thông tin đề tài</h2>
             <p className="mb-1">Đồ án Cơ sở ngành - Viện Công nghệ số, ĐH Thủ Dầu Một</p>
             <p className="mb-2 footer-note-muted">

@@ -177,7 +177,7 @@ const PortalSmartSearch = () => {
                     </span>
                   )}
                 </div>
-                <div className="fw-bold mb-1" style={{ color: '#002855', fontSize: '14px' }}>
+                <div className="fw-bold mb-1" style={{ color: '#0B2545', fontSize: '14px' }}>
                   {item.title}
                 </div>
                 <div className="small" style={{ color: '#334155', lineHeight: 1.5 }}>

@@ -90,14 +90,14 @@ const PhucLoiDoanVien = () => {
       <div className="row g-4 align-items-start">
         <div className="col-lg-9">
           <div className="portal-surface p-3 p-md-4 mb-4">
-            <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-              <div className="flex-grow-1 min-w-0">
+            <div className="subpage-header d-flex flex-wrap justify-content-between align-items-end gap-3">
+              <div style={{ flex: '1 1 300px', minWidth: 0 }}>
                 <h1 className="page-header-clean mb-2">Chăm lo và phúc lợi đoàn viên</h1>
-                <p className="small mb-0" style={{ color: '#475569', maxWidth: '68ch' }}>
+                <p className="small mb-0" style={{ color: '#52627A', maxWidth: '58ch' }}>
                   Tổng hợp các văn bản, chương trình chăm lo sức khỏe, vay vốn và chính sách trợ cấp áp dụng cho đoàn viên, người lao động Công đoàn Trường Đại học Thủ Dầu Một.
                 </p>
               </div>
-              <div style={{ minWidth: '240px' }}>
+              <div style={{ flex: '0 0 250px' }}>
                 <label htmlFor="welfareSearchInput" className="visually-hidden">
                   Tìm kiếm thông báo phúc lợi
                 </label>
@@ -105,7 +105,7 @@ const PhucLoiDoanVien = () => {
                   id="welfareSearchInput"
                   type="search"
                   className="form-control form-control-sm"
-                  style={{ minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+                  style={{ minHeight: '40px', borderColor: '#C5D0E0', borderRadius: '6px' }}
                   placeholder="Tìm số hiệu, đối tượng, nội dung..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -134,7 +134,7 @@ const PhucLoiDoanVien = () => {
                 Đang tải danh sách thông báo phúc lợi...
               </div>
             ) : filteredNotices.length === 0 ? (
-              <div className="text-center py-5 rounded border" style={{ background: '#F8F7F4', color: '#475569' }}>
+              <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
                 <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy chính sách phúc lợi phù hợp</p>
                 <p className="small mb-0">Vui lòng chọn chuyên mục khác hoặc xóa từ khóa tìm kiếm.</p>
               </div>
@@ -155,7 +155,7 @@ const PhucLoiDoanVien = () => {
                           type="button"
                           onClick={() => setSelectedNotice(n)}
                           className="p-0 border-0 bg-transparent text-start fw-bold"
-                          style={{ color: '#002855' }}
+                          style={{ color: '#0B2545' }}
                         >
                           {n.title}
                         </button>
@@ -243,7 +243,7 @@ const PhucLoiDoanVien = () => {
                 <li className="mb-1">Xin xác nhận của <strong>Tổ trưởng Tổ Công đoàn cơ sở</strong>.</li>
                 <li>Nộp hồ sơ giấy kèm minh chứng về <strong>Văn phòng Công đoàn Trường</strong> để xét duyệt.</li>
               </ol>
-              <div className="p-2 rounded border" style={{ background: '#F8F7F4', fontSize: '12px', color: '#475569' }}>
+              <div className="p-3 rounded" style={{ background: '#F4F6FA', fontSize: '12.5px', color: '#52627A' }}>
                 Hồ sơ trợ cấp nộp trực tiếp bằng bản giấy có chữ ký xác nhận của Tổ Công đoàn để đảm bảo đúng thẩm quyền.
               </div>
             </div>
@@ -285,7 +285,7 @@ const PhucLoiDoanVien = () => {
             onClick={() => setSelectedNotice(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '780px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#002855' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B2545' }}>
               <h2 id="welfareModalTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Chi tiết văn bản chính sách phúc lợi
               </h2>
@@ -297,7 +297,7 @@ const PhucLoiDoanVien = () => {
               />
             </div>
 
-            <div className="p-4 overflow-auto" style={{ background: '#F8F7F4', flex: 1 }}>
+            <div className="p-4 overflow-auto" style={{ background: '#F4F6FA', flex: 1 }}>
               <div
                 className="bg-white p-4 rounded border"
                 style={{
@@ -325,7 +325,7 @@ const PhucLoiDoanVien = () => {
                 </div>
 
                 <div className="text-center my-3">
-                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#002855', fontSize: '17px', lineHeight: 1.45 }}>
+                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#0B2545', fontSize: '17px', lineHeight: 1.45 }}>
                     {selectedNotice.title}
                   </h3>
                 </div>

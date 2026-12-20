@@ -253,7 +253,7 @@ const HoSoCaNhan = () => {
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <i className="fa-solid fa-spinner fa-spin fa-2x mb-2" style={{ color: '#002855' }} aria-hidden="true" />
+        <i className="fa-solid fa-spinner fa-spin fa-2x mb-2" style={{ color: '#0B2545' }} aria-hidden="true" />
         <p className="text-muted">Đang tải hồ sơ cán bộ và đoàn viên...</p>
       </div>
     );
@@ -289,7 +289,7 @@ const HoSoCaNhan = () => {
         {/* CỘT TRÁI: THẺ ĐOÀN VIÊN SỐ */}
         <div className="col-lg-4">
           <div className="content-box p-0 overflow-hidden mb-3">
-            <div style={{ background: '#002855', height: '76px', borderBottom: '3px solid #D97706' }} />
+            <div style={{ background: '#0B2545', height: '76px', borderBottom: '2px solid #1D4ED8' }} />
             <div className="px-4 pb-4 text-center">
               <div style={{ marginTop: '-44px', position: 'relative', display: 'inline-block' }}>
                 <img
@@ -322,7 +322,7 @@ const HoSoCaNhan = () => {
                     width: '36px',
                     height: '36px',
                     borderRadius: '50%',
-                    background: '#002855',
+                    background: '#0B2545',
                     color: '#FFFFFF',
                     border: '2px solid #FFFFFF',
                     display: 'inline-flex',
@@ -342,7 +342,7 @@ const HoSoCaNhan = () => {
                   style={{
                     display: 'inline-block',
                     background: '#F7F8FA',
-                    color: '#002855',
+                    color: '#0B2545',
                     border: '1px solid #CBD5E1',
                     borderRadius: '4px',
                     padding: '2px 10px',
@@ -622,7 +622,7 @@ const HoSoCaNhan = () => {
                             style={{ width: '72px', height: '50px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
                           />
                           <div className="min-w-0">
-                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none fw-bold d-block" style={{ color: '#002855', fontSize: '14.5px' }}>
+                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none fw-bold d-block" style={{ color: '#0B2545', fontSize: '14.5px' }}>
                               {item.title}
                             </Link>
                             <div className="small mt-1" style={{ color: '#475569' }}>
@@ -694,7 +694,7 @@ const HoSoCaNhan = () => {
                             </div>
                             <small style={{ color: '#475569' }}>{item.created_at || item.submitted_at || ''}</small>
                           </div>
-                          <h3 className="fw-bold mb-1" style={{ fontSize: '15px', color: '#002855' }}>{item.title}</h3>
+                          <h3 className="fw-bold mb-1" style={{ fontSize: '15px', color: '#0B2545' }}>{item.title}</h3>
                           <p className="small mb-2" style={{ color: '#334155', whiteSpace: 'pre-line' }}>{item.content}</p>
 
                           {replyContent ? (
@@ -737,7 +737,7 @@ const HoSoCaNhan = () => {
           }}
         >
           <div style={{ background: '#FFFFFF', borderRadius: '10px', width: '100%', maxWidth: '460px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 20px 40px rgba(15, 23, 42, 0.22)' }}>
-            <div style={{ background: '#002855', color: '#FFFFFF', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#0B2545', color: '#FFFFFF', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 id="avatarModalTitle" style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>
                 Cập nhật ảnh đại diện đoàn viên
               </h2>
@@ -785,7 +785,7 @@ const HoSoCaNhan = () => {
                   <button
                     type="button"
                     className="btn btn-sm btn-primary text-nowrap"
-                    style={{ background: '#002855', borderColor: '#002855' }}
+                    style={{ background: '#0B2545', borderColor: '#0B2545' }}
                     onClick={() => {
                       if (!customAvatarUrl.trim()) return notify('Vui lòng nhập đường dẫn hình ảnh hợp lệ.');
                       updateAvatar(customAvatarUrl.trim());

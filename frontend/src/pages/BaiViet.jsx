@@ -212,7 +212,7 @@ const BaiViet = () => {
                   type="button"
                   onClick={handleToggleSpeech}
                   className="btn-portal-access border-0 justify-content-center"
-                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#002855' }}
+                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#0B2545' }}
                   aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                 >
                   <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
@@ -229,7 +229,7 @@ const BaiViet = () => {
                 onClick={copyArticleLink}
                 style={{
                   background: '#FFFFFF',
-                  color: '#002855',
+                  color: '#0B2545',
                   border: '1px solid #CBD5E1',
                   borderRadius: '6px',
                   padding: '6px 12px',
@@ -304,7 +304,7 @@ const BaiViet = () => {
                   onClick={handleClap}
                   style={{
                     background: isClapped ? '#FFFBEB' : '#FFFFFF',
-                    color: isClapped ? '#B45309' : '#0F172A',
+                    color: isClapped ? '#1D4ED8' : '#0F172A',
                     border: `1px solid ${isClapped ? '#FDE68A' : '#CBD5E1'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
@@ -319,7 +319,7 @@ const BaiViet = () => {
                   onClick={() => toggleBookmark(article)}
                   style={{
                     background: isBookmarked(article.id) ? '#FEF2F2' : '#FFFFFF',
-                    color: isBookmarked(article.id) ? '#B91C1C' : '#002855',
+                    color: isBookmarked(article.id) ? '#B91C1C' : '#0B2545',
                     border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD5E1'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
@@ -337,7 +337,7 @@ const BaiViet = () => {
               style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
             >
               <div>
-                <div className="fw-semibold" style={{ color: '#002855', fontSize: '14.5px' }}>
+                <div className="fw-semibold" style={{ color: '#0B2545', fontSize: '14.5px' }}>
                   Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
                 </div>
                 <div style={{ color: '#475569', fontSize: '13px', marginTop: '2px' }}>

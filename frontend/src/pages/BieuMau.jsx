@@ -94,10 +94,10 @@ const BieuMau = () => {
       </div>
 
       <div className="portal-surface p-3 p-md-4">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div className="subpage-header d-flex flex-wrap justify-content-between align-items-end gap-3">
           <div className="flex-grow-1 min-w-0">
             <h1 className="page-header-clean mb-2">Biểu mẫu nghiệp vụ</h1>
-            <p className="small mb-0" style={{ color: '#475569' }}>
+            <p className="small mb-0" style={{ color: '#52627A' }}>
               Tổng hợp {templates.length} mẫu đơn, báo cáo chuẩn định dạng Word để đoàn viên và các Tổ Công đoàn tải về sử dụng.
             </p>
           </div>
@@ -108,13 +108,13 @@ const BieuMau = () => {
             <i
               className="fa-solid fa-magnifying-glass position-absolute"
               aria-hidden="true"
-              style={{ left: '11px', top: '12px', color: '#475569', fontSize: '12.5px' }}
+              style={{ left: '12px', top: '13px', color: '#52627A', fontSize: '12.5px' }}
             />
             <input
               id="templateSearchInput"
               type="search"
               className="form-control form-control-sm"
-              style={{ paddingLeft: '32px', minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+              style={{ paddingLeft: '34px', minHeight: '40px', borderColor: '#C5D0E0', borderRadius: '6px' }}
               placeholder="Tìm tên biểu mẫu, mã hiệu..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -142,7 +142,7 @@ const BieuMau = () => {
             Đang tải danh mục biểu mẫu...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-5 rounded border" style={{ background: '#F8F7F4', color: '#475569' }}>
+          <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
             <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy biểu mẫu phù hợp</p>
             <p className="small mb-0">Vui lòng thử từ khóa khác hoặc chọn toàn bộ chuyên mục.</p>
           </div>

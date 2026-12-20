@@ -141,7 +141,7 @@ const CoCauToChuc = () => {
         <CadreAvatar photo={c.photo} name={c.name} role={c.title} size={52} />
         <div className="min-w-0 flex-grow-1">
           <span className={`cadre-role-tag ${c.tag} mb-1`}>{c.tagText}</span>
-          <h3 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#002855', lineHeight: 1.35 }}>
+          <h3 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#0B2545', lineHeight: 1.35 }}>
             {c.name}
           </h3>
           <div className="small text-truncate" style={{ color: '#334155' }}>
@@ -155,7 +155,7 @@ const CoCauToChuc = () => {
           <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
           {c.email}
         </span>
-        <span className="fw-semibold" style={{ color: '#002855', whiteSpace: 'nowrap' }}>
+        <span className="fw-semibold" style={{ color: '#0B2545', whiteSpace: 'nowrap' }}>
           Xem phân công
         </span>
       </div>
@@ -169,9 +169,9 @@ const CoCauToChuc = () => {
       </div>
 
       <div className="portal-surface p-3 p-md-4 mb-4">
-        <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-3 mb-3">
-          <h1 className="page-header-clean mb-0 flex-grow-1">Cơ cấu tổ chức Công đoàn TDMU</h1>
-          <div className="d-flex flex-wrap gap-3" style={{ color: '#475569', fontSize: '13.5px', fontVariantNumeric: 'tabular-nums' }}>
+        <div className="subpage-header d-flex flex-wrap justify-content-between align-items-baseline gap-3">
+          <h1 className="page-header-clean mb-0">Cơ cấu tổ chức Công đoàn TDMU</h1>
+          <div className="d-flex flex-wrap gap-3" style={{ color: '#52627A', fontSize: '13.5px', fontVariantNumeric: 'tabular-nums' }}>
             <span>Nhiệm kỳ 2023 - 2028</span>
             <span>{bchMembers.length} ủy viên</span>
             <span>{units.length} tổ cơ sở</span>
@@ -200,7 +200,7 @@ const CoCauToChuc = () => {
 
         {activeTab === 'ban-thuong-vu' && (
           <div>
-            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#002855' }}>
+            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#0B2545' }}>
               Ban Thường vụ Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
             </h2>
             <p className="small mb-4" style={{ color: '#475569', maxWidth: '70ch' }}>
@@ -217,7 +217,7 @@ const CoCauToChuc = () => {
                   <CadreAvatar photo={president.photo} name={president.name} role={president.title} size={76} />
                   <div className="min-w-0">
                     <span className={`cadre-role-tag ${president.tag} mb-1`}>{president.title}</span>
-                    <h3 className="fw-bold mb-1" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '19px', color: '#002855' }}>
+                    <h3 className="fw-bold mb-1" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '19px', color: '#0B2545' }}>
                       {president.name}
                     </h3>
                     <div className="small mb-1" style={{ color: '#334155' }}>
@@ -243,7 +243,7 @@ const CoCauToChuc = () => {
 
         {activeTab === 'ban-chap-hanh' && (
           <div>
-            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#002855' }}>
+            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#0B2545' }}>
               Ban Chấp hành Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
             </h2>
             <p className="small mb-4" style={{ color: '#475569', maxWidth: '70ch' }}>
@@ -257,7 +257,7 @@ const CoCauToChuc = () => {
 
         {activeTab === 'uy-ban-kiem-tra' && (
           <div>
-            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#002855' }}>
+            <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#0B2545' }}>
               Ủy ban Kiểm tra Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
             </h2>
             <p className="small mb-4" style={{ color: '#475569', maxWidth: '70ch' }}>
@@ -273,7 +273,7 @@ const CoCauToChuc = () => {
           <div>
             <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
               <div>
-                <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#002855' }}>
+                <h2 className="fw-bold mb-1" style={{ fontSize: '17px', color: '#0B2545' }}>
                   Mạng lưới các Tổ Công đoàn cơ sở trực thuộc
                 </h2>
                 <p className="small mb-0" style={{ color: '#475569' }}>
@@ -316,7 +316,7 @@ const CoCauToChuc = () => {
                   ) : (
                     filteredUnits.map((u, i) => (
                       <tr key={u.id || i}>
-                        <td className="fw-bold" style={{ color: '#002855', fontVariantNumeric: 'tabular-nums' }}>
+                        <td className="fw-bold" style={{ color: '#0B2545', fontVariantNumeric: 'tabular-nums' }}>
                           {u.code || u.MaDinhDanh || `TCD${String(i + 1).padStart(2, '0')}`}
                         </td>
                         <td><strong>{u.name || u.TenToCongDoan}</strong></td>
@@ -356,12 +356,12 @@ const CoCauToChuc = () => {
                 onClick={() => setSelectedCadre(null)}
               />
             </div>
-            <div className="p-4" style={{ background: '#F8F7F4' }}>
+            <div className="p-4" style={{ background: '#F4F6FA' }}>
               <div className="text-center mb-3">
                 <div className="d-flex justify-content-center">
                   <CadreAvatar photo={selectedCadre.photo} name={selectedCadre.name} role={selectedCadre.title} size={84} />
                 </div>
-                <h3 className="fw-bold mt-3 mb-1" style={{ color: '#002855', fontSize: '18px' }}>
+                <h3 className="fw-bold mt-3 mb-1" style={{ color: '#0B2545', fontSize: '18px' }}>
                   {selectedCadre.name}
                 </h3>
                 <span className={`cadre-role-tag ${selectedCadre.tag}`}>{selectedCadre.title}</span>
@@ -378,7 +378,7 @@ const CoCauToChuc = () => {
                 </div>
                 <div className="profile-info-row">
                   <span className="profile-info-label">Email công vụ</span>
-                  <span className="profile-info-val fw-bold" style={{ color: '#002855' }}>{selectedCadre.email}</span>
+                  <span className="profile-info-val fw-bold" style={{ color: '#0B2545' }}>{selectedCadre.email}</span>
                 </div>
                 <div className="profile-info-row border-bottom-0">
                   <span className="profile-info-label">Phân công nhiệm vụ</span>

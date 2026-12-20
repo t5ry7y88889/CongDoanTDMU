@@ -119,10 +119,10 @@ const VanBan = () => {
       </div>
 
       <div className="portal-surface p-3 p-md-4">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div className="subpage-header d-flex flex-wrap justify-content-between align-items-end gap-3">
           <div className="flex-grow-1 min-w-0">
             <h1 className="page-header-clean mb-2">Văn bản chỉ đạo và điều hành</h1>
-            <p className="small mb-0" style={{ color: '#475569' }}>
+            <p className="small mb-0" style={{ color: '#52627A' }}>
               Kho lưu trữ {documents.length} văn bản pháp luật, quyết định, kế hoạch và công văn chỉ đạo của Công đoàn.
             </p>
           </div>
@@ -133,13 +133,13 @@ const VanBan = () => {
             <i
               className="fa-solid fa-magnifying-glass position-absolute"
               aria-hidden="true"
-              style={{ left: '11px', top: '12px', color: '#475569', fontSize: '12.5px' }}
+              style={{ left: '12px', top: '13px', color: '#52627A', fontSize: '12.5px' }}
             />
             <input
               id="docSearchInput"
               type="search"
               className="form-control form-control-sm"
-              style={{ paddingLeft: '32px', minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+              style={{ paddingLeft: '34px', minHeight: '40px', borderColor: '#C5D0E0', borderRadius: '6px' }}
               placeholder="Tìm số hiệu, trích yếu, người ký..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -173,7 +173,7 @@ const VanBan = () => {
             Đang tải kho văn bản chỉ đạo...
           </div>
         ) : filteredDocs.length === 0 ? (
-          <div className="text-center py-5 rounded border" style={{ background: '#F8F7F4', color: '#475569' }}>
+          <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
             <div className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy văn bản nào phù hợp</div>
             <small>Thử tìm kiếm với từ khóa khác hoặc chọn nhóm văn bản khác.</small>
           </div>
@@ -201,7 +201,7 @@ const VanBan = () => {
                         <span className="welfare-code-tag">{d.so_hieu || d.SoHieuVanBan || '-'}</span>
                       </td>
                       <td>
-                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#002855', fontVariantNumeric: 'tabular-nums' }}>
+                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#0B2545', fontVariantNumeric: 'tabular-nums' }}>
                           {d.so_hieu || d.SoHieuVanBan || 'Văn bản'}
                         </div>
                         <button
@@ -282,7 +282,7 @@ const VanBan = () => {
             onClick={() => setPreviewDoc(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '640px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#002855' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B2545' }}>
               <h2 id="docPreviewTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Thông tin văn bản chỉ đạo
               </h2>
@@ -294,7 +294,7 @@ const VanBan = () => {
               />
             </div>
 
-            <div className="p-4" style={{ background: '#F8F7F4' }}>
+            <div className="p-4" style={{ background: '#F4F6FA' }}>
               <div className="bg-white p-4 rounded border">
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
                   <span className="welfare-code-tag">{previewDoc.so_hieu || previewDoc.SoHieuVanBan || '-'}</span>
@@ -302,7 +302,7 @@ const VanBan = () => {
                     {catLabels[previewDoc.loai_van_ban || previewDoc.LoaiVanBan] || 'Văn bản'}
                   </span>
                 </div>
-                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '17px', lineHeight: 1.45, color: '#002855' }}>
+                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '17px', lineHeight: 1.45, color: '#0B2545' }}>
                   {previewDoc.tieu_de || previewDoc.TenVanBan}
                 </h3>
 

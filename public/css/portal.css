@@ -1,25 +1,31 @@
-/* TDMU Trade Union Portal & Newsroom Design System (see DESIGN.md)
-   Dial: ENERGY 1 / RHYTHM 2 / MOTION 1 */
+/* TDMU Trade Union Portal & Newsroom Design System (v4 Cool Academic — see DESIGN.md)
+   Dial: ENERGY 2 / RHYTHM 3 / MOTION 1 */
 
 :root {
-  --tdmu-navy: #002855;
-  --tdmu-navy-hover: #003973;
-  --tdmu-navy-deep: #001A38;
-  --tdmu-gold-rule: #D97706;
-  --tdmu-gold-ink: #B45309;
-  --tdmu-gold-on-navy: #FCD34D;
+  --tdmu-navy: #0B2545;
+  --tdmu-navy-hover: #133663;
+  --tdmu-navy-deep: #071A33;
+  --tdmu-accent: #1D4ED8;
+  --tdmu-accent-hover: #1E40AF;
+  --tdmu-accent-soft: #EFF6FF;
+  --tdmu-on-navy-accent: #93C5FD;
+  /* Legacy token aliases mapped cleanly to cool academic accent */
+  --tdmu-gold-rule: #1D4ED8;
+  --tdmu-gold-ink: #1D4ED8;
+  --tdmu-gold-on-navy: #93C5FD;
 
-  --bg-body: #F8F7F4;
-  --bg-paper: #F8F7F4;
-  --bg-band-tint: #EEF2F7;
+  --bg-body: #F4F6FA;
+  --bg-paper: #F4F6FA;
+  --bg-band-tint: #F4F6FA;
+  --bg-well: #EEF2F8;
   --bg-card: #FFFFFF;
-  --bg-subtle: #F4F5F7;
-  --border-subtle: #E2E5EB;
-  --border-control: #CBD5E1;
+  --bg-subtle: #F4F6FA;
+  --border-subtle: #DCE3EE;
+  --border-control: #C5D0E0;
 
-  --text-primary: #0F172A;
+  --text-primary: #0B172A;
   --text-secondary: #334155;
-  --text-muted: #475569;
+  --text-muted: #52627A;
 
   --font-editorial: 'Merriweather', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -29,8 +35,8 @@
   --radius-tag: 4px;
   --radius-modal: 10px;
 
-  --shadow-sticky: 0 2px 10px rgba(15, 23, 42, 0.12);
-  --shadow-menu: 0 12px 28px rgba(15, 23, 42, 0.14);
+  --shadow-sticky: 0 1px 8px rgba(11, 37, 69, 0.12);
+  --shadow-menu: 0 12px 28px rgba(11, 23, 42, 0.12);
 }
 
 *, *::before, *::after {
@@ -115,29 +121,27 @@ textarea:focus-visible,
 /* 1. Institutional Masthead & Navigation */
 .top-brand-header {
   background: var(--bg-card);
-  padding: 13px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .brand-title-main {
   color: var(--tdmu-navy);
   font-family: var(--font-editorial);
-  font-size: clamp(15px, 1.55vw, 19.5px);
+  font-size: clamp(15px, 1.45vw, 18.5px);
   font-weight: 700;
-  text-transform: uppercase;
   margin: 0;
   line-height: 1.25;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
 }
 
 .brand-sub-main {
-  color: var(--tdmu-gold-ink);
+  color: var(--text-muted);
   font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   display: block;
   margin-top: 2px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
 }
 
 .badge-hotline {
@@ -176,17 +180,18 @@ textarea:focus-visible,
 .navbar-tdmu {
   background-color: var(--tdmu-navy);
   padding: 0;
-  border-bottom: 2px solid var(--tdmu-gold-rule);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: var(--shadow-sticky);
 }
 
 .navbar-tdmu .nav-link {
-  color: #FFFFFF;
+  color: rgba(255, 255, 255, 0.88);
   font-weight: 600;
-  font-size: 13px;
-  padding: 11px 11px;
+  font-size: 13.5px;
+  padding: 12px 12px;
   white-space: nowrap;
-  min-height: 44px;
+  min-height: 46px;
+  position: relative;
   transition: background-color 0.15s ease, color 0.15s ease;
   display: flex;
   align-items: center;
@@ -196,7 +201,17 @@ textarea:focus-visible,
 .navbar-tdmu .nav-link:hover,
 .navbar-tdmu .nav-link.active {
   background-color: var(--tdmu-navy-deep);
-  color: var(--tdmu-gold-on-navy);
+  color: #FFFFFF;
+}
+
+.navbar-tdmu .nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background: var(--tdmu-on-navy-accent);
 }
 
 .navbar-tdmu .dropdown-menu {
@@ -241,32 +256,33 @@ textarea:focus-visible,
 }
 
 .nav-count-tag {
-  background: var(--tdmu-gold-on-navy);
-  color: var(--tdmu-navy-deep);
+  background: var(--tdmu-accent);
+  color: #FFFFFF;
   font-size: 11px;
-  font-weight: 800;
-  padding: 0 6px;
+  font-weight: 700;
+  padding: 1px 6px;
   border-radius: var(--radius-tag);
 }
 
 .btn-nav-login {
-  background: var(--tdmu-gold-on-navy);
-  color: var(--tdmu-navy-deep);
-  border: 1px solid var(--tdmu-gold-on-navy);
+  background: #FFFFFF;
+  color: var(--tdmu-navy);
+  border: 1px solid #FFFFFF;
   border-radius: var(--radius-control);
-  padding: 5px 13px;
+  padding: 5px 14px;
   min-height: 36px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: background-color 0.15s ease;
 }
 
 .btn-nav-login:hover {
-  background: #FDE68A;
-  color: var(--tdmu-navy-deep);
+  background: var(--tdmu-accent-soft);
+  color: var(--tdmu-navy);
 }
 
 /* 2. Hero Banner Stage (Accessible & Pauseable) */
@@ -474,25 +490,18 @@ textarea:focus-visible,
 }
 
 .panel-heading-tdmu {
-  background: var(--bg-subtle);
-  border-bottom: 2px solid var(--tdmu-navy);
-  padding: 11px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 14px 18px;
   font-family: var(--font-editorial);
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--tdmu-navy);
-  text-transform: uppercase;
   position: relative;
 }
 
 .panel-heading-tdmu::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 28px;
-  height: 2px;
-  background: var(--tdmu-gold-rule);
+  display: none;
 }
 
 .list-group-tdmu .list-group-item {
@@ -970,10 +979,10 @@ blockquote {
 /* 11. Portal Footer */
 .portal-footer {
   background: var(--tdmu-navy-deep);
-  color: #E2E8F0;
-  padding: 32px 0 24px;
-  font-size: 13px;
-  border-top: 3px solid var(--tdmu-gold-rule);
+  color: #CBD5E1;
+  padding: 48px 0 36px;
+  font-size: 13.5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
 
@@ -1080,47 +1089,34 @@ blockquote {
 
 .page-header-clean {
   font-family: var(--font-editorial);
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: clamp(24px, 2.3vw, 32px);
   font-weight: 700;
   color: var(--tdmu-navy);
-  margin: 0 0 18px 0;
-  padding-bottom: 10px;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  border-bottom: 2px solid var(--tdmu-navy);
-  position: relative;
+  margin: 0 0 12px 0;
+  padding: 0;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  border-bottom: none;
+  text-wrap: balance;
 }
 
 .page-header-clean::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 36px;
-  height: 2px;
-  background: var(--tdmu-gold-rule);
+  display: none;
 }
 
 .section-header-clean {
   font-family: var(--font-editorial);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--tdmu-navy);
-  margin: 0 0 14px 0;
-  padding-bottom: 8px;
+  margin: 0 0 16px 0;
+  padding-bottom: 10px;
   line-height: 1.35;
-  border-bottom: 2px solid var(--tdmu-navy);
-  position: relative;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .section-header-clean::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 32px;
-  height: 2px;
-  background: var(--tdmu-gold-rule);
+  display: none;
 }
 
 .editorial-lead {
@@ -1443,16 +1439,17 @@ blockquote {
 }
 
 /* ==========================================================================
-   V3 Editorial Broadsheet & Institutional Paper Redesign
+   V4 Cool Academic Editorial Architecture (Hallmark + Antislop Compliant)
+   Locked 8fr:4fr spine | Cool Blue-Slate Neutrals | Surface Ladder (no box-in-box)
    ========================================================================== */
 
-/* Prevent Bootstrap default bright blue (#0D6EFD) link leaks inside portal */
-.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.quick-action-card):not(.ledger-row) {
+/* Lock portal link colors to academic tokens (zero Bootstrap #0D6EFD leaks) */
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row) {
   color: var(--tdmu-navy);
 }
 
-.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.quick-action-card):not(.ledger-row):hover {
-  color: var(--tdmu-navy-hover);
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row):hover {
+  color: var(--tdmu-accent);
 }
 
 /* Unified 2-tier buttons */
@@ -1461,46 +1458,46 @@ blockquote {
   color: #FFFFFF;
   border: 1px solid var(--tdmu-navy);
   border-radius: var(--radius-control);
-  font-size: 13.5px;
-  font-weight: 700;
-  padding: 8px 16px;
-  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 18px;
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .btn-tdmu-primary:hover:not(:disabled) {
-  background: var(--tdmu-navy-hover);
-  border-color: var(--tdmu-navy-hover);
+  background: var(--tdmu-accent);
+  border-color: var(--tdmu-accent);
   color: #FFFFFF;
 }
 
 .btn-tdmu-outline {
-  background: #FFFFFF;
+  background: transparent;
   color: var(--tdmu-navy);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  padding: 6px 12px;
-  min-height: 36px;
+  padding: 7px 14px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .btn-tdmu-outline:hover:not(:disabled) {
-  background: var(--bg-band-tint);
-  border-color: var(--tdmu-navy);
-  color: var(--tdmu-navy);
+  background: var(--tdmu-accent-soft);
+  border-color: var(--tdmu-accent);
+  color: var(--tdmu-accent);
 }
 
 .btn-tdmu-outline-accent {
@@ -1514,24 +1511,18 @@ blockquote {
   color: #FFFFFF;
 }
 
-/* Tonal surface bands */
-.band-paper {
-  background: var(--bg-paper);
-  padding: 28px 0;
-}
-
+/* Surface Bands — Unified Cool Mist (#F4F6FA) alternating with Pure White (#FFFFFF) */
 .band-white {
   background: var(--bg-card);
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 32px 0;
+  padding: 56px 0;
 }
 
-.band-tint {
-  background: var(--bg-band-tint);
+.band-tint,
+.band-paper {
+  background: var(--bg-canvas, var(--bg-body));
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 26px 0;
+  padding: 56px 0;
 }
 
 .band-heading-row {
@@ -1539,107 +1530,112 @@ blockquote {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 20px;
-  border-bottom: 2px solid var(--tdmu-navy);
-  position: relative;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .band-heading-row::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 48px;
-  height: 2px;
-  background: var(--tdmu-gold-rule);
+  display: none;
 }
 
 .band-heading {
   font-family: var(--font-editorial);
-  font-size: clamp(19px, 1.8vw, 22px);
+  font-size: clamp(20px, 1.65vw, 24px);
   font-weight: 700;
   color: var(--tdmu-navy);
   margin: 0;
   line-height: 1.3;
+  letter-spacing: -0.015em;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
 .band-more-link {
   font-size: 13.5px;
-  font-weight: 700;
-  color: var(--tdmu-navy);
+  font-weight: 600;
+  color: var(--tdmu-accent) !important;
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  padding-bottom: 1px;
   white-space: nowrap;
 }
 
 .band-more-link:hover {
-  border-bottom-color: var(--tdmu-gold-rule);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* Band 1: Above-the-Fold Editorial Stage */
+/* Subpage full-width header (never truncated mid-row) */
+.subpage-header {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tdmu-masthead a {
+  color: inherit;
+}
+
+/* Shared 8:4 Editorial Spine — Locked identically across Band 1 & Band 3 */
 .home-stage-band {
   background: var(--bg-card);
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 22px 0 28px;
+  padding: 36px 0 48px;
 }
 
-.home-stage-grid {
+.home-stage-grid,
+.home-editorial-split {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 28px;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 44px;
   align-items: start;
 }
 
 .stage-lead-media-wrap {
   position: relative;
+  width: 100%;
+  height: 430px;
   border-radius: var(--radius-card);
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
   background: var(--tdmu-navy-deep);
-  aspect-ratio: 16 / 9;
-  max-height: 360px;
 }
 
 .stage-lead-media-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
+  object-position: center 22%;
   display: block;
 }
 
 .stage-slide-controls {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 12px;
+  right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: rgba(0, 26, 56, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(7, 26, 51, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   padding: 3px 5px;
   border-radius: var(--radius-control);
   z-index: 3;
 }
 
 .stage-lead-body {
-  padding-top: 14px;
+  padding-top: 20px;
 }
 
 .stage-lead-title {
   font-family: var(--font-editorial);
-  font-size: clamp(21px, 2.15vw, 27px);
+  font-size: clamp(24px, 2.35vw, 34px);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
-  margin: 8px 0 10px;
+  margin: 10px 0 12px;
   overflow-wrap: break-word;
   min-width: 0;
+  text-wrap: balance;
 }
 
 .stage-lead-title a {
@@ -1648,16 +1644,14 @@ blockquote {
 }
 
 .stage-lead-title a:hover {
-  color: var(--tdmu-navy) !important;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--tdmu-accent) !important;
 }
 
 .stage-lead-summary {
   color: var(--text-secondary);
-  font-size: 14.5px;
-  line-height: 1.62;
-  margin: 0 0 14px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  margin: 0 0 20px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1665,13 +1659,13 @@ blockquote {
   max-width: 66ch;
 }
 
-/* Right Column: Date-Stamped Notice & Latest Briefings Feed */
+/* Right Column (4fr): Hairline-Separated Latest Feed */
 .stage-feed-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
   border-left: 1px solid var(--border-subtle);
-  padding-left: 24px;
+  padding-left: 32px;
 }
 
 .stage-feed-list {
@@ -1681,15 +1675,15 @@ blockquote {
 
 .stage-feed-item {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 14px;
-  padding: 13px 0;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+  padding: 15px 0;
   border-bottom: 1px solid var(--border-subtle);
   align-items: start;
 }
 
 .stage-feed-item:first-child {
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .stage-feed-item:last-child {
@@ -1698,12 +1692,10 @@ blockquote {
 }
 
 .date-chip {
-  background: var(--bg-paper);
-  border: 1px solid var(--border-control);
-  border-top: 3px solid var(--tdmu-navy);
-  border-radius: var(--radius-tag);
+  background: var(--bg-well);
+  border-radius: var(--radius-control);
   text-align: center;
-  padding: 5px 4px;
+  padding: 6px 4px;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -1711,7 +1703,7 @@ blockquote {
 .date-chip-day {
   display: block;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--tdmu-navy);
 }
 
@@ -1725,17 +1717,17 @@ blockquote {
 
 .stage-feed-tag {
   display: inline-block;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--tdmu-gold-ink);
-  margin-bottom: 3px;
+  color: var(--tdmu-accent);
+  margin-bottom: 4px;
 }
 
 .stage-feed-title {
   font-family: var(--font-editorial);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.42;
+  line-height: 1.44;
   margin: 0;
 }
 
@@ -1749,24 +1741,38 @@ blockquote {
 }
 
 .stage-feed-title a:hover {
-  color: var(--tdmu-navy) !important;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--tdmu-accent) !important;
 }
 
 .stage-notice-highlight {
-  margin-top: 16px;
-  padding: 12px 14px;
-  background: var(--bg-paper);
-  border: 1px solid var(--border-control);
-  border-left: 3px solid var(--tdmu-gold-rule);
-  border-radius: var(--radius-control);
+  margin-top: 22px;
+  padding: 16px 18px;
+  background: var(--bg-well);
+  border-radius: var(--radius-card);
 }
 
-/* Band 2: Quick Member Utility Strip + Smart Search */
+.stage-notice-item + .stage-notice-item {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.stage-notice-link {
+  color: var(--tdmu-navy) !important;
+  font-weight: 600;
+  text-decoration: none;
+  display: block;
+}
+
+.stage-notice-link:hover {
+  color: var(--tdmu-accent) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Band 2: Grounded Smart Search + Hairline-Divided Utility Strip (NO 4 boxed cards) */
 .smart-search-shell {
   position: relative;
-  margin-bottom: 18px;
+  margin-bottom: 28px;
 }
 
 .smart-search-bar {
@@ -1781,7 +1787,7 @@ blockquote {
 }
 
 .smart-search-bar:focus-within {
-  border-color: var(--tdmu-navy);
+  border-color: var(--tdmu-accent);
 }
 
 .smart-search-input {
@@ -1789,15 +1795,15 @@ blockquote {
   min-width: 0;
   border: none;
   background: transparent;
-  padding: 8px 12px 8px 36px;
-  font-size: 14.5px;
+  padding: 9px 12px 9px 38px;
+  font-size: 15px;
   color: var(--text-primary);
   outline: none;
 }
 
 .smart-search-icon {
   position: absolute;
-  left: 17px;
+  left: 18px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
@@ -1808,15 +1814,14 @@ blockquote {
 .smart-search-results {
   background: #FFFFFF;
   border: 1px solid var(--border-control);
-  border-top: 2px solid var(--tdmu-navy);
   border-radius: var(--radius-card);
-  margin-top: 8px;
+  margin-top: 10px;
   overflow: hidden;
 }
 
 .smart-search-item {
   display: block;
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--border-subtle);
   text-decoration: none;
   transition: background-color 0.12s ease;
@@ -1833,99 +1838,95 @@ blockquote {
 .quick-actions-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 24px;
+  gap: 28px;
 }
 
 .quick-action-card {
-  background: #FFFFFF;
+  background: transparent;
   color: var(--tdmu-navy);
-  border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--tdmu-navy);
-  border-radius: var(--radius-card);
-  padding: 15px 16px;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 4px 0 4px 24px;
   text-decoration: none;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  gap: 6px;
+  transition: color 0.15s ease;
 }
 
-.quick-action-card:hover {
-  border-color: var(--tdmu-navy);
-  border-top-color: var(--tdmu-gold-rule);
-  transform: translateY(-1px);
+.quick-action-card:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.quick-action-card:hover .quick-action-title {
+  color: var(--tdmu-accent);
 }
 
 .quick-action-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-control);
-  background: var(--bg-band-tint);
-  color: var(--tdmu-navy);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
+  color: var(--tdmu-accent);
+  font-size: 18px;
   margin-bottom: 4px;
+  display: inline-block;
 }
 
 .quick-action-title {
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: 15.5px;
   color: var(--tdmu-navy);
   line-height: 1.35;
+  transition: color 0.15s ease;
 }
 
 .quick-action-meta {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--text-muted);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
-/* Band 3: 2-Column Editorial News Grid */
+/* Band 3: Borderless 2-Column Editorial News Grid on White (locked to 8fr spine) */
 .editorial-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 36px 28px;
 }
 
 .editorial-card {
   display: flex;
   flex-direction: column;
-  background: #FFFFFF;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
   height: 100%;
-  transition: border-color 0.15s ease;
-}
-
-.editorial-card:hover {
-  border-color: var(--tdmu-navy);
 }
 
 .editorial-card-media {
   display: block;
   aspect-ratio: 16 / 10;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--bg-subtle);
+  background: var(--bg-well);
 }
 
 .editorial-card-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
+  object-position: center 22%;
   display: block;
   transition: transform 0.25s ease;
 }
 
 .editorial-card:hover .editorial-card-media img {
-  transform: scale(1.02);
+  transform: scale(1.025);
 }
 
 .editorial-card-body {
-  padding: 15px 16px;
+  padding: 14px 0 0;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -1933,9 +1934,9 @@ blockquote {
 
 .editorial-card-title {
   font-family: var(--font-editorial);
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.42;
+  line-height: 1.4;
   margin: 6px 0 8px;
 }
 
@@ -1949,15 +1950,13 @@ blockquote {
 }
 
 .editorial-card-title a:hover {
-  color: var(--tdmu-navy) !important;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--tdmu-accent) !important;
 }
 
 .editorial-card-sapo {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.6;
   margin: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1965,19 +1964,39 @@ blockquote {
   overflow: hidden;
 }
 
-/* Band 4: Welfare Policy Cards */
+/* Clean Hairline Sidebar Column (4fr — exact alignment with Band 1 feed) */
+.editorial-sidebar-col {
+  border-left: 1px solid var(--border-subtle);
+  padding-left: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.sidebar-section {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.sidebar-well {
+  background: var(--bg-well);
+  border-radius: var(--radius-card);
+  padding: 20px 22px;
+}
+
+/* Band 4: Welfare Policy Items (Clean Flat Surface, NO 3px stripe, NO card-in-card) */
 .welfare-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 24px;
 }
 
 .welfare-policy-card {
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--tdmu-navy);
   border-radius: var(--radius-card);
-  padding: 18px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1985,48 +2004,81 @@ blockquote {
 }
 
 .welfare-policy-card:hover {
-  border-color: var(--tdmu-navy);
+  border-color: var(--tdmu-accent);
 }
 
 .welfare-code-tag {
   display: inline-block;
-  background: var(--bg-band-tint);
-  color: var(--tdmu-navy);
-  border: 1px solid var(--border-control);
+  background: var(--tdmu-accent-soft);
+  color: var(--tdmu-accent);
   border-radius: var(--radius-tag);
-  padding: 2px 8px;
+  padding: 3px 8px;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+/* Flat hairline-divided definition list (replaces nested box-in-box!) */
 .welfare-meta-box {
-  background: var(--bg-paper);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  padding: 10px 12px;
-  margin: 10px 0 14px;
-  font-size: 12.5px;
-  line-height: 1.5;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 12px 0 0;
+  margin: 12px 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .welfare-meta-row {
   display: flex;
-  gap: 6px;
+  gap: 10px;
   align-items: baseline;
 }
 
 .welfare-meta-label {
-  font-weight: 700;
-  color: var(--tdmu-navy);
+  font-weight: 600;
+  color: var(--text-muted);
   flex-shrink: 0;
   min-width: 78px;
 }
 
-/* Organization Hierarchy & Monogram Avatars */
+/* Clean Borderless Editorial Table (Hallmark craft.md §9) */
+.tdmu-table-clean {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tdmu-table-clean thead th {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-control);
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tdmu-table-clean tbody td {
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.tdmu-table-clean tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tdmu-table-clean tbody tr:hover {
+  background: var(--bg-subtle);
+}
+
+/* Organization Hierarchy & Monogram Avatars (Full-Width Aligned!) */
 .cadre-monogram {
   border-radius: 50%;
   display: inline-flex;
@@ -2036,72 +2088,65 @@ blockquote {
   font-weight: 700;
   flex-shrink: 0;
   user-select: none;
-  border: 1px solid var(--border-control);
 }
 
 .cadre-monogram-president {
   background: var(--tdmu-navy);
-  color: var(--tdmu-gold-on-navy);
-  border-color: var(--tdmu-navy-deep);
+  color: #FFFFFF;
 }
 
 .cadre-monogram-vice {
-  background: #1E3A5F;
+  background: var(--tdmu-accent);
   color: #FFFFFF;
-  border-color: var(--tdmu-navy);
 }
 
 .cadre-monogram-member {
-  background: var(--bg-band-tint);
+  background: var(--bg-well);
   color: var(--tdmu-navy);
-  border-color: var(--border-control);
 }
 
 .cadre-president-card {
-  max-width: 760px;
-  margin: 0 auto 20px;
-  background: #FFFFFF;
-  border: 1px solid var(--border-control);
-  border-top: 4px solid var(--tdmu-navy);
-  border-radius: var(--radius-card);
-  padding: 20px 24px;
   width: 100%;
+  margin: 0 0 20px;
+  background: var(--bg-well);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  padding: 24px 28px;
   text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .cadre-president-card:hover {
-  border-color: var(--tdmu-navy);
-  background: var(--bg-paper);
+  border-color: var(--tdmu-accent);
+  background: #FFFFFF;
 }
 
 .cadre-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 18px;
 }
 
 .cadre-grid-card {
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
-  padding: 16px;
+  padding: 20px;
   width: 100%;
   text-align: left;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  gap: 14px;
+  transition: border-color 0.15s ease;
 }
 
 .cadre-grid-card:hover {
-  border-color: var(--tdmu-navy);
-  background: var(--bg-paper);
+  border-color: var(--tdmu-accent);
 }
 
 /* Institutional Motto Strip (GioiThieu) */
@@ -2109,16 +2154,15 @@ blockquote {
   background: var(--tdmu-navy);
   color: #FFFFFF;
   border-radius: var(--radius-card);
-  border-top: 3px solid var(--tdmu-gold-rule);
-  padding: 22px 24px;
+  padding: 28px 32px;
 }
 
 .motto-banner-quote {
   font-family: var(--font-editorial);
-  font-size: clamp(18px, 1.8vw, 22px);
+  font-size: clamp(19px, 1.9vw, 24px);
   font-weight: 700;
-  color: var(--tdmu-gold-on-navy);
-  margin: 6px 0 8px;
+  color: #FFFFFF;
+  margin: 8px 0 10px;
 }
 
 /* Document/Notice Preview Modal */
@@ -2135,7 +2179,7 @@ blockquote {
 .tdmu-modal-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(7, 26, 51, 0.56);
   border: none;
   padding: 0;
 }
@@ -2151,23 +2195,43 @@ blockquote {
   display: flex;
   flex-direction: column;
   max-height: 90vh;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24);
+  box-shadow: 0 20px 44px rgba(7, 26, 51, 0.22);
 }
 
-/* Responsive V3 breakpoints */
+/* Meta category uses clean cobalt accent */
+.meta-quiet-category {
+  font-weight: 600;
+  color: var(--tdmu-accent);
+}
+
+/* Responsive V4 breakpoints */
 @media (max-width: 991.98px) {
-  .home-stage-grid {
+  .home-stage-grid,
+  .home-editorial-split {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 32px;
   }
-  .stage-feed-panel {
+  .stage-feed-panel,
+  .editorial-sidebar-col {
     border-left: none;
     border-top: 1px solid var(--border-subtle);
     padding-left: 0;
-    padding-top: 18px;
+    padding-top: 24px;
   }
   .quick-actions-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .quick-action-card {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 14px;
+  }
+  .quick-action-card:first-child,
+  .quick-action-card:nth-child(2) {
+    border-top: none;
+    padding-top: 0;
   }
   .welfare-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2175,17 +2239,32 @@ blockquote {
 }
 
 @media (max-width: 767.98px) {
+  .band-white,
+  .band-tint,
+  .band-paper {
+    padding: 36px 0;
+  }
+  .home-stage-band {
+    padding: 20px 0 32px;
+  }
+  .stage-lead-media-wrap {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
   .editorial-grid-2,
   .welfare-grid-3,
-  .cadre-grid-2 {
-    grid-template-columns: 1fr;
-  }
+  .cadre-grid-2,
   .quick-actions-grid {
     grid-template-columns: 1fr;
+  }
+  .quick-action-card:nth-child(2) {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 14px;
   }
   .cadre-president-card {
     flex-direction: column;
     align-items: flex-start;
+    padding: 20px;
   }
   .smart-search-bar {
     flex-direction: column;

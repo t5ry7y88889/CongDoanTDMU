@@ -132,8 +132,8 @@ const LienHe = () => {
       <div className="row g-4">
         <div className="col-lg-9">
           <div className="portal-surface p-3 p-md-4 mb-4">
-            <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-              <h1 className="page-header-clean mb-0 flex-grow-1">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
+            <div className="subpage-header">
+              <h1 className="page-header-clean">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
               <div style={{ minWidth: '240px' }}>
                 <label htmlFor="contactBranchSearch" className="visually-hidden">
                   Tìm nhanh Tổ Công đoàn
@@ -178,7 +178,7 @@ const LienHe = () => {
                       <tr key={b.id || b.MaToCongDoan || idx}>
                         <td className="text-center fw-bold d-none d-md-table-cell" style={{ color: '#475569' }}>{idx + 1}</td>
                         <td>
-                          <strong style={{ color: '#002855' }}>{b.name || b.TenToCongDoan}</strong>
+                          <strong style={{ color: '#0B2545' }}>{b.name || b.TenToCongDoan}</strong>
                           {(b.code || b.MaDinhDanh) && (
                             <span className="badge bg-light text-dark border ms-1" style={{ fontSize: '10.5px', fontVariantNumeric: 'tabular-nums' }}>
                               {b.code || b.MaDinhDanh}
@@ -194,8 +194,8 @@ const LienHe = () => {
                         </td>
                         <td>
                           <div>
-                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#002855' }} />
-                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#002855' }}>
+                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#0B2545' }} />
+                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#0B2545' }}>
                               {b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}
                             </a>
                           </div>
@@ -398,7 +398,7 @@ const LienHe = () => {
 
             {loadingFeedbacks ? (
               <div className="text-center py-4" style={{ color: '#475569' }}>
-                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#002855' }} role="status" />
+                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#0B2545' }} role="status" />
                 <div className="small">Đang tải danh sách ý kiến...</div>
               </div>
             ) : publicFeedbacks.length === 0 ? (
@@ -461,7 +461,7 @@ const LienHe = () => {
                           <span className="small" style={{ color: '#475569' }}>({unit})</span>
                         </div>
 
-                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#002855' }}>
+                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#0B2545' }}>
                           {title}
                         </h3>
                         <div className="small mb-2" style={{ whiteSpace: 'pre-line', lineHeight: 1.6, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '10px 14px', borderRadius: '6px', color: '#334155' }}>

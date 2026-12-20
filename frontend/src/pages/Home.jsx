@@ -309,15 +309,15 @@ const Home = () => {
 
                 {quickNotices.length > 0 && (
                   <div className="stage-notice-highlight">
-                    <div className="fw-bold mb-1" style={{ fontSize: '13px', color: '#002855' }}>
-                      <i className="fa-solid fa-bullhorn me-2" aria-hidden="true" style={{ color: '#B45309' }} />
-                      Thông báo nhanh từ Văn phòng Công đoàn
+                    <div className="fw-bold mb-2" style={{ fontSize: '13.5px', color: '#0B2545' }}>
+                      <i className="fa-solid fa-bullhorn me-2" aria-hidden="true" style={{ color: '#1D4ED8' }} />
+                      Thông báo từ Văn phòng Công đoàn
                     </div>
-                    <div className="d-flex flex-column gap-1">
+                    <div className="d-flex flex-column gap-2">
                       {quickNotices.slice(0, 2).map((notice, idx) => (
-                        <div key={notice.id || idx} style={{ fontSize: '13px', color: '#334155', lineHeight: 1.45 }}>
+                        <div key={notice.id || idx} className="stage-notice-item" style={{ fontSize: '13px', color: '#334155', lineHeight: 1.48 }}>
                           {notice.linkUrl ? (
-                            <Link to={notice.linkUrl} className="fw-semibold text-decoration-underline">
+                            <Link to={notice.linkUrl} className="stage-notice-link">
                               {notice.content || notice.title}
                             </Link>
                           ) : (
@@ -390,11 +390,11 @@ const Home = () => {
         </div>
       </section>
 
-      {/* BAND 3: 2-Column Editorial News Grid + Institutional Sidebar */}
-      <section className="band-paper" id="tintuc">
+      {/* BAND 3: Borderless 2-Column Editorial News Grid + Hairline Sidebar (Locked 8:4 Spine on White) */}
+      <section className="band-white" id="tintuc">
         <div className="container">
-          <div className="row g-4 align-items-start">
-            <div className="col-lg-8">
+          <div className="home-editorial-split">
+            <div className="min-w-0">
               <div className="band-heading-row">
                 <h2 className="band-heading">Hoạt động và phong trào đoàn viên</h2>
                 <Link to="/tin-tuc" className="band-more-link">Xem tất cả tin tức</Link>
@@ -423,7 +423,7 @@ const Home = () => {
                         />
                       </Link>
                       <div className="editorial-card-body">
-                        <div className="meta-quiet" style={{ fontSize: '12px' }}>
+                        <div className="meta-quiet" style={{ fontSize: '12.5px' }}>
                           <span className="meta-quiet-category">{art.categoryName || 'Tin tức'}</span>
                           <span>{formatViDate(art.publishedAt || art.createdAt)}</span>
                         </div>
@@ -438,39 +438,39 @@ const Home = () => {
                   ))}
                 </div>
               ) : (
-                <div className="portal-surface p-4 text-center" style={{ color: '#475569' }}>
+                <div className="py-4" style={{ color: '#52627A' }}>
                   Chưa có thêm bản tin nào khác.
                 </div>
               )}
             </div>
 
-            <aside className="col-lg-4 d-flex flex-column gap-4">
-              <div className="portal-surface p-3 p-md-4">
+            <aside className="editorial-sidebar-col">
+              <div className="sidebar-well">
                 <h2 className="section-header-clean">Văn phòng Công đoàn</h2>
                 <div className="d-flex flex-column gap-2" style={{ fontSize: '13.5px', color: '#334155' }}>
                   <div>
-                    <strong className="d-block" style={{ color: '#0F172A' }}>Địa chỉ làm việc</strong>
+                    <strong className="d-block" style={{ color: '#0B172A' }}>Địa chỉ làm việc</strong>
                     <span>{officeInfo.address}</span>
                   </div>
                   <div>
-                    <strong className="d-block" style={{ color: '#0F172A' }}>Điện thoại</strong>
+                    <strong className="d-block" style={{ color: '#0B172A' }}>Điện thoại</strong>
                     <span>{officeInfo.hotline}</span>
                   </div>
                   <div>
-                    <strong className="d-block" style={{ color: '#0F172A' }}>Email công vụ</strong>
+                    <strong className="d-block" style={{ color: '#0B172A' }}>Email công vụ</strong>
                     <a href={`mailto:${officeInfo.email}`} className="fw-semibold text-decoration-none">
                       {officeInfo.email}
                     </a>
                   </div>
-                  <div className="pt-2 mt-1 border-top">
-                    <Link to="/co-cau-to-chuc" className="btn-tdmu-outline w-100">
+                  <div className="pt-2 mt-1">
+                    <Link to="/co-cau-to-chuc" className="btn-tdmu-outline w-100 bg-white">
                       Xem cơ cấu 16 Tổ Công đoàn
                     </Link>
                   </div>
                 </div>
               </div>
 
-              <div className="portal-surface p-3 p-md-4">
+              <div className="sidebar-section">
                 <h2 className="section-header-clean">Liên kết đơn vị</h2>
                 <ul className="quiet-link-list">
                   {linksToRender.map((link) => (
@@ -483,7 +483,7 @@ const Home = () => {
                 </ul>
               </div>
 
-              <div className="stats-quiet-box">
+              <div className="sidebar-section">
                 <h2 className="section-header-clean">Thống kê truy cập</h2>
                 <div className="stats-quiet-row">
                   <span>Đang truy cập</span>
@@ -499,9 +499,9 @@ const Home = () => {
         </div>
       </section>
 
-      {/* BAND 4: Highlighted Welfare Policies (White Surface Band) */}
+      {/* BAND 4: Highlighted Welfare Policies (Cool Mist Surface Band) */}
       {featuredWelfare.length > 0 && (
-        <section className="band-white" aria-label="Chính sách chăm lo và phúc lợi nổi bật">
+        <section className="band-tint" aria-label="Chính sách chăm lo và phúc lợi nổi bật">
           <div className="container">
             <div className="band-heading-row">
               <h2 className="band-heading">Chăm lo và phúc lợi đoàn viên nổi bật</h2>
@@ -513,25 +513,25 @@ const Home = () => {
                 <article className="welfare-policy-card" key={item.id}>
                   <div className="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
                     <span className="welfare-code-tag">{item.code}</span>
-                    <span style={{ fontSize: '12px', color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: '12.5px', color: '#52627A', fontVariantNumeric: 'tabular-nums' }}>
                       {formatViDate(item.date) || item.date}
                     </span>
                   </div>
-                  <h3 className="editorial-card-title mb-2" style={{ fontSize: '15px' }}>
+                  <h3 className="editorial-card-title mb-2" style={{ fontSize: '16px' }}>
                     <Link to="/phuc-loi-doan-vien">{item.title}</Link>
                   </h3>
                   <div className="welfare-meta-box mt-auto">
                     <div className="welfare-meta-row">
                       <span className="welfare-meta-label">Đối tượng</span>
-                      <span style={{ color: '#334155' }}>{item.target_audience || item.target || 'Đoàn viên TDMU'}</span>
+                      <span style={{ color: '#0B172A' }}>{item.target_audience || item.target || 'Đoàn viên TDMU'}</span>
                     </div>
                     <div className="welfare-meta-row">
                       <span className="welfare-meta-label">Hỗ trợ</span>
                       <span style={{ color: '#334155' }}>{item.budget_range || item.amount || 'Theo quy định'}</span>
                     </div>
                   </div>
-                  <div className="d-flex justify-content-between align-items-center gap-2">
-                    <span className="small fw-semibold" style={{ color: '#475569' }}>
+                  <div className="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                    <span className="small fw-semibold" style={{ color: '#52627A' }}>
                       {item.category_name || 'Phúc lợi'}
                     </span>
                     <Link to="/phuc-loi-doan-vien" className="btn-tdmu-outline">
@@ -545,61 +545,59 @@ const Home = () => {
         </section>
       )}
 
-      {/* BAND 5: Recent Official Documents Ledger */}
-      <section className="band-paper" id="sectionTB" aria-label="Văn bản chỉ đạo mới ban hành">
+      {/* BAND 5: Recent Official Documents Ledger (Clean Borderless Table on White) */}
+      <section className="band-white" id="sectionTB" aria-label="Văn bản chỉ đạo mới ban hành">
         <div className="container">
           <div className="band-heading-row">
             <h2 className="band-heading">Văn bản chỉ đạo mới ban hành</h2>
             <Link to="/van-ban" className="band-more-link">Mở kho văn bản</Link>
           </div>
 
-          <div className="portal-surface overflow-hidden">
-            {recentDocs.length > 0 ? (
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0" style={{ fontSize: '14px' }}>
-                  <thead className="table-light">
-                    <tr>
-                      <th className="d-none d-md-table-cell" style={{ width: '150px', paddingLeft: '18px' }}>Số hiệu</th>
-                      <th>Trích yếu văn bản</th>
-                      <th className="d-none d-lg-table-cell" style={{ width: '160px' }}>Ngày ban hành</th>
-                      <th style={{ width: '130px', textAlign: 'right', paddingRight: '18px' }}>Thao tác</th>
+          {recentDocs.length > 0 ? (
+            <div className="table-responsive">
+              <table className="tdmu-table-clean">
+                <thead>
+                  <tr>
+                    <th className="d-none d-md-table-cell" style={{ width: '160px', paddingLeft: 0 }}>Số hiệu</th>
+                    <th>Trích yếu văn bản</th>
+                    <th className="d-none d-lg-table-cell" style={{ width: '150px' }}>Ngày ban hành</th>
+                    <th style={{ width: '140px', textAlign: 'right', paddingRight: 0 }}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentDocs.map((doc) => (
+                    <tr key={doc.id}>
+                      <td className="d-none d-md-table-cell" style={{ paddingLeft: 0 }}>
+                        <span className="welfare-code-tag">{doc.so_hieu}</span>
+                      </td>
+                      <td>
+                        <div className="d-md-none fw-bold small mb-1" style={{ color: '#1D4ED8' }}>{doc.so_hieu}</div>
+                        <div className="fw-semibold" style={{ color: '#0B172A' }}>{doc.tieu_de}</div>
+                        <div className="small" style={{ color: '#52627A' }}>
+                          {doc.co_quan_ban_hanh || 'Công đoàn TDMU'}
+                        </div>
+                      </td>
+                      <td className="d-none d-lg-table-cell" style={{ color: '#52627A', fontVariantNumeric: 'tabular-nums' }}>
+                        {formatViDate(doc.ngay_ban_hanh)}
+                      </td>
+                      <td className="text-end" style={{ paddingRight: 0 }}>
+                        <Link
+                          to={`/van-ban#${doc.loai_van_ban || 'all'}`}
+                          className="btn-tdmu-outline"
+                        >
+                          Xem văn bản
+                        </Link>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {recentDocs.map((doc) => (
-                      <tr key={doc.id}>
-                        <td className="fw-bold d-none d-md-table-cell" style={{ color: '#002855', paddingLeft: '18px', fontVariantNumeric: 'tabular-nums' }}>
-                          {doc.so_hieu}
-                        </td>
-                        <td style={{ paddingLeft: '14px' }}>
-                          <div className="d-md-none fw-bold small mb-1" style={{ color: '#002855' }}>{doc.so_hieu}</div>
-                          <div className="fw-semibold" style={{ color: '#0F172A' }}>{doc.tieu_de}</div>
-                          <div className="small" style={{ color: '#475569' }}>
-                            {doc.co_quan_ban_hanh || 'Công đoàn TDMU'}
-                          </div>
-                        </td>
-                        <td className="d-none d-lg-table-cell" style={{ color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatViDate(doc.ngay_ban_hanh)}
-                        </td>
-                        <td className="text-end" style={{ paddingRight: '18px' }}>
-                          <Link
-                            to={`/van-ban#${doc.loai_van_ban || 'all'}`}
-                            className="btn-tdmu-outline"
-                          >
-                            Xem văn bản
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="mb-0 p-4" style={{ color: '#475569', fontSize: '14px' }}>
-                Chưa có văn bản chỉ đạo nào được đăng tải.
-              </p>
-            )}
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mb-0 py-3" style={{ color: '#52627A', fontSize: '14px' }}>
+              Chưa có văn bản chỉ đạo nào được đăng tải.
+            </p>
+          )}
         </div>
       </section>
     </>
