@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
-export default function QuanLyNhatKyTacNghiep() {
+export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -47,11 +47,22 @@ export default function QuanLyNhatKyTacNghiep() {
   };
 
   return (
-    <div className="admin-page">
+    <div className={embedded ? '' : 'admin-page'}>
+      {embedded ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+          <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
+            Theo dõi lịch sử biên tập, xuất bản, cập nhật văn bản và thiết lập cấu hình của cán bộ.
+          </p>
+          <button type="button" onClick={loadLogs} className="action-btn studio-btn-secondary">
+            <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+            <span>Làm mới nhật ký</span>
+          </button>
+        </div>
+      ) : (
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-            Nhật Ký Tác Nghiệp &amp; Vết Kiểm Duyệt
+            Nhật ký tác nghiệp &amp; vết kiểm duyệt
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
             Theo dõi lịch sử biên tập, xuất bản, cập nhật văn bản và thiết lập cấu hình của cán bộ.
@@ -66,6 +77,7 @@ export default function QuanLyNhatKyTacNghiep() {
           <span>Làm mới nhật ký</span>
         </button>
       </header>
+      )}
 
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>

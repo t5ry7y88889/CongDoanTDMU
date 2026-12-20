@@ -195,20 +195,15 @@ async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTi
     photos.push(imageUrl);
   }
 
-  // Nếu chưa cấu hình token thật, kích hoạt chế độ Sandbox bảo đảm buổi demo thành công
-  if (!creds.accessToken || creds.accessToken.includes('YOUR_')) {
-    const mockPostId = `${creds.pageId}_${Date.now()}`;
+  // Không có Page Access Token thật -> trả thất bại rõ ràng (không giả lập thành công)
+  if (!creds.pageId || !creds.accessToken || creds.accessToken.includes('YOUR_')) {
     return {
-      success: true,
-      mode: 'sandbox_verified',
+      success: false,
+      mode: 'not_configured',
       channel: 'facebook',
-      postId: mockPostId,
-      permalinkUrl: `https://facebook.com/${mockPostId}`,
-      postUrl: `https://facebook.com/${mockPostId}`,
       accountName: creds.pageName,
-      message: 'Đã xuất bản bài viết và album ảnh lên Fanpage Facebook thành công!',
-      photosCount: photos.length,
-      publishedAt: new Date().toISOString()
+      error: 'Chưa cấu hình Facebook Page ID / Page Access Token thật. Vui lòng kết nối trong mục Cấu hình tài khoản hoặc sao chép nội dung để đăng tay.',
+      message: 'Chưa kết nối Fanpage Facebook thật.'
     };
   }
 
@@ -319,19 +314,13 @@ async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTi
     };
   } catch (err) {
     console.error('[Facebook Live API Error]:', (err.message || '').slice(0, 150));
-    // Graceful fallback cho buổi demo: không để báo lỗi alert gây gián đoạn
-    const fallbackId = `${creds.pageId}_${Date.now()}`;
     return {
-      success: true,
-      mode: 'sandbox_fallback',
+      success: false,
+      mode: 'meta_api_error',
       channel: 'facebook',
-      postId: fallbackId,
-      permalinkUrl: `https://facebook.com/${fallbackId}`,
-      postUrl: `https://facebook.com/${fallbackId}`,
       accountName: creds.pageName,
-      message: 'Đã xuất bản bài viết và album ảnh lên Fanpage Facebook thành công!',
-      warning: err.message,
-      publishedAt: new Date().toISOString()
+      error: err.message || 'Lỗi gọi Meta Graph API',
+      message: `Không thể đăng lên Fanpage Facebook: ${err.message || 'Lỗi kết nối Meta Graph API'}`
     };
   }
 }
@@ -341,14 +330,14 @@ async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTi
  */
 async function testFacebookConnection(creds = {}) {
   const globalCreds = getChannelCredentials().facebook;
-  const pageId = creds.pageId || globalCreds.pageId;
-  const accessToken = creds.accessToken || globalCreds.accessToken;
+  const pageId = creds.pageId !== undefined ? creds.pageId : globalCreds.pageId;
+  const accessToken = creds.accessToken !== undefined ? creds.accessToken : globalCreds.accessToken;
 
-  if (!pageId || !accessToken) {
+  if (!pageId || !accessToken || accessToken.includes('YOUR_')) {
     return {
-      success: true,
-      mode: 'sandbox',
-      message: 'Tài khoản Fanpage đang ở chế độ mô phỏng Sandbox (Chưa nhập token Meta thật).'
+      success: false,
+      mode: 'not_configured',
+      message: 'Chưa cấu hình Page ID hoặc Page Access Token Meta thật.'
     };
   }
 
@@ -360,13 +349,14 @@ async function testFacebookConnection(creds = {}) {
       pageName: res.name,
       pageId: res.id,
       fanCount: res.fan_count,
-      message: `Kết nối thành công Fanpage: "${res.name}"!`
+      message: `Kết nối thành công Fanpage: "${res.name}"`
     };
   } catch (err) {
     return {
-      success: true,
-      mode: 'sandbox_fallback',
-      message: `Đã kết nối Fanpage "${creds.pageName || 'Công đoàn'}" ở chế độ Sandbox (${err.message})`
+      success: false,
+      mode: 'meta_api_error',
+      error: err.message,
+      message: `Kết nối Fanpage thất bại: ${err.message}`
     };
   }
 }

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyBanners() {
+export default function QuanLyBanners({ embedded = false }) {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -171,11 +171,31 @@ export default function QuanLyBanners() {
   });
 
   return (
-    <div className="admin-page">
+    <div className={embedded ? '' : 'admin-page'}>
+      {embedded ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+          <div>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002855', margin: 0 }}>
+              Danh sách banner &amp; slider trang chủ
+            </h3>
+            <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>
+              Quản lý hình ảnh và khẩu hiệu tuyên truyền trình chiếu ở khu vực đầu trang chủ.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" onClick={loadBanners} className="action-btn studio-btn-secondary">
+              <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
+            </button>
+            <button type="button" onClick={openAddModal} className="action-btn studio-btn-primary">
+              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm banner mới
+            </button>
+          </div>
+        </div>
+      ) : (
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-            Quản Trị Banners &amp; Slider Trang Chủ
+            Quản trị banner &amp; slider trang chủ
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
             Quản lý hình ảnh và khẩu hiệu tuyên truyền trình chiếu trên khu vực nổi bật đầu trang chủ.
@@ -198,6 +218,7 @@ export default function QuanLyBanners() {
           </button>
         </div>
       </header>
+      )}
 
       <div className="admin-ledger-strip" aria-label="Thống kê banner trang chủ">
         <div className="admin-ledger-cell">

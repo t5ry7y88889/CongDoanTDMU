@@ -345,10 +345,8 @@ const LienHe = () => {
             </form>
           </section>
 
-          <section className="content-box">
-            <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <h2 className="tieudelon m-0 flex-grow-1">Ý KIẾN &amp; PHẢN HỒI CÔNG KHAI</h2>
-            </div>
+          <section id="phan-hoi-cong-khai" className="portal-surface p-3 p-md-4">
+            <h2 className="section-header-clean mb-2">Ý kiến và phản hồi công khai</h2>
             <p className="small mb-3" style={{ color: '#475569' }}>
               Các câu hỏi, kiến nghị chung và nội dung giải đáp chính thức từ Ban Thường vụ Công đoàn Trường (thông tin cá nhân như email, số điện thoại được ẩn bảo mật).
             </p>
@@ -396,7 +394,7 @@ const LienHe = () => {
                     const unit = item.unit || item.DonVi || 'Đoàn viên TDMU';
                     const title = item.title || item.TieuDe || 'Ý kiến đóng góp';
                     const content = item.content || item.NoiDung || '';
-                    const date = item.submitted_at || item.NgayGui;
+                    const date = item.submitted_at || item.created_at || item.NgayGui;
 
                     return (
                       <article key={item.id || item.MaGopY || idx} className="p-3 border rounded bg-white">

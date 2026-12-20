@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import QuanLyNhatKyTacNghiep from './QuanLyNhatKyTacNghiep';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyCanBo({ currentUser: _currentUser }) {
+export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'users' }) {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'users' | 'audits'
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -210,6 +212,44 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
         </button>
       </header>
 
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'users', label: 'Tài khoản & phân quyền', icon: 'fa-users-gear', count: users.length },
+          { id: 'audits', label: 'Nhật ký tác nghiệp', icon: 'fa-clock-rotate-left' }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '6px',
+              border: activeTab === tab.id ? '1px solid #002855' : '1px solid #CBD5E1',
+              background: activeTab === tab.id ? '#002855' : '#FFFFFF',
+              color: activeTab === tab.id ? '#FFFFFF' : '#334155',
+              fontSize: '13px',
+              fontWeight: activeTab === tab.id ? '700' : '600',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px'
+            }}
+          >
+            <i className={`fa-solid ${tab.icon}`} style={{ color: activeTab === tab.id ? '#FCD34D' : '#475569' }} aria-hidden="true" />
+            <span>{tab.label}</span>
+            {tab.count !== undefined && (
+              <span style={{ background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeTab === tab.id ? '#FFFFFF' : '#002855', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
+                {tab.count}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'audits' ? (
+        <QuanLyNhatKyTacNghiep embedded />
+      ) : (
+      <>
       <div className="admin-ledger-strip" aria-label="Thống kê vai trò tài khoản">
         <div className="admin-ledger-cell">
           <span className="admin-ledger-label">Tổng tài khoản</span>
@@ -491,6 +531,8 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
           </tbody>
         </table>
       </div>
+      </>
+      )}
 
       {/* MODAL THÊM CÁN BỘ & CẤP QUYỀN MỚI */}
       {isModalOpen && (
@@ -657,7 +699,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                 <button
                   type="submit"
                   disabled={creating}
-                  style={{ background: '#002855', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer', boxShadow: '0 2px 6px rgba(2,132,199,0.3)' }}
+                  style={{ background: '#002855', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
                 >
                   {creating ? 'Đang lưu CSDL...' : 'Tạo Tài Khoản & Cấp Quyền'}
                 </button>

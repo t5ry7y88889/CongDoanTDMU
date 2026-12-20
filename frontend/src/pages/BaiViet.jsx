@@ -4,7 +4,6 @@ import { useBookmarks } from '../context/useBookmarks';
 import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
 import { formatViDate } from '../utils/formatDate';
-import { getStoredUser } from '../utils/authFetch';
 
 const BaiViet = () => {
   const location = useLocation();
@@ -13,12 +12,6 @@ const BaiViet = () => {
 
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState(() => {
-    const u = getStoredUser();
-    return { author_name: u?.ho_ten || u?.name || '', content: '' };
-  });
-  const [submittingComment, setSubmittingComment] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [relatedArticles, setRelatedArticles] = useState([]);
   const [likes, setLikes] = useState(0);
@@ -46,15 +39,6 @@ const BaiViet = () => {
         if (active) setArticle(null);
       } finally {
         if (active) setLoading(false);
-      }
-
-      try {
-        const cRes = await fetch(`/api/comments?article_id=${articleId}`).then((r) => r.json());
-        if (active && cRes.success && Array.isArray(cRes.data)) {
-          setComments(cRes.data.filter((c) => String(c.article_id) === String(articleId)));
-        }
-      } catch (err) {
-        console.warn('Comments fetch error:', err);
       }
 
       try {
@@ -156,35 +140,6 @@ const BaiViet = () => {
     setIsSpeaking(true);
   };
 
-  const handleSubmitComment = async (e) => {
-    e.preventDefault();
-    if (!newComment.content.trim()) return;
-
-    try {
-      setSubmittingComment(true);
-      const res = await fetch('/api/comments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          article_id: parseInt(articleId, 10),
-          author_name: newComment.author_name,
-          content: newComment.content
-        })
-      }).then((r) => r.json());
-
-      if (res.success && res.data) {
-        setComments((prev) => [res.data, ...prev]);
-        setNewComment((prev) => ({ ...prev, content: '' }));
-      } else {
-        notify(res.error || 'Không thể gửi bình luận.');
-      }
-    } catch {
-      notify('Lỗi gửi bình luận!');
-    } finally {
-      setSubmittingComment(false);
-    }
-  };
-
   const copyArticleLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
@@ -228,7 +183,6 @@ const BaiViet = () => {
               <span className="meta-quiet-category">{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
               {publishedDate && <span>{publishedDate}</span>}
               <span>{viewsCount.toLocaleString('vi-VN')} lượt xem</span>
-              <span>{comments.length} bình luận</span>
             </div>
 
             <h1
@@ -378,71 +332,21 @@ const BaiViet = () => {
               </div>
             </div>
 
-            <div className="pt-2">
-              <h2 className="section-header-clean">Ý kiến và thảo luận ({comments.length})</h2>
-
-              <form onSubmit={handleSubmitComment} className="mb-4">
-                <div className="row g-2">
-                  <div className="col-md-4">
-                    <label htmlFor="commentAuthorInput" className="visually-hidden">Họ và tên người bình luận</label>
-                    <input
-                      id="commentAuthorInput"
-                      type="text"
-                      className="form-control"
-                      style={{ borderColor: '#CBD5E1', borderRadius: '6px' }}
-                      placeholder="Họ và tên của bạn"
-                      value={newComment.author_name}
-                      onChange={(e) => setNewComment({ ...newComment, author_name: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div className="col-md-8">
-                    <div className="input-group">
-                      <label htmlFor="commentContentInput" className="visually-hidden">Nội dung ý kiến thảo luận</label>
-                      <input
-                        id="commentContentInput"
-                        type="text"
-                        className="form-control"
-                        style={{ borderColor: '#CBD5E1' }}
-                        placeholder="Viết ý kiến thảo luận về bài viết..."
-                        value={newComment.content}
-                        onChange={(e) => setNewComment({ ...newComment, content: e.target.value })}
-                        required
-                      />
-                      <button
-                        type="submit"
-                        className="btn-portal-access border-0"
-                        disabled={submittingComment}
-                        aria-label="Gửi ý kiến thảo luận"
-                      >
-                        {submittingComment ? 'Đang gửi...' : 'Gửi'}
-                      </button>
-                    </div>
-                  </div>
+            <div
+              className="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
+              style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
+            >
+              <div>
+                <div className="fw-semibold" style={{ color: '#002855', fontSize: '14.5px' }}>
+                  Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
                 </div>
-              </form>
-
-              {comments.length === 0 ? (
-                <p className="mb-0" style={{ color: '#475569', fontSize: '14px' }}>
-                  Chưa có bình luận nào cho bài viết này.
-                </p>
-              ) : (
-                <div className="d-flex flex-column gap-3">
-                  {comments.map((c, i) => (
-                    <div key={c.id || i} className="p-3" style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}>
-                      <div className="d-flex justify-content-between align-items-baseline gap-2 mb-1">
-                        <strong style={{ color: '#002855', fontSize: '14px' }}>
-                          {c.author_name || c.author || 'Đoàn viên'}
-                        </strong>
-                        <span style={{ color: '#475569', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatViDate(c.createdAt)}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '14px', color: '#1E293B', lineHeight: 1.6 }}>{c.content}</div>
-                    </div>
-                  ))}
+                <div style={{ color: '#475569', fontSize: '13px', marginTop: '2px' }}>
+                  Gửi trực tiếp tới Ban Thường vụ Công đoàn và theo dõi phản hồi công khai tại Hộp thư góp ý.
                 </div>
-              )}
+              </div>
+              <Link to="/lien-he#hop-thu-gop-y" className="btn-portal-access text-decoration-none">
+                Gửi góp ý &amp; xem phản hồi
+              </Link>
             </div>
           </article>
         </div>

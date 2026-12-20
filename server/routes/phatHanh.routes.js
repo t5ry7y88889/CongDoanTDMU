@@ -7,29 +7,26 @@ const express = require('express');
 const router = express.Router();
 const kenhTruyenThongController = require('../controllers/kenhTruyenThong.controller');
 const zaloBotService = require('../services/dichVuZaloBot.service');
-const { requireStaff, requireAdmin } = require('../middleware/auth.middleware');
+const { requireStaff, requireAdmin, requireRole } = require('../middleware/auth.middleware');
 
-// Toàn bộ phân hệ Phát hành đa kênh yêu cầu quyền Cán bộ / Biên tập viên
+// Chỉ Quản trị viên và Biên tập viên được quyền phát hành thật & điều khiển Bot/Lịch
+const requirePublisher = requireRole('admin', 'editor');
+
+// Toàn bộ phân hệ yêu cầu đăng nhập quyền Cán bộ
 router.use(requireStaff);
 
 // 1. Cấu hình & Quản lý danh sách tài khoản gửi
-router.get('/channel-settings', kenhTruyenThongController.getChannelSettings);
-router.post('/channel-settings', requireAdmin, kenhTruyenThongController.updateChannelSettings);
 router.get('/accounts', kenhTruyenThongController.getAccounts);
 router.post('/accounts', requireAdmin, kenhTruyenThongController.saveAccount);
 router.delete('/accounts/:channel/:id', requireAdmin, kenhTruyenThongController.deleteAccount);
-router.post('/test-connection', kenhTruyenThongController.testConnection);
-router.get('/test-connection', kenhTruyenThongController.testConnection);
+router.post('/test-connection', requirePublisher, kenhTruyenThongController.testConnection);
+router.get('/test-connection', requirePublisher, kenhTruyenThongController.testConnection);
 
-// 2. Xuất bản trực tiếp từng kênh (Facebook Fanpage, Zalo OA / P2P / Bot)
-router.post('/facebook', kenhTruyenThongController.publishFacebookDirect);
-router.post('/facebook-direct', kenhTruyenThongController.publishFacebookDirect);
-router.post('/zalo', kenhTruyenThongController.publishZaloDirect);
-router.post('/zalo-direct', kenhTruyenThongController.publishZaloDirect);
-router.post('/zalo-bot/send-group', kenhTruyenThongController.publishZaloGroup);
-router.post('/zalo/send-group', kenhTruyenThongController.publishZaloGroup);
+// 2. Xuất bản trực tiếp Zalo (chỉ Admin / Biên tập viên)
+router.post('/zalo', requirePublisher, kenhTruyenThongController.publishZaloDirect);
+router.post('/zalo/send-group', requirePublisher, kenhTruyenThongController.publishZaloGroup);
 
-// 3. Zalo Bot Endpoints (Đăng nhập QR, Trạng thái, Quản lý Nhóm)
+// 3. Zalo Bot Endpoints (xem trạng thái: Staff; quét QR / đăng xuất: Admin & Editor)
 router.get('/zalo/bot-status', (req, res) => {
   try {
     const status = zaloBotService.getStatus();
@@ -39,7 +36,7 @@ router.get('/zalo/bot-status', (req, res) => {
   }
 });
 
-router.post('/zalo/bot-login-qr', async (req, res) => {
+router.post('/zalo/bot-login-qr', requirePublisher, async (req, res) => {
   try {
     const qrData = await zaloBotService.startQrLogin();
     res.json({ success: true, data: qrData });
@@ -48,7 +45,7 @@ router.post('/zalo/bot-login-qr', async (req, res) => {
   }
 });
 
-router.post('/zalo/bot-logout', (req, res) => {
+router.post('/zalo/bot-logout', requirePublisher, (req, res) => {
   try {
     const result = zaloBotService.logout();
     res.json({ success: true, ...result });
@@ -57,21 +54,12 @@ router.post('/zalo/bot-logout', (req, res) => {
   }
 });
 
-router.get('/zalo/bot-groups', async (req, res) => {
-  try {
-    const groups = await zaloBotService.getGroups();
-    res.json({ success: true, data: groups });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// 4. Phát hành đồng thời đa kênh (Omnichannel)
-router.post('/now', kenhTruyenThongController.publishOmnichannelNow);
+// 4. Phát hành đồng thời đa kênh (chỉ Admin / Biên tập viên)
+router.post('/now', requirePublisher, kenhTruyenThongController.publishOmnichannelNow);
 
 // 5. Quản lý lập lịch xuất bản
 router.get('/schedules', kenhTruyenThongController.getSchedules);
-router.post('/schedule', kenhTruyenThongController.createSchedule);
-router.delete('/schedule/:id', kenhTruyenThongController.cancelSchedule);
+router.post('/schedule', requirePublisher, kenhTruyenThongController.createSchedule);
+router.delete('/schedule/:id', requirePublisher, kenhTruyenThongController.cancelSchedule);
 
 module.exports = router;

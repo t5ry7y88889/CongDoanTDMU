@@ -165,10 +165,30 @@ test('RBAC Enforcement, Bcrypt Auth, SVG XSS Block & Local AI Removal', async ()
   });
   assert.equal(svgRes.status, 400);
 
-  const rep = await fetch(`${BASE}/api/reports/summary`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
-  assert.equal(rep.status, 200);
-  const repJson = await rep.json();
-  assert.ok(repJson.stats.total_unions >= 16);
+  // Bình luận tự do đã gỡ; mọi ý kiến tập trung về Hòm thư góp ý (/api/feedback)
+  const commentsOff = await fetch(`${BASE}/api/comments`);
+  assert.equal(commentsOff.status, 404);
+
+  // Cộng tác viên bị chặn 403 khi cố gọi phát hành đa kênh trực tiếp
+  const contrib = await loginAs('contributor@tdmu.edu.vn');
+  assert.equal(contrib.status, 200);
+  const contribPub = await fetch(`${BASE}/api/publish/now`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${contrib.data.token}` },
+    body: JSON.stringify({ channels: ['web'], title: 'Unauthorized publish test' })
+  });
+  assert.equal(contribPub.status, 403);
+
+  // Kiểm tra kết nối FB/Zalo khi chưa có token thật phải báo false (cấm giả lập sandbox success)
+  const fbTest = await fetch(`${BASE}/api/publish/test-connection`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.data.token}` },
+    body: JSON.stringify({ channel: 'facebook', credentials: { pageId: '', accessToken: '' } })
+  });
+  assert.equal(fbTest.status, 200);
+  const fbTestJson = await fbTest.json();
+  assert.equal(fbTestJson.success, false);
+  assert.equal(fbTestJson.mode, 'not_configured');
 
   const localAi = await fetch(`${BASE}/api/ai/local-engine-status`, { headers: { Authorization: `Bearer ${admin.data.token}` } });
   assert.equal(localAi.status, 404);

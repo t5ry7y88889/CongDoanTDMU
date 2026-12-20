@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyLichXuatBan({ onGoToEditor }) {
+export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,14 +44,15 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
   };
 
   return (
-    <div className="admin-page">
+    <div className={embedded ? '' : 'admin-page'}>
+      {!embedded && (
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-            Lịch Xuất Bản &amp; Hàng Đợi Phân Phối Đa Kênh
+            Lịch xuất bản &amp; hàng đợi phân phối đa kênh
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
-            Quản lý tin bài hẹn giờ phát hành tự động lên Cổng thông tin, Fanpage Facebook và Zalo OA.
+            Quản lý tin bài hẹn giờ phát hành lên Cổng thông tin, Fanpage Facebook và Zalo.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -75,6 +76,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
           )}
         </div>
       </header>
+      )}
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 20px', color: '#475569' }}>

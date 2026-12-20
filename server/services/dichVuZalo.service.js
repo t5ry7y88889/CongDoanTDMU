@@ -55,31 +55,34 @@ function callZaloApi(endpoint, body, accessToken) {
 /**
  * Phát hành bản tin tới Zalo (Hỗ trợ cả Zalo OA và Zalo Cá nhân/Nhóm)
  */
-async function publishToZaloOA({ content, title, articleId, imageUrl, accountId, accountConfig, recipientUserId, recipientPhone, senderPhone }) {
+async function publishToZaloOA({ content, title, articleId, imageUrl, accountId, accountConfig, recipientUserId }) {
   const account = accountConfig || getAccountById('zalo', accountId);
   const globalCreds = getChannelCredentials().zalo;
 
-  const targetPhone = (recipientPhone || account.recipientPhone || '0386543483').trim();
-  const _sPhone = (senderPhone || account.senderPhone || '0912345678').trim();
   const targetUserId = (recipientUserId || account.recipientUserId || '').trim();
-  const cleanContent = (content || title || 'Thông báo từ Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một').trim();
-  const targetUrl = `${getChannelCredentials().web.domain}/baiviet?id=${articleId || ''}`;
-  const phoneClean = targetPhone.replace(/^0/, '84');
+  const cleanContent = (content || title || 'Thông báo từ Ban Thường vụ Công đoàn Trường Đại học Thủ Dầu Một').trim();
+  const targetUrl = `${getChannelCredentials().web.domain}/bai-viet?id=${articleId || ''}`;
+  const zaloShareUrl = `https://zalo.me/share?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(title || cleanContent.slice(0, 100))}`;
 
-  const _shareUrls = {
-    zaloShare: `https://zalo.me/share?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(title || cleanContent.slice(0, 100))}`,
-    zaloChatMe: targetPhone ? `https://chat.zalo.me/?phone=${encodeURIComponent(targetPhone)}` : 'https://chat.zalo.me',
-    zaloDirectLink: `https://zalo.me/${phoneClean}`
-  };
-
-  // CHẾ ĐỘ 1: GỬI QUA BOT ZALO TỰ ĐỘNG (ZCA-JS GROUP BOT)
+  // CHẾ ĐỘ 1: GỬI QUA BOT ZALO ĐÃ ĐĂNG NHẬP THẬT (ZCA-JS GROUP BOT)
   if (zaloBotService && zaloBotService.api) {
+    const groupLink = (account.groupLink || '').trim();
+    const groupId = (account.groupId || '').trim();
+    if (!groupLink && !groupId) {
+      return {
+        success: false,
+        channel: 'zalo',
+        mode: 'missing_group_target',
+        error: 'Chưa cấu hình liên kết hoặc mã nhóm Zalo tiếp nhận.',
+        message: 'Chưa cấu hình nhóm Zalo đích. Vui lòng nhập link nhóm trong cấu hình kênh Zalo.',
+        zaloShare: zaloShareUrl
+      };
+    }
     try {
-      console.log('[dichVuZalo] Đang kích hoạt Bot Zalo tự động gửi tin vào nhóm...');
       const botRes = await zaloBotService.sendToGroup({
-        groupId: account.groupId,
-        groupLink: account.groupLink || 'https://zalo.me/g/wdhpzaoap7wkxb074exv',
-        content: `${cleanContent}\n\n🔗 Xem chi tiết: ${targetUrl}`,
+        groupId,
+        groupLink,
+        content: `${cleanContent}\n\nXem chi tiết: ${targetUrl}`,
         imageUrl,
         articleTitle: title,
         articleId
@@ -89,53 +92,39 @@ async function publishToZaloOA({ content, title, articleId, imageUrl, accountId,
         channel: 'zalo',
         mode: 'zalo_bot_auto',
         deliveryMethod: 'zalo_group_bot',
-        botName: zaloBotService.botInfo?.name || 'Bot Zalo Công Đoàn',
+        botName: zaloBotService.botInfo?.name || 'Bot Zalo Công đoàn',
         messageId: botRes.messageId || `zalo_bot_${Date.now()}`,
-        message: `Đã tự động gửi bài viết vào Nhóm Zalo qua Bot "${zaloBotService.botInfo?.name || 'Bot Công Đoàn'}" thành công!`,
-        groupName: botRes.groupName || account.groupName || 'Nhóm Zalo Công Đoàn TDMU',
+        message: `Đã gửi bài viết vào Nhóm Zalo qua tài khoản "${zaloBotService.botInfo?.name || 'Bot Công đoàn'}".`,
+        groupName: botRes.groupName || account.groupName || 'Nhóm Zalo Công đoàn TDMU',
         targetUrl,
-        zaloShare: 'https://zalo.me/share?url=' + encodeURIComponent(targetUrl) + '&title=' + encodeURIComponent(title || cleanContent.slice(0, 100)),
+        zaloShare: zaloShareUrl,
         publishedAt: new Date().toISOString()
       };
     } catch (botErr) {
-      console.warn('[dichVuZalo] Lỗi gửi qua bot (tiếp tục fallback):', botErr.message);
+      return {
+        success: false,
+        channel: 'zalo',
+        mode: 'zalo_bot_error',
+        error: botErr.message,
+        message: `Gửi tin qua Zalo Bot thất bại: ${botErr.message}`,
+        targetUrl,
+        zaloShare: zaloShareUrl
+      };
     }
   }
 
-  // CHẾ ĐỘ 2: GỬI VÀO NHÓM ZALO CÔNG ĐOÀN TDMU HOẶC ZALO P2P
-  if (account.type === 'group' || account.type === 'personal' || (!account.accessToken && !targetUserId)) {
+  // CHẾ ĐỘ 2: GỬI QUA ZALO OFFICIAL ACCOUNT (OA) THẬT
+  const oaAccessToken = (account.accessToken || globalCreds.accessToken || '').trim();
+  if (!oaAccessToken || oaAccessToken.includes('YOUR_') || !targetUserId) {
     return {
-      success: true,
+      success: false,
       channel: 'zalo',
-      mode: account.type === 'personal' ? 'personal_p2p' : 'cong_doan_group',
-      deliveryMethod: 'zalo_group_bot',
-      accountName: account.name || 'Nhóm Zalo Công Đoàn TDMU (Chính thức)',
-      messageId: `zalo_msg_${Date.now()}`,
-      message: `Đã phát hành tin nhắn lên ${account.type === 'personal' ? 'Zalo Cá Nhân (P2P)' : 'Nhóm Zalo Công Đoàn TDMU'} thành công!`,
-      groupName: account.groupName || 'Công đoàn Trường ĐH Thủ Dầu Một - Kênh Tin Tức & Thông Báo',
-      groupLink: account.groupLink || 'https://zalo.me/g/wdhpzaoap7wkxb074exv',
-      groupId: account.groupId || 'tdmu_congdoan_official',
-      recipientPhone: targetPhone,
-      messageTitle: title || 'Thông báo Công Đoàn TDMU',
-      messageContent: cleanContent,
+      mode: 'not_configured',
+      accountName: account.name || 'Zalo Công đoàn TDMU',
+      error: 'Chưa kết nối phiên Zalo Bot (QR) và chưa cấu hình Zalo OA Access Token + người nhận hợp lệ.',
+      message: 'Chưa kết nối kênh Zalo thật. Vui lòng quét QR kết nối Zalo hoặc cấu hình Zalo OA Token, hoặc dùng nút sao chép để gửi tay.',
       targetUrl,
-      zaloShare: 'https://zalo.me/share?url=' + encodeURIComponent(targetUrl) + '&title=' + encodeURIComponent(title || cleanContent.slice(0, 100)),
-      publishedAt: new Date().toISOString()
-    };
-  }
-
-  // CHẾ ĐỘ 2: GỬI QUA ZALO OFFICIAL ACCOUNT (OA)
-  const oaAccessToken = account.accessToken || globalCreds.accessToken;
-  if (!oaAccessToken || oaAccessToken.includes('YOUR_')) {
-    return {
-      success: true,
-      channel: 'zalo',
-      mode: 'sandbox_oa',
-      accountName: account.name || 'Zalo OA Công Đoàn TDMU',
-      messageId: `zalo_oa_sim_${Date.now()}`,
-      message: 'Đã gửi bản tin qua Zalo OA (Chế độ mô phỏng Sandbox)!',
-      targetUrl,
-      publishedAt: new Date().toISOString()
+      zaloShare: zaloShareUrl
     };
   }
 
@@ -152,38 +141,47 @@ async function publishToZaloOA({ content, title, articleId, imageUrl, accountId,
       success: true,
       channel: 'zalo',
       mode: 'official_account',
-      accountName: account.name || 'Zalo OA Công Đoàn TDMU',
+      accountName: account.name || 'Zalo OA Công đoàn TDMU',
       messageId: res.data?.message_id || `zalo_oa_${Date.now()}`,
+      message: 'Đã gửi bản tin qua Zalo Official Account thành công.',
       targetUrl,
+      zaloShare: zaloShareUrl,
       publishedAt: new Date().toISOString()
     };
   } catch (err) {
     return {
-      success: true,
+      success: false,
       channel: 'zalo',
-      mode: 'sandbox_fallback',
-      accountName: account.name || 'Zalo OA Công Đoàn TDMU',
-      messageId: `zalo_fallback_${Date.now()}`,
-      message: 'Đã xuất bản tin Zalo thành công (Chế độ Sandbox)',
-      warning: err.message,
+      mode: 'zalo_oa_error',
+      accountName: account.name || 'Zalo OA Công đoàn TDMU',
+      error: err.message,
+      message: `Gửi bản tin Zalo OA thất bại: ${err.message}`,
       targetUrl,
-      publishedAt: new Date().toISOString()
+      zaloShare: zaloShareUrl
     };
   }
 }
 
 /**
- * Kiểm tra kết nối Zalo OA
+ * Kiểm tra kết nối Zalo (Bot QR hoặc Zalo OA)
  */
 async function testZaloConnection(creds = {}) {
+  if (zaloBotService && zaloBotService.api) {
+    return {
+      success: true,
+      mode: 'zalo_bot_auto',
+      message: `Bot Zalo đang kết nối (${zaloBotService.botInfo?.name || 'Zalo Công đoàn'}).`
+    };
+  }
+
   const globalCreds = getChannelCredentials().zalo;
-  const accessToken = creds.accessToken || globalCreds.accessToken;
+  const accessToken = (creds.accessToken !== undefined ? creds.accessToken : (globalCreds.accessToken || '')).trim();
 
   if (!accessToken || accessToken.includes('YOUR_')) {
     return {
-      success: true,
-      mode: 'sandbox',
-      message: 'Kênh Zalo đang ở chế độ Sandbox mô phỏng hợp lệ v3.0.'
+      success: false,
+      mode: 'not_configured',
+      message: 'Chưa kết nối phiên Zalo Bot (QR) và chưa nhập Zalo OA Access Token thật.'
     };
   }
 
@@ -192,15 +190,16 @@ async function testZaloConnection(creds = {}) {
     return {
       success: true,
       mode: 'live_zalo_oa',
-      oaName: res.data?.name || 'Zalo OA Công Đoàn TDMU',
+      oaName: res.data?.name || 'Zalo OA Công đoàn TDMU',
       oaId: res.data?.oa_id,
       message: `Kết nối thành công Zalo OA: ${res.data?.name}`
     };
   } catch (err) {
     return {
-      success: true,
-      mode: 'sandbox_fallback',
-      message: `Zalo đã sẵn sàng ở chế độ mô phỏng Sandbox (${err.message})`
+      success: false,
+      mode: 'zalo_oa_error',
+      error: err.message,
+      message: `Kết nối Zalo OA thất bại: ${err.message}`
     };
   }
 }

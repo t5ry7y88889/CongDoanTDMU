@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import RowActionMenu from '../common/RowActionMenu';
+import QuanLyBanners from './QuanLyBanners';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyCauHinhHeThong() {
-  const [subTab, setSubTab] = useState('notices'); // 'notices' | 'links' | 'categories' | 'site'
+export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
+  const [subTab, setSubTab] = useState(initialTab); // 'banners' | 'notices' | 'links' | 'categories' | 'site'
   const [_loading, setLoading] = useState(true);
 
   // 1. Data States
@@ -219,10 +220,10 @@ export default function QuanLyCauHinhHeThong() {
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-            Quản Lý Cấu Hình &amp; Tiện Ích Động Website
+            Trang chủ &amp; cấu hình hệ thống
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-            Quản trị thông báo nhanh, liên kết hữu ích ngoài, chuyên mục tin tức và thông tin hành chính chung.
+            Quản trị banner đầu trang, thông báo chạy, liên kết ngoài, chuyên mục tin tức và thông tin hành chính chung.
           </p>
         </div>
       </header>
@@ -230,10 +231,11 @@ export default function QuanLyCauHinhHeThong() {
       {/* Sub Tabs Bar */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
         {[
-          { id: 'notices', label: 'Thông Báo Nhanh (Ticker)', icon: 'fa-bullhorn', count: notices.length },
-          { id: 'links', label: 'Liên Kết Ngoài Hữu Ích', icon: 'fa-globe', count: links.length },
-          { id: 'categories', label: 'Chuyên Mục Tin Tức', icon: 'fa-folder-tree', count: categories.length },
-          { id: 'site', label: 'Cấu Hình Website Chung', icon: 'fa-gear' }
+          { id: 'banners', label: 'Banner trang chủ', icon: 'fa-images' },
+          { id: 'notices', label: 'Thông báo nhanh', icon: 'fa-bullhorn', count: notices.length },
+          { id: 'links', label: 'Liên kết ngoài', icon: 'fa-globe', count: links.length },
+          { id: 'categories', label: 'Chuyên mục tin tức', icon: 'fa-folder-tree', count: categories.length },
+          { id: 'site', label: 'Cấu hình chung', icon: 'fa-gear' }
         ].map(t => (
           <button
             type="button"
@@ -270,6 +272,13 @@ export default function QuanLyCauHinhHeThong() {
           </button>
         ))}
       </div>
+
+      {/* ── SUBTAB 0: BANNER TRANG CHỦ ─────────────────────────────── */}
+      {subTab === 'banners' && (
+        <div style={{ background: '#FFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 22px' }}>
+          <QuanLyBanners embedded />
+        </div>
+      )}
 
       {/* ── SUBTAB 1: THÔNG BÁO NHANH ──────────────────────────────── */}
       {subTab === 'notices' && (

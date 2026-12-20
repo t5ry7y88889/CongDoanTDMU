@@ -111,7 +111,13 @@ export default function StudioMasterSidebar({
             )}
             {sec.items.map((item) => {
               const collapsed = !expanded;
-              const isActive = activeNav === item.id;
+              const canonicalNav = {
+                schedule: 'articles',
+                templates: 'documents',
+                banners: 'settings',
+                audits: 'users'
+              }[activeNav] || activeNav;
+              const isActive = canonicalNav === item.id;
               return (
                 <button
                   key={item.id}

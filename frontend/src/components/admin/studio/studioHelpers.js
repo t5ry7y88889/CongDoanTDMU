@@ -138,13 +138,11 @@ export const navSections = [
     ]
   },
   {
-    label: 'TRUYỀN THÔNG ĐA KÊNH',
+    label: 'TRUYỀN THÔNG & NỘI DUNG',
     items: [
-      { id: 'articles', label: 'Quản lý tin tức', icon: 'fa-solid fa-newspaper' },
+      { id: 'articles', label: 'Tin tức & lịch đăng', icon: 'fa-solid fa-newspaper' },
       { id: 'ai-creator', label: 'Soạn thảo & biên tập', icon: 'fa-solid fa-pen-nib' },
-      { id: 'schedule', label: 'Lịch xuất bản', icon: 'fa-solid fa-calendar-check' },
-      { id: 'documents', label: 'Kho văn bản', icon: 'fa-solid fa-folder-open' },
-      { id: 'templates', label: 'Kho biểu mẫu', icon: 'fa-solid fa-file-lines' }
+      { id: 'documents', label: 'Văn bản & biểu mẫu', icon: 'fa-solid fa-folder-open' }
     ]
   },
   {
@@ -152,27 +150,30 @@ export const navSections = [
     items: [
       { id: 'organization', label: 'Cơ cấu tổ chức', icon: 'fa-solid fa-sitemap' },
       { id: 'feedback', label: 'Hòm thư góp ý', icon: 'fa-solid fa-envelope-open-text' },
-      { id: 'welfare', label: 'Quản lý phúc lợi', icon: 'fa-solid fa-hand-holding-heart' },
-      { id: 'users', label: 'Cán bộ & phân quyền', icon: 'fa-solid fa-users-gear' },
-      { id: 'audits', label: 'Nhật ký tác nghiệp', icon: 'fa-solid fa-clock-rotate-left' },
-      { id: 'banners', label: 'Quản trị banner', icon: 'fa-solid fa-images' },
-      { id: 'settings', label: 'Cấu hình & tiện ích', icon: 'fa-solid fa-sliders' }
+      { id: 'welfare', label: 'Phúc lợi đoàn viên', icon: 'fa-solid fa-hand-holding-heart' }
+    ]
+  },
+  {
+    label: 'QUẢN TRỊ HỆ THỐNG',
+    items: [
+      { id: 'settings', label: 'Trang chủ & cấu hình', icon: 'fa-solid fa-sliders' },
+      { id: 'users', label: 'Tài khoản & nhật ký', icon: 'fa-solid fa-users-gear' }
     ]
   }
 ];
 
 export const navTitles = {
   dashboard: 'Bảng điều hành',
-  articles: 'Quản lý tin tức',
+  articles: 'Tin tức & lịch xuất bản',
   'ai-creator': 'Soạn thảo & biên tập',
-  schedule: 'Lịch xuất bản đa kênh',
-  documents: 'Kho văn bản',
-  templates: 'Kho biểu mẫu',
+  schedule: 'Tin tức & lịch xuất bản',
+  documents: 'Văn bản & biểu mẫu',
+  templates: 'Văn bản & biểu mẫu',
   feedback: 'Hòm thư góp ý',
   organization: 'Cơ cấu tổ chức',
-  welfare: 'Chăm lo & phúc lợi',
-  users: 'Cán bộ & phân quyền',
-  audits: 'Nhật ký tác nghiệp',
-  banners: 'Quản trị banner',
-  settings: 'Cấu hình hệ thống'
+  welfare: 'Phúc lợi đoàn viên',
+  users: 'Tài khoản & nhật ký',
+  audits: 'Tài khoản & nhật ký',
+  banners: 'Trang chủ & cấu hình',
+  settings: 'Trang chủ & cấu hình'
 };

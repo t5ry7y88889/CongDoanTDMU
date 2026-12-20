@@ -9,9 +9,7 @@ const {
   getFeedbackFromDb,
   insertFeedbackToDb,
   updateFeedbackInDb,
-  deleteFeedbackFromDb,
-  getCommentsFromDb,
-  insertCommentToDb
+  deleteFeedbackFromDb
 } = require('../mssql_db');
 
 function stripVietnamese(str) {
@@ -33,8 +31,10 @@ router.get('/feedback/public', async (_req, res) => {
       title: f.title || f.TieuDe || '',
       content: f.content || f.NoiDung || '',
       status: f.status || f.TrangThai || 'pending',
-      reply: f.reply || f.TraLoi || '',
-      created_at: f.created_at || f.NgayGui || ''
+      reply: f.reply || f.response || f.TraLoi || '',
+      response: f.response || f.reply || f.TraLoi || '',
+      submitted_at: f.submitted_at || f.created_at || f.NgayGui || '',
+      created_at: f.created_at || f.submitted_at || f.NgayGui || ''
     }));
     return res.json({ success: true, count: safePublic.length, data: safePublic });
   } catch (err) {
@@ -74,21 +74,25 @@ router.get('/feedback', requireStaff, async (req, res) => {
 
 router.post('/feedback/send-email', requireStaff, async (req, res) => {
   const { recipientEmail, recipientName, feedbackTitle, replyContent, responderName } = req.body;
-  const targetEmail = recipientEmail || '2424802010319@student.tdmu.edu.vn';
+  const targetEmail = String(recipientEmail || '').trim();
+  if (!targetEmail || !targetEmail.includes('@')) {
+    return res.status(400).json({ success: false, error: 'Thiếu địa chỉ email người nhận hợp lệ.' });
+  }
 
   try {
     const result = await sendFeedbackReplyEmail({
       recipientEmail: targetEmail,
       recipientName: recipientName || 'Quý Thầy/Cô, Đoàn viên',
       feedbackTitle: feedbackTitle || 'Ý kiến đóng góp hoạt động Công đoàn',
-      replyContent: replyContent || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một xin chân thành cảm ơn ý kiến đóng góp của Quý Thầy/Cô.',
-      responderName: responderName || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một'
+      replyContent: replyContent || 'Ban Thường vụ Công đoàn Trường Đại học Thủ Dầu Một cảm ơn ý kiến đóng góp của Quý Thầy/Cô.',
+      responderName: responderName || 'Ban Thường vụ Công đoàn Trường Đại học Thủ Dầu Một'
     });
 
     return res.json({
-      success: true,
+      success: Boolean(result?.success),
+      emailSent: Boolean(result?.success),
       data: result,
-      message: result.message || `Đã chuyển phát email thành công tới ${targetEmail}`
+      message: result.message
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -225,8 +229,10 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
   }
 
   const successMsg = emailResult?.success
-    ? `Đã lưu phản hồi vào CSDL và gửi email chính thức thành công tới ${recipientEmail}!`
-    : 'Đã lưu phản hồi vào CSDL và cập nhật trạng thái thành công!';
+    ? `Đã lưu phản hồi vào CSDL và gửi email chính thức tới ${recipientEmail}.`
+    : (shouldSend && replyContent
+      ? 'Đã lưu phản hồi vào CSDL và hiển thị công khai (chưa gửi được email do chưa cấu hình SMTP).'
+      : 'Đã lưu phản hồi vào CSDL và cập nhật trạng thái thành công.');
 
   return res.json({
     success: true,
@@ -270,48 +276,6 @@ router.get('/inbox-feedback', requireStaff, async (_req, res) => {
   } catch {}
   const db = loadDB();
   return res.json({ success: true, count: (db.inbox_feedback || []).length, data: db.inbox_feedback || [] });
-});
-
-// =========================================================================
-// 2. COMMENTS (BÌNH LUẬN BÀI VIẾT)
-// =========================================================================
-router.get('/comments', async (req, res) => {
-  const articleId = req.query.articleId || req.query.article_id;
-  try {
-    const comments = await getCommentsFromDb(articleId);
-    return res.json({ success: true, count: comments.length, data: comments });
-  } catch {
-    const db = loadDB();
-    let comments = db.comments || [];
-    if (articleId) comments = comments.filter((c) => String(c.articleId || c.article_id) === String(articleId));
-    return res.json({ success: true, count: comments.length, data: comments });
-  }
-});
-
-router.post('/comments', async (req, res) => {
-  const { articleId, article_id, content, noiDung, author, author_name, hoTen, unit, chucVu, email } = req.body;
-  const artId = articleId || article_id;
-  const commentContent = content || noiDung;
-  if (!artId || !commentContent) {
-    return res.status(400).json({ success: false, error: 'Thiếu mã bài viết hoặc nội dung bình luận' });
-  }
-  try {
-    const newComment = await insertCommentToDb({
-      articleId: artId,
-      content: commentContent,
-      author: author || author_name || hoTen,
-      unit: unit || chucVu,
-      email
-    });
-    return res.json({ success: true, data: newComment });
-  } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.get('/inbox/comments', requireStaff, async (_req, res) => {
-  const comments = await getCommentsFromDb();
-  return res.json({ success: true, data: comments || [] });
 });
 
 module.exports = router;

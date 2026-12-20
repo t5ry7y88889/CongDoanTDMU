@@ -23,7 +23,15 @@ function ensureOutboxDir() {
  * Gửi email phản hồi liên hệ
  */
 async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackTitle, replyContent, responderName }) {
-  const targetEmail = (process.env.DEMO_STUDENT_EMAIL || recipientEmail || '').trim();
+  const targetEmail = (recipientEmail || '').trim();
+  if (!targetEmail || !targetEmail.includes('@')) {
+    return {
+      success: false,
+      mode: 'invalid_recipient',
+      recipient: '',
+      message: 'Thiếu địa chỉ email người nhận hợp lệ.'
+    };
+  }
   const cleanName = recipientName || 'Quý Thầy/Cô, Đoàn viên';
   const cleanTitle = feedbackTitle || 'Ý kiến đóng góp Công đoàn';
   const cleanReply = replyContent || 'Ban Thường vụ đã tiếp nhận và xử lý ý kiến của Quý Thầy/Cô.';
@@ -31,26 +39,26 @@ async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackT
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #FFFFFF;">
-      <div style="background: linear-gradient(135deg, #002855 0%, #1E40AF 100%); color: #FFFFFF; padding: 24px; text-align: center;">
+      <div style="background: #002855; color: #FFFFFF; padding: 24px; text-align: center;">
         <h2 style="margin: 0 0 6px 0; font-size: 20px; font-weight: bold; letter-spacing: 0.5px;">CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</h2>
-        <div style="font-size: 13px; color: #FEF08A; font-weight: 600;">HỆ THỐNG TRUYỀN THÔNG & TIẾP NHẬN Ý KIẾN ĐOÀN VIÊN</div>
+        <div style="font-size: 13px; color: #FCD34D; font-weight: 600;">CỔNG THÔNG TIN &amp; HỘP THƯ GÓP Ý ĐOÀN VIÊN</div>
       </div>
       <div style="padding: 28px 24px; color: #1E293B; line-height: 1.6; font-size: 14.5px;">
         <p>Kính gửi: <strong>${cleanName}</strong>,</p>
-        <p>Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một xin trân trọng cảm ơn Quý Thầy/Cô, Đoàn viên đã gửi ý kiến đóng góp cho phong trào và hoạt động Công đoàn Trường.</p>
-        <div style="background: #F8FAFC; border-left: 4px solid #2563EB; padding: 12px 16px; margin: 18px 0; border-radius: 4px;">
-          <div style="font-size: 12.5px; color: #64748B; font-weight: 700; text-transform: uppercase;">Tiêu đề ý kiến:</div>
+        <p>Ban Thường vụ Công đoàn Trường Đại học Thủ Dầu Một cảm ơn ý kiến đóng góp của Quý Thầy/Cô, Đoàn viên.</p>
+        <div style="background: #F8FAFC; border: 1px solid #CBD5E1; padding: 12px 16px; margin: 18px 0; border-radius: 6px;">
+          <div style="font-size: 12px; color: #475569; font-weight: 700; text-transform: uppercase;">Tiêu đề ý kiến:</div>
           <div style="font-weight: 700; color: #002855; font-size: 15px; margin-top: 4px;">${cleanTitle}</div>
         </div>
-        <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 6px; padding: 16px; margin: 18px 0;">
-          <div style="font-size: 12.5px; color: #1E40AF; font-weight: 700; margin-bottom: 6px;">
-            <i class="fa-solid fa-reply"></i> NỘI DUNG PHẢN HỒI CHÍNH THỨC:
+        <div style="background: #F7F8FA; border: 1px solid #CBD5E1; border-radius: 6px; padding: 16px; margin: 18px 0;">
+          <div style="font-size: 12px; color: #002855; font-weight: 700; margin-bottom: 6px;">
+            NỘI DUNG PHẢN HỒI CHÍNH THỨC:
           </div>
           <div style="white-space: pre-line; color: #0F172A; font-size: 14px; line-height: 1.65;">
             ${cleanReply}
           </div>
         </div>
-        <p style="margin-top: 20px;">Nếu Quý Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn qua Cổng thông tin hoặc email: <a href="mailto:congdoan@tdmu.edu.vn" style="color: #2563EB;">congdoan@tdmu.edu.vn</a>.</p>
+        <p style="margin-top: 20px;">Nếu Quý Thầy/Cô cần trao đổi thêm, vui lòng liên hệ Văn phòng Công đoàn qua email <a href="mailto:congdoan@tdmu.edu.vn" style="color: #002855;">congdoan@tdmu.edu.vn</a> hoặc điện thoại (0274) 3.815.184.</p>
         <div style="margin-top: 28px; border-top: 1px solid #E2E8F0; padding-top: 16px; text-align: right;">
           <div style="font-weight: 700; color: #002855;">TM. BAN THƯỜNG VỤ CÔNG ĐOÀN</div>
           <div style="font-size: 13px; color: #334155; font-weight: 600; margin-top: 2px;">${cleanSigner}</div>
@@ -83,11 +91,12 @@ async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackT
   }
 
   // Nếu cấu hình SMTP thực tế
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && nodemailer) {
+  let smtpError = null;
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && nodemailer) {
     try {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '587'),
+        port: parseInt(process.env.SMTP_PORT || '587', 10),
         secure: process.env.SMTP_SECURE === 'true',
         auth: {
           user: process.env.SMTP_USER,
@@ -102,15 +111,19 @@ async function sendFeedbackReplyEmail({ recipientEmail, recipientName, feedbackT
       });
       return { success: true, mode: 'smtp_live', recipient: targetEmail, message: `Đã gửi email phản hồi chính thức tới ${recipientEmail}` };
     } catch (e) {
+      smtpError = e.message;
       console.warn('[SMTP Live failed, falling back to outbox]:', e.message);
     }
   }
 
   return {
-    success: true,
-    mode: 'outbox_dispatched',
+    success: false,
+    mode: 'outbox_only',
     recipient: targetEmail,
-    message: `Đã gửi email phản hồi chính thức thành công về hòm thư ${recipientEmail}!`
+    error: smtpError || 'Chưa cấu hình đầy đủ SMTP_HOST / SMTP_USER / SMTP_PASS trong .env',
+    message: smtpError
+      ? `Không gửi được email qua SMTP (${smtpError}); bản sao đã lưu vào nhật ký nội bộ.`
+      : 'Chưa cấu hình máy chủ SMTP trong .env nên email chưa được gửi đi (bản sao đã lưu vào nhật ký nội bộ).'
   };
 }
 

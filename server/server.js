@@ -18,14 +18,12 @@ const triTueNhanTaoRoutes = require('./routes/triTueNhanTao.routes');
 const baiVietRoutes = require('./routes/baiViet.routes');
 const vanBanRoutes = require('./routes/vanBan.routes');
 const phucLoiRoutes = require('./routes/phucLoi.routes');
-const baoCaoThongKeRoutes = require('./routes/baoCaoThongKe.routes');
 const coCauToChucRoutes = require('./routes/coCauToChuc.routes');
 const homThuGopYRoutes = require('./routes/homThuGopY.routes');
 const thongKeAdminRoutes = require('./routes/thongKeAdmin.routes');
 const phatHanhRoutes = require('./routes/phatHanh.routes');
 const bieuMauMauRoutes = require('./routes/bieuMauMau.routes');
 const xacThucRoutes = require('./routes/xacThuc.routes');
-const binhLuanRoutes = require('./routes/binhLuan.routes');
 const heThongRoutes = require('./routes/heThong.routes');
 const { startScheduleWorker } = require('./services/dichVuDaKenh.service');
 
@@ -74,7 +72,6 @@ app.use('/api/xac-thuc/register', authLimiter);
 app.use('/api/ai', aiLimiter);
 app.use('/api/tri-tue-nhan-tao', aiLimiter);
 app.use('/api/feedback', (req, res, next) => (req.method === 'POST' ? publicSubmitLimiter(req, res, next) : next()));
-app.use('/api/comments', (req, res, next) => (req.method === 'POST' ? publicSubmitLimiter(req, res, next) : next()));
 
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -101,17 +98,12 @@ app.use('/api/documents', vanBanRoutes);
 app.use('/api/van-ban', vanBanRoutes);
 app.use('/api/welfare', phucLoiRoutes);
 app.use('/api/phuc-loi', phucLoiRoutes);
-app.use('/api/monthly-reports', baoCaoThongKeRoutes);
-app.use('/api/reports', baoCaoThongKeRoutes);
-app.use('/api/bao-cao', baoCaoThongKeRoutes);
 app.use('/api/publish', phatHanhRoutes);
 app.use('/api/phat-hanh', phatHanhRoutes);
 app.use('/api/templates', bieuMauMauRoutes);
 app.use('/api/bieu-mau', bieuMauMauRoutes);
 app.use('/api/auth', xacThucRoutes);
 app.use('/api/xac-thuc', xacThucRoutes);
-app.use('/api/comments', binhLuanRoutes);
-app.use('/api/binh-luan', binhLuanRoutes);
 app.use('/api/bookmarks', (req, res, next) => {
   req.url = '/bookmarks' + req.url;
   xacThucRoutes(req, res, next);

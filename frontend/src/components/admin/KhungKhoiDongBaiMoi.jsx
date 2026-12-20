@@ -17,7 +17,6 @@ export default function KhungKhoiDongBaiMoi({
   const fileInputRef = useRef(null);
   const folderInputRef = useRef(null);
   const [showDossierModal, setShowDossierModal] = useState(false);
-  const [loadingDossierId, setLoadingDossierId] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const attachedDocFiles = (attachedFiles || []).filter((f) => f.type !== 'image');
@@ -418,108 +417,6 @@ export default function KhungKhoiDongBaiMoi({
             >
               {isGenerating ? 'Đang tổng hợp nội dung...' : 'Tổng hợp và mở trình soạn thảo'}
             </button>
-          </div>
-        </section>
-
-        <section
-          aria-label="Hồ sơ tư liệu lưu sẵn"
-          style={{
-            background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            borderRadius: '8px',
-            overflow: 'hidden'
-          }}
-        >
-          <div
-            style={{
-              padding: '14px 20px',
-              borderBottom: '1px solid #E2E8F0',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-              gap: '12px',
-              flexWrap: 'wrap'
-            }}
-          >
-            <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#002855', margin: 0 }}>
-              Hồ sơ tư liệu sẵn có
-            </h2>
-            <span style={{ fontSize: '12.5px', color: '#475569' }}>
-              {SAMPLE_DOSSIERS.length} bộ hồ sơ .docx tại thư mục Ho_So_Mau_Tu_Lieu
-            </span>
-          </div>
-
-          <div>
-            {SAMPLE_DOSSIERS.map((item, idx) => {
-              const isLoadingThis = loadingDossierId === item.id;
-              return (
-                <div
-                  key={item.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '16px',
-                    padding: '12px 20px',
-                    borderBottom: idx === SAMPLE_DOSSIERS.length - 1 ? 'none' : '1px solid #E2E8F0',
-                    flexWrap: 'wrap'
-                  }}
-                >
-                  <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', marginBottom: '2px' }}>
-                      {item.title}
-                    </div>
-                    <div style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.45 }}>
-                      {item.badge} · {item.docName}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                    <button
-                      type="button"
-                      disabled={isLoadingThis || isGenerating}
-                      onClick={async () => {
-                        setLoadingDossierId(item.id);
-                        if (onLoadSampleDossier) await onLoadSampleDossier(item, false);
-                        setLoadingDossierId(null);
-                      }}
-                      style={{
-                        background: '#FFFFFF',
-                        color: '#334155',
-                        border: '1px solid #CBD5E1',
-                        borderRadius: '6px',
-                        padding: '6px 12px',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        cursor: isLoadingThis || isGenerating ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      {isLoadingThis ? 'Đang nạp...' : 'Nạp tư liệu'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isLoadingThis || isGenerating}
-                      onClick={async () => {
-                        setLoadingDossierId(item.id);
-                        if (onLoadSampleDossier) await onLoadSampleDossier(item, true);
-                        setLoadingDossierId(null);
-                      }}
-                      style={{
-                        background: '#FFFFFF',
-                        color: '#002855',
-                        border: '1px solid #CBD5E1',
-                        borderRadius: '6px',
-                        padding: '6px 12px',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        cursor: isLoadingThis || isGenerating ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      Soạn ngay
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </section>
 

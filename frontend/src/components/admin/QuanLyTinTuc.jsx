@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import ModalThamDinhBaiViet from './ModalThamDinhBaiViet';
 import HopThoaiPhatHanhDaKenh from './HopThoaiPhatHanhDaKenh.modal';
+import QuanLyLichXuatBan from './QuanLyLichXuatBan';
 import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArticle: _onNewArticle, currentUser }) {
+export default function QuanLyTinTuc({
+  onEditArticle: _onEditArticle,
+  onNewArticle: _onNewArticle,
+  onGoToEditor,
+  initialView = 'articles',
+  currentUser
+}) {
+  const [activeView, setActiveView] = useState(initialView); // 'articles' | 'schedule'
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -206,6 +214,44 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
         </button>
       </header>
 
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'articles', label: 'Danh sách tin bài', icon: 'fa-newspaper', count: articles.length },
+          { id: 'schedule', label: 'Lịch hẹn xuất bản', icon: 'fa-calendar-check' }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveView(tab.id)}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '6px',
+              border: activeView === tab.id ? '1px solid #002855' : '1px solid #CBD5E1',
+              background: activeView === tab.id ? '#002855' : '#FFFFFF',
+              color: activeView === tab.id ? '#FFFFFF' : '#334155',
+              fontSize: '13px',
+              fontWeight: activeView === tab.id ? '700' : '600',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px'
+            }}
+          >
+            <i className={`fa-solid ${tab.icon}`} style={{ color: activeView === tab.id ? '#FCD34D' : '#475569' }} aria-hidden="true" />
+            <span>{tab.label}</span>
+            {tab.count !== undefined && (
+              <span style={{ background: activeView === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeView === tab.id ? '#FFFFFF' : '#002855', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
+                {tab.count}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {activeView === 'schedule' ? (
+        <QuanLyLichXuatBan onGoToEditor={onGoToEditor} embedded />
+      ) : (
+      <>
       <div className="admin-ledger-strip" aria-label="Thống kê trạng thái tin bài">
         <div className="admin-ledger-cell">
           <span className="admin-ledger-label">Tổng bài viết</span>
@@ -534,6 +580,8 @@ export default function QuanLyTinTuc({ onEditArticle: _onEditArticle, onNewArtic
           </table>
         )}
       </div>
+      </>
+      )}
 
       {/* Modal Thẩm Định & Phê Duyệt Bài Viết */}
       {reviewModalArticle && (
