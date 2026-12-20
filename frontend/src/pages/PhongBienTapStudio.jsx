@@ -1327,8 +1327,8 @@ export default function AdminStudio() {
             rawText: (f.rawText || f.text || '').slice(0, 8000),
             markdown: (f.markdown || '').slice(0, 8000)
           })),
-          apiKey: apiKey || '',
-          groqApiKey: groqApiKey || '',
+          apiKey: geminiKey || '',
+          groqApiKey: groqKey || '',
           useLlm
         })
       }).then((r) => r.json());

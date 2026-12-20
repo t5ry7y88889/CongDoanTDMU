@@ -83,7 +83,7 @@ export default function QuanLyTinTuc({
         notify('Lỗi: ' + (res.message || 'Không thể duyệt bài'));
         return false;
       }
-    } catch {
+    } catch (err) {
       notify('Lỗi kết nối: ' + err.message);
       return false;
     }
@@ -113,7 +113,7 @@ export default function QuanLyTinTuc({
         notify('Lỗi: ' + (res.message || 'Không thể trả bài'));
         return false;
       }
-    } catch {
+    } catch (err) {
       notify('Lỗi kết nối: ' + err.message);
       return false;
     }
