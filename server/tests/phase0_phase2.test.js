@@ -332,3 +332,45 @@ test('Live MSSQL Documents & Templates Full CRUD + Auth/Validation Guards', asyn
   const tplDel = await fetch(`${BASE}/api/templates/${tplId}`, { method: 'DELETE', headers: authH });
   assert.equal(tplDel.status, 200);
 });
+
+test('Feedback CRUD & Admin Dashboard RBAC (after homThuGopY split)', async (t) => {
+  const ready = await fetch(`${BASE}/api/readyz`);
+  if (ready.status === 503 && process.env.REQUIRE_MSSQL !== '1') {
+    t.skip('MSSQL offline');
+    return;
+  }
+  const dashUnauth = await fetch(`${BASE}/api/dashboard`);
+  assert.equal(dashUnauth.status, 401);
+
+  const admin = await loginAs('admin@tdmu.edu.vn');
+  const authH = { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.data.token}` };
+
+  const dashOk = await fetch(`${BASE}/api/dashboard`, { headers: authH });
+  assert.equal(dashOk.status, 200);
+  const dashBody = await dashOk.json();
+  assert.equal(dashBody.success, true);
+  assert.ok(dashBody.totalArticles >= 1);
+
+  const fbMarker = `__TDD_FB_${Date.now()}`;
+  const fbCreate = await fetch(`${BASE}/api/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender_name: 'Test User', email: 'test@tdmu.edu.vn', title: fbMarker, content: fbMarker })
+  });
+  assert.equal(fbCreate.status, 200);
+  const fbId = (await fbCreate.json()).data.id;
+  assert.ok(fbId);
+
+  const fbUpd = await fetch(`${BASE}/api/feedback/${fbId}`, {
+    method: 'PUT',
+    headers: authH,
+    body: JSON.stringify({ status: 'resolved', response: 'OK test' })
+  });
+  assert.equal(fbUpd.status, 200);
+
+  const fbDel = await fetch(`${BASE}/api/feedback/${fbId}`, { method: 'DELETE', headers: authH });
+  assert.equal(fbDel.status, 200);
+
+  const deadDossiers = await fetch(`${BASE}/api/dossiers`, { headers: authH });
+  assert.equal(deadDossiers.status, 404);
+});

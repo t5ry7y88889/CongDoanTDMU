@@ -21,6 +21,7 @@ const phucLoiRoutes = require('./routes/phucLoi.routes');
 const baoCaoThongKeRoutes = require('./routes/baoCaoThongKe.routes');
 const coCauToChucRoutes = require('./routes/coCauToChuc.routes');
 const homThuGopYRoutes = require('./routes/homThuGopY.routes');
+const thongKeAdminRoutes = require('./routes/thongKeAdmin.routes');
 const phatHanhRoutes = require('./routes/phatHanh.routes');
 const bieuMauMauRoutes = require('./routes/bieuMauMau.routes');
 const xacThucRoutes = require('./routes/xacThuc.routes');
@@ -118,6 +119,7 @@ app.use('/api/bookmarks', (req, res, next) => {
 
 app.use('/api', coCauToChucRoutes);
 app.use('/api', homThuGopYRoutes);
+app.use('/api', thongKeAdminRoutes);
 app.use('/api', heThongRoutes);
 
 app.post('/api/generate-article', (req, res, next) => {
