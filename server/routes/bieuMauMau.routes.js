@@ -9,6 +9,7 @@ const {
   getTemplatesFromDb,
   getTemplateByIdFromDb,
   insertTemplateToDb,
+  updateTemplateInDb,
   deleteTemplateFromDb,
   incrementTemplateDownloadInDb
 } = require('../mssql_db');
@@ -118,6 +119,74 @@ router.post('/', requireStaff, async (req, res) => {
   saveDB(db);
 
   res.status(201).json({ success: true, message: 'Đã thêm biểu mẫu mới thành công!', data: newTemplate });
+});
+
+// 3b. PUT /api/templates/:id (Update template metadata and/or file)
+router.put('/:id', requireStaff, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).json({ success: false, error: 'ID biểu mẫu không hợp lệ!' });
+  }
+
+  const categoryMap = {
+    doan_vien: 'Đoàn Viên & Gia Nhập',
+    to_cong_doan: 'Tổ Công Đoàn Bộ Phận',
+    tro_cap: 'Chăm Lo & Trợ Cấp',
+    thi_dua: 'Thi Đua Khen Thưởng',
+    tro_von: 'Quỹ Trợ Vốn'
+  };
+
+  const { code, title, description, category, categoryName, fileBase64, fileName, file_size, file_url } = req.body || {};
+  const updates = {};
+  if (code !== undefined) updates.code = String(code).trim();
+  if (title !== undefined) updates.title = String(title).trim();
+  if (description !== undefined) updates.description = String(description).trim();
+  if (category !== undefined) {
+    updates.category = String(category).trim() || 'doan_vien';
+    updates.categoryName = categoryName || categoryMap[updates.category] || 'Biểu Mẫu Nghiệp Vụ';
+  } else if (categoryName !== undefined) {
+    updates.categoryName = String(categoryName).trim();
+  }
+  if (file_size !== undefined) updates.file_size = String(file_size).trim();
+  if (file_url !== undefined && !fileBase64) updates.file_url = String(file_url).trim().replace(/^\/+/, '');
+
+  if (fileBase64) {
+    const result = validateAndDecodeDocumentBase64(fileBase64, fileName || `BM_${id}.docx`);
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, error: result.error });
+    }
+    const safeFileName = `BM_${id}_${Date.now()}_${result.safeBaseName}${result.ext}`;
+    const targetDir = path.join(__dirname, '../../public/uploads/templates');
+    if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+    fs.writeFileSync(path.join(targetDir, safeFileName), result.buffer);
+    updates.file_url = `uploads/templates/${safeFileName}`;
+    updates.file_type = result.ext.replace('.', '') || 'docx';
+    updates.file_size = (result.buffer.length / 1024 > 1024)
+      ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
+      : (result.buffer.length / 1024).toFixed(1) + ' KB';
+  }
+
+  if (isMssqlConnected()) {
+    try {
+      const updated = await updateTemplateInDb(id, updates);
+      if (!updated) {
+        return res.status(404).json({ success: false, error: 'Không tìm thấy biểu mẫu cần chỉnh sửa!' });
+      }
+      return res.json({ success: true, message: 'Đã cập nhật biểu mẫu thành công!', data: updated });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
+  const db = loadDB();
+  db.templates = db.templates || [];
+  const idx = db.templates.findIndex(t => t.id === id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Không tìm thấy biểu mẫu cần chỉnh sửa!' });
+  }
+  db.templates[idx] = { ...db.templates[idx], ...updates };
+  saveDB(db);
+  return res.json({ success: true, message: 'Đã cập nhật biểu mẫu thành công!', data: db.templates[idx] });
 });
 
 // 4. DELETE /api/templates/:id

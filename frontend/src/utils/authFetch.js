@@ -35,6 +35,9 @@ export function setAuthSession(token, user) {
       if (user.id !== undefined) localStorage.setItem('tdmu_user_id', String(user.id));
       if (user.ho_ten || user.name) localStorage.setItem('tdmu_user_name', user.ho_ten || user.name);
     }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('tdmu_auth_change'));
+    }
   } catch {
     // ignore storage errors
   }
@@ -46,6 +49,9 @@ export function clearAuthSession() {
     localStorage.removeItem('tdmu_user');
     localStorage.removeItem('tdmu_user_id');
     localStorage.removeItem('tdmu_user_name');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('tdmu_auth_change'));
+    }
   } catch {
     // ignore storage errors
   }

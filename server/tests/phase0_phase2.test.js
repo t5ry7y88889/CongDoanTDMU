@@ -248,3 +248,87 @@ test('Live MSSQL Readiness, Migrations, AI_RUNS, MEDIA_ASSETS & Unified AUDIT_LO
   const auditsJson = await audits.json();
   assert.ok(auditsJson.count >= 40, `Expected >= 40 unified audit logs, got ${auditsJson.count}`);
 });
+
+test('Live MSSQL Documents & Templates Full CRUD + Auth/Validation Guards', async (t) => {
+  const ready = await fetch(`${BASE}/api/readyz`);
+  if (ready.status === 503 && process.env.REQUIRE_MSSQL !== '1') {
+    t.skip('MSSQL offline');
+    return;
+  }
+  assert.equal(ready.status, 200);
+
+  const unauthDoc = await fetch(`${BASE}/api/documents`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ so_hieu: '1/TEST', tieu_de: 'No auth' })
+  });
+  assert.equal(unauthDoc.status, 401);
+
+  const admin = await loginAs('admin@tdmu.edu.vn');
+  assert.equal(admin.status, 200);
+  const authH = { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.data.token}` };
+
+  const badDoc = await fetch(`${BASE}/api/documents`, {
+    method: 'POST',
+    headers: authH,
+    body: JSON.stringify({ tieu_de: 'Missing so_hieu' })
+  });
+  assert.equal(badDoc.status, 400);
+
+  const marker = `__TDD_DOC_${Date.now()}`;
+  const docCreate = await fetch(`${BASE}/api/documents`, {
+    method: 'POST',
+    headers: authH,
+    body: JSON.stringify({ so_hieu: '99/TDD', tieu_de: marker, loai_van_ban: 'kehoach', nguoi_ky: 'Test Signer', ngay_ban_hanh: '2026-12-20' })
+  });
+  assert.equal(docCreate.status, 201);
+  const docId = (await docCreate.json()).data.id;
+  assert.ok(docId);
+
+  const docGet = await fetch(`${BASE}/api/documents/${docId}`);
+  assert.equal(docGet.status, 200);
+  assert.equal((await docGet.json()).data.tieu_de, marker);
+
+  const docUpd = await fetch(`${BASE}/api/documents/${docId}`, {
+    method: 'PUT',
+    headers: authH,
+    body: JSON.stringify({ tieu_de: `${marker}_UPD` })
+  });
+  assert.equal(docUpd.status, 200);
+  assert.equal((await docUpd.json()).data.tieu_de, `${marker}_UPD`);
+
+  const docDel = await fetch(`${BASE}/api/documents/${docId}`, { method: 'DELETE', headers: authH });
+  assert.equal(docDel.status, 200);
+  const docGone = await fetch(`${BASE}/api/documents/${docId}`);
+  assert.equal(docGone.status, 404);
+
+  const tplMissingUpd = await fetch(`${BASE}/api/templates/999999`, {
+    method: 'PUT',
+    headers: authH,
+    body: JSON.stringify({ title: 'Ghost' })
+  });
+  assert.equal(tplMissingUpd.status, 404);
+
+  const tplMarker = `__TDD_TPL_${Date.now()}`;
+  const tplCreate = await fetch(`${BASE}/api/templates`, {
+    method: 'POST',
+    headers: authH,
+    body: JSON.stringify({ code: 'BM-TDD', title: tplMarker, category: 'doan_vien' })
+  });
+  assert.equal(tplCreate.status, 201);
+  const tplId = (await tplCreate.json()).data.id;
+  assert.ok(tplId);
+
+  const tplUpd = await fetch(`${BASE}/api/templates/${tplId}`, {
+    method: 'PUT',
+    headers: authH,
+    body: JSON.stringify({ title: `${tplMarker}_UPD`, category: 'tro_cap' })
+  });
+  assert.equal(tplUpd.status, 200);
+  const tplUpdBody = await tplUpd.json();
+  assert.equal(tplUpdBody.data.title, `${tplMarker}_UPD`);
+  assert.equal(tplUpdBody.data.category, 'tro_cap');
+
+  const tplDel = await fetch(`${BASE}/api/templates/${tplId}`, { method: 'DELETE', headers: authH });
+  assert.equal(tplDel.status, 200);
+});

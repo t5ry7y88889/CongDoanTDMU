@@ -1842,6 +1842,40 @@ async function insertTemplateToDb(data) {
   return null;
 }
 
+async function updateTemplateInDb(id, data) {
+  if (!(isMssqlConnected && mssqlPool)) return null;
+  const numericId = parseInt(id, 10);
+  const existing = await getTemplateByIdFromDb(numericId);
+  if (!existing) return null;
+
+  const sql = require('mssql');
+  const req = mssqlPool.request();
+  req.input('id', sql.Int, numericId);
+  req.input('code', sql.VarChar, data.code !== undefined ? data.code : existing.code);
+  req.input('title', sql.NVarChar, data.title !== undefined ? data.title : existing.title);
+  req.input('category', sql.VarChar, data.category !== undefined ? data.category : existing.category);
+  req.input('categoryName', sql.NVarChar, data.categoryName !== undefined ? data.categoryName : existing.categoryName);
+  req.input('description', sql.NVarChar, data.description !== undefined ? data.description : (existing.description || ''));
+  req.input('file_type', sql.VarChar, data.file_type !== undefined ? data.file_type : existing.file_type);
+  req.input('file_size', sql.VarChar, data.file_size !== undefined ? data.file_size : existing.file_size);
+  req.input('file_url', sql.VarChar, data.file_url !== undefined ? data.file_url : existing.file_url);
+
+  await req.query(`
+    UPDATE dbo.TEMPLATES
+    SET
+      MaHieu = @code,
+      TenBieuMau = @title,
+      ChuyenMuc = @category,
+      TenChuyenMuc = @categoryName,
+      MoTa = @description,
+      DinhDang = @file_type,
+      DungLuong = @file_size,
+      DuongDanFile = @file_url
+    WHERE TemplateId = @id AND TrangThai = 1
+  `);
+  return await getTemplateByIdFromDb(numericId);
+}
+
 async function deleteTemplateFromDb(id) {
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2947,6 +2981,7 @@ module.exports = {
   getTemplatesFromDb,
   getTemplateByIdFromDb,
   insertTemplateToDb,
+  updateTemplateInDb,
   deleteTemplateFromDb,
   incrementTemplateDownloadInDb,
   getFeedbackFromDb,
