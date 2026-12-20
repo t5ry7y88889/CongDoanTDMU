@@ -2,10 +2,33 @@ import React, { useState, useEffect } from 'react';
 
 const STATUS_META = {
   published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
-  approved: { label: 'Đã duyệt', color: '#002855', bg: '#EFF6FF' },
-  pending_review: { label: 'Chờ duyệt', color: '#B45309', bg: '#FFFBEB' },
+  approved: { label: 'Đã duyệt', color: '#002855', bg: '#F7F8FA' },
+  pending_review: { label: 'Chờ duyệt', color: '#92400E', bg: '#FEF3C7' },
   requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
   draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
+};
+
+const AUDIT_ACTION_LABELS = {
+  created: 'Tạo mới',
+  updated: 'Cập nhật',
+  deleted: 'Xóa bản ghi',
+  submitted_for_review: 'Gửi chờ thẩm định',
+  approved: 'Phê duyệt',
+  published: 'Xuất bản',
+  requires_revision: 'Yêu cầu chỉnh sửa',
+  rejected: 'Từ chối duyệt',
+  replied: 'Phản hồi góp ý',
+  login: 'Đăng nhập',
+  logout: 'Đăng xuất',
+  status_changed: 'Đổi trạng thái'
+};
+
+const formatAuditTime = (raw) => {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw).slice(0, 16);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 export default function QuanLyBangDieuHanh() {
@@ -105,7 +128,7 @@ export default function QuanLyBangDieuHanh() {
         <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
             <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-              Bảng Điều Hành Công Đoàn TDMU
+              Bảng điều hành Công đoàn TDMU
             </h1>
             <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
               Theo dõi đầu việc cần thẩm định, phản hồi đoàn viên và tình hình xuất bản đa kênh.
@@ -171,7 +194,7 @@ export default function QuanLyBangDieuHanh() {
                   Web: {stats.publishedCount} · Facebook: {stats.fbDispatched} · Zalo: {stats.zaloDispatched}
                 </div>
               </div>
-              <button type="button" onClick={() => openSection('ai-creator')} className="action-btn studio-btn-primary">
+              <button type="button" onClick={() => openSection('ai-creator')} className="action-btn studio-btn-secondary">
                 Soạn bài
               </button>
             </div>
@@ -249,8 +272,8 @@ export default function QuanLyBangDieuHanh() {
             <section style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2 style={{ fontSize: '14.5px', fontWeight: '700', color: '#002855', margin: 0 }}>Hiệu năng Trợ lý AI (30 ngày)</h2>
-                <span style={{ fontSize: '11.5px', fontWeight: '600', color: aiTelemetry?.connected ? '#15803D' : '#475569' }}>
-                  {aiTelemetry?.connected ? 'Đang ghi nhận' : 'Chế độ cục bộ'}
+                <span style={{ fontSize: '11.5px', fontWeight: '600', color: aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? '#15803D' : '#475569' }}>
+                  {aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? 'Đang ghi nhận' : (aiTelemetry?.connected ? 'Chưa có phiên' : 'Chế độ cục bộ')}
                 </span>
               </div>
               {aiTelemetry?.connected && aiTelemetry?.summary ? (
@@ -304,14 +327,18 @@ export default function QuanLyBangDieuHanh() {
                 </div>
               ) : (
                 <div>
-                  {auditLogs.slice(0, 4).map((log, i) => (
-                    <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '12.5px', color: '#1E293B' }}>
-                      <div style={{ fontWeight: '600' }}>{log.action || log.Action}</div>
-                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
-                        {log.actorName || log.ActorName || 'Hệ thống'} · {(log.createdAt || log.CreatedAt || '').slice(0, 16)}
+                  {auditLogs.slice(0, 4).map((log, i) => {
+                    const rawAction = String(log.action || log.Action || '').trim();
+                    const actionLabel = AUDIT_ACTION_LABELS[rawAction.toLowerCase()] || rawAction;
+                    return (
+                      <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '12.5px', color: '#1E293B' }}>
+                        <div style={{ fontWeight: '600' }}>{actionLabel}</div>
+                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
+                          {log.actorName || log.ActorName || 'Hệ thống'} · {formatAuditTime(log.createdAt || log.CreatedAt)}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

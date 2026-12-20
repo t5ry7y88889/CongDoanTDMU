@@ -44,7 +44,7 @@ export default function StudioTopHeader({
   }, [actionsMenuOpen]);
 
   const role = currentUser?.role;
-  const roleLabel = role === 'admin' ? 'Quản Trị Viên' : (role === 'editor' ? 'Biên Tập Viên' : 'Cộng Tác Viên');
+  const roleLabel = role === 'admin' ? 'Quản trị viên' : (role === 'editor' ? 'Biên tập viên' : 'Cộng tác viên');
   const avatarInitials = (currentUser?.ho_ten || 'CB').split(' ').slice(-1)[0].slice(0, 2).toUpperCase();
 
   const runMenuAction = (fn) => {
@@ -68,7 +68,7 @@ export default function StudioTopHeader({
 
         <div className="header-breadcrumb">
           <strong style={{ color: '#0F172A', fontSize: '13.5px', fontWeight: '800' }}>
-            {navTitles[activeNav] || 'Soạn Thảo & Biên Tập'}
+            {navTitles[activeNav] || 'Soạn thảo & biên tập'}
           </strong>
         </div>
 
@@ -78,10 +78,10 @@ export default function StudioTopHeader({
             onClick={onToggleDrafts}
             aria-expanded={draftsOpen}
             className={`studio-subtle-btn ${draftsOpen ? 'is-active' : ''}`}
-            title="Mở / Đóng Tủ Bản Thảo"
+            title="Mở / đóng tủ bản thảo"
           >
             <i className="fa-solid fa-box-archive" aria-hidden="true" />
-            <span>Tủ Bản Thảo ({draftsCount})</span>
+            <span>Tủ bản thảo ({draftsCount})</span>
           </button>
         )}
       </div>
@@ -89,20 +89,11 @@ export default function StudioTopHeader({
       <div className="header-action-cluster">
         {activeNav === 'ai-creator' ? (
           <>
-            <span className="header-save-status" aria-live="polite">
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  background: isSaving ? '#D97706' : '#15803D',
-                  display: 'inline-block',
-                  flexShrink: 0
-                }}
-              />
-              <span>{isSaving ? 'Đang lưu...' : (lastSaveTime ? `Đã lưu ${lastSaveTime}` : 'Sẵn sàng')}</span>
-            </span>
+            {(isSaving || lastSaveTime) && (
+              <span className="header-save-status" aria-live="polite">
+                {isSaving ? 'Đang lưu...' : `Đã lưu ${lastSaveTime}`}
+              </span>
+            )}
 
             <button
               type="button"
@@ -175,7 +166,7 @@ export default function StudioTopHeader({
               type="button"
               onClick={onOpenCreator}
               className="action-btn studio-btn-primary"
-              title="Mở Soạn Thảo & Biên Tập Tin Bài"
+              title="Mở soạn thảo & biên tập tin bài"
             >
               <i className="fa-solid fa-pen-nib" aria-hidden="true" />
               <span className="studio-hide-mobile">Soạn bài mới</span>
@@ -203,7 +194,7 @@ export default function StudioTopHeader({
         >
           <span className="studio-user-avatar" aria-hidden="true">{avatarInitials}</span>
           <span className="studio-user-meta">
-            <span className="studio-user-name">{currentUser?.ho_ten || 'Cán Bộ TDMU'}</span>
+            <span className="studio-user-name">{currentUser?.ho_ten || 'Cán bộ TDMU'}</span>
             <span className="studio-user-role">{roleLabel}</span>
           </span>
           <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', color: '#64748B' }} aria-hidden="true" />

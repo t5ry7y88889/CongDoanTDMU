@@ -446,10 +446,10 @@ export default function QuanLyCoCauToChuc() {
           {[
             { id: 'all', label: `Tất cả (${cadres.length})`, color: '#002855' },
             { id: 'btv', label: `Ban Thường Vụ (${countBTV})`, color: '#D97706' },
-            { id: 'bch', label: `Ban Chấp Hành (${countBCH})`, color: '#2563EB' },
+            { id: 'bch', label: `Ban Chấp Hành (${countBCH})`, color: '#002855' },
             { id: 'ubkt', label: `Ủy Ban Kiểm Tra (${countUBKT})`, color: '#16A34A' },
-            { id: 'boards', label: `Quản Lý Các Ban (${boards.length})`, color: '#7C3AED' },
-            { id: 'units', label: `Tổ Công Đoàn Cơ Sở (${units.length})`, color: '#0284C7' }
+            { id: 'boards', label: `Quản Lý Các Ban (${boards.length})`, color: '#002855' },
+            { id: 'units', label: `Tổ Công Đoàn Cơ Sở (${units.length})`, color: '#002855' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -574,7 +574,7 @@ export default function QuanLyCoCauToChuc() {
                         )}
                       </td>
                       <td style={{ padding: '14px 16px', fontSize: '12px', color: '#64748B' }}>
-                        <div><i className="fa-solid fa-envelope me-1" style={{ color: '#0284C7' }} /> {c.email || c.Email || 'Chưa cập nhật'}</div>
+                        <div><i className="fa-solid fa-envelope me-1" style={{ color: '#002855' }} /> {c.email || c.Email || 'Chưa cập nhật'}</div>
                         {c.phone && <div><i className="fa-solid fa-phone me-1" style={{ color: '#16A34A' }} /> {c.phone}</div>}
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
@@ -610,12 +610,12 @@ export default function QuanLyCoCauToChuc() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
           <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-shield-halved text-primary" />
-              Danh Sách Các Ban / Hội Đồng Công Đoàn
+              <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} />
+              Danh sách các ban / hội đồng Công đoàn
             </div>
             <button
               onClick={openAddBoardModal}
-              style={{ background: '#7C3AED', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002855', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" /> Thêm Ban Mới
             </button>
@@ -645,7 +645,7 @@ export default function QuanLyCoCauToChuc() {
                   </td>
                   <td style={{ padding: '14px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <i className="fa-solid fa-shield-halved" style={{ color: '#7C3AED' }} />
+                      <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} />
                       <strong style={{ color: '#002855', fontSize: '14px' }}>{b.name || b.TenToChuc}</strong>
                     </div>
                   </td>
@@ -657,7 +657,7 @@ export default function QuanLyCoCauToChuc() {
                   <td style={{ padding: '14px 16px', fontSize: '12.5px', color: '#334155' }}>
                     {b.description || b.MoTaChucNang || 'Chức năng, quyền hạn theo Điều lệ Công đoàn.'}
                   </td>
-                  <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: '700', color: '#0284C7' }}>
+                  <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: '700', color: '#002855' }}>
                     {b.orderIndex !== undefined ? b.orderIndex : (b.ThuTuHienThi || (index + 1))}
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
@@ -696,7 +696,7 @@ export default function QuanLyCoCauToChuc() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
           <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-users-rectangle text-primary" aria-hidden="true" />
+              <i className="fa-solid fa-users-rectangle" style={{ color: '#002855' }} aria-hidden="true" />
               Danh sách Tổ Công đoàn cơ sở
             </div>
             <button
@@ -727,7 +727,7 @@ export default function QuanLyCoCauToChuc() {
                   onMouseLeave={e => e.currentTarget.style.background = '#FFF'}
                 >
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                    <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#0284C7', background: '#E0F2FE', padding: '3px 8px', borderRadius: '4px' }}>
+                    <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002855', background: '#E0F2FE', padding: '3px 8px', borderRadius: '4px' }}>
                       {u.code || u.MaDinhDanh || `TCD_${String(index + 1).padStart(2, '0')}`}
                     </span>
                   </td>
@@ -737,11 +737,11 @@ export default function QuanLyCoCauToChuc() {
                   <td style={{ padding: '14px 16px', color: '#334155' }}>
                     <strong>{u.leader || u.ToTruong || 'Ban Chấp Hành Tổ'}</strong>
                   </td>
-                  <td style={{ padding: '14px 16px', color: '#0284C7' }}>
-                    <i className="fa-solid fa-envelope me-1 text-muted" /> {u.email || u.EmailLienHe || 'tcd@tdmu.edu.vn'}
+                  <td style={{ padding: '14px 16px', color: '#002855' }}>
+                    <i className="fa-solid fa-envelope me-1 text-muted" /> {u.email || u.EmailLienHe || 'Chưa cập nhật'}
                   </td>
-                  <td style={{ padding: '14px 16px', color: '#64748B' }}>
-                    <i className="fa-solid fa-phone me-1 text-success" /> {u.phone || u.SoDienThoai || '0274.3822058'}
+                  <td style={{ padding: '14px 16px', color: '#475569' }}>
+                    <i className="fa-solid fa-phone me-1" style={{ color: '#15803D' }} /> {u.phone || u.SoDienThoai || 'Chưa cập nhật'}
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                     <RowActionMenu
@@ -789,7 +789,7 @@ export default function QuanLyCoCauToChuc() {
                     required
                     value={formCadre.name}
                     onChange={e => setFormCadre({ ...formCadre, name: e.target.value })}
-                    placeholder="VD: ThS. Nguyễn Minh Danh"
+                    placeholder="Nhập họ và tên"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -816,7 +816,7 @@ export default function QuanLyCoCauToChuc() {
                     required
                     value={formCadre.role}
                     onChange={e => setFormCadre({ ...formCadre, role: e.target.value })}
-                    placeholder="VD: Phó Chủ tịch Công đoàn, Chủ nhiệm UBKT"
+                    placeholder="Nhập chức vụ"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -843,7 +843,7 @@ export default function QuanLyCoCauToChuc() {
                     type="text"
                     value={formCadre.unit}
                     onChange={e => setFormCadre({ ...formCadre, unit: e.target.value })}
-                    placeholder="VD: Khoa Kỹ thuật Công nghệ"
+                    placeholder="Nhập tên đơn vị công tác"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -977,7 +977,7 @@ export default function QuanLyCoCauToChuc() {
                     required
                     value={formBoard.name}
                     onChange={e => setFormBoard({ ...formBoard, name: e.target.value })}
-                    placeholder="VD: Ban Nữ Công, Ban Tuyên Giáo..."
+                    placeholder="Nhập tên ban chuyên môn"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -1025,7 +1025,7 @@ export default function QuanLyCoCauToChuc() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#7C3AED', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002855', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingBoard.id ? 'Lưu Thay Đổi' : 'Thêm Ban Mới')}
                 </button>
@@ -1067,7 +1067,7 @@ export default function QuanLyCoCauToChuc() {
                     required
                     value={formUnit.name}
                     onChange={e => setFormUnit({ ...formUnit, name: e.target.value })}
-                    placeholder="VD: Tổ Công đoàn 1 - Khối Hiệu Bộ"
+                    placeholder="Nhập tên tổ công đoàn"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -1079,7 +1079,7 @@ export default function QuanLyCoCauToChuc() {
                   type="text"
                   value={formUnit.leader}
                   onChange={e => setFormUnit({ ...formUnit, leader: e.target.value })}
-                  placeholder="Đ/c Nguyễn Văn A"
+                  placeholder="Nhập tên tổ trưởng"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>
@@ -1101,7 +1101,7 @@ export default function QuanLyCoCauToChuc() {
                     type="text"
                     value={formUnit.phone}
                     onChange={e => setFormUnit({ ...formUnit, phone: e.target.value })}
-                    placeholder="0274.3822058"
+                    placeholder="(0274) 3.815.184"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -1129,7 +1129,7 @@ export default function QuanLyCoCauToChuc() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#0284C7', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002855', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingUnit.id ? 'Lưu Thay Đổi' : 'Thêm Tổ Mới')}
                 </button>

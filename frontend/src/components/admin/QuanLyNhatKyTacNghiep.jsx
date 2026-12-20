@@ -43,7 +43,7 @@ export default function QuanLyNhatKyTacNghiep() {
     if (a.includes('XUẤT_BẢN') || a.includes('PUBLISH')) return { bg: '#DCFCE7', color: '#166534', border: '#86EFAC' };
     if (a.includes('XÓA') || a.includes('DELETE')) return { bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5' };
     if (a.includes('CẬP_NHẬT') || a.includes('UPDATE')) return { bg: '#FEF3C7', color: '#92400E', border: '#FCD34D' };
-    return { bg: '#E0F2FE', color: '#075985', border: '#BAE6FD' };
+    return { bg: '#E0F2FE', color: '#075985', border: '#CBD5E1' };
   };
 
   return (

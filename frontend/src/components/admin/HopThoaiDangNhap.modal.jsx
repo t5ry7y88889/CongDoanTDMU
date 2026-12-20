@@ -3,21 +3,21 @@ import { setAuthSession } from '../../utils/authFetch';
 
 const DEMO_ACCOUNTS = [
   {
-    name: 'Quản Trị Viên Hệ Thống',
+    name: 'Quản trị viên hệ thống',
     email: 'admin@tdmu.edu.vn',
     badge: 'Quản trị viên',
     badgeBg: '#ECFDF5',
     badgeColor: '#065F46'
   },
   {
-    name: 'Biên Tập Viên Tin Bài',
+    name: 'Biên tập viên tin bài',
     email: 'editor@tdmu.edu.vn',
     badge: 'Biên tập viên',
-    badgeBg: '#EFF6FF',
+    badgeBg: '#F7F8FA',
     badgeColor: '#002855'
   },
   {
-    name: 'Cộng Tác Viên Truyền Thông',
+    name: 'Cộng tác viên truyền thông',
     email: 'contributor@tdmu.edu.vn',
     badge: 'Cộng tác viên',
     badgeBg: '#FFFBEB',

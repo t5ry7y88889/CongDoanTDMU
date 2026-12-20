@@ -343,7 +343,7 @@ const HoSoCaNhan = () => {
                     display: 'inline-block',
                     background: '#F7F8FA',
                     color: '#002855',
-                    border: '1px solid #BFDBFE',
+                    border: '1px solid #CBD5E1',
                     borderRadius: '4px',
                     padding: '2px 10px',
                     fontSize: '12px',
@@ -747,7 +747,7 @@ const HoSoCaNhan = () => {
                 onClick={() => setShowAvatarModal(false)}
                 style={{ background: 'transparent', border: 'none', color: '#CBD5E1', fontSize: '18px' }}
               >
-                ✕
+                ×
               </button>
             </div>
             <div className="p-4">

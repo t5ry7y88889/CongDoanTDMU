@@ -162,7 +162,7 @@ export default function QuanLyHomThuGopY() {
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
-            Quản Lý Hòm Thư Góp Ý &amp; Nguyện Vọng Đoàn Viên
+            Quản lý hòm thư góp ý &amp; nguyện vọng đoàn viên
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
             Tiếp nhận ý kiến, soạn phiếu phản hồi chính thức và gửi email xác nhận trực tiếp đến người gửi.
@@ -205,7 +205,7 @@ export default function QuanLyHomThuGopY() {
           {[
             { id: 'all', label: 'Tất Cả Thư Góp Ý', count: totalCount },
             { id: 'pending', label: 'Chờ Phản Hồi', count: pendingCount, color: '#D97706', bg: '#FEF3C7' },
-            { id: 'resolved', label: 'Đã Trả Lời & Gửi Mail', count: resolvedCount, color: '#059669', bg: '#ECFDF5' }
+            { id: 'resolved', label: 'Đã Trả Lời & Gửi Mail', count: resolvedCount, color: '#15803D', bg: '#ECFDF5' }
           ].map(t => (
             <button
               key={t.id}
@@ -275,7 +275,7 @@ export default function QuanLyHomThuGopY() {
       <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '60px', textAlign: 'center', color: '#64748B' }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#0284C7', marginBottom: '12px' }} />
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#002855', marginBottom: '12px' }} />
             <div>Đang tải hòm thư góp ý từ CSDL...</div>
           </div>
         ) : filtered.length === 0 ? (
@@ -331,7 +331,7 @@ export default function QuanLyHomThuGopY() {
                           <div style={{ fontSize: '11.5px', color: '#64748B' }}>{unit}</div>
                         </div>
                       </div>
-                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: '#002855', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                         {email ? (
                           <span><i className="fa-regular fa-envelope me-1" aria-hidden="true" />{email}</span>
                         ) : (
@@ -378,14 +378,15 @@ export default function QuanLyHomThuGopY() {
                           color: '#166534',
                           border: '1px solid #86EFAC',
                           padding: '4px 10px',
-                          borderRadius: '20px',
+                          borderRadius: '4px',
                           fontSize: '11px',
-                          fontWeight: '800',
+                          fontWeight: '700',
+                          whiteSpace: 'nowrap',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px'
                         }}>
-                          <i className="fa-solid fa-circle-check" /> Đã Trả Lời &amp; Gửi Mail
+                          <i className="fa-solid fa-circle-check" /> Đã trả lời
                         </span>
                       ) : (
                         <span style={{
@@ -393,14 +394,15 @@ export default function QuanLyHomThuGopY() {
                           color: '#92400E',
                           border: '1px solid #FCD34D',
                           padding: '4px 10px',
-                          borderRadius: '20px',
+                          borderRadius: '4px',
                           fontSize: '11px',
-                          fontWeight: '800',
+                          fontWeight: '700',
+                          whiteSpace: 'nowrap',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px'
                         }}>
-                          <i className="fa-solid fa-clock" /> Chờ Trả Lời
+                          <i className="fa-solid fa-clock" /> Chờ trả lời
                         </span>
                       )}
                     </td>
@@ -465,7 +467,7 @@ export default function QuanLyHomThuGopY() {
                   <div style={{ fontWeight: '800', fontSize: '16px' }}>
                     Phiếu Xử Lý &amp; Trả Lời Góp Ý Đoàn Viên
                   </div>
-                  <div style={{ fontSize: '12px', color: '#93C5FD' }}>
+                  <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
                     Mã hồ sơ: <strong>#TDMU-GY-{(selectedItem.id || selectedItem.MaGopY || '').toString().padStart(3, '0')}</strong> · Trực thuộc Cổng thông tin Công đoàn TDMU
                   </div>
                 </div>
@@ -488,7 +490,7 @@ export default function QuanLyHomThuGopY() {
                       color: activeModalTab === 'compose' ? '#002855' : '#E2E8F0'
                     }}
                   >
-                    <i className="fa-solid fa-pen-nib me-1" /> Soạn Thảo
+                    <i className="fa-solid fa-pen-nib me-1" /> Soạn thảo
                   </button>
                   <button
                     type="button"
@@ -509,10 +511,11 @@ export default function QuanLyHomThuGopY() {
                 </div>
                 <button
                   type="button"
+                  aria-label="Đóng hộp thoại"
                   onClick={() => setSelectedItem(null)}
-                  style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '22px', cursor: 'pointer', marginLeft: '6px' }}
+                  style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', marginLeft: '6px', padding: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  
+                  <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -523,7 +526,7 @@ export default function QuanLyHomThuGopY() {
               {/* THÔNG TIN CHI TIẾT ĐẦY ĐỦ CỦA NGƯỜI GỬI (100% ĐẦY ĐỦ THÔNG TIN) */}
               <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '18px 20px', marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
                 <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-address-card text-primary" /> THÔNG TIN ĐẦY ĐỦ VỀ Ý KIẾN GỬI VỀ TỪ ĐOÀN VIÊN
+                  <i className="fa-solid fa-address-card" style={{ color: '#002855' }} /> Thông tin ý kiến đoàn viên gửi về
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '14px', fontSize: '13px' }}>
@@ -541,7 +544,7 @@ export default function QuanLyHomThuGopY() {
                   </div>
                   <div>
                     <span style={{ color: '#64748B', fontSize: '12px' }}>Email nhận phản hồi:</span>
-                    <div style={{ fontWeight: '700', color: '#0284C7', marginTop: '2px' }}>
+                    <div style={{ fontWeight: '700', color: '#002855', marginTop: '2px' }}>
                       {selectedItem.email || selectedItem.Email || <span style={{ color: '#DC2626' }}>Chưa cung cấp email</span>}
                     </div>
                   </div>
@@ -584,7 +587,7 @@ export default function QuanLyHomThuGopY() {
                   {/* Quick Response Templates */}
                   <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '14px 18px' }}>
                     <div style={{ fontSize: '12px', fontWeight: '800', color: '#334155', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className="fa-solid fa-pen-nib text-warning" />
+                      <i className="fa-solid fa-pen-nib" style={{ color: '#B45309' }} />
                       MẪU PHẢN HỒI NHANH CHUẨN MỰC CÔNG ĐOÀN (Bấm để điền mẫu):
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -688,14 +691,14 @@ export default function QuanLyHomThuGopY() {
                     </div>
 
                     {/* Tùy chọn gửi email */}
-                    <div style={{ background: '#EFF6FF', border: '1.5px solid #BFDBFE', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ background: '#F7F8FA', border: '1.5px solid #CBD5E1', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', margin: 0 }}>
                         <input
                           type="checkbox"
                           checked={sendEmailNotify}
                           onChange={e => setSendEmailNotify(e.target.checked)}
                           disabled={!selectedItem.email && !selectedItem.Email}
-                          style={{ width: '18px', height: '18px', accentColor: '#2563EB', cursor: 'pointer' }}
+                          style={{ width: '18px', height: '18px', accentColor: '#002855', cursor: 'pointer' }}
                         />
                         <div>
                           <div style={{ fontWeight: '700', color: '#1E40AF', fontSize: '13.5px' }}>
@@ -715,7 +718,7 @@ export default function QuanLyHomThuGopY() {
                       <button
                         type="button"
                         onClick={() => setActiveModalTab('preview')}
-                        style={{ background: '#FFF', border: '1px solid #93C5FD', color: '#1D4ED8', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        style={{ background: '#FFF', border: '1px solid #CBD5E1', color: '#002855', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         <i className="fa-solid fa-eye me-1" /> Xem Trước Thư
                       </button>
@@ -743,7 +746,7 @@ export default function QuanLyHomThuGopY() {
                       type="submit"
                       disabled={saving}
                       style={{
-                        background: '#0284C7',
+                        background: '#002855',
                         color: '#FFF',
                         border: 'none',
                         padding: '10px 24px',
@@ -802,7 +805,7 @@ export default function QuanLyHomThuGopY() {
                           <div style={{ fontWeight: '700', color: '#002855', fontSize: '14.5px', marginTop: '3px' }}>{selectedItem.title || selectedItem.TieuDe}</div>
                         </div>
 
-                        <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '6px', padding: '16px', margin: '16px 0' }}>
+                        <div style={{ background: '#F7F8FA', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '16px', margin: '16px 0' }}>
                           <div style={{ fontSize: '12px', color: '#1E40AF', fontWeight: '700', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <i className="fa-solid fa-reply" /> NỘI DUNG PHẢN HỒI CHÍNH THỨC:
                           </div>
@@ -812,7 +815,7 @@ export default function QuanLyHomThuGopY() {
                         </div>
 
                         <p style={{ marginTop: '20px', fontSize: '13px' }}>
-                          Nếu Quý Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn qua Cổng thông tin hoặc email: <a href="mailto:congdoan@tdmu.edu.vn" style={{ color: '#2563EB', fontWeight: '700' }}>congdoan@tdmu.edu.vn</a>.
+                          Nếu Quý Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn qua Cổng thông tin hoặc email: <a href="mailto:congdoan@tdmu.edu.vn" style={{ color: '#002855', fontWeight: '700' }}>congdoan@tdmu.edu.vn</a>.
                         </p>
 
                         <div style={{ marginTop: '24px', borderTop: '1px solid #E2E8F0', paddingTop: '16px', textAlign: 'right' }}>
@@ -827,9 +830,9 @@ export default function QuanLyHomThuGopY() {
                     <button
                       type="button"
                       onClick={() => setActiveModalTab('compose')}
-                      style={{ background: '#0284C7', color: '#FFF', border: 'none', padding: '10px 20px', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', fontSize: '13px' }}
+                      style={{ background: '#002855', color: '#FFF', border: 'none', padding: '10px 20px', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', fontSize: '13px' }}
                     >
-                      ← Quay Lại Soạn Thảo
+                      <i className="fa-solid fa-arrow-left me-1" aria-hidden="true" /> Quay lại soạn thảo
                     </button>
                   </div>
                 </div>

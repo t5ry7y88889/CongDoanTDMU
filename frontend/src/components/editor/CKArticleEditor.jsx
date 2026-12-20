@@ -442,7 +442,7 @@ const CKArticleEditor = forwardRef(({
     }
   }, [value, onSelectionChange]);
 
-  // Đồng bộ thông minh khi value từ cha thay đổi (VD: nạp bản thảo mới, AI stream)
+  // Đồng bộ khi value từ cha thay đổi (nạp bản thảo mới hoặc luồng biên tập)
   // Chỉ cập nhật nếu dữ liệu thực sự khác editor.getData() để không làm giật con trỏ khi đang gõ
   React.useEffect(() => {
     if (editorInstanceRef.current && value !== undefined) {

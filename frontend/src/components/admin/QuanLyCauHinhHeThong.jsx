@@ -276,8 +276,8 @@ export default function QuanLyCauHinhHeThong() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002855', margin: 0 }}>
-                Danh Sách Thông Báo Nhanh (Trình Chiếu Thanh Chạy Trang Chủ)
+              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002855', margin: 0 }}>
+                Danh sách thông báo nhanh (thanh chạy trang chủ)
               </h3>
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở dải thanh thông báo động ngay dưới Banner chính</p>
             </div>
@@ -294,11 +294,11 @@ export default function QuanLyCauHinhHeThong() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E8F0', color: '#475569', fontWeight: '700' }}>
-                <th style={{ padding: '12px 14px', width: '60px', textAlign: 'center' }}>Thứ Tự</th>
-                <th style={{ padding: '12px 14px', width: '220px' }}>Tiêu Đề / Chủ Đề</th>
-                <th style={{ padding: '12px 14px' }}>Nội Dung Thông Báo</th>
-                <th style={{ padding: '12px 14px', width: '200px' }}>Đường Dẫn Chi Tiết</th>
-                <th style={{ padding: '12px 14px', width: '100px', textAlign: 'center' }}>Thao Tác</th>
+                <th style={{ padding: '12px 14px', width: '76px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thứ tự</th>
+                <th style={{ padding: '12px 14px', width: '220px', whiteSpace: 'nowrap' }}>Tiêu đề / chủ đề</th>
+                <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>Nội dung thông báo</th>
+                <th style={{ padding: '12px 14px', width: '200px', whiteSpace: 'nowrap' }}>Đường dẫn chi tiết</th>
+                <th style={{ padding: '12px 14px', width: '100px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -320,11 +320,11 @@ export default function QuanLyCauHinhHeThong() {
                 <tr key={n.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002855' }}>#{n.orderIndex || (i + 1)}</td>
                   <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002855' }}>
-                    <i className={`fa-solid ${n.icon || 'fa-bullhorn'} me-2 text-warning`} aria-hidden="true" />
+                    <i className={`fa-solid ${n.icon || 'fa-bullhorn'} me-2`} style={{ color: '#B45309' }} aria-hidden="true" />
                     {n.title}
                   </td>
                   <td style={{ padding: '12px 14px', color: '#334155' }}>{n.content}</td>
-                  <td style={{ padding: '12px 14px', color: '#0369A1', fontSize: '12px' }}>{n.linkUrl || '-'}</td>
+                  <td style={{ padding: '12px 14px', color: '#002855', fontSize: '12px' }}>{n.linkUrl || '-'}</td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                     <RowActionMenu
                       label={`Tác vụ thông báo ${n.title}`}
@@ -348,8 +348,8 @@ export default function QuanLyCauHinhHeThong() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002855', margin: 0 }}>
-                Danh Sách Liên Kết Website Hữu Ích
+              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002855', margin: 0 }}>
+                Danh sách liên kết website hữu ích
               </h3>
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở cột bên phải trang chủ (Tổng LĐLĐ, LĐLĐ Tỉnh, Cổng ĐH TDMU...)</p>
             </div>
@@ -390,11 +390,11 @@ export default function QuanLyCauHinhHeThong() {
                 <tr key={l.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002855' }}>#{l.orderIndex || (i + 1)}</td>
                   <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002855' }}>
-                    <i className="fa-solid fa-arrow-up-right-from-square me-2 text-success" aria-hidden="true" />
+                    <i className="fa-solid fa-arrow-up-right-from-square me-2" style={{ color: '#15803D' }} aria-hidden="true" />
                     {l.title}
                   </td>
                   <td style={{ padding: '12px 14px' }}>
-                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#0369A1', textDecoration: 'none' }}>{l.url}</a>
+                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#002855', textDecoration: 'none' }}>{l.url}</a>
                   </td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                     <RowActionMenu
@@ -461,7 +461,7 @@ export default function QuanLyCauHinhHeThong() {
                 <tr key={c.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002855' }}>#{c.id || (i + 1)}</td>
                   <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002855' }}>
-                    <i className="fa-solid fa-folder me-2 text-primary" aria-hidden="true" />
+                    <i className="fa-solid fa-folder me-2" style={{ color: '#002855' }} aria-hidden="true" />
                     {c.name}
                   </td>
                   <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#475569' }}>{c.slug || '-'}</td>
@@ -567,13 +567,13 @@ export default function QuanLyCauHinhHeThong() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa Thông Báo Nhanh' : 'Thêm Thông Báo Nhanh'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
+              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa thông báo nhanh' : 'Thêm thông báo nhanh'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveNotice} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tiêu Đề / Chủ Đề (*):</label>
-                <input type="text" required value={formNotice.title} onChange={e => setFormNotice({ ...formNotice, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="VD: Khám Sức Khỏe Đoàn Viên 2026" />
+                <input type="text" required value={formNotice.title} onChange={e => setFormNotice({ ...formNotice, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tiêu đề thông báo" />
               </div>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Nội Dung Chi Tiết (*):</label>
@@ -602,13 +602,13 @@ export default function QuanLyCauHinhHeThong() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa Liên Kết Ngoài' : 'Thêm Liên Kết Ngoài'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
+              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa liên kết ngoài' : 'Thêm liên kết ngoài'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveLink} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên Cơ Quan / Đơn Vị (*):</label>
-                <input type="text" required value={formLink.title} onChange={e => setFormLink({ ...formLink, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="VD: Liên Đoàn Lao Động Tỉnh Bình Dương" />
+                <input type="text" required value={formLink.title} onChange={e => setFormLink({ ...formLink, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tên cơ quan hoặc đơn vị" />
               </div>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Địa Chỉ URL (*):</label>
@@ -631,13 +631,13 @@ export default function QuanLyCauHinhHeThong() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa Chuyên Mục' : 'Thêm Chuyên Mục Mới'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
+              <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa chuyên mục' : 'Thêm chuyên mục mới'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveCategory} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên Chuyên Mục (*):</label>
-                <input type="text" required value={formCategory.name} onChange={e => setFormCategory({ ...formCategory, name: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="VD: Hoạt Động Phong Trào" />
+                <input type="text" required value={formCategory.name} onChange={e => setFormCategory({ ...formCategory, name: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tên chuyên mục" />
               </div>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Slug Định Danh:</label>

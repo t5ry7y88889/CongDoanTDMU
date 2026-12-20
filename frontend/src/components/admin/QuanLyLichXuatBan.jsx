@@ -96,7 +96,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
               onClick={onGoToEditor}
               className="action-btn studio-btn-primary"
             >
-              Mở Trình Soạn Thảo Tin Bài
+              Mở trình soạn thảo tin bài
             </button>
           )}
         </div>
@@ -130,7 +130,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
                     }}>
                       {isPast ? 'ĐANG XỬ LÝ / CHỜ TRIGGER' : 'SẮP PHÁT HÀNH'}
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#0284C7' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#002855' }}>
                       ⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}
                     </span>
                   </div>
@@ -147,10 +147,10 @@ export default function QuanLyLichXuatBan({ onGoToEditor }) {
                           fontSize: '11px',
                           padding: '3px 8px',
                           borderRadius: '4px',
-                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#0284C715',
-                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#0284C7',
+                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#00285515',
+                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#002855',
                           fontWeight: '600',
-                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#0284C740'}`
+                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#00285540'}`
                         }}
                       >
                         {ch === 'facebook' ? 'Facebook' : ch === 'zalo' ? 'Zalo OA' : 'Cổng TTDT'}

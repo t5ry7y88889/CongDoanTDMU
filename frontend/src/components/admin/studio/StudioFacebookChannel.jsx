@@ -74,7 +74,7 @@ export default function StudioFacebookChannel({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', borderRadius: '20px', fontSize: '11.5px', fontWeight: '700' }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10B981' }} /> Meta Graph API Ready
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#15803D' }} /> Meta Graph API Ready
           </span>
           <button
             onClick={() => testChannelConnection('facebook')}
@@ -104,13 +104,13 @@ export default function StudioFacebookChannel({
             <button onClick={generateFbWithAi} className="action-btn" style={{ background: '#1877F2', color: 'white', fontWeight: '800', boxShadow: '0 2px 6px rgba(24,119,242,0.25)' }} title="AI tự động phân tích bài báo và viết caption Facebook chuẩn tương tác, tự đính kèm đầy đủ link bài và file">
               AI Tối Ưu Caption
             </button>
-            <button onClick={syncFbFromWeb} className="action-btn" style={{ background: '#F7F8FA', color: '#002855', border: '1px solid #E2E8F0', fontWeight: '700' }} title="Đồng bộ tức thì tiêu đề, sapo, link bài và danh sách file vào caption">
+            <button onClick={syncFbFromWeb} className="action-btn" style={{ background: '#F7F8FA', color: '#002855', border: '1px solid #E2E8F0', fontWeight: '700' }} title="Đồng bộ tiêu đề, sapo, đường dẫn bài viết và danh sách tệp vào nội dung">
               Đồng Bộ Nhanh
             </button>
             <button onClick={() => insertArticleLinkToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#002855', border: '1px solid #E2E8F0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn nhanh link công khai của bài báo vào caption">
               Chèn Link Bài
             </button>
-            <button onClick={() => insertDocLinksToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#059669', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn link tải toàn bộ tài liệu đính kèm vào caption">
+            <button onClick={() => insertDocLinksToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#15803D', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn link tải toàn bộ tài liệu đính kèm vào caption">
               Chèn Link File ({attachedFiles.filter(f => f.type !== 'image').length})
             </button>
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -170,7 +170,7 @@ export default function StudioFacebookChannel({
                   <i className="fa-solid fa-images" style={{ color: '#1877F2' }} />
                   ẢNH ĐÍNH KÈM BÀI ĐĂNG ({fbSelectedPhotos.length} ảnh):
                   {fbSelectedPhotos.length > 1 && (
-                    <span style={{ background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', padding: '2px 8px', borderRadius: '4px', fontSize: '10.5px', fontWeight: '800' }}>
+                    <span style={{ background: '#ECFDF5', color: '#15803D', border: '1px solid #A7F3D0', padding: '2px 8px', borderRadius: '4px', fontSize: '10.5px', fontWeight: '800' }}>
                       Đăng Album {fbSelectedPhotos.length} ảnh cùng lúc
                     </span>
                   )}
@@ -352,7 +352,7 @@ export default function StudioFacebookChannel({
             </div>
 
             <div style={{ padding: '6px 14px', display: 'flex', justifyContent: 'space-around', background: '#FFF' }}>
-              {['Thích', 'Bình luận', '↗️ Chia sẻ'].map(a => (
+              {['Thích', 'Bình luận', 'Chia sẻ'].map(a => (
                 <button key={a} style={{ background: 'none', border: 'none', padding: '6px 12px', fontSize: '13px', color: '#65676B', fontWeight: '700', cursor: 'pointer', borderRadius: '6px', transition: 'background 0.2s' }}>
                   {a}
                 </button>

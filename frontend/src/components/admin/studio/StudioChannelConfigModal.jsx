@@ -33,7 +33,7 @@ export default function StudioChannelConfigModal({
               type="text"
               value={editingAccountData.name || ''}
               onChange={e => setEditingAccountData(p => ({ ...p, name: e.target.value }))}
-              placeholder={editingChannel === 'zalo' ? 'VD: Zalo của tôi (Tester), Ban Truyền Thông CĐ...' : 'VD: Fanpage Công Đoàn TDMU, Trang Tester...'}
+              placeholder={editingChannel === 'zalo' ? 'Nhập tên nhóm hoặc kênh Zalo' : 'Nhập tên Fanpage Facebook'}
               style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
             />
           </div>
@@ -70,10 +70,10 @@ export default function StudioChannelConfigModal({
                   </label>
                   <input
                     type="text"
-                    value={editingAccountData.groupName || 'Công đoàn Trường ĐH Thủ Dầu Một - Kênh Tin Tức'}
+                    value={editingAccountData.groupName || ''}
                     onChange={e => setEditingAccountData(p => ({ ...p, groupName: e.target.value }))}
-                    placeholder="VD: Công đoàn Trường ĐH Thủ Dầu Một - Kênh Tin Tức & Thông Báo"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #7DD3FC', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box', fontWeight: '700', color: '#002855' }}
+                    placeholder="Tên nhóm Zalo tiếp nhận bản tin"
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box', fontWeight: '600', color: '#0F172A' }}
                   />
                 </div>
 
@@ -83,10 +83,10 @@ export default function StudioChannelConfigModal({
                   </label>
                   <input
                     type="text"
-                    value={editingAccountData.groupLink || 'https://zalo.me/g/wdhpzaoap7wkxb074exv'}
+                    value={editingAccountData.groupLink || ''}
                     onChange={e => setEditingAccountData(p => ({ ...p, groupLink: e.target.value }))}
-                    placeholder="VD: https://zalo.me/g/wdhpzaoap7wkxb074exv"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #7DD3FC', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
+                    placeholder="https://zalo.me/g/..."
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -96,14 +96,14 @@ export default function StudioChannelConfigModal({
                   </label>
                   <input
                     type="text"
-                    value={editingAccountData.groupId || 'tdmu_congdoan_official'}
+                    value={editingAccountData.groupId || ''}
                     onChange={e => setEditingAccountData(p => ({ ...p, groupId: e.target.value }))}
-                    placeholder="VD: tdmu_congdoan_official"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #6EE7B7', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontWeight: '600' }}
+                    placeholder="Nhập mã định danh nhóm"
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontWeight: '600' }}
                   />
                 </div>
 
-                <div style={{ fontSize: '11.5px', color: '#002855', lineHeight: '1.5', background: '#E0F2FE', padding: '8px 12px', borderRadius: '6px' }}>
+                <div style={{ fontSize: '11.5px', color: '#002855', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
                   <strong>Kênh phát hành nội bộ:</strong> Tin bài duyệt xuất bản sẽ được Bot Công Đoàn tự động phát tới các Cán bộ, Giảng viên trong Nhóm Zalo Công đoàn đã chọn.
                 </div>
               </div>
@@ -118,7 +118,7 @@ export default function StudioChannelConfigModal({
                       type="text"
                       value={editingAccountData.oaId || ''}
                       onChange={e => setEditingAccountData(p => ({ ...p, oaId: e.target.value }))}
-                      placeholder="VD: 448899123456789"
+                      placeholder="Nhập Zalo OA ID"
                       style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
                     />
                   </div>
@@ -150,7 +150,7 @@ export default function StudioChannelConfigModal({
                   type="text"
                   value={editingAccountData.pageId || ''}
                   onChange={e => setEditingAccountData(p => ({ ...p, pageId: e.target.value }))}
-                  placeholder="VD: 100098765432100"
+                  placeholder="Nhập Facebook Page ID"
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
                 />
               </div>
@@ -163,7 +163,7 @@ export default function StudioChannelConfigModal({
                   type="text"
                   value={editingAccountData.pageName || ''}
                   onChange={e => setEditingAccountData(p => ({ ...p, pageName: e.target.value }))}
-                  placeholder="VD: Công Đoàn Trường ĐH Thủ Dầu Một"
+                  placeholder="Tên Fanpage hiển thị"
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
                 />
               </div>
@@ -217,7 +217,7 @@ export default function StudioChannelConfigModal({
             </button>
             <button
               onClick={onSaveAccount}
-              style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12px', fontWeight: '800', cursor: 'pointer', boxShadow: '0 2px 8px rgba(37,99,235,0.25)' }}
+              style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
             >
               Lưu Cấu Hình
             </button>

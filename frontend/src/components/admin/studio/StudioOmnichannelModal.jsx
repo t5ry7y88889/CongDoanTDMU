@@ -23,8 +23,8 @@ export default function StudioOmnichannelModal({
       <div style={{ background: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '620px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: '16px 22px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: '800' }}>
-            <i className="fa-solid fa-satellite-dish" style={{ color: '#38BDF8' }} />
-            <span>Xuất Bản Đa Kênh Tức Thì (Omnichannel Sync)</span>
+            <i className="fa-solid fa-satellite-dish" style={{ color: '#FCD34D' }} aria-hidden="true" />
+            <span>Xuất bản đa kênh</span>
           </div>
           <button type="button" aria-label="Đóng hộp thoại" onClick={onClose} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}>
             <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function StudioOmnichannelModal({
           <button
             onClick={onPublishNow}
             disabled={isPublishingNow}
-            style={{ padding: '9px 20px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12.5px', fontWeight: '800', cursor: isPublishingNow ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(37,99,235,0.3)' }}
+            style={{ padding: '9px 20px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12.5px', fontWeight: '700', cursor: isPublishingNow ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             {isPublishingNow ? (
               <>

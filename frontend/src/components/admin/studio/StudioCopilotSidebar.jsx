@@ -334,19 +334,22 @@ export default function StudioCopilotSidebar({
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {rollbackNotification && (
-              <div style={{ background: rollbackNotification.startsWith('') ? '#FEF2F2' : '#F7F8FA', color: rollbackNotification.startsWith('') ? '#B91C1C' : '#002855', border: rollbackNotification.startsWith('') ? '1px solid #FECACA' : '1px solid #E2E8F0', borderRadius: '6px', padding: '6px 10px', fontSize: '11px', fontWeight: '700', textAlign: 'center', boxShadow: '0 2px 6px rgba(37,99,235,0.08)' }}>
-                {rollbackNotification}
-              </div>
-            )}
+            {rollbackNotification && (() => {
+              const isErr = /lỗi|thất bại|không thể|thiếu|chưa/i.test(rollbackNotification);
+              return (
+                <div style={{ background: isErr ? '#FEF2F2' : '#F7F8FA', color: isErr ? '#B91C1C' : '#002855', border: isErr ? '1px solid #FECACA' : '1px solid #CBD5E1', borderRadius: '6px', padding: '6px 10px', fontSize: '11px', fontWeight: '700', textAlign: 'center' }}>
+                  {rollbackNotification}
+                </div>
+              );
+            })()}
             {chatMessages.map(msg => {
               if (msg.type === 'dossier') {
                 return (
-                  <div key={msg.id} style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 12px', boxShadow: '0 2px 8px rgba(2,132,199,0.08)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', borderBottom: '1px solid #E0F2FE', paddingBottom: '6px' }}>
+                  <div key={msg.id} style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', borderBottom: '1px solid #E2E8F0', paddingBottom: '6px' }}>
                       <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <i className="fa-solid fa-folder-open" style={{ color: '#002855' }} />
-                        <span>Hồ Sơ Tư Liệu ({attachedFiles.length} tệp • {eventPhotos.length} ảnh)</span>
+                        <span>Hồ sơ tư liệu ({attachedFiles.length} tệp · {eventPhotos.length} ảnh)</span>
                       </div>
                       {attachedFiles.length > 0 && (
                         <button onClick={clearAllAttachments} style={{ background: '#FFF1F2', color: '#E11D48', border: '1px solid #FECDD3', borderRadius: '4px', padding: '3px 8px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }} title="Xóa toàn bộ hồ sơ đã nạp">

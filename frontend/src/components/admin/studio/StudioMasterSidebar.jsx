@@ -150,11 +150,8 @@ export default function StudioMasterSidebar({
         ))}
       </nav>
 
-      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '10.5px', color: '#CBD5E1', display: 'flex', justifyContent: expanded ? 'space-between' : 'center', alignItems: 'center' }}>
-        {expanded && <span>TDMU CMS v2.0</span>}
-        <span style={{ fontSize: '10px', fontWeight: '600' }}>
-          {expanded ? 'Sẵn sàng' : 'v2'}
-        </span>
+      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '10.5px', color: '#CBD5E1', display: 'flex', justifyContent: expanded ? 'flex-start' : 'center', alignItems: 'center' }}>
+        <span>{expanded ? 'TDMU CMS · v2.0' : 'v2'}</span>
       </div>
     </aside>
   );

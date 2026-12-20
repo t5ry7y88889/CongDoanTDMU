@@ -307,7 +307,7 @@ export default function QuanLyBanners() {
                       </p>
                     )}
                     <div style={{ fontSize: '11.5px', color: '#475569', wordBreak: 'break-all' }}>
-                      <i className="fa-solid fa-link me-1" style={{ color: '#0369A1' }} aria-hidden="true" /> {link}
+                      <i className="fa-solid fa-link me-1" style={{ color: '#002855' }} aria-hidden="true" /> {link}
                     </div>
                   </div>
 
@@ -365,7 +365,7 @@ export default function QuanLyBanners() {
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '560px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-images" style={{ color: '#93C5FD' }} aria-hidden="true" />
+                <i className="fa-solid fa-images" style={{ color: '#CBD5E1' }} aria-hidden="true" />
                 <span>{editingBanner.id ? 'Chỉnh Sửa Banner Trình Chiếu' : 'Thêm Banner Slider Mới'}</span>
               </div>
               <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingBanner(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
@@ -381,7 +381,7 @@ export default function QuanLyBanners() {
                   required
                   value={form.title}
                   onChange={e => setForm({ ...form, title: e.target.value })}
-                  placeholder="VD: CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT"
+                  placeholder="Nhập tiêu đề banner"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>
@@ -394,7 +394,7 @@ export default function QuanLyBanners() {
                   type="text"
                   value={form.subtitle}
                   onChange={e => setForm({ ...form, subtitle: e.target.value })}
-                  placeholder="VD: Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi đoàn viên"
+                  placeholder="Nhập khẩu hiệu hoặc mô tả ngắn"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>
@@ -430,7 +430,7 @@ export default function QuanLyBanners() {
                   required
                   value={form.image}
                   onChange={e => setForm({ ...form, image: e.target.value })}
-                  placeholder="VD: /uploads/banner_hoat_dong.jpg hoặc /images/banner.jpg"
+                  placeholder="/uploads/banner.jpg hoặc /images/banner.jpg"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
 

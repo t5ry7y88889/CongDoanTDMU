@@ -15,7 +15,7 @@ export default function StudioScheduleChannel({
       <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '24px' }}>
         <div style={{ background: '#FFF', padding: '20px', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ fontSize: '14px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <i className="fa-solid fa-calendar-plus" style={{ color: '#8B5CF6' }} /> Hẹn Lịch Xuất Bản Tự Động
+            <i className="fa-solid fa-calendar-plus" style={{ color: '#002855' }} /> Hẹn Lịch Xuất Bản Tự Động
           </div>
           <div style={{ fontSize: '12px', color: '#64748B' }}>Hệ thống Dispatcher sẽ tự động quét và phát hành đúng thời gian đã chọn:</div>
 

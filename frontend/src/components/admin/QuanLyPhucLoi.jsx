@@ -5,8 +5,8 @@ import { notify, confirmAction } from '../../utils/dialog';
 const CATEGORIES = [
   { id: 'all', label: 'Tất Cả Chuyên Mục' },
   { id: 'le_tet', label: 'Chăm Lo Lễ Tết & Kỷ Niệm', color: '#D97706', bg: '#FEF3C7', icon: 'fa-gift' },
-  { id: 'tro_cap', label: 'Trợ Cấp Khó Khăn & Hiếu Hỷ', color: '#2563EB', bg: '#EFF6FF', icon: 'fa-hand-holding-heart' },
-  { id: 'vay_von', label: 'Vay Vốn Quỹ Trợ Vốn CEP', color: '#059669', bg: '#ECFDF5', icon: 'fa-sack-dollar' },
+  { id: 'tro_cap', label: 'Trợ Cấp Khó Khăn & Hiếu Hỷ', color: '#002855', bg: '#F7F8FA', icon: 'fa-hand-holding-heart' },
+  { id: 'vay_von', label: 'Vay Vốn Quỹ Trợ Vốn CEP', color: '#15803D', bg: '#ECFDF5', icon: 'fa-sack-dollar' },
   { id: 'y_te', label: 'Khám Sức Khỏe & Tầm Soát', color: '#16A34A', bg: '#F0FDF4', icon: 'fa-notes-medical' },
   { id: 'nu_cong', label: 'Nữ Công & Trẻ Em', color: '#DB2777', bg: '#FDF2F8', icon: 'fa-children' },
   { id: 'uu_dai', label: 'Ưu Đãi Đoàn Viên', color: '#4B5563', bg: '#F3F4F6', icon: 'fa-tags' }
@@ -283,7 +283,7 @@ export default function QuanLyPhucLoi() {
                       </div>
                     )}
                     {item.target && (
-                      <div style={{ fontSize: '11.5px', color: '#0284C7', marginTop: '3px' }}>
+                      <div style={{ fontSize: '11.5px', color: '#002855', marginTop: '3px' }}>
                         <i className="fa-solid fa-users me-1" /> Đối tượng: {item.target}
                       </div>
                     )}
@@ -360,7 +360,7 @@ export default function QuanLyPhucLoi() {
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '580px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-file-pdf" style={{ color: '#93C5FD' }} aria-hidden="true" />
+                <i className="fa-solid fa-file-pdf" style={{ color: '#CBD5E1' }} aria-hidden="true" />
                 <span>{editingPolicy.id ? 'Cập Nhật Văn Bản Phúc Lợi' : 'Đăng Tải Văn Bản Phúc Lợi (Kèm PDF)'}</span>
               </div>
               <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingPolicy(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
@@ -375,7 +375,7 @@ export default function QuanLyPhucLoi() {
                     required
                     value={form.code}
                     onChange={e => setForm({ ...form, code: e.target.value })}
-                    placeholder="VD: 14/KH-CĐCS"
+                    placeholder="Nhập số hiệu kế hoạch"
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
@@ -400,7 +400,7 @@ export default function QuanLyPhucLoi() {
                   rows={2}
                   value={form.title}
                   onChange={e => setForm({ ...form, title: e.target.value })}
-                  placeholder="VD: Kế hoạch Tổ chức Khám sức khỏe định kỳ và Tầm soát bệnh nghề nghiệp năm 2026"
+                  placeholder="Nhập tên chương trình hoặc kế hoạch phúc lợi"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', resize: 'none' }}
                 />
               </div>
@@ -411,7 +411,7 @@ export default function QuanLyPhucLoi() {
                   type="text"
                   value={form.target}
                   onChange={e => setForm({ ...form, target: e.target.value })}
-                  placeholder="VD: 100% Cán bộ, Giảng viên, Người lao động TDMU"
+                  placeholder="Nhập đối tượng thụ hưởng"
                   style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>

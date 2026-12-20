@@ -98,7 +98,7 @@ export default function ModalThamDinhBaiViet({
         );
       case 'published':
         return (
-          <span style={{ background: '#EFF6FF', color: '#002855', border: '1px solid #CBD5E1', padding: '4px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ background: '#F7F8FA', color: '#002855', border: '1px solid #CBD5E1', padding: '4px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <i className="fa-solid fa-globe" aria-hidden="true" /> Đã phát hành
           </span>
         );
@@ -263,7 +263,7 @@ export default function ModalThamDinhBaiViet({
             {renderStatusBadge(currentStatus)}
             {isResubmitted && (
               <span style={{
-                background: '#EFF6FF',
+                background: '#F7F8FA',
                 color: '#002855',
                 border: '1px solid #CBD5E1',
                 padding: '3px 9px',
@@ -398,8 +398,8 @@ export default function ModalThamDinhBaiViet({
                 {/* Banner Thông Báo Đã Sửa Lại (Nếu tác giả nộp lại sau khi bị yêu cầu sửa) */}
                 {isResubmitted && (
                   <div style={{
-                    background: '#EFF6FF',
-                    border: '1.5px solid #60A5FA',
+                    background: '#F7F8FA',
+                    border: '1px solid #CBD5E1',
                     borderRadius: '10px',
                     padding: '14px 18px',
                     marginBottom: '24px',
@@ -412,8 +412,8 @@ export default function ModalThamDinhBaiViet({
                       width: '32px',
                       height: '32px',
                       borderRadius: '50%',
-                      background: '#DBEAFE',
-                      color: '#1D4ED8',
+                      background: '#E2E8F0',
+                      color: '#002855',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -574,7 +574,7 @@ export default function ModalThamDinhBaiViet({
             {activeChannelTab === 'facebook' && (
               <div style={{ width: '100%', maxWidth: '580px', margin: '0 auto 40px auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ fontSize: '13px', fontWeight: '700', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-brands fa-facebook text-primary fs-5" />
+                  <i className="fa-brands fa-facebook fs-5" style={{ color: '#1877F2' }} />
                   Mô phỏng bài đăng Fanpage Facebook thực tế khi phát hành:
                 </div>
                 <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #CED0D4', boxShadow: '0 2px 12px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
@@ -584,7 +584,7 @@ export default function ModalThamDinhBaiViet({
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: '700', fontSize: '14px', color: '#050505', display: 'flex', alignItems: 'center', gap: '5px' }}>
                         Công Đoàn Trường Đại học Thủ Dầu Một
-                        <i className="fa-solid fa-circle-check text-primary" style={{ fontSize: '12px' }} />
+                        <i className="fa-solid fa-circle-check" style={{ fontSize: '12px', color: '#1877F2' }} />
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#65676B' }}>Vừa xong · <i className="fa-solid fa-earth-americas" /></div>
                     </div>
@@ -619,7 +619,7 @@ export default function ModalThamDinhBaiViet({
             {activeChannelTab === 'zalo' && (
               <div style={{ width: '100%', maxWidth: '520px', margin: '0 auto 40px auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ fontSize: '13px', fontWeight: '700', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-comment-dots text-primary fs-5" />
+                  <i className="fa-solid fa-comment-dots fs-5" style={{ color: '#0068FF' }} />
                   Mô phỏng tin nhắn Zalo OA gửi đến cán bộ, đoàn viên:
                 </div>
                 <div style={{ background: '#E5EBF5', padding: '20px', borderRadius: '16px', border: '1px solid #CBD5E1' }}>
@@ -674,7 +674,7 @@ export default function ModalThamDinhBaiViet({
               {/* Khối 1: Tóm Tắt Kiểm Tra Đa Kênh */}
               <div style={{ padding: '16px 18px', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
                 <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-clipboard-check text-primary" /> Tiêu Chí Thẩm Định Đa Kênh
+                  <i className="fa-solid fa-clipboard-check" style={{ color: '#002855' }} /> Tiêu chí thẩm định đa kênh
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
@@ -702,7 +702,7 @@ export default function ModalThamDinhBaiViet({
               {/* Khối 2: Lời Phê Của Biên Tập Viên & Quick Presets */}
               <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-pen-nib text-primary" /> Lời Phê & Yêu Cầu Chỉnh Sửa
+                  <i className="fa-solid fa-pen-nib" style={{ color: '#002855' }} /> Lời phê & yêu cầu chỉnh sửa
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748B', marginBottom: '8px' }}>
                   Góp ý chỉ đạo cán bộ viết bài (hoặc chọn mẫu nhanh):
@@ -776,11 +776,11 @@ export default function ModalThamDinhBaiViet({
               <div style={{
                 padding: '8px 12px',
                 borderRadius: '6px',
-                background: isApproved ? '#DCFCE7' : (isPublished ? '#DBEAFE' : '#FEF3C7'),
-                border: isApproved ? '1px solid #86EFAC' : (isPublished ? '1px solid #93C5FD' : '1px solid #FCD34D'),
+                background: isApproved ? '#DCFCE7' : (isPublished ? '#E2E8F0' : '#FEF3C7'),
+                border: isApproved ? '1px solid #86EFAC' : (isPublished ? '1px solid #CBD5E1' : '1px solid #FCD34D'),
                 fontSize: '12px',
                 fontWeight: '700',
-                color: isApproved ? '#15803D' : (isPublished ? '#1D4ED8' : '#92400E'),
+                color: isApproved ? '#15803D' : (isPublished ? '#002855' : '#92400E'),
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'

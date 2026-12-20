@@ -105,7 +105,7 @@ export default function AdminStudio() {
   const [zaloText, setZaloText] = useState('');
   const [zaloPhoto, setZaloPhoto] = useState(null);
   const [zaloTargetMode] = useState('group');
-  const [zaloGroupLink, setZaloGroupLink] = useState('https://zalo.me/g/wdhpzaoap7wkxb074exv');
+  const [zaloGroupLink, setZaloGroupLink] = useState('');
 
   // ── Schedule ──────────────────────────────────────────────────────────────────
   const [scheduledAt, setScheduledAt] = useState('');
@@ -470,7 +470,7 @@ export default function AdminStudio() {
       // Bóc tách tự động 100% nội dung và ảnh nhúng trực tiếp từ chính file Word
       const dossierData = await processFiles([docFile], false);
 
-      const pText = `Phân tích toàn diện hồ sơ tài liệu Word "${dossier.docName}" và chấp bút bài báo chính luận hoàn chỉnh theo chuẩn báo chí Công đoàn ĐH Thủ Dầu Một.`;
+      const pText = `Phân tích hồ sơ tài liệu Word "${dossier.docName}" và chấp bút bài báo chính luận hoàn chỉnh theo chuẩn báo chí Công đoàn ĐH Thủ Dầu Một.`;
       setAutopilotPrompt(pText);
       setAiPrompt(pText);
 
@@ -499,7 +499,7 @@ export default function AdminStudio() {
     setAttachedFiles([]);
     setEventPhotos([]);
 
-    // Đồng bộ tức thì cả 3 định dạng: Web, Facebook, Zalo
+    // Đồng bộ 3 định dạng: Web, Facebook, Zalo
     const fbCap = d.noi_dung_fb || d.NoiDungFB || d.packageData?.facebook?.caption || (nextTitle ? `${nextTitle}\n\n${nextSapo}\n\n#CongDoanTDMU #TDMU` : '');
     const zaloMsg = d.noi_dung_zalo || d.NoiDungZalo || d.packageData?.zalo?.message || (nextTitle ? `${nextTitle}\n\n${nextSapo}` : '');
     setFbCaption(fbCap);
@@ -927,7 +927,7 @@ export default function AdminStudio() {
     setEditorContent(editorRef.current, html);
   }, []);
 
-  // ── AI Inline Edit (Bubble Menu → Groq qwen3.8-27b) ─────────────────────────
+  // AI Inline Edit (Bubble Menu: Groq qwen3.8-27b)
   const handleAiInlineEdit = useCallback(async (selectedText, instruction) => {
     if (!selectedText?.trim() || !instruction?.trim()) return;
     setAiInlineLoading(true);
@@ -1639,7 +1639,7 @@ export default function AdminStudio() {
                 ...m,
                 steps: [
                   ...m.steps.map(s => ({ ...s, status: 'done' })),
-                  { id: 'done', text: 'Hoàn tất bài báo! Đã lưu CSDL & Tủ Bản Thảo.', status: 'done' }
+                  { id: 'done', text: 'Đã hoàn tất bài viết và lưu vào cơ sở dữ liệu.', status: 'done' }
                 ]
               } : m));
             }
@@ -1812,9 +1812,13 @@ export default function AdminStudio() {
 
     // NẾU LÀ CHẾ ĐỘ GỬI VÀO NHÓM ZALO
     if (zaloTargetMode === 'group') {
-      const targetLink = zaloGroupLink.trim() || 'https://zalo.me/g/wdhpzaoap7wkxb074exv';
+      const targetLink = zaloGroupLink.trim();
+      if (!targetLink) {
+        showRollbackToast('Vui lòng cấu hình liên kết nhóm Zalo trước khi gửi.');
+        return;
+      }
 
-      // NẾU BOT ĐÃ KẾT NỐI -> BẮN TIN TỰ ĐỘNG 100% NGẦM
+      // Nếu bot đã kết nối thì gửi qua endpoint backend
       if (zaloBotStatus.isConnected) {
         setIsPublishingNow(true);
         try {

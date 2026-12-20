@@ -12,13 +12,13 @@ export default function StudioZaloQrModal({
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0, 15, 38, 0.75)',  zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-      <div style={{ background: '#FFFFFF', borderRadius: '16px', maxWidth: '450px', width: '100%', boxShadow: '0 20px 50px rgba(0,0,0,0.3)', border: '2px solid #0068FF', overflow: 'hidden', animation: 'fadeIn 0.2s ease-out' }}>
-        <div style={{ background: '#0068FF', padding: '16px 20px', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: '#FFFFFF', borderRadius: '10px', maxWidth: '450px', width: '100%', boxShadow: '0 20px 50px rgba(0,0,0,0.28)', border: '1px solid #CBD5E1', overflow: 'hidden' }}>
+        <div style={{ background: '#002855', padding: '14px 18px', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <i className="fa-solid fa-comment-dots" style={{ fontSize: '20px', color: '#60A5FA' }} />
+            <i className="fa-solid fa-comment-dots" style={{ fontSize: '18px', color: '#FCD34D' }} aria-hidden="true" />
             <div>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800' }}>KẾT NỐI BOT ZALO TỰ ĐỘNG</h3>
-              <div style={{ fontSize: '11px', color: '#CBD5E1' }}>Tự động bắn tin vào nhóm Zalo 100% ngầm</div>
+              <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: '700' }}>Kết nối phiên Zalo</h3>
+              <div style={{ fontSize: '11.5px', color: '#CBD5E1' }}>Quét mã QR để gửi bản tin tới nhóm đã cấu hình</div>
             </div>
           </div>
           <button
@@ -32,7 +32,7 @@ export default function StudioZaloQrModal({
         </div>
 
         <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' }}>
-          <div style={{ width: '260px', height: '260px', borderRadius: '12px', border: '2px dashed #CBD5E1', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
+          <div style={{ width: '260px', height: '260px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
             {zaloQrImage ? (
               <img width="400" height="240" src={zaloQrImage} alt="Zalo QR Code" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             ) : (

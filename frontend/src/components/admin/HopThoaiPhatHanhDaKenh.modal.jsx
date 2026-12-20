@@ -183,7 +183,7 @@ export default function HopThoaiPhatHanhDaKenh({
               <div style={{ fontSize: '15.5px', fontWeight: '800', letterSpacing: '0.3px' }}>
                 Lựa Chọn Nền Tảng Xuất Bản Tin Bài
               </div>
-              <div style={{ fontSize: '11.5px', color: '#93C5FD' }}>
+              <div style={{ fontSize: '11.5px', color: '#CBD5E1' }}>
                 Công Đoàn Trường Đại học Thủ Dầu Một · Mã bài: #TDMU-{String(article.id).padStart(3, '0')}
               </div>
             </div>
@@ -230,7 +230,7 @@ export default function HopThoaiPhatHanhDaKenh({
               onError={(e) => { e.target.src = '/images/banner.jpg'; }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#0284C7', marginBottom: '2px' }}>
+              <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#002855', marginBottom: '2px' }}>
                 {article.categoryName || 'Tin tức Công đoàn'} · Tác giả: {article.author || 'Cán bộ'}
               </div>
               <div style={{ fontSize: '13.5px', fontWeight: '800', color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -252,7 +252,7 @@ export default function HopThoaiPhatHanhDaKenh({
                 <button
                   type="button"
                   onClick={() => setSelectedChannels({ web: true, facebook: true, zalo: true })}
-                  style={{ background: 'none', border: 'none', color: '#0284C7', fontWeight: '700', cursor: 'pointer', padding: '0 4px' }}
+                  style={{ background: 'none', border: 'none', color: '#002855', fontWeight: '700', cursor: 'pointer', padding: '0 4px' }}
                 >
                   Chọn tất cả
                 </button>
@@ -308,7 +308,7 @@ export default function HopThoaiPhatHanhDaKenh({
                 style={{
                   borderRadius: '8px',
                   border: `1.5px solid ${selectedChannels.facebook ? '#1877F2' : '#E2E8F0'}`,
-                  background: selectedChannels.facebook ? '#EFF6FF' : '#FFFFFF',
+                  background: selectedChannels.facebook ? '#F7F8FA' : '#FFFFFF',
                   padding: '12px 16px'
                 }}
               >
@@ -326,7 +326,7 @@ export default function HopThoaiPhatHanhDaKenh({
                       <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#1877F2', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <i className="fa-brands fa-facebook" style={{ fontSize: '16px' }} aria-hidden="true" /> Trang Fanpage Facebook Công Đoàn TDMU
                       </div>
-                      <span style={{ fontSize: '10.5px', background: '#DBEAFE', color: '#1D4ED8', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
+                      <span style={{ fontSize: '10.5px', background: '#E2E8F0', color: '#002855', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
                         Fanpage
                       </span>
                     </div>
@@ -342,13 +342,13 @@ export default function HopThoaiPhatHanhDaKenh({
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setShowFbPreview(!showFbPreview); }}
-                      style={{ background: 'none', border: 'none', color: '#1D4ED8', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                      style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
                       <i className={`fa-solid fa-chevron-${showFbPreview ? 'up' : 'down'}`} />
                       {showFbPreview ? 'Thu gọn nội dung Facebook' : 'Xem nội dung bản tin Facebook sẽ đăng'}
                     </button>
                     {showFbPreview && (
-                      <div style={{ background: '#FFF', border: '1px solid #BFDBFE', borderRadius: '6px', padding: '10px', marginTop: '6px', fontSize: '12px', color: '#1E293B', whiteSpace: 'pre-wrap', maxHeight: '120px', overflowY: 'auto' }}>
+                      <div style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '10px', marginTop: '6px', fontSize: '12px', color: '#1E293B', whiteSpace: 'pre-wrap', maxHeight: '120px', overflowY: 'auto' }}>
                         {fbCaption}
                       </div>
                     )}
@@ -361,7 +361,7 @@ export default function HopThoaiPhatHanhDaKenh({
                 style={{
                   borderRadius: '10px',
                   border: `2px solid ${selectedChannels.zalo ? '#0068FF' : '#E2E8F0'}`,
-                  background: selectedChannels.zalo ? '#F0F9FF' : '#FFFFFF',
+                  background: selectedChannels.zalo ? '#F8FAFC' : '#FFFFFF',
                   padding: '12px 16px',
                   transition: 'all 0.15s ease'
                 }}
@@ -397,7 +397,7 @@ export default function HopThoaiPhatHanhDaKenh({
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setShowZaloPreview(!showZaloPreview); }}
-                        style={{ background: 'none', border: 'none', color: '#0369A1', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                        style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                       >
                         <i className={`fa-solid fa-chevron-${showZaloPreview ? 'up' : 'down'}`} />
                         {showZaloPreview ? 'Thu gọn nội dung Zalo' : 'Xem nội dung tin nhắn Zalo sẽ gửi'}
@@ -419,10 +419,10 @@ export default function HopThoaiPhatHanhDaKenh({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
-                          background: '#EFF6FF',
+                          background: '#F7F8FA',
                           padding: '2px 8px',
                           borderRadius: '4px',
-                          border: '1px solid #BFDBFE'
+                          border: '1px solid #CBD5E1'
                         }}
                         title="Chia sẻ 1-chạm: Mở thẳng Zalo chia sẻ cho nhóm hoặc cá nhân (Không cần Bot)"
                       >
@@ -430,7 +430,7 @@ export default function HopThoaiPhatHanhDaKenh({
                       </a>
                     </div>
                     {showZaloPreview && (
-                      <div style={{ background: '#FFF', border: '1px solid #BAE6FD', borderRadius: '6px', padding: '10px', marginTop: '6px', fontSize: '12px', color: '#1E293B', whiteSpace: 'pre-wrap', maxHeight: '120px', overflowY: 'auto' }}>
+                      <div style={{ background: '#FFF', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '10px', marginTop: '6px', fontSize: '12px', color: '#1E293B', whiteSpace: 'pre-wrap', maxHeight: '120px', overflowY: 'auto' }}>
                         {zaloText}
                       </div>
                     )}
@@ -491,7 +491,7 @@ export default function HopThoaiPhatHanhDaKenh({
                         gap: '4px'
                       }}
                     >
-                      <i className="fa-solid fa-share-nodes" /> Mở Zalo Chia Sẻ ↗
+                      <i className="fa-solid fa-share-nodes" /> Mở Zalo chia sẻ
                     </a>
                   </div>
                 )}
@@ -547,8 +547,7 @@ export default function HopThoaiPhatHanhDaKenh({
                   cursor: (isPublishing || selectedCount === 0) ? 'not-allowed' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: (isPublishing || selectedCount === 0) ? 'none' : '0 3px 12px rgba(37,99,235,0.3)'
+                  gap: '8px'
                 }}
               >
                 {isPublishing ? (

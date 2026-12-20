@@ -16,17 +16,17 @@ export default function StudioDraftsDrawer({
   return (
     <aside style={{ width: '240px', background: '#FFF', borderRight: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', flexShrink: 0, zIndex: 20 }}>
       <div style={{ padding: '10px 12px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
-        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#002855' }}><i className="fa-solid fa-box-archive" style={{ marginRight: '5px' }} />Tủ Bản Thảo ({draftsList.length})</span>
-        <button onClick={onClose} style={{ background: '#F1F5F9', color: '#475569', border: '1px solid #CBD5E1', borderRadius: '4px', padding: '3px 7px', fontSize: '10px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Thu gọn Tủ Bản Thảo">
+        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#002855' }}><i className="fa-solid fa-box-archive" style={{ marginRight: '5px' }} />Tủ bản thảo ({draftsList.length})</span>
+        <button onClick={onClose} style={{ background: '#F1F5F9', color: '#475569', border: '1px solid #CBD5E1', borderRadius: '4px', padding: '3px 7px', fontSize: '10px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Thu gọn tủ bản thảo">
           <i className="fa-solid fa-chevron-left" /> Thu gọn
         </button>
       </div>
       <div style={{ padding: '8px', borderBottom: '1px solid #F1F5F9' }}>
         <button
           onClick={onStartNew}
-          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#F7F8FA' : '#FFF', border: isStartingNewArticle ? '1.5px solid #002855' : '1px dashed #CBD5E1', color: isStartingNewArticle ? '#002855' : '#475569', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#F7F8FA' : '#FFF', border: isStartingNewArticle ? '1.5px solid #002855' : '1px solid #CBD5E1', color: isStartingNewArticle ? '#002855' : '#334155', fontWeight: '700', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
         >
-          <i className="fa-solid fa-plus" /> Tạo Bài Mới (Khởi động)
+          <i className="fa-solid fa-plus" /> Tạo bài mới
         </button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px', display: 'flex', flexDirection: 'column', gap: '5px' }}>

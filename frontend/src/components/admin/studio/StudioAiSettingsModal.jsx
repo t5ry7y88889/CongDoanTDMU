@@ -57,7 +57,7 @@ export default function StudioAiSettingsModal({
 
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#002855', marginBottom: '6px' }}>
-              Groq API Key (Dự phòng siêu tốc Qwen 27B):
+              Groq API Key (Mô hình dự phòng Qwen 27B):
             </label>
             <input
               type={showKeys ? 'text' : 'password'}

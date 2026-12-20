@@ -40,7 +40,7 @@ export default function StudioWebEditorCanvas({
       onDrop={handleDrop}
     >
       {isDraggingOver && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(37,99,235,0.15)', border: '3px dashed #002855', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,40,85,0.12)', border: '3px dashed #002855', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
           <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#002855', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
             Thả tài liệu hoặc ảnh sự kiện vào đây để nạp hồ sơ
           </div>

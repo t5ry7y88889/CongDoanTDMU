@@ -336,7 +336,7 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 .studio-subtle-btn:hover { background: #F1F5F9; color: #0F172A; }
-.studio-subtle-btn.is-active { background: #EFF6FF; border-color: #93C5FD; color: #002855; }
+.studio-subtle-btn.is-active { background: #F7F8FA; border-color: #CBD5E1; color: #002855; }
 
 .action-btn {
   white-space: nowrap;
@@ -491,7 +491,7 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
   flex-shrink: 0;
 }
 .row-action-trigger:hover { background: #F1F5F9; color: #002855; border-color: #94A3B8; }
-.row-action-trigger.is-open { background: #EFF6FF; color: #002855; border-color: #002855; }
+.row-action-trigger.is-open { background: #F7F8FA; color: #002855; border-color: #002855; }
 
 .admin-mobile-backdrop {
   position: fixed;
@@ -533,9 +533,9 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
   .studio-user-trigger { padding: 4px 8px; }
 }
 
-.dropzone-active { border-color: #002855 !important; background: #EFF6FF !important; }
+.dropzone-active { border-color: #002855 !important; background: #F7F8FA !important; }
 [contenteditable]:empty:before { content: attr(data-placeholder); color: #64748B; pointer-events: none; }
-.log-item-running { color: #0369A1; }
+.log-item-running { color: #002855; }
 .log-item-done { color: #15803D; }
 .log-item-error { color: #B91C1C; }
 

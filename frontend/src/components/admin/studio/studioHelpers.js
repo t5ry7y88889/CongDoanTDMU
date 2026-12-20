@@ -134,45 +134,45 @@ export const navSections = [
   {
     label: 'TỔNG QUAN',
     items: [
-      { id: 'dashboard', label: 'Bảng Điều Hành', icon: 'fa-solid fa-gauge-high' }
+      { id: 'dashboard', label: 'Bảng điều hành', icon: 'fa-solid fa-gauge-high' }
     ]
   },
   {
     label: 'TRUYỀN THÔNG ĐA KÊNH',
     items: [
-      { id: 'articles', label: 'Quản Lý Tin Tức', icon: 'fa-solid fa-newspaper' },
-      { id: 'ai-creator', label: 'Soạn Thảo & Biên Tập', icon: 'fa-solid fa-pen-nib' },
-      { id: 'schedule', label: 'Lịch Xuất Bản', icon: 'fa-solid fa-calendar-check' },
-      { id: 'documents', label: 'Kho Văn Bản', icon: 'fa-solid fa-folder-open' },
-      { id: 'templates', label: 'Kho Biểu Mẫu', icon: 'fa-solid fa-file-lines' }
+      { id: 'articles', label: 'Quản lý tin tức', icon: 'fa-solid fa-newspaper' },
+      { id: 'ai-creator', label: 'Soạn thảo & biên tập', icon: 'fa-solid fa-pen-nib' },
+      { id: 'schedule', label: 'Lịch xuất bản', icon: 'fa-solid fa-calendar-check' },
+      { id: 'documents', label: 'Kho văn bản', icon: 'fa-solid fa-folder-open' },
+      { id: 'templates', label: 'Kho biểu mẫu', icon: 'fa-solid fa-file-lines' }
     ]
   },
   {
     label: 'NGHIỆP VỤ CÔNG ĐOÀN',
     items: [
-      { id: 'organization', label: 'Cơ Cấu Tổ Chức', icon: 'fa-solid fa-sitemap' },
-      { id: 'feedback', label: 'Hòm Thư Góp Ý', icon: 'fa-solid fa-envelope-open-text' },
-      { id: 'welfare', label: 'Quản Lý Phúc Lợi', icon: 'fa-solid fa-hand-holding-heart' },
-      { id: 'users', label: 'Cán Bộ & Phân Quyền', icon: 'fa-solid fa-users-gear' },
-      { id: 'audits', label: 'Nhật Ký Tác Nghiệp', icon: 'fa-solid fa-clock-rotate-left' },
-      { id: 'banners', label: 'Quản Trị Banners', icon: 'fa-solid fa-images' },
-      { id: 'settings', label: 'Cấu Hình & Tiện Ích', icon: 'fa-solid fa-sliders' }
+      { id: 'organization', label: 'Cơ cấu tổ chức', icon: 'fa-solid fa-sitemap' },
+      { id: 'feedback', label: 'Hòm thư góp ý', icon: 'fa-solid fa-envelope-open-text' },
+      { id: 'welfare', label: 'Quản lý phúc lợi', icon: 'fa-solid fa-hand-holding-heart' },
+      { id: 'users', label: 'Cán bộ & phân quyền', icon: 'fa-solid fa-users-gear' },
+      { id: 'audits', label: 'Nhật ký tác nghiệp', icon: 'fa-solid fa-clock-rotate-left' },
+      { id: 'banners', label: 'Quản trị banner', icon: 'fa-solid fa-images' },
+      { id: 'settings', label: 'Cấu hình & tiện ích', icon: 'fa-solid fa-sliders' }
     ]
   }
 ];
 
 export const navTitles = {
-  dashboard: 'Bảng Điều Hành',
-  articles: 'Quản Lý Tin Tức',
-  'ai-creator': 'Soạn Thảo & Biên Tập',
-  schedule: 'Lịch Xuất Bản Đa Kênh',
-  documents: 'Kho Văn Bản',
-  templates: 'Kho Biểu Mẫu',
-  feedback: 'Hòm Thư Góp Ý',
-  organization: 'Cơ Cấu Tổ Chức',
-  welfare: 'Chăm Lo & Phúc Lợi',
-  users: 'Cán Bộ & Phân Quyền',
-  audits: 'Nhật Ký Tác Nghiệp',
-  banners: 'Quản Trị Banners',
-  settings: 'Cấu Hình Hệ Thống'
+  dashboard: 'Bảng điều hành',
+  articles: 'Quản lý tin tức',
+  'ai-creator': 'Soạn thảo & biên tập',
+  schedule: 'Lịch xuất bản đa kênh',
+  documents: 'Kho văn bản',
+  templates: 'Kho biểu mẫu',
+  feedback: 'Hòm thư góp ý',
+  organization: 'Cơ cấu tổ chức',
+  welfare: 'Chăm lo & phúc lợi',
+  users: 'Cán bộ & phân quyền',
+  audits: 'Nhật ký tác nghiệp',
+  banners: 'Quản trị banner',
+  settings: 'Cấu hình hệ thống'
 };

@@ -195,7 +195,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
       <header className="admin-gazette-header">
         <div>
           <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px' }}>
-            Quản Lý Tài Khoản &amp; Phân Quyền Cán Bộ
+            Quản lý tài khoản &amp; phân quyền cán bộ
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
             Phân cấp 4 vai trò (Quản trị viên, Biên tập viên, Cộng tác viên, Đoàn viên). Chỉ bật/tắt trạng thái hoạt động để bảo toàn vết kiểm duyệt.
@@ -271,9 +271,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'editor' ? '1px solid #2563EB' : '1px solid #CBD5E1',
-              background: filterRole === 'editor' ? '#EFF6FF' : '#FFF',
-              color: filterRole === 'editor' ? '#2563EB' : '#475569',
+              border: filterRole === 'editor' ? '1px solid #002855' : '1px solid #CBD5E1',
+              background: filterRole === 'editor' ? '#F7F8FA' : '#FFF',
+              color: filterRole === 'editor' ? '#002855' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
               cursor: 'pointer'
@@ -301,9 +301,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'member' ? '1px solid #7C3AED' : '1px solid #CBD5E1',
-              background: filterRole === 'member' ? '#F5F3FF' : '#FFF',
-              color: filterRole === 'member' ? '#7C3AED' : '#475569',
+              border: filterRole === 'member' ? '1px solid #002855' : '1px solid #CBD5E1',
+              background: filterRole === 'member' ? '#F7F8FA' : '#FFF',
+              color: filterRole === 'member' ? '#002855' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
               cursor: 'pointer'
@@ -387,7 +387,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                           width: '36px',
                           height: '36px',
                           borderRadius: '50%',
-                          background: roleLower === 'admin' ? '#002855' : (roleLower === 'editor' ? '#0284C7' : '#B45309'),
+                          background: roleLower === 'admin' ? '#002855' : (roleLower === 'editor' ? '#002855' : '#B45309'),
                           color: '#FFF',
                           display: 'flex',
                           alignItems: 'center',
@@ -426,16 +426,16 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                           borderRadius: '6px',
                           fontSize: '12px',
                           fontWeight: '700',
-                          border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #BFDBFE' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
-                          background: roleLower === 'admin' ? '#FEF2F2' : (roleLower === 'editor' ? '#EFF6FF' : (roleLower === 'contributor' ? '#FFFBEB' : '#F5F3FF')),
-                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#1D4ED8' : (roleLower === 'contributor' ? '#B45309' : '#6D28D9')),
+                          border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #CBD5E1' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
+                          background: roleLower === 'admin' ? '#FEF2F2' : (roleLower === 'editor' ? '#F7F8FA' : (roleLower === 'contributor' ? '#FFFBEB' : '#F7F8FA')),
+                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#002855' : (roleLower === 'contributor' ? '#B45309' : '#334155')),
                           cursor: 'pointer'
                         }}
                       >
-                        <option value="admin">Quản Trị Viên</option>
-                        <option value="editor">Biên Tập Viên</option>
-                        <option value="contributor">Cộng Tác Viên</option>
-                        <option value="member">Đoàn Viên</option>
+                        <option value="admin">Quản trị viên</option>
+                        <option value="editor">Biên tập viên</option>
+                        <option value="contributor">Cộng tác viên</option>
+                        <option value="member">Đoàn viên</option>
                       </select>
                     </td>
 
@@ -454,7 +454,6 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                         color: isActive ? '#166534' : '#991B1B',
                         border: `1px solid ${isActive ? '#86EFAC' : '#FCA5A5'}`
                       }}>
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isActive ? '#16A34A' : '#DC2626' }} />
                         {isActive ? 'Hoạt động' : 'Đã khóa'}
                       </span>
                     </td>
@@ -516,7 +515,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
           }}>
             <div style={{ padding: '16px 20px', background: '#002855', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-user-shield" style={{ color: '#93C5FD' }} aria-hidden="true" />
+                <i className="fa-solid fa-user-shield" style={{ color: '#CBD5E1' }} aria-hidden="true" />
                 <span>Thêm Cán Bộ &amp; Cấp Quyền Hệ Thống Mới</span>
               </div>
               <button
@@ -539,7 +538,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                   required
                   value={newUserForm.name}
                   onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                  placeholder="VD: TS. Nguyễn Văn A"
+                  placeholder="Nhập họ và tên cán bộ"
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
@@ -553,7 +552,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                   required
                   value={newUserForm.email}
                   onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                  placeholder="VD: canboa@tdmu.edu.vn"
+                  placeholder="email@tdmu.edu.vn"
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
@@ -567,7 +566,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                     type="text"
                     value={newUserForm.unit}
                     onChange={e => setNewUserForm({ ...newUserForm, unit: e.target.value })}
-                    placeholder="VD: Viện Công Nghệ Số"
+                    placeholder="Nhập tên đơn vị công tác"
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
@@ -579,7 +578,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                     type="text"
                     value={newUserForm.position}
                     onChange={e => setNewUserForm({ ...newUserForm, position: e.target.value })}
-                    placeholder="VD: Giảng viên, Tổ phó CĐ"
+                    placeholder="Nhập chức vụ"
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
@@ -595,9 +594,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser }) {
                     onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value })}
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '700', color: '#002855' }}
                   >
-                    <option value="Admin">Quản Trị Viên (Admin - Toàn quyền)</option>
-                    <option value="Editor">Biên Tập Viên (Editor - Viết &amp; duyệt bài)</option>
-                    <option value="Contributor">Cộng Tác Viên (Contributor - Viết bài nháp)</option>
+                    <option value="Admin">Quản trị viên (toàn quyền)</option>
+                    <option value="Editor">Biên tập viên (viết &amp; duyệt bài)</option>
+                    <option value="Contributor">Cộng tác viên (viết bài nháp)</option>
                   </select>
                 </div>
                 <div>
