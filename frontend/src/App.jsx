@@ -42,24 +42,38 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="container my-5 py-5 text-center">
-          <div className="alert alert-warning p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', border: '1px solid #FCD34D' }}>
-            <i className="fa-solid fa-triangle-exclamation fa-3x text-warning mb-3" aria-hidden="true" />
-            <h4 className="fw-bold text-dark">Đã có lỗi xảy ra khi tải nội dung</h4>
-            <p className="text-muted small mb-3">Hệ thống đã tự động ghi nhận nhật ký lỗi. Vui lòng bấm làm mới hoặc quay lại trang chủ.</p>
+          <div className="p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', background: '#FFFBEB', border: '1px solid #FDE68A' }}>
+            <i className="fa-solid fa-triangle-exclamation fa-3x mb-3" style={{ color: '#B45309' }} aria-hidden="true" />
+            <h1 className="fw-bold" style={{ fontSize: '20px', color: '#0F172A' }}>Đã có lỗi xảy ra khi tải nội dung</h1>
+            <p className="small mb-3" style={{ color: '#475569' }}>Hệ thống đã tự động ghi nhận nhật ký lỗi. Vui lòng bấm làm mới hoặc quay lại trang chủ.</p>
             {import.meta.env.DEV && this.state.error && (
               <div className="text-start bg-white p-3 rounded border mb-3 overflow-auto" style={{ maxHeight: '200px', fontSize: '12px' }}>
-                <strong className="text-danger">{this.state.error.toString()}</strong>
-                <pre className="text-muted mt-2 mb-0" style={{ fontSize: '11px', whiteSpace: 'pre-wrap' }}>
+                <strong style={{ color: '#B91C1C' }}>{this.state.error.toString()}</strong>
+                <pre className="mt-2 mb-0" style={{ fontSize: '11px', whiteSpace: 'pre-wrap', color: '#475569' }}>
                   {this.state.error.stack}
                 </pre>
               </div>
             )}
-            <div className="d-flex justify-content-center gap-2">
-              <button className="btn btn-primary" onClick={() => window.location.reload()}>
-                <i className="fa-solid fa-rotate-right me-1"></i> Làm mới trang
+            <div className="d-flex justify-content-center gap-2 flex-wrap">
+              <button type="button" className="btn-portal-access border-0" onClick={() => window.location.reload()}>
+                Làm mới trang
               </button>
-              <a href="/" className="btn btn-outline-secondary">
-                <i className="fa-solid fa-house me-1"></i> Về trang chủ
+              <a
+                href="/"
+                style={{
+                  background: '#FFFFFF',
+                  color: '#334155',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  padding: '8px 16px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center'
+                }}
+              >
+                Về trang chủ
               </a>
             </div>
           </div>

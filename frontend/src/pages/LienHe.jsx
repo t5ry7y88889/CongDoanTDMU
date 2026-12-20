@@ -130,8 +130,8 @@ const LienHe = () => {
 
       <div className="row g-4">
         <div className="col-lg-9">
-          <div className="content-box mb-4">
-            <h1 className="tieudelon">DANH BẠ 16 TỔ CÔNG ĐOÀN BỘ PHẬN TDMU</h1>
+          <div className="portal-surface p-3 p-md-4 mb-4">
+            <h1 className="page-header-clean">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
 
             <div className="table-responsive mt-3">
               <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13px' }}>
@@ -152,7 +152,7 @@ const LienHe = () => {
                         <td>
                           <strong style={{ color: '#002855' }}>{b.name || b.TenToCongDoan}</strong>
                           {(b.code || b.MaDinhDanh) && (
-                            <span className="badge bg-light text-dark border ms-1" style={{ fontSize: '10.5px', fontFamily: 'monospace' }}>
+                            <span className="badge bg-light text-dark border ms-1" style={{ fontSize: '10.5px', fontVariantNumeric: 'tabular-nums' }}>
                               {b.code || b.MaDinhDanh}
                             </span>
                           )}
@@ -193,8 +193,8 @@ const LienHe = () => {
             </div>
           </div>
 
-          <section id="hop-thu-gop-y" className="content-box mb-4">
-            <h2 className="tieudelon mb-2">HỘP THƯ GÓP Ý &amp; PHẢN ÁNH NGUYỆN VỌNG ĐOÀN VIÊN</h2>
+          <section id="hop-thu-gop-y" className="portal-surface p-3 p-md-4 mb-4">
+            <h2 className="section-header-clean mb-2">Hộp thư góp ý và phản ánh nguyện vọng đoàn viên</h2>
             <p className="small mb-4" style={{ color: '#475569' }}>
               Ý kiến đóng góp về chế độ chính sách, điều kiện làm việc và hoạt động phong trào được Ban Thường vụ và Ủy ban Kiểm tra Công đoàn tiếp nhận, xử lý và phản hồi chính thức.
             </p>
