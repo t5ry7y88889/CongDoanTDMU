@@ -22,7 +22,7 @@ const HoSoCaNhan = lazy(() => import('./pages/HoSoCaNhan'));
 
 const PageLoader = () => (
   <div className="container py-5 my-4 text-center text-muted">
-    <i className="fa-solid fa-circle-notch fa-spin fa-2x text-primary mb-2"></i>
+    <i className="fa-solid fa-circle-notch fa-spin fa-2x mb-2" style={{ color: '#002855' }}></i>
     <div className="small">Đang tải nội dung...</div>
   </div>
 );

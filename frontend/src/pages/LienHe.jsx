@@ -4,6 +4,7 @@ import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const LienHe = () => {
   const [unionBranches, setUnionBranches] = useState([]);
+  const [branchSearch, setBranchSearch] = useState('');
   const [externalLinks, setExternalLinks] = useState([]);
   const [siteSettings, setSiteSettings] = useState({
     hotline: '(0274) 3.815.184',
@@ -131,9 +132,25 @@ const LienHe = () => {
       <div className="row g-4">
         <div className="col-lg-9">
           <div className="portal-surface p-3 p-md-4 mb-4">
-            <h1 className="page-header-clean">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
+            <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+              <h1 className="page-header-clean mb-0 flex-grow-1">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
+              <div style={{ minWidth: '240px' }}>
+                <label htmlFor="contactBranchSearch" className="visually-hidden">
+                  Tìm nhanh Tổ Công đoàn
+                </label>
+                <input
+                  id="contactBranchSearch"
+                  type="search"
+                  className="form-control form-control-sm"
+                  style={{ minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+                  placeholder="Tìm tên tổ, tổ trưởng, đơn vị..."
+                  value={branchSearch}
+                  onChange={(e) => setBranchSearch(e.target.value)}
+                />
+              </div>
+            </div>
 
-            <div className="table-responsive mt-3">
+            <div className="table-responsive mt-2">
               <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13px' }}>
                 <thead className="table-light">
                   <tr>
@@ -146,7 +163,18 @@ const LienHe = () => {
                 </thead>
                 <tbody>
                   {unionBranches.length > 0 ? (
-                    unionBranches.map((b, idx) => (
+                    unionBranches
+                      .filter((b) => {
+                        const q = branchSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          String(b.name || b.TenToCongDoan || '').toLowerCase().includes(q) ||
+                          String(b.code || b.MaDinhDanh || '').toLowerCase().includes(q) ||
+                          String(b.leader || b.ToTruong || '').toLowerCase().includes(q) ||
+                          String(b.units || b.DonViThanhPhan || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((b, idx) => (
                       <tr key={b.id || b.MaToCongDoan || idx}>
                         <td className="text-center fw-bold d-none d-md-table-cell" style={{ color: '#475569' }}>{idx + 1}</td>
                         <td>
@@ -409,12 +437,16 @@ const LienHe = () => {
                                 fontWeight: 700,
                                 padding: '2px 8px',
                                 borderRadius: '4px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
                                 background: hasReply ? '#F0FDF4' : '#FFFBEB',
                                 color: hasReply ? '#15803D' : '#B45309',
                                 border: `1px solid ${hasReply ? '#BBF7D0' : '#FDE68A'}`
                               }}
                             >
-                              {hasReply ? 'Đã có phản hồi chính thức' : 'Ban Thường vụ đang thụ lý'}
+                              <i className={`fa-solid ${hasReply ? 'fa-circle-check' : 'fa-clock'}`} aria-hidden="true" />
+                              <span>{hasReply ? 'Đã có phản hồi chính thức' : 'Ban Thường vụ đang thụ lý'}</span>
                             </span>
                           </div>
                           {date && (
@@ -424,9 +456,9 @@ const LienHe = () => {
                           )}
                         </div>
 
-                        <div className="d-flex align-items-center gap-2 mb-2">
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
                           <span className="fw-bold text-dark" style={{ fontSize: '13.5px' }}>{sender}</span>
-                          <span className="small" style={{ color: '#475569' }}>&middot; {unit}</span>
+                          <span className="small" style={{ color: '#475569' }}>({unit})</span>
                         </div>
 
                         <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#002855' }}>

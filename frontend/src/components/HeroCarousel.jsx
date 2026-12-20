@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 const defaultSlides = [
   {
     id: 1,
-    image: '/images/thumbs/banner.jpg',
+    image: '/uploads/thumbs/art_3_cover.jpg',
     title: 'Công đoàn Cơ sở Trường Đại học Thủ Dầu Một',
     subtitle: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi chính đáng của đoàn viên và người lao động',
     linkUrl: '/gioi-thieu'
@@ -28,7 +28,7 @@ const HeroCarousel = () => {
         if (res.success && Array.isArray(res.data) && res.data.length > 0) {
           const formatted = res.data.map((b) => ({
             id: b.id,
-            image: b.thumbImage || b.image || b.HinhAnhUrl || '/images/thumbs/banner.jpg',
+            image: b.thumbImage || b.image || b.HinhAnhUrl || '/uploads/thumbs/art_3_cover.jpg',
             title: b.title || b.TieuDe || '',
             subtitle: b.subtitle || b.PhuDe || '',
             linkUrl: b.linkUrl || b.DuongDanLienKet || '/gioi-thieu'
@@ -102,7 +102,7 @@ const HeroCarousel = () => {
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   onError={(e) => {
                     e.target.onerror = null;
-                    e.target.src = '/images/banner.jpg';
+                    e.target.src = '/uploads/thumbs/art_3_cover.jpg';
                   }}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />

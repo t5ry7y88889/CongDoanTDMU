@@ -6,7 +6,7 @@ import { formatViDate } from '../utils/formatDate';
 
 function resolveImage(art) {
   const raw = art?.thumbImage || art?.image;
-  if (!raw) return '/images/banner.jpg';
+  if (!raw || raw.includes('/images/banner.jpg')) return '/uploads/thumbs/art_3_cover.jpg';
   return raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw;
 }
 
@@ -195,7 +195,7 @@ const TinTuc = () => {
                         fetchPriority="high"
                         onError={(e) => {
                           e.target.onerror = null;
-                          e.target.src = '/images/banner.jpg';
+                          e.target.src = '/uploads/thumbs/art_3_cover.jpg';
                         }}
                       />
                     </Link>
@@ -241,7 +241,7 @@ const TinTuc = () => {
                       decoding="async"
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = '/images/banner.jpg';
+                        e.target.src = '/uploads/thumbs/art_3_cover.jpg';
                       }}
                     />
                   </Link>

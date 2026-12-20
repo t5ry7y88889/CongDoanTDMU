@@ -2,6 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notify } from '../utils/dialog';
 
+const CATEGORY_TABS = [
+  { id: 'all', label: 'Tất cả' },
+  { id: 'doan_vien', label: 'Đoàn viên & gia nhập' },
+  { id: 'to_cong_doan', label: 'Tổ Công đoàn' },
+  { id: 'tro_cap', label: 'Chăm lo & trợ cấp' },
+  { id: 'thi_dua', label: 'Thi đua khen thưởng' },
+  { id: 'tro_von', label: 'Quỹ trợ vốn' }
+];
+
 const BieuMau = () => {
   const [templates, setTemplates] = useState([]);
   const [category, setCategory] = useState('all');
@@ -73,6 +82,11 @@ const BieuMau = () => {
     return matchCat && matchSearch;
   });
 
+  const getCount = (catId) => {
+    if (catId === 'all') return templates.length;
+    return templates.filter((t) => t.category === catId).length;
+  };
+
   return (
     <div className="container my-4">
       <div className="breadcrumb-box mb-3">
@@ -80,56 +94,47 @@ const BieuMau = () => {
       </div>
 
       <div className="portal-surface p-3 p-md-4">
-        <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-3 mb-3">
-          <h1 className="page-header-clean mb-0 flex-grow-1">Biểu mẫu nghiệp vụ</h1>
-          <span style={{ color: '#475569', fontSize: '13.5px', fontVariantNumeric: 'tabular-nums' }}>
-            {templates.length} biểu mẫu
-          </span>
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+          <div className="flex-grow-1 min-w-0">
+            <h1 className="page-header-clean mb-2">Biểu mẫu nghiệp vụ</h1>
+            <p className="small mb-0" style={{ color: '#475569' }}>
+              Tổng hợp {templates.length} mẫu đơn, báo cáo chuẩn định dạng Word để đoàn viên và các Tổ Công đoàn tải về sử dụng.
+            </p>
+          </div>
+          <div className="position-relative" style={{ minWidth: '260px' }}>
+            <label htmlFor="templateSearchInput" className="visually-hidden">
+              Tìm kiếm tên biểu mẫu, mã hiệu
+            </label>
+            <i
+              className="fa-solid fa-magnifying-glass position-absolute"
+              aria-hidden="true"
+              style={{ left: '11px', top: '12px', color: '#475569', fontSize: '12.5px' }}
+            />
+            <input
+              id="templateSearchInput"
+              type="search"
+              className="form-control form-control-sm"
+              style={{ paddingLeft: '32px', minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+              placeholder="Tìm tên biểu mẫu, mã hiệu..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="p-3 mb-4" style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}>
-          <div className="row g-2 align-items-center">
-            <div className="col-md-7">
-              <div className="position-relative">
-                <label htmlFor="templateSearchInput" className="visually-hidden">
-                  Tìm kiếm tên biểu mẫu, mã hiệu
-                </label>
-                <i
-                  className="fa-solid fa-magnifying-glass position-absolute"
-                  aria-hidden="true"
-                  style={{ left: '12px', top: '12px', color: '#475569' }}
-                />
-                <input
-                  id="templateSearchInput"
-                  type="text"
-                  className="form-control"
-                  style={{ paddingLeft: '36px', borderColor: '#CBD5E1', borderRadius: '6px' }}
-                  placeholder="Tìm kiếm tên biểu mẫu, mã hiệu..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="col-md-5">
-              <label htmlFor="templateCategorySelect" className="visually-hidden">
-                Lọc theo nhóm biểu mẫu
-              </label>
-              <select
-                id="templateCategorySelect"
-                className="form-select"
-                style={{ borderColor: '#CBD5E1', borderRadius: '6px' }}
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option value="all">Tất cả nhóm biểu mẫu</option>
-                <option value="doan_vien">Đoàn viên và gia nhập</option>
-                <option value="to_cong_doan">Tổ Công đoàn bộ phận</option>
-                <option value="tro_cap">Chăm lo và trợ cấp</option>
-                <option value="thi_dua">Thi đua và khen thưởng</option>
-                <option value="tro_von">Quỹ trợ vốn</option>
-              </select>
-            </div>
-          </div>
+        <div className="doc-filter-bar mb-4" role="tablist" aria-label="Nhóm biểu mẫu">
+          {CATEGORY_TABS.filter((tab) => tab.id === 'all' || getCount(tab.id) > 0).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={category === tab.id}
+              className={`doc-tab-btn ${category === tab.id ? 'active' : ''}`}
+              onClick={() => setCategory(tab.id)}
+            >
+              {tab.label} ({getCount(tab.id)})
+            </button>
+          ))}
         </div>
 
         {loading ? (
@@ -137,7 +142,7 @@ const BieuMau = () => {
             Đang tải danh mục biểu mẫu...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-5" style={{ color: '#475569' }}>
+          <div className="text-center py-5 rounded border" style={{ background: '#F8F7F4', color: '#475569' }}>
             <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy biểu mẫu phù hợp</p>
             <p className="small mb-0">Vui lòng thử từ khóa khác hoặc chọn toàn bộ chuyên mục.</p>
           </div>
@@ -147,28 +152,33 @@ const BieuMau = () => {
               <article
                 key={t.id}
                 className="d-flex justify-content-between align-items-center flex-wrap gap-3 py-3"
-                style={{ borderBottom: '1px solid #E2E8F0' }}
+                style={{ borderBottom: '1px solid #E2E5EB' }}
               >
                 <div className="min-w-0 flex-grow-1">
-                  <div className="d-flex align-items-baseline gap-3 mb-1 flex-wrap">
-                    <span className="ledger-code">{t.code}</span>
-                    <h2 className="fw-bold mb-0" style={{ fontSize: '15.5px', color: '#0F172A' }}>{t.title}</h2>
+                  <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span className="welfare-code-tag">{t.code}</span>
+                    {t.categoryName && (
+                      <span className="small fw-semibold" style={{ color: '#475569' }}>{t.categoryName}</span>
+                    )}
                   </div>
+                  <h2 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#0F172A' }}>{t.title}</h2>
                   {t.description && (
                     <p className="mb-1" style={{ color: '#334155', fontSize: '13.5px', maxWidth: '72ch' }}>{t.description}</p>
                   )}
-                  <div className="meta-quiet">
+                  <div className="meta-quiet" style={{ fontSize: '12.5px' }}>
+                    <span>Định dạng: {(t.file_type || 'DOCX').toUpperCase()}</span>
+                    <span>Dung lượng: {t.file_size || 'Đang cập nhật'}</span>
                     <span>{t.downloads_count || 0} lượt tải</span>
-                    <span>{t.file_size || 'DOCX'}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDownload(t)}
                   disabled={downloadingId === t.id}
-                  className="btn-portal-access border-0 flex-shrink-0 text-nowrap"
+                  className="btn-tdmu-outline btn-tdmu-outline-accent flex-shrink-0"
                 >
-                  {downloadingId === t.id ? 'Đang tải...' : 'Tải biểu mẫu'}
+                  <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '11px' }} />
+                  <span>{downloadingId === t.id ? 'Đang tải...' : 'Tải biểu mẫu'}</span>
                 </button>
               </article>
             ))}

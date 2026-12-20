@@ -25,6 +25,7 @@ const phatHanhRoutes = require('./routes/phatHanh.routes');
 const bieuMauMauRoutes = require('./routes/bieuMauMau.routes');
 const xacThucRoutes = require('./routes/xacThuc.routes');
 const heThongRoutes = require('./routes/heThong.routes');
+const traCuuCongKhaiRoutes = require('./routes/traCuuCongKhai.routes');
 const { startScheduleWorker } = require('./services/dichVuDaKenh.service');
 
 const app = express();
@@ -109,6 +110,7 @@ app.use('/api/bookmarks', (req, res, next) => {
   xacThucRoutes(req, res, next);
 });
 
+app.use('/api/public', traCuuCongKhaiRoutes);
 app.use('/api', coCauToChucRoutes);
 app.use('/api', homThuGopYRoutes);
 app.use('/api', thongKeAdminRoutes);

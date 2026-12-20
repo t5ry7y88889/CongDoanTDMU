@@ -74,16 +74,16 @@ const GioiThieu = () => {
               </li>
             </ul>
 
-            <div className="p-3" style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}>
-              <h3 className="fw-bold mb-1" style={{ fontSize: '14.5px', color: '#002855' }}>
+            <div className="motto-banner mt-4">
+              <div className="small fw-semibold" style={{ color: '#E2E8F0' }}>
                 Phương châm hành động nhiệm kỳ 2023 - 2028
-              </h3>
-              <p className="mb-1 fw-bold" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '16px', color: '#0F172A' }}>
+              </div>
+              <div className="motto-banner-quote">
                 &ldquo;Đổi mới - Dân chủ - Đoàn kết - Phát triển&rdquo;
-              </p>
-              <small style={{ color: '#475569' }}>
+              </div>
+              <div className="small" style={{ color: '#CBD5E1' }}>
                 Vì quyền lợi hợp pháp, chính đáng của đoàn viên và người lao động Trường Đại học Thủ Dầu Một.
-              </small>
+              </div>
             </div>
           </div>
         </div>
