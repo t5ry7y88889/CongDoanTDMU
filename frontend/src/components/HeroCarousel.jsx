@@ -5,7 +5,7 @@ const defaultSlides = [
   {
     id: 1,
     image: '/images/thumbs/banner.jpg',
-    title: 'CÔNG ĐOÀN CƠ SỞ TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT',
+    title: 'Công đoàn Cơ sở Trường Đại học Thủ Dầu Một',
     subtitle: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển vì quyền lợi chính đáng của đoàn viên và người lao động',
     linkUrl: '/gioi-thieu'
   }

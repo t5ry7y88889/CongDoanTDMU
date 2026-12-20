@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { notify, confirmAction } from '../utils/dialog';
+import { getStoredToken, getStoredUser, setAuthSession, clearAuthSession } from '../utils/authFetch';
 
 const HoSoCaNhan = () => {
   const navigate = useNavigate();
@@ -50,7 +51,7 @@ const HoSoCaNhan = () => {
   }, [showAvatarModal]);
 
   useEffect(() => {
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     if (!token) {
       navigate('/dang-nhap?redirect=/ho-so', { replace: true });
       return;
@@ -77,7 +78,7 @@ const HoSoCaNhan = () => {
           setEditBio(res.user.bio || '');
           setLoading(false);
         } else {
-          localStorage.removeItem('tdmu_token');
+          clearAuthSession();
           navigate('/dang-nhap');
         }
       })
@@ -103,7 +104,7 @@ const HoSoCaNhan = () => {
 
   const handleUpdateProfile = async (e) => {
     if (e) e.preventDefault();
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     setSaving(true);
 
     try {
@@ -125,9 +126,7 @@ const HoSoCaNhan = () => {
 
       if (res.success && res.user) {
         setUser(res.user);
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        localStorage.setItem('tdmu_user_name', res.user.ho_ten);
-        window.dispatchEvent(new Event('tdmu_auth_change'));
+        setAuthSession(token, res.user);
         showNotification(res.message || 'Đã lưu cập nhật hồ sơ đoàn viên.');
       } else {
         showNotification(res.message || 'Không thể cập nhật hồ sơ.', false);
@@ -144,7 +143,7 @@ const HoSoCaNhan = () => {
     if (newPassword !== confirmNewPassword) {
       return showNotification('Mật khẩu mới và xác nhận mật khẩu không trùng khớp.', false);
     }
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     setSaving(true);
 
     try {
@@ -174,7 +173,7 @@ const HoSoCaNhan = () => {
   };
 
   const updateAvatar = async (url) => {
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     try {
       const resp = await fetch('/api/auth/profile', {
         method: 'PUT',
@@ -187,8 +186,7 @@ const HoSoCaNhan = () => {
       const res = await resp.json();
       if (res.success && res.user) {
         setUser(res.user);
-        localStorage.setItem('tdmu_user', JSON.stringify(res.user));
-        window.dispatchEvent(new Event('tdmu_auth_change'));
+        setAuthSession(getStoredToken() || getStoredUser()?.token || token, res.user);
         setShowAvatarModal(false);
         showNotification('Đã cập nhật ảnh đại diện.');
       }
@@ -200,7 +198,7 @@ const HoSoCaNhan = () => {
   const handleUploadAvatarFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     setUploadingAvatar(true);
     try {
       const fd = new FormData();
@@ -225,7 +223,7 @@ const HoSoCaNhan = () => {
   };
 
   const removeBookmarkItem = async (articleId) => {
-    const token = localStorage.getItem('tdmu_token');
+    const token = getStoredToken();
     try {
       const resp = await fetch('/api/auth/bookmarks/' + articleId, {
         method: 'DELETE',
@@ -246,10 +244,7 @@ const HoSoCaNhan = () => {
 
   const handleLogout = async () => {
     if (await confirmAction('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
-      localStorage.removeItem('tdmu_token');
-      localStorage.removeItem('tdmu_user');
-      localStorage.removeItem('tdmu_user_id');
-      localStorage.removeItem('tdmu_user_name');
+      clearAuthSession();
       window.dispatchEvent(new Event('tdmu_auth_change'));
       navigate('/', { replace: true });
     }
@@ -258,7 +253,7 @@ const HoSoCaNhan = () => {
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <i className="fa-solid fa-spinner fa-spin fa-2x text-primary mb-2" aria-hidden="true" />
+        <i className="fa-solid fa-spinner fa-spin fa-2x mb-2" style={{ color: '#002855' }} aria-hidden="true" />
         <p className="text-muted">Đang tải hồ sơ cán bộ và đoàn viên...</p>
       </div>
     );
@@ -423,7 +418,7 @@ const HoSoCaNhan = () => {
         {/* CỘT PHẢI: QUẢN LÝ HỒ SƠ & TƯƠNG TÁC */}
         <div className="col-lg-8">
           <div className="content-box">
-            <h1 className="tieudelon mb-3">HỒ SƠ CÁ NHÂN &amp; TÀI KHOẢN ĐOÀN VIÊN</h1>
+            <h1 className="page-header-clean mb-3">Hồ sơ cá nhân</h1>
 
             <div className="doc-filter-bar mb-4" role="tablist" aria-label="Các mục hồ sơ cá nhân">
               {[

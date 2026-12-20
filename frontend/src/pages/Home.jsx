@@ -1,8 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HeroCarousel from '../components/HeroCarousel';
-import PaginationBar from '../components/PaginationBar';
-import ArticleQuickModal from '../components/ArticleQuickModal';
+import { formatViDateTime } from '../utils/formatDate';
+
+const FALLBACK_EXTERNAL_LINKS = [
+  { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
+  { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
+  { id: 3, title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn' },
+  { id: 4, title: 'LĐLĐ Tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
+  { id: 5, title: 'Báo Lao Động', url: 'https://laodong.vn/' },
+  { id: 6, title: 'Phần mềm quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
+];
+
+function resolveArticleImage(art) {
+  const raw = art?.thumbImage || art?.image;
+  if (!raw) return '/images/banner.jpg';
+  return raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw;
+}
+
+function truncateText(text, maxLen) {
+  if (!text) return '';
+  return text.length > maxLen ? text.slice(0, maxLen).trimEnd() + '...' : text;
+}
 
 const Home = () => {
   const [articles, setArticles] = useState([]);
@@ -12,57 +31,44 @@ const Home = () => {
   const [stats, setStats] = useState({ online: 1, totalViews: 0 });
   const [loading, setLoading] = useState(true);
 
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(4);
-
-  // Modal states
-  const [selectedArticle, setSelectedArticle] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
   useEffect(() => {
-    // 1. Fetch live articles from API (chế độ summaryOnly tránh tải toàn bộ nội dung HTML lớn)
     fetch('/api/articles?status=published&summaryOnly=1')
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.data && Array.isArray(data.data)) {
+        if (data && Array.isArray(data.data)) {
           setArticles(data.data);
         }
       })
       .catch((err) => console.error('Error fetching live articles:', err))
       .finally(() => setLoading(false));
 
-    // 2. Fetch live documents from API
     fetch('/api/documents')
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
-          setDocuments(data.data.slice(0, 5));
+        if (data && Array.isArray(data.data)) {
+          setDocuments(data.data.slice(0, 6));
         }
       })
       .catch(() => {});
 
-    // 3. Fetch live external links
     fetch('/api/external-links')
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
+        if (data && Array.isArray(data.data) && data.data.length > 0) {
           setExternalLinks(data.data);
         }
       })
       .catch(() => {});
 
-    // 4. Fetch live quick notices
     fetch('/api/quick-notices')
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
+        if (data && Array.isArray(data.data)) {
           setQuickNotices(data.data);
         }
       })
       .catch(() => {});
 
-    // 5. Fetch true live visitor stats
     const fetchStats = () => {
       fetch('/api/stats/realtime')
         .then((r) => r.json())
@@ -78,7 +84,6 @@ const Home = () => {
     };
 
     fetchStats();
-    // Heartbeat ping & stats refresh every 30 seconds
     fetch('/api/stats/ping', { method: 'POST' }).catch(() => {});
     const interval = setInterval(() => {
       fetch('/api/stats/ping', { method: 'POST' })
@@ -89,247 +94,205 @@ const Home = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const openQuickArticle = (art) => {
-    setSelectedArticle(art);
-    setIsModalOpen(true);
-  };
-
-  // Pagination slice
-  const startIndex = (currentPage - 1) * pageSize;
-  const currentArticles = articles.slice(startIndex, startIndex + pageSize);
+  const leadArticle = articles[0] || null;
+  const secondaryArticles = articles.slice(1, 6);
+  const linksToRender = externalLinks.length > 0 ? externalLinks : FALLBACK_EXTERNAL_LINKS;
 
   return (
     <>
-      {/* 1. Hero Carousel */}
       <HeroCarousel />
 
-      {/* 2. Main News Section & Sidebar */}
-      <section className="my-3" id="tintuc">
+      <section className="my-4" id="tintuc">
         <div className="container">
-          <div className="row g-4">
-            {/* CỘT TRÁI (9 PHẦN): HOẠT ĐỘNG CÔNG ĐOÀN */}
-            <div className="col-lg-9">
-              <div className="tieudelon d-flex align-items-center justify-content-between mb-3">
-                <h1 className="m-0" style={{ fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit' }}>
-                  HOẠT ĐỘNG CÔNG ĐOÀN
-                </h1>
-                <Link to="/tin-tuc" className="fw-bold" style={{ color: '#002855', textDecoration: 'none' }}>
-                  Xem tất cả <i className="fa-solid fa-angle-right ms-1" aria-hidden="true" />
-                </Link>
-              </div>
+          <div className="row g-4 align-items-start">
+            <div className="col-lg-8">
+              <div className="portal-surface p-3 p-md-4 mb-4">
+                <div className="d-flex align-items-baseline justify-content-between gap-3 flex-wrap mb-3">
+                  <h1 className="page-header-clean mb-0 flex-grow-1">Tin tức và hoạt động</h1>
+                  <Link
+                    to="/tin-tuc"
+                    className="fw-semibold text-decoration-none"
+                    style={{ color: '#002855', fontSize: '14px', whiteSpace: 'nowrap' }}
+                  >
+                    Xem tất cả tin tức
+                  </Link>
+                </div>
 
-              {/* Lưới bài viết */}
-              <div className="row g-3" id="article_container">
                 {loading ? (
-                  <div className="col-12 text-center py-5">
-                    <i className="fa-solid fa-spinner fa-spin fa-2x text-primary mb-2"></i>
-                    <p className="text-muted">Đang tải bài báo từ cơ sở dữ liệu...</p>
+                  <div className="py-5 text-center" style={{ color: '#475569' }}>
+                    Đang tải bản tin từ cơ sở dữ liệu...
                   </div>
-                ) : currentArticles.length === 0 ? (
-                  <div className="col-12 text-center py-5 text-muted">
-                    <i className="fa-solid fa-inbox fa-3x mb-3 text-secondary"></i>
-                    <p>Chưa có bài viết nào được xuất bản.</p>
+                ) : !leadArticle ? (
+                  <div className="py-5 text-center" style={{ color: '#475569' }}>
+                    Chưa có bài viết nào được xuất bản.
                   </div>
                 ) : (
-                  currentArticles.map((art) => (
-                    <article className="col-md-6 new_item" key={art.id}>
-                      <h2 className="new_item_title">
-                        <a
-                          href={`/bai-viet?id=${art.id}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            openQuickArticle(art);
-                          }}
-                        >
-                          {art.title}
-                        </a>
-                      </h2>
-                      <button
-                        type="button"
-                        className="p-0 border-0 bg-transparent w-100 d-block text-start"
-                        style={{ overflow: 'hidden', borderRadius: '6px' }}
-                        onClick={() => openQuickArticle(art)}
-                        aria-label={`Xem nhanh: ${art.title}`}
+                  <>
+                    <article className="editorial-lead">
+                      <Link
+                        to={`/bai-viet?id=${leadArticle.id}`}
+                        className="editorial-lead-media"
+                        aria-label={leadArticle.title}
                       >
                         <img
-                          src={(() => {
-                            const raw = art.thumbImage || art.image;
-                            return raw ? (raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw) : '/images/banner.jpg';
-                          })()}
-                          className="new_item_img"
-                          alt={art.title}
-                          width="420"
-                          height="175"
-                          loading="lazy"
+                          src={resolveArticleImage(leadArticle)}
+                          alt={leadArticle.title}
+                          width="720"
+                          height="405"
+                          loading="eager"
                           decoding="async"
-                          onError={(e) => { e.target.onerror = null; e.target.src = '/images/banner.jpg'; }}
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = '/images/banner.jpg';
+                          }}
                         />
-                      </button>
-                      <span className="new_item_time">
-                        <i className="fa-regular fa-clock me-1 text-primary"></i>
-                        {art.publishedAt ? String(art.publishedAt).slice(0, 16) : (art.createdAt ? String(art.createdAt).slice(0, 16) : 'Vừa cập nhật')} &nbsp;|&nbsp;
-                        <i className="fa-regular fa-eye me-1 text-success"></i>
-                        {art.viewsCount || art.views || art.LuotXem || 0} lượt xem &nbsp;|&nbsp;
-                        <span className="badge bg-light text-primary border">{art.categoryName || 'Tin tức'}</span>
-                      </span>
-                      <span className="new_item_desc">
-                        {art.summary
-                          ? art.summary.length > 160
-                            ? art.summary.slice(0, 160) + '...'
-                            : art.summary
-                          : ''}
-                      </span>
-                    </article>
-                  ))
-                )}
-              </div>
-
-              {/* Bộ Phân Trang React */}
-              <PaginationBar
-                currentPage={currentPage}
-                totalItems={articles.length}
-                pageSize={pageSize}
-                pageSizeOptions={[4, 8, 12]}
-                onPageChange={(p) => setCurrentPage(p)}
-                onPageSizeChange={(s) => {
-                  setPageSize(s);
-                  setCurrentPage(1);
-                }}
-                itemLabel="bài viết"
-              />
-            </div>
-
-            {/* CỘT PHẢI (3 PHẦN): LIÊN KẾT & THỐNG KÊ */}
-            <div className="col-lg-3">
-              {/* Liên kết website */}
-              <div className="panel-tdmu mb-4">
-                <div className="panel-heading-tdmu">
-                  <i className="fa-solid fa-link me-2 text-primary"></i>Liên kết website
-                </div>
-                <div className="list-group-tdmu">
-                  {externalLinks.length > 0 ? (
-                    externalLinks.map((link) => (
-                      <a
-                        key={link.id}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="list-group-item d-flex align-items-center"
-                      >
-                        <i className="fa-solid fa-chevron-right me-2 text-muted small"></i>
-                        <span>{link.title}</span>
-                      </a>
-                    ))
-                  ) : (
-                    <>
-                      <a href="https://tdmu.edu.vn/" target="_blank" rel="noreferrer" className="list-group-item">
-                        <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Đại học Thủ Dầu Một
-                      </a>
-                      <a href="https://danguy.tdmu.edu.vn/" target="_blank" rel="noreferrer" className="list-group-item">
-                        <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Đảng Bộ ĐH Thủ Dầu Một
-                      </a>
-                      <a href="https://congdoanvietnam.vn" target="_blank" rel="noreferrer" className="list-group-item">
-                        <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Tổng LĐLĐ Việt Nam
-                      </a>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Thống Kê Truy Cập Widget */}
-              <div className="panel-tdmu">
-                <div className="panel-heading-tdmu">
-                  <i className="fa-solid fa-chart-simple me-2 text-warning"></i>Thống kê truy cập
-                </div>
-                <div className="p-3" style={{ fontSize: '13px' }}>
-                  <div className="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                    <span>
-                      <i className="fa-solid fa-users text-primary me-2"></i>Đang trực tuyến:
-                    </span>
-                    <strong className="text-primary">{stats.online.toLocaleString('vi-VN')}</strong>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span>
-                      <i className="fa-solid fa-eye text-success me-2"></i>Tổng lượt xem:
-                    </span>
-                    <strong className="text-success">{stats.totalViews.toLocaleString('vi-VN')}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Section VĂN BẢN & THÔNG BÁO NHANH */}
-      <section id="sectionTB" className="my-4">
-        <div className="container">
-          <div className="row g-4">
-            {/* Cột Trái: Văn bản chỉ đạo */}
-            <div className="col-lg-9">
-              <h2 className="tieudelon-section">
-                VĂN BẢN CHỈ ĐẠO &amp; ĐIỀU HÀNH
-              </h2>
-              <div className="list-group-vb">
-                {documents.length > 0 ? (
-                  documents.map((doc) => (
-                    <Link
-                      to={`/van-ban#${doc.loai_van_ban || 'tuyen-truyen'}`}
-                      className="list-group-vb-item d-flex justify-content-between align-items-center gap-2"
-                      key={doc.id}
-                    >
-                      <span>
-                        <i className="fa-regular fa-file-pdf text-danger me-2" aria-hidden="true" />
-                        <strong>[{doc.so_hieu}]</strong> {doc.tieu_de}
-                      </span>
-                      <span className="badge bg-light text-dark border flex-shrink-0">
-                        {doc.dung_luong || 'PDF'}
-                      </span>
-                    </Link>
-                  ))
-                ) : (
-                  <div className="p-3 small" style={{ color: '#475569' }}>
-                    Chưa có văn bản chỉ đạo nào được đăng tải.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Cột Phải: Thông báo nhanh */}
-            <div className="col-lg-3">
-              <h2 className="tieudelon-section">
-                THÔNG BÁO NHANH
-              </h2>
-              <div className="notice-quick-box">
-                {quickNotices.length > 0 ? (
-                  quickNotices.map((notice, idx) => (
-                    <p key={notice.id || idx} className={idx === quickNotices.length - 1 ? 'mb-0' : 'mb-2'}>
-                      <i className={`fa-solid ${notice.icon || 'fa-circle-info text-primary'} me-1`}></i>
-                      <strong>{notice.title} </strong>
-                      {notice.linkUrl ? (
-                        <Link to={notice.linkUrl} style={{ textDecoration: 'none', color: 'inherit' }}>
-                          {notice.content}
-                        </Link>
-                      ) : (
-                        notice.content
+                      </Link>
+                      <div className="meta-quiet">
+                        <span className="meta-quiet-category">{leadArticle.categoryName || 'Tin tức'}</span>
+                        <span>{formatViDateTime(leadArticle.publishedAt || leadArticle.createdAt) || 'Đang cập nhật'}</span>
+                        <span>{(leadArticle.viewsCount || leadArticle.views || leadArticle.LuotXem || 0).toLocaleString('vi-VN')} lượt xem</span>
+                      </div>
+                      <h2 className="editorial-lead-title">
+                        <Link to={`/bai-viet?id=${leadArticle.id}`}>{leadArticle.title}</Link>
+                      </h2>
+                      {leadArticle.summary && (
+                        <p className="editorial-lead-sapo">{truncateText(leadArticle.summary, 240)}</p>
                       )}
-                    </p>
-                  ))
+                    </article>
+
+                    {secondaryArticles.length > 0 && (
+                      <div className="news-row-list">
+                        {secondaryArticles.map((art) => (
+                          <article className="news-row-item" key={art.id}>
+                            <Link
+                              to={`/bai-viet?id=${art.id}`}
+                              className="news-row-thumb"
+                              aria-label={art.title}
+                            >
+                              <img
+                                src={resolveArticleImage(art)}
+                                alt={art.title}
+                                width="360"
+                                height="225"
+                                loading="lazy"
+                                decoding="async"
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = '/images/banner.jpg';
+                                }}
+                              />
+                            </Link>
+                            <div className="news-row-body">
+                              <div className="meta-quiet">
+                                <span className="meta-quiet-category">{art.categoryName || 'Tin tức'}</span>
+                                <span>{formatViDateTime(art.publishedAt || art.createdAt) || 'Đang cập nhật'}</span>
+                                <span>{(art.viewsCount || art.views || art.LuotXem || 0).toLocaleString('vi-VN')} lượt xem</span>
+                              </div>
+                              <h3 className="news-row-title">
+                                <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
+                              </h3>
+                              {art.summary && (
+                                <p className="news-row-sapo">{truncateText(art.summary, 165)}</p>
+                              )}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="portal-surface p-3 p-md-4" id="sectionTB">
+                <div className="d-flex align-items-baseline justify-content-between gap-3 flex-wrap mb-2">
+                  <h2 className="section-header-clean mb-0 flex-grow-1">Văn bản mới ban hành</h2>
+                  <Link
+                    to="/van-ban"
+                    className="fw-semibold text-decoration-none"
+                    style={{ color: '#002855', fontSize: '13.5px', whiteSpace: 'nowrap' }}
+                  >
+                    Xem kho văn bản
+                  </Link>
+                </div>
+
+                {documents.length > 0 ? (
+                  <div className="ledger-list">
+                    {documents.map((doc) => (
+                      <Link
+                        key={doc.id}
+                        to={`/van-ban#${doc.loai_van_ban || 'tuyentruyen'}`}
+                        className="ledger-row"
+                      >
+                        <span className="ledger-code">{doc.so_hieu}</span>
+                        <span className="ledger-title">{doc.tieu_de}</span>
+                      </Link>
+                    ))}
+                  </div>
                 ) : (
-                  <p className="mb-0 text-muted">Không có thông báo mới.</p>
+                  <p className="mb-0 py-2" style={{ color: '#475569', fontSize: '14px' }}>
+                    Chưa có văn bản chỉ đạo nào được đăng tải.
+                  </p>
                 )}
               </div>
             </div>
+
+            <aside className="col-lg-4 d-flex flex-column gap-4">
+              <div className="portal-surface p-3 p-md-4">
+                <h2 className="section-header-clean">Thông báo nhanh</h2>
+                {quickNotices.length > 0 ? (
+                  <div className="ledger-list">
+                    {quickNotices.map((notice, idx) => (
+                      <div key={notice.id || idx} className="py-2" style={{ borderBottom: idx === quickNotices.length - 1 ? 'none' : '1px solid #E2E8F0' }}>
+                        <div className="fw-semibold mb-1" style={{ color: '#0F172A', fontSize: '14px' }}>
+                          {notice.title}
+                        </div>
+                        <div style={{ color: '#334155', fontSize: '13.5px', lineHeight: 1.55 }}>
+                          {notice.linkUrl ? (
+                            <Link to={notice.linkUrl} style={{ color: '#002855', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+                              {notice.content}
+                            </Link>
+                          ) : (
+                            notice.content
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mb-0" style={{ color: '#475569', fontSize: '14px' }}>
+                    Hiện chưa có thông báo mới.
+                  </p>
+                )}
+              </div>
+
+              <div className="portal-surface p-3 p-md-4">
+                <h2 className="section-header-clean">Liên kết website</h2>
+                <ul className="quiet-link-list">
+                  {linksToRender.map((link) => (
+                    <li key={link.id || link.url}>
+                      <a href={link.url} target="_blank" rel="noopener noreferrer">
+                        {link.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="stats-quiet-box">
+                <h2 className="section-header-clean">Thống kê truy cập</h2>
+                <div className="stats-quiet-row">
+                  <span>Đang truy cập</span>
+                  <span className="stats-quiet-value">{stats.online.toLocaleString('vi-VN')}</span>
+                </div>
+                <div className="stats-quiet-row">
+                  <span>Tổng lượt xem</span>
+                  <span className="stats-quiet-value">{stats.totalViews.toLocaleString('vi-VN')}</span>
+                </div>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
-
-      {/* 4. Article Quick Modal */}
-      <ArticleQuickModal
-        article={selectedArticle}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
     </>
   );
 };

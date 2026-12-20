@@ -12,7 +12,6 @@ const CoCauToChuc = () => {
   const [bchMembers, setBchMembers] = useState([]);
   const [btvMembers, setBtvMembers] = useState([]);
   const [ubktMembers, setUbktMembers] = useState([]);
-  const [externalLinks, setExternalLinks] = useState([]);
 
   useEffect(() => {
     if (!tabParam) return;
@@ -89,15 +88,6 @@ const CoCauToChuc = () => {
       })
       .catch(() => {});
 
-    fetch('/api/external-links')
-      .then((r) => r.json())
-      .then((res) => {
-        if (isMounted && res.success && Array.isArray(res.data)) {
-          setExternalLinks(res.data);
-        }
-      })
-      .catch(() => {});
-
     return () => {
       isMounted = false;
     };
@@ -153,156 +143,107 @@ const CoCauToChuc = () => {
         <Link to="/">Trang chủ</Link> / <span>Cơ cấu tổ chức Công đoàn</span>
       </div>
 
-      <div className="row g-4">
-        <div className="col-lg-9">
-          <div className="content-box mb-4">
-            <h1 className="tieudelon mb-3">CƠ CẤU TỔ CHỨC CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</h1>
-
-            <div className="doc-filter-bar mb-4 d-flex flex-wrap gap-2" role="tablist" aria-label="Các ban và tổ công đoàn">
-              {[
-                { id: 'ban-thuong-vu', label: `Ban Thường vụ (${btvMembers.length})` },
-                { id: 'ban-chap-hanh', label: `Ban Chấp hành (${bchMembers.length})` },
-                { id: 'uy-ban-kiem-tra', label: `Ủy ban Kiểm tra (${ubktMembers.length})` },
-                { id: '16-to-cong-doan', label: `Tổ Công đoàn cơ sở (${units.length})` }
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === t.id}
-                  className={`doc-tab-btn ${activeTab === t.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {activeTab === 'ban-thuong-vu' && (
-              <div>
-                <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
-                  Ban Thường vụ Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
-                </h2>
-                <p className="small mb-3" style={{ color: '#475569' }}>
-                  Ban Thường vụ trực tiếp điều hành các hoạt động giữa hai kỳ họp Ban Chấp hành và chỉ đạo hoạt động của các Tổ Công đoàn bộ phận.
-                </p>
-                {btvMembers.map(renderCadreRow)}
-              </div>
-            )}
-
-            {activeTab === 'ban-chap-hanh' && (
-              <div>
-                <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
-                  Ban Chấp hành Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
-                </h2>
-                <p className="small mb-3" style={{ color: '#475569' }}>
-                  Các ủy viên đại diện cho các khoa, viện và phòng chức năng, phụ trách các ban chuyên đề chăm lo quyền lợi đoàn viên.
-                </p>
-                {bchMembers.map(renderCadreRow)}
-              </div>
-            )}
-
-            {activeTab === 'uy-ban-kiem-tra' && (
-              <div>
-                <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
-                  Ủy ban Kiểm tra Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
-                </h2>
-                <p className="small mb-3" style={{ color: '#475569' }}>
-                  Giám sát thu chi tài chính công đoàn, giải quyết kiến nghị và kiểm tra việc chấp hành Điều lệ Công đoàn Việt Nam.
-                </p>
-                {ubktMembers.map(renderCadreRow)}
-              </div>
-            )}
-
-            {activeTab === '16-to-cong-doan' && (
-              <div>
-                <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
-                  Mạng lưới các Tổ Công đoàn cơ sở trực thuộc
-                </h2>
-                <p className="small mb-3" style={{ color: '#475569' }}>
-                  Danh sách Tổ Công đoàn tại các Khoa, Viện, Trung tâm và Phòng ban chức năng trong toàn trường:
-                </p>
-
-                <div className="table-responsive">
-                  <table className="table table-hover table-bordered align-middle mb-0">
-                    <thead className="table-light">
-                      <tr style={{ fontSize: '13px' }}>
-                        <th style={{ width: '84px' }} className="text-center">Mã Tổ</th>
-                        <th>Tên Tổ Công đoàn cơ sở</th>
-                        <th style={{ width: '210px' }}>Tổ trưởng / Đại diện</th>
-                        <th style={{ width: '210px' }}>Email liên hệ</th>
-                      </tr>
-                    </thead>
-                    <tbody style={{ fontSize: '13px' }}>
-                      {units.map((u, i) => (
-                        <tr key={u.id || i}>
-                          <td className="text-center fw-bold" style={{ color: '#002855' }}>
-                            {u.code || u.MaDinhDanh || `TCD${String(i + 1).padStart(2, '0')}`}
-                          </td>
-                          <td><strong>{u.name || u.TenToCongDoan}</strong></td>
-                          <td>{u.leader || u.ToTruong || 'Ban Chấp hành Tổ'}</td>
-                          <td style={{ color: '#475569' }}>
-                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
-                            {u.email || u.EmailLienHe || 'congdoan@tdmu.edu.vn'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
+      <div className="portal-surface p-3 p-md-4 mb-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-3 mb-3">
+          <h1 className="page-header-clean mb-0 flex-grow-1">Cơ cấu tổ chức Công đoàn TDMU</h1>
+          <span style={{ color: '#475569', fontSize: '13.5px', fontVariantNumeric: 'tabular-nums' }}>
+            Nhiệm kỳ 2023 - 2028 · {bchMembers.length} ủy viên · {units.length} tổ cơ sở
+          </span>
         </div>
 
-        <aside className="col-lg-3" aria-label="Thông tin tổ chức">
-          <div className="panel-tdmu mb-4">
-            <h2 className="panel-heading-tdmu m-0">Cơ cấu nhân sự</h2>
-            <div className="p-3" style={{ fontSize: '13px', color: '#334155' }}>
-              <div className="d-flex justify-content-between py-1 border-bottom">
-                <span>Ban Thường vụ</span>
-                <strong>{btvMembers.length} đồng chí</strong>
-              </div>
-              <div className="d-flex justify-content-between py-1 border-bottom">
-                <span>Ban Chấp hành</span>
-                <strong>{bchMembers.length} đồng chí</strong>
-              </div>
-              <div className="d-flex justify-content-between py-1 border-bottom">
-                <span>Tổ Công đoàn bộ phận</span>
-                <strong>{units.length} đơn vị</strong>
-              </div>
-              <div className="d-flex justify-content-between py-1">
-                <span>Nhiệm kỳ hoạt động</span>
-                <strong>2023 - 2028</strong>
-              </div>
-            </div>
-          </div>
+        <div className="doc-filter-bar mb-4 d-flex flex-wrap gap-2" role="tablist" aria-label="Các ban và tổ công đoàn">
+          {[
+            { id: 'ban-thuong-vu', label: `Ban Thường vụ (${btvMembers.length})` },
+            { id: 'ban-chap-hanh', label: `Ban Chấp hành (${bchMembers.length})` },
+            { id: 'uy-ban-kiem-tra', label: `Ủy ban Kiểm tra (${ubktMembers.length})` },
+            { id: '16-to-cong-doan', label: `Tổ Công đoàn cơ sở (${units.length})` }
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              className={`doc-tab-btn ${activeTab === t.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="panel-tdmu">
-            <h2 className="panel-heading-tdmu m-0">Liên kết đơn vị</h2>
-            <div className="list-group-tdmu">
-              {externalLinks.length > 0 ? (
-                externalLinks.map((l) => (
-                  <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    {l.title}
-                  </a>
-                ))
-              ) : (
-                <>
-                  <a href="https://tdmu.edu.vn/" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    Trường Đại học Thủ Dầu Một
-                  </a>
-                  <a href="https://danguy.tdmu.edu.vn/" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    Đảng bộ ĐH Thủ Dầu Một
-                  </a>
-                  <a href="https://binhduong.congdoan.vn/" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    LĐLĐ Tỉnh Bình Dương
-                  </a>
-                </>
-              )}
+        {activeTab === 'ban-thuong-vu' && (
+          <div>
+            <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
+              Ban Thường vụ Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
+            </h2>
+            <p className="small mb-3" style={{ color: '#475569' }}>
+              Ban Thường vụ trực tiếp điều hành các hoạt động giữa hai kỳ họp Ban Chấp hành và chỉ đạo hoạt động của các Tổ Công đoàn bộ phận.
+            </p>
+            {btvMembers.map(renderCadreRow)}
+          </div>
+        )}
+
+        {activeTab === 'ban-chap-hanh' && (
+          <div>
+            <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
+              Ban Chấp hành Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
+            </h2>
+            <p className="small mb-3" style={{ color: '#475569' }}>
+              Các ủy viên đại diện cho các khoa, viện và phòng chức năng, phụ trách các ban chuyên đề chăm lo quyền lợi đoàn viên.
+            </p>
+            {bchMembers.map(renderCadreRow)}
+          </div>
+        )}
+
+        {activeTab === 'uy-ban-kiem-tra' && (
+          <div>
+            <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
+              Ủy ban Kiểm tra Công đoàn khóa X (Nhiệm kỳ 2023 - 2028)
+            </h2>
+            <p className="small mb-3" style={{ color: '#475569' }}>
+              Giám sát thu chi tài chính công đoàn, giải quyết kiến nghị và kiểm tra việc chấp hành Điều lệ Công đoàn Việt Nam.
+            </p>
+            {ubktMembers.map(renderCadreRow)}
+          </div>
+        )}
+
+        {activeTab === '16-to-cong-doan' && (
+          <div>
+            <h2 className="fw-bold mb-2" style={{ fontSize: '16px', color: '#002855' }}>
+              Mạng lưới các Tổ Công đoàn cơ sở trực thuộc
+            </h2>
+            <p className="small mb-3" style={{ color: '#475569' }}>
+              Danh sách Tổ Công đoàn tại các Khoa, Viện, Trung tâm và Phòng ban chức năng trong toàn trường:
+            </p>
+
+            <div className="table-responsive">
+              <table className="table table-hover align-middle mb-0">
+                <thead className="table-light">
+                  <tr style={{ fontSize: '13.5px' }}>
+                    <th style={{ width: '96px' }}>Mã tổ</th>
+                    <th>Tên Tổ Công đoàn cơ sở</th>
+                    <th style={{ width: '240px' }}>Tổ trưởng / Đại diện</th>
+                    <th style={{ width: '240px' }}>Email liên hệ</th>
+                  </tr>
+                </thead>
+                <tbody style={{ fontSize: '13.5px' }}>
+                  {units.map((u, i) => (
+                    <tr key={u.id || i}>
+                      <td className="fw-bold" style={{ color: '#002855', fontVariantNumeric: 'tabular-nums' }}>
+                        {u.code || u.MaDinhDanh || `TCD${String(i + 1).padStart(2, '0')}`}
+                      </td>
+                      <td><strong>{u.name || u.TenToCongDoan}</strong></td>
+                      <td>{u.leader || u.ToTruong || 'Ban Chấp hành Tổ'}</td>
+                      <td style={{ color: '#475569' }}>
+                        {u.email || u.EmailLienHe || 'congdoan@tdmu.edu.vn'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        </aside>
+        )}
       </div>
 
       {selectedCadre && (

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
 import { confirmAction } from '../utils/dialog';
+import { getStoredUser, clearAuthSession } from '../utils/authFetch';
 
 const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const location = useLocation();
@@ -21,22 +22,11 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
     hotline: '(0274) 3.815.184'
   });
 
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('tdmu_user') || 'null');
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
 
   useEffect(() => {
     const syncUser = () => {
-      try {
-        const u = JSON.parse(localStorage.getItem('tdmu_user') || 'null');
-        setCurrentUser(u);
-      } catch {
-        setCurrentUser(null);
-      }
+      setCurrentUser(getStoredUser());
     };
 
     window.addEventListener('tdmu_auth_change', syncUser);
@@ -108,12 +98,8 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
 
   const handleLogout = async () => {
     if (await confirmAction('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
-      localStorage.removeItem('tdmu_token');
-      localStorage.removeItem('tdmu_user');
-      localStorage.removeItem('tdmu_user_id');
-      localStorage.removeItem('tdmu_user_name');
+      clearAuthSession();
       setCurrentUser(null);
-      window.dispatchEvent(new Event('tdmu_auth_change'));
       navigate('/', { replace: true });
     }
   };
@@ -153,10 +139,12 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
               <i className="fa-solid fa-phone me-2" aria-hidden="true" />
               <span>Đường dây nóng: {settings.hotline}</span>
             </span>
-            <Link to="/admin" className="btn-portal-access">
-              <i className="fa-solid fa-pen-nib me-2" aria-hidden="true" />
-              <span>Phòng Biên Tập</span>
-            </Link>
+            {isCadre && (
+              <Link to="/admin" className="btn-portal-access">
+                <i className="fa-solid fa-pen-nib me-2" aria-hidden="true" />
+                <span>Phòng Biên Tập</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -286,7 +274,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
             </ul>
 
             <div className="d-flex align-items-center gap-2 py-2 py-lg-0">
-              {onOpenBookmarks && (
+              {currentUser && onOpenBookmarks && (
                 <button
                   type="button"
                   className="btn-nav-utility"
@@ -353,7 +341,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                     )}
                     <li><hr className="dropdown-divider my-1" /></li>
                     <li>
-                      <button type="button" className="dropdown-item py-2 text-danger fw-semibold" onClick={handleLogout}>
+                      <button type="button" className="dropdown-item py-2 fw-semibold" style={{ color: '#B91C1C' }} onClick={handleLogout}>
                         Đăng xuất
                       </button>
                     </li>

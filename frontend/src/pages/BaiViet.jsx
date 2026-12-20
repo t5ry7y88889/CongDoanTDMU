@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useBookmarks } from '../context/useBookmarks';
 import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
+import { formatViDate } from '../utils/formatDate';
+import { getStoredUser } from '../utils/authFetch';
 
 const BaiViet = () => {
   const location = useLocation();
@@ -13,12 +15,8 @@ const BaiViet = () => {
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('tdmu_user') || 'null');
-      return { author_name: u?.ho_ten || u?.name || '', content: '' };
-    } catch {
-      return { author_name: '', content: '' };
-    }
+    const u = getStoredUser();
+    return { author_name: u?.ho_ten || u?.name || '', content: '' };
   });
   const [submittingComment, setSubmittingComment] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -35,37 +33,34 @@ const BaiViet = () => {
     const loadAll = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`/api/articles/${articleId}`).then(r => r.json());
+        const res = await fetch(`/api/articles/${articleId}`).then((r) => r.json());
         if (active && res.success && res.data) {
           setArticle(res.data);
           setLikes(res.data.likes || res.data.likesCount || 0);
           setClaps(res.data.claps || res.data.clapsCount || 0);
         } else if (active) {
-          const fallbackRes = await fetch('/api/articles?status=published&summaryOnly=1').then(r => r.json());
-          if (active && fallbackRes.success && Array.isArray(fallbackRes.data) && fallbackRes.data.length > 0) {
-            const found = fallbackRes.data.find(a => String(a.id) === String(articleId)) || fallbackRes.data[0];
-            setArticle(found);
-          }
+          setArticle(null);
         }
       } catch (err) {
         console.error('Error loading article:', err);
+        if (active) setArticle(null);
       } finally {
         if (active) setLoading(false);
       }
 
       try {
-        const cRes = await fetch(`/api/comments?article_id=${articleId}`).then(r => r.json());
+        const cRes = await fetch(`/api/comments?article_id=${articleId}`).then((r) => r.json());
         if (active && cRes.success && Array.isArray(cRes.data)) {
-          setComments(cRes.data.filter(c => String(c.article_id) === String(articleId)));
+          setComments(cRes.data.filter((c) => String(c.article_id) === String(articleId)));
         }
       } catch (err) {
         console.warn('Comments fetch error:', err);
       }
 
       try {
-        const rRes = await fetch('/api/articles?status=published&summaryOnly=1').then(r => r.json());
+        const rRes = await fetch('/api/articles?status=published&summaryOnly=1').then((r) => r.json());
         if (active && rRes.success && Array.isArray(rRes.data)) {
-          setRelatedArticles(rRes.data.filter(a => String(a.id) !== String(articleId)).slice(0, 4));
+          setRelatedArticles(rRes.data.filter((a) => String(a.id) !== String(articleId)).slice(0, 5));
         }
       } catch (err) {
         console.warn('Related fetch error:', err);
@@ -74,8 +69,16 @@ const BaiViet = () => {
 
     loadAll();
     window.scrollTo(0, 0);
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [articleId]);
+
+  useEffect(() => {
+    if (article?.title) {
+      document.title = `${article.title} - Công đoàn TDMU`;
+    }
+  }, [article?.title]);
 
   const handleLike = async () => {
     try {
@@ -83,15 +86,14 @@ const BaiViet = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'like' })
-      }).then(r => r.json());
+      }).then((r) => r.json());
       if (res.success) {
-        setIsLiked(prev => !prev);
+        setIsLiked((prev) => !prev);
         if (res.likesCount !== undefined) setLikes(res.likesCount);
-        else setLikes(prev => isLiked ? Math.max(0, prev - 1) : prev + 1);
+        else setLikes((prev) => (isLiked ? Math.max(0, prev - 1) : prev + 1));
       }
     } catch {
-      setIsLiked(prev => !prev);
-      setLikes(prev => isLiked ? Math.max(0, prev - 1) : prev + 1);
+      notify('Không thể cập nhật lượt thích lúc này.');
     }
   };
 
@@ -101,15 +103,14 @@ const BaiViet = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'clap' })
-      }).then(r => r.json());
+      }).then((r) => r.json());
       if (res.success) {
-        setIsClapped(prev => !prev);
+        setIsClapped((prev) => !prev);
         if (res.clapsCount !== undefined) setClaps(res.clapsCount);
-        else setClaps(prev => isClapped ? Math.max(0, prev - 1) : prev + 1);
+        else setClaps((prev) => (isClapped ? Math.max(0, prev - 1) : prev + 1));
       }
     } catch {
-      setIsClapped(prev => !prev);
-      setClaps(prev => isClapped ? Math.max(0, prev - 1) : prev + 1);
+      notify('Không thể cập nhật lượt vỗ tay lúc này.');
     }
   };
 
@@ -123,39 +124,36 @@ const BaiViet = () => {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
       window._activeUtterance = null;
-    } else {
-      window.speechSynthesis.cancel();
-      const rawText = `${article?.title || ''}. ${article?.summary || ''}. ${(article?.content_web || article?.content || article?.noi_dung || '').replace(/<[^>]*>?/gm, ' ')}`;
-      const cleanText = rawText.replace(/\s+/g, ' ').trim();
-      if (!cleanText) {
-        notify('Nội dung bài viết chưa có văn bản để phát thanh.');
-        return;
-      }
-      const textToRead = cleanText.slice(0, 2500);
-      const utterance = new SpeechSynthesisUtterance(textToRead);
-      utterance.lang = 'vi-VN';
-      utterance.rate = 0.95;
-
-      const voices = window.speechSynthesis.getVoices() || [];
-      const viVoice = voices.find(v => (v.lang && v.lang.toLowerCase().startsWith('vi')) || (v.name && v.name.toLowerCase().includes('vietnam')));
-      if (viVoice) {
-        utterance.voice = viVoice;
-      }
-
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        window._activeUtterance = null;
-      };
-      utterance.onerror = (e) => {
-        console.warn('Speech synthesis event:', e);
-        setIsSpeaking(false);
-        window._activeUtterance = null;
-      };
-
-      window._activeUtterance = utterance;
-      window.speechSynthesis.speak(utterance);
-      setIsSpeaking(true);
+      return;
     }
+
+    window.speechSynthesis.cancel();
+    const rawText = `${article?.title || ''}. ${article?.summary || ''}. ${(article?.content_web || article?.content || article?.noi_dung || '').replace(/<[^>]*>?/gm, ' ')}`;
+    const cleanText = rawText.replace(/\s+/g, ' ').trim();
+    if (!cleanText) {
+      notify('Nội dung bài viết chưa có văn bản để phát thanh.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(cleanText.slice(0, 2500));
+    utterance.lang = 'vi-VN';
+    utterance.rate = 0.95;
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    const viVoice = voices.find((v) => (v.lang && v.lang.toLowerCase().startsWith('vi')) || (v.name && v.name.toLowerCase().includes('vietnam')));
+    if (viVoice) utterance.voice = viVoice;
+
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      window._activeUtterance = null;
+    };
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      window._activeUtterance = null;
+    };
+
+    window._activeUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+    setIsSpeaking(true);
   };
 
   const handleSubmitComment = async (e) => {
@@ -172,11 +170,13 @@ const BaiViet = () => {
           author_name: newComment.author_name,
           content: newComment.content
         })
-      }).then(r => r.json());
+      }).then((r) => r.json());
 
       if (res.success && res.data) {
-        setComments(prev => [res.data, ...prev]);
-        setNewComment(prev => ({ ...prev, content: '' }));
+        setComments((prev) => [res.data, ...prev]);
+        setNewComment((prev) => ({ ...prev, content: '' }));
+      } else {
+        notify(res.error || 'Không thể gửi bình luận.');
       }
     } catch {
       notify('Lỗi gửi bình luận!');
@@ -188,157 +188,198 @@ const BaiViet = () => {
   const copyArticleLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
-      notify('Đã sao chép liên kết bài viết vào bộ nhớ tạm!');
+      notify('Đã sao chép liên kết bài viết vào bộ nhớ tạm.');
     }
   };
 
   if (loading) {
     return (
-      <div className="container my-5 text-center py-5">
-        <i className="fa-solid fa-circle-notch fa-spin fa-2x text-primary mb-3"></i>
-        <div className="text-muted">Đang tải toàn văn bài viết từ hệ thống...</div>
+      <div className="container my-5 text-center py-5" style={{ color: '#475569' }}>
+        Đang tải toàn văn bài viết từ hệ thống...
       </div>
     );
   }
 
   if (!article) {
     return (
-      <div className="container my-5 text-center py-5">
-        <h4 className="text-danger">Không tìm thấy bài viết!</h4>
-        <Link to="/tin-tuc" className="btn btn-primary mt-3">Quay lại trang tin tức</Link>
+      <div className="container my-5">
+        <div className="portal-surface p-5 text-center">
+          <h1 className="page-header-clean d-inline-block">Không tìm thấy bài viết</h1>
+          <p style={{ color: '#475569' }}>Bài viết có thể đã bị gỡ hoặc chưa được xuất bản.</p>
+          <Link to="/tin-tuc" className="btn-portal-access mt-2">Quay lại trang tin tức</Link>
+        </div>
       </div>
     );
   }
 
+  const publishedDate = formatViDate(article.publishedAt || article.createdAt);
+  const viewsCount = article.viewsCount ?? article.views ?? article.LuotXem ?? 0;
+
   return (
     <div className="container my-4">
-      {/* Breadcrumb */}
       <div className="breadcrumb-box mb-3">
-        <Link to="/">Trang chủ</Link> / <Link to="/tin-tuc">Tin tức &amp; Sự kiện</Link> / <span className="text-muted">{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
+        <Link to="/">Trang chủ</Link> / <Link to="/tin-tuc">Tin tức và hoạt động</Link> / <span>{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
       </div>
 
-      <div className="row g-4">
-        {/* LEFT COLUMN (9 PHẦN): TOÀN VĂN BÀI BÁO */}
-        <div className="col-lg-9">
-          <article className="article-main-container">
-            {/* Category Badge */}
-            <div className="mb-2">
-              <span className="badge" style={{ background: '#002855', color: '#FEF08A', fontWeight: 700, fontSize: '11.5px', padding: '6px 12px' }}>
-                {article.categoryName || article.category || 'HOẠT ĐỘNG CÔNG ĐOÀN'}
-              </span>
+      <div className="row g-4 align-items-start">
+        <div className="col-lg-8">
+          <article className="portal-surface p-3 p-md-5">
+            <div className="meta-quiet mb-2">
+              <span className="meta-quiet-category">{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
+              {publishedDate && <span>{publishedDate}</span>}
+              <span>{viewsCount.toLocaleString('vi-VN')} lượt xem</span>
+              <span>{comments.length} bình luận</span>
             </div>
 
-            {/* Headline */}
-            <h1 className="article-headline">
+            <h1
+              className="mb-3"
+              style={{
+                fontFamily: "'Merriweather', Georgia, serif",
+                fontSize: 'clamp(24px, 2.6vw, 32px)',
+                fontWeight: 700,
+                lineHeight: 1.32,
+                color: '#0F172A',
+                textAlign: 'left'
+              }}
+            >
               {article.title}
             </h1>
 
-            {/* Meta Bar */}
-            <div className="article-meta-bar">
-              <div className="d-flex align-items-center gap-3">
-                <span><i className="fa-solid fa-user-pen text-primary me-1"></i> <strong>{article.author || article.TacGia || 'Ban Thường Vụ'}</strong></span>
-                <span><i className="fa-regular fa-calendar text-primary me-1"></i> {article.publishedAt ? String(article.publishedAt).slice(0, 10) : '26/06/2026'}</span>
-              </div>
-              <div className="d-flex align-items-center gap-3">
-                <span><i className="fa-regular fa-clock me-1 text-warning"></i> 3 phút đọc</span>
-                <span><i className="fa-regular fa-eye me-1 text-success"></i> <strong>{(article.viewsCount !== undefined && article.viewsCount !== null) ? article.viewsCount : (article.views !== undefined ? article.views : (article.LuotXem || 0))}</strong> lượt xem</span>
-                <span><i className="fa-regular fa-comment-dots me-1 text-primary"></i> <strong>{comments.length}</strong> bình luận</span>
-              </div>
+            <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <span>Tác giả: <strong style={{ color: '#0F172A' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
             </div>
 
-            {/* AUDIO VOICE NARRATION PLAYER */}
-            <div className="audio-narration-card">
+            <div
+              className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-4"
+              style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
+            >
               <div className="d-flex align-items-center gap-3">
                 <button
                   type="button"
-                  className="btn btn-primary rounded-circle"
                   onClick={handleToggleSpeech}
-                  style={{ width: '44px', height: '44px', background: isSpeaking ? '#B91C1C' : '#002855', borderColor: 'transparent' }}
+                  className="btn-portal-access border-0 justify-content-center"
+                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#002855' }}
                   aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
-                  title={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                 >
                   <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
                 </button>
                 <div>
-                  <div className="fw-bold text-dark">Phát Thanh Bản Tin Trực Tuyến</div>
-                  <div className="text-muted small">
-                    {isSpeaking ? 'Đang phát thanh tiếng Việt chuẩn phát thanh viên...' : 'Phát thanh tự động tiếng Việt chuẩn phát thanh viên'}
+                  <div className="fw-semibold" style={{ color: '#0F172A', fontSize: '14px' }}>Nghe bản tin</div>
+                  <div style={{ color: '#475569', fontSize: '12.5px' }}>
+                    {isSpeaking ? 'Đang phát nội dung bằng giọng đọc trình duyệt' : 'Đọc tự động nội dung bài viết bằng giọng nói'}
                   </div>
                 </div>
               </div>
-              <span className="badge bg-white text-primary border p-2">
-                <i className="fa-solid fa-volume-high me-1"></i> Trực tuyến
-              </span>
+              <button
+                type="button"
+                onClick={copyArticleLink}
+                style={{
+                  background: '#FFFFFF',
+                  color: '#002855',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '6px',
+                  padding: '6px 12px',
+                  fontSize: '13px',
+                  fontWeight: 600
+                }}
+              >
+                Sao chép liên kết
+              </button>
             </div>
 
-            {/* Sapo / Lead Paragraph */}
-            {article.summary && (
-              <div className="article-lead">
-                {article.summary}
-              </div>
-            )}
+            <div className="article-reading-measure">
+              {article.summary && (
+                <p
+                  className="fw-semibold mb-4"
+                  style={{ color: '#334155', fontSize: '16px', lineHeight: 1.65 }}
+                >
+                  {article.summary}
+                </p>
+              )}
 
-            {/* Image */}
-            {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
-              <div className="mb-4 text-center">
-                <img
-                  src={article.thumbImage || article.image}
-                  alt={article.title}
-                  width="800"
-                  height="450"
-                  className="img-fluid rounded w-100"
-                  style={{ maxHeight: '480px', objectFit: 'cover' }}
-                />
-                <small className="text-muted d-block mt-2 font-monospace">Hình ảnh: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một</small>
-              </div>
-            )}
+              {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
+                <figure className="mb-4">
+                  <img
+                    src={article.thumbImage || article.image}
+                    alt={article.title}
+                    width="800"
+                    height="450"
+                    className="img-fluid w-100"
+                    style={{ maxHeight: '460px', objectFit: 'cover', borderRadius: '6px' }}
+                  />
+                  <figcaption className="mt-2" style={{ fontSize: '13px', color: '#475569' }}>
+                    Ảnh minh họa: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một
+                  </figcaption>
+                </figure>
+              )}
 
-            {/* Article Content */}
+              <div
+                className="article-content"
+                dangerouslySetInnerHTML={{
+                  __html: stripDuplicateLeadAndTitle(
+                    article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
+                    article.title,
+                    article.summary
+                  )
+                }}
+              />
+            </div>
+
             <div
-              className="article-content"
-              dangerouslySetInnerHTML={{
-                __html: stripDuplicateLeadAndTitle(
-                  article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
-                  article.title,
-                  article.summary
-                )
-              }}
-            />
-
-            {/* Engagement & Reaction Bar */}
-            <div className="border-top border-bottom py-3 my-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div className="d-flex gap-2">
+              className="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 my-4"
+              style={{ borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}
+            >
+              <div className="d-flex flex-wrap gap-2">
                 <button
-                  className={`reaction-pill ${isLiked ? 'liked' : ''}`}
+                  type="button"
                   onClick={handleLike}
+                  style={{
+                    background: isLiked ? '#F0FDF4' : '#FFFFFF',
+                    color: isLiked ? '#15803D' : '#0F172A',
+                    border: `1px solid ${isLiked ? '#BBF7D0' : '#CBD5E1'}`,
+                    borderRadius: '6px',
+                    padding: '6px 12px',
+                    fontSize: '13.5px',
+                    fontWeight: 600
+                  }}
                 >
-                  <i className="fa-solid fa-heart text-danger"></i> <span>{likes}</span> Thích
+                  Thích ({likes})
                 </button>
                 <button
-                  className="reaction-pill"
+                  type="button"
                   onClick={handleClap}
+                  style={{
+                    background: isClapped ? '#FFFBEB' : '#FFFFFF',
+                    color: isClapped ? '#B45309' : '#0F172A',
+                    border: `1px solid ${isClapped ? '#FDE68A' : '#CBD5E1'}`,
+                    borderRadius: '6px',
+                    padding: '6px 12px',
+                    fontSize: '13.5px',
+                    fontWeight: 600
+                  }}
                 >
-                  <i className="fa-solid fa-hands-clapping text-warning"></i> <span>{claps}</span> Vỗ tay
+                  Vỗ tay ({claps})
                 </button>
                 <button
-                  className="reaction-pill"
+                  type="button"
                   onClick={() => toggleBookmark(article)}
+                  style={{
+                    background: isBookmarked(article.id) ? '#FEF2F2' : '#FFFFFF',
+                    color: isBookmarked(article.id) ? '#B91C1C' : '#002855',
+                    border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD5E1'}`,
+                    borderRadius: '6px',
+                    padding: '6px 12px',
+                    fontSize: '13.5px',
+                    fontWeight: 600
+                  }}
                 >
-                  <i className={`fa-${isBookmarked && isBookmarked(article.id) ? 'solid text-danger' : 'regular text-primary'} fa-bookmark`}></i> Lưu đọc sau
-                </button>
-              </div>
-              <div>
-                <button className="btn btn-sm btn-outline-primary fw-bold" onClick={copyArticleLink}>
-                  <i className="fa-solid fa-share-nodes me-1"></i> Chia sẻ bài viết
+                  {isBookmarked(article.id) ? 'Đã lưu đọc sau' : 'Lưu đọc sau'}
                 </button>
               </div>
             </div>
 
-            {/* Comments Section */}
             <div className="pt-2">
-              <h2 className="fw-bold mb-3" style={{ color: '#002855', fontSize: '18px' }}>
-                Ý kiến &amp; Thảo luận ({comments.length})
-              </h2>
+              <h2 className="section-header-clean">Ý kiến và thảo luận ({comments.length})</h2>
 
               <form onSubmit={handleSubmitComment} className="mb-4">
                 <div className="row g-2">
@@ -348,7 +389,8 @@ const BaiViet = () => {
                       id="commentAuthorInput"
                       type="text"
                       className="form-control"
-                      placeholder="Họ và tên của bạn..."
+                      style={{ borderColor: '#CBD5E1', borderRadius: '6px' }}
+                      placeholder="Họ và tên của bạn"
                       value={newComment.author_name}
                       onChange={(e) => setNewComment({ ...newComment, author_name: e.target.value })}
                       required
@@ -361,6 +403,7 @@ const BaiViet = () => {
                         id="commentContentInput"
                         type="text"
                         className="form-control"
+                        style={{ borderColor: '#CBD5E1' }}
                         placeholder="Viết ý kiến thảo luận về bài viết..."
                         value={newComment.content}
                         onChange={(e) => setNewComment({ ...newComment, content: e.target.value })}
@@ -368,35 +411,34 @@ const BaiViet = () => {
                       />
                       <button
                         type="submit"
-                        className="btn btn-primary"
+                        className="btn-portal-access border-0"
                         disabled={submittingComment}
                         aria-label="Gửi ý kiến thảo luận"
-                        style={{ background: '#002855', borderColor: '#002855' }}
                       >
-                        {submittingComment ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" /> : <span>Gửi</span>}
+                        {submittingComment ? 'Đang gửi...' : 'Gửi'}
                       </button>
                     </div>
                   </div>
                 </div>
               </form>
 
-              {/* Comments List */}
               {comments.length === 0 ? (
-                <div className="text-muted small fst-italic">Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ ý kiến!</div>
+                <p className="mb-0" style={{ color: '#475569', fontSize: '14px' }}>
+                  Chưa có bình luận nào cho bài viết này.
+                </p>
               ) : (
                 <div className="d-flex flex-column gap-3">
                   {comments.map((c, i) => (
-                    <div key={c.id || i} className="p-3 bg-light rounded border">
-                      <div className="d-flex justify-content-between align-items-center mb-1">
-                        <strong className="text-primary" style={{ fontSize: '13.5px' }}>
-                          <i className="fa-solid fa-circle-user me-1"></i>
+                    <div key={c.id || i} className="p-3" style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}>
+                      <div className="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+                        <strong style={{ color: '#002855', fontSize: '14px' }}>
                           {c.author_name || c.author || 'Đoàn viên'}
                         </strong>
-                        <small className="text-muted" style={{ fontSize: '11px' }}>
-                          {c.createdAt ? String(c.createdAt).slice(0, 10) : 'Vừa xong'}
-                        </small>
+                        <span style={{ color: '#475569', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
+                          {formatViDate(c.createdAt)}
+                        </span>
                       </div>
-                      <div style={{ fontSize: '13px', color: '#334155' }}>{c.content}</div>
+                      <div style={{ fontSize: '14px', color: '#1E293B', lineHeight: 1.6 }}>{c.content}</div>
                     </div>
                   ))}
                 </div>
@@ -405,51 +447,38 @@ const BaiViet = () => {
           </article>
         </div>
 
-        {/* RIGHT COLUMN (3 PHẦN): WIDGET LIÊN QUAN */}
-        <div className="col-lg-3">
-          <div className="panel-tdmu mb-4">
-            <div className="panel-heading-tdmu">
-              <i className="fa-solid fa-newspaper me-2 text-primary"></i>Tin tức cùng chuyên mục
-            </div>
-            <div className="list-group list-group-flush">
-              {relatedArticles.map(r => (
+        <aside className="col-lg-4 d-flex flex-column gap-4">
+          <div className="portal-surface p-3 p-md-4">
+            <h2 className="section-header-clean">Tin tức liên quan</h2>
+            <div className="ledger-list">
+              {relatedArticles.map((r) => (
                 <Link
                   key={r.id}
                   to={`/bai-viet?id=${r.id}`}
-                  className="list-group-item list-group-item-action py-3"
-                  style={{ textDecoration: 'none' }}
+                  className="py-2 text-decoration-none d-block"
+                  style={{ borderBottom: '1px solid #E2E8F0' }}
                 >
-                  <div className="fw-bold small text-dark mb-1" style={{ lineClamp: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  <div className="fw-semibold mb-1" style={{ color: '#0F172A', fontSize: '14px', lineHeight: 1.45 }}>
                     {r.title}
                   </div>
-                  <small className="text-muted">
-                    <i className="fa-regular fa-clock me-1"></i> {r.createdAt ? String(r.createdAt).slice(0, 10) : '26/06/2026'}
-                  </small>
+                  <div style={{ color: '#475569', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
+                    {formatViDate(r.publishedAt || r.createdAt)}
+                  </div>
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="panel-tdmu">
-            <div className="panel-heading-tdmu">
-              <i className="fa-solid fa-link me-2 text-warning"></i>Đường dẫn nhanh
-            </div>
-            <div className="list-group-tdmu">
-              <Link to="/van-ban" className="list-group-item">
-                <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Kho văn bản chỉ đạo
-              </Link>
-              <Link to="/bieu-mau" className="list-group-item">
-                <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Kho biểu mẫu Word
-              </Link>
-              <Link to="/phuc-loi-doan-vien" className="list-group-item">
-                <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Chính sách &amp; Trợ cấp
-              </Link>
-              <Link to="/lien-he" className="list-group-item">
-                <i className="fa-solid fa-chevron-right me-1 text-muted small"></i> Hòm thư góp ý
-              </Link>
-            </div>
+          <div className="portal-surface p-3 p-md-4">
+            <h2 className="section-header-clean">Đường dẫn nhanh</h2>
+            <ul className="quiet-link-list">
+              <li><Link to="/van-ban">Kho văn bản chỉ đạo</Link></li>
+              <li><Link to="/bieu-mau">Kho biểu mẫu nghiệp vụ</Link></li>
+              <li><Link to="/phuc-loi-doan-vien">Chính sách phúc lợi</Link></li>
+              <li><Link to="/lien-he">Hòm thư góp ý</Link></li>
+            </ul>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

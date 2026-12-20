@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
+import { formatViDate } from '../utils/formatDate';
 
 const PhucLoiDoanVien = () => {
   const [notices, setNotices] = useState([]);
@@ -72,11 +73,11 @@ const PhucLoiDoanVien = () => {
         <Link to="/">Trang chủ</Link> / <span>Chính sách chăm lo &amp; Phúc lợi đoàn viên</span>
       </div>
 
-      <div className="row g-4">
+      <div className="row g-4 align-items-start">
         <div className="col-lg-9">
-          <div className="content-box mb-4">
+          <div className="portal-surface p-3 p-md-4 mb-4">
             <div className="mb-3">
-              <h1 className="tieudelon mb-2">THÔNG BÁO CHÍNH SÁCH CHĂM LO &amp; PHÚC LỢI ĐOÀN VIÊN</h1>
+              <h1 className="page-header-clean mb-2">Chăm lo và phúc lợi đoàn viên</h1>
               <p className="small mb-0" style={{ color: '#475569' }}>
                 Tổng hợp các văn bản, thỏa thuận hợp tác ưu đãi và chính sách chăm lo đời sống cho đoàn viên, người lao động Công đoàn Trường Đại học Thủ Dầu Một.
               </p>
@@ -136,21 +137,20 @@ const PhucLoiDoanVien = () => {
                         <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                           <span
                             style={{
-                              background: '#F8FAFC',
+                              background: '#F7F8FA',
                               color: '#002855',
                               fontWeight: 700,
-                              fontSize: '11.5px',
+                              fontSize: '12px',
                               padding: '2px 8px',
                               borderRadius: '4px',
                               border: '1px solid #CBD5E1',
-                              fontFamily: 'monospace'
+                              fontVariantNumeric: 'tabular-nums'
                             }}
                           >
                             Số: {n.code}
                           </span>
-                          <span className="small" style={{ fontSize: '12px', color: '#475569' }}>
-                            <i className="fa-regular fa-calendar me-1" aria-hidden="true" />
-                            {n.date}
+                          <span className="small" style={{ fontSize: '12.5px', color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                            {formatViDate(n.date) || n.date}
                           </span>
                         </div>
 
@@ -194,8 +194,8 @@ const PhucLoiDoanVien = () => {
                           <div className="d-flex gap-2">
                             <button
                               type="button"
-                              className="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold"
-                              style={{ fontSize: '12px' }}
+                              className="btn btn-sm py-1 px-2 fw-semibold"
+                              style={{ fontSize: '12.5px', color: '#002855', border: '1px solid #002855', background: '#FFFFFF' }}
                               onClick={() => setSelectedNotice(n)}
                             >
                               Xem văn bản
@@ -204,7 +204,7 @@ const PhucLoiDoanVien = () => {
                               <Link
                                 to="/bieu-mau"
                                 className="btn btn-sm btn-light border py-1 px-2 fw-semibold text-dark"
-                                style={{ fontSize: '12px' }}
+                                style={{ fontSize: '12.5px' }}
                               >
                                 Mẫu {n.template_code}
                               </Link>
@@ -214,9 +214,9 @@ const PhucLoiDoanVien = () => {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm btn-light border py-1 px-2 fw-semibold text-dark"
-                                style={{ fontSize: '12px' }}
+                                style={{ fontSize: '12.5px' }}
                               >
-                                Tải PDF
+                                Tải tài liệu
                               </a>
                             ) : null}
                           </div>
@@ -355,7 +355,7 @@ const PhucLoiDoanVien = () => {
                     <span style={{ borderBottom: '1px solid #334155', paddingBottom: '2px' }}>Độc lập - Tự do - Hạnh phúc</span>
                     <br />
                     <span style={{ fontStyle: 'italic', fontSize: '12px', display: 'inline-block', marginTop: '4px', color: '#475569' }}>
-                      Ngày ban hành: {selectedNotice.date || '-'}
+                      Ngày ban hành: {formatViDate(selectedNotice.date) || selectedNotice.date || '-'}
                     </span>
                   </div>
                 </div>
