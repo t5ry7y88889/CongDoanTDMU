@@ -1,0 +1,58 @@
+const sql = require('mssql');
+require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+
+const serverName = process.env.DB_SERVER || 'RTX-ON\\MSSQLVESE';
+
+const sqlConfig = {
+  server: (process.env.DB_HOST || '127.0.0.1').trim(),
+  port: parseInt(String(process.env.DB_PORT || '56205').trim(), 10),
+  database: (process.env.DB_DATABASE || 'TDMU_TradeUnion_DB').trim(),
+  user: (process.env.DB_USER || 'node_app').trim(),
+  password: (process.env.DB_PASSWORD || 'TDMUNode@2026').trim(),
+  options: {
+    encrypt: false,
+    trustServerCertificate: true
+  }
+};
+
+let mssqlPool = null;
+let connected = false;
+let mssqlConnecting = false;
+let mssqlRetryTimer = null;
+
+function scheduleMssqlRetry() {
+  if (mssqlRetryTimer || connected) return;
+  mssqlRetryTimer = setTimeout(() => {
+    mssqlRetryTimer = null;
+    if (!connected) initMssqlConnection();
+  }, 15000);
+  if (typeof mssqlRetryTimer.unref === 'function') mssqlRetryTimer.unref();
+}
+
+async function initMssqlConnection() {
+  if (mssqlConnecting || connected) return;
+  mssqlConnecting = true;
+  try {
+    mssqlPool = await sql.connect(sqlConfig);
+    connected = true;
+    console.log('====================================================');
+    console.log('🟢 MICROSOFT SQL SERVER V2 LIVE CONNECTED!');
+    console.log(`🗄️ Database: ${sqlConfig.database} @ ${serverName} (Port ${sqlConfig.port})`);
+    console.log('====================================================');
+  } catch (err) {
+    connected = false;
+    console.log(`🟡 Operating in JSON DB Fallback mode: ${err.message}`);
+    scheduleMssqlRetry();
+  } finally {
+    mssqlConnecting = false;
+  }
+}
+
+initMssqlConnection();
+
+module.exports = {
+  sqlConfig,
+  initMssqlConnection,
+  isMssqlConnected: () => connected,
+  getMssqlPool: () => mssqlPool
+};

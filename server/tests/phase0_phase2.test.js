@@ -374,3 +374,31 @@ test('Feedback CRUD & Admin Dashboard RBAC (after homThuGopY split)', async (t) 
   const deadDossiers = await fetch(`${BASE}/api/dossiers`, { headers: authH });
   assert.equal(deadDossiers.status, 404);
 });
+
+test('mssql_db barrel export contract (78 required exports intact)', () => {
+  const dbBarrel = require('../mssql_db');
+  const expected = [
+    'createUserInDb', 'deleteArticleFromDb', 'deleteBannerFromDb', 'deleteBoardFromDb',
+    'deleteBookmarkFromDb', 'deleteCadreFromDb', 'deleteCategoryFromDb', 'deleteCommentFromDb',
+    'deleteDocumentFromDb', 'deleteExternalLinkFromDb', 'deleteFeedbackFromDb', 'deleteNavigationMenuFromDb',
+    'deleteQuickNoticeFromDb', 'deleteTemplateFromDb', 'deleteUnionBranchFromDb', 'deleteWelfarePostFromDb',
+    'getArticleByIdFromDb', 'getArticleStatsFromDb', 'getArticlesFromDb', 'getBannersFromDb',
+    'getBookmarksFromDb', 'getCategoriesFromDb', 'getCommentsFromDb', 'getDocumentByIdFromDb',
+    'getDocumentsFromDb', 'getExternalLinksFromDb', 'getFeedbackFromDb', 'getMonthlyReportsFromDb',
+    'getMssqlPool', 'getNavigationMenusFromDb', 'getOrgDataFromDb', 'getQuickNoticesFromDb',
+    'getSiteSettingsFromDb', 'getTemplateByIdFromDb', 'getTemplatesFromDb', 'getUserActivityFromDb',
+    'getUserByEmailFromDb', 'getUserByIdFromDb', 'getUsersFromDb', 'getWelfareFromDb',
+    'incrementArticleReactionInDb', 'incrementDocumentDownloadInDb', 'incrementTemplateDownloadInDb', 'incrementWelfarePdfDownloadInDb',
+    'insertArticleToDb', 'insertBannerToDb', 'insertBoardToDb', 'insertBookmarkToDb',
+    'insertCadreToDb', 'insertCategoryToDb', 'insertCommentToDb', 'insertDocumentToDb',
+    'insertExternalLinkToDb', 'insertFeedbackToDb', 'insertNavigationMenuToDb', 'insertQuickNoticeToDb',
+    'insertTemplateToDb', 'insertUnionBranchToDb', 'insertWelfarePostToDb', 'isMssqlConnected',
+    'sqlConfig', 'updateArticleInDb', 'updateBannerInDb', 'updateBoardInDb',
+    'updateCadreInDb', 'updateCategoryInDb', 'updateDocumentInDb', 'updateExternalLinkInDb',
+    'updateFeedbackInDb', 'updateNavigationMenuInDb', 'updateQuickNoticeInDb', 'updateSiteSettingsInDb',
+    'updateTemplateInDb', 'updateUnionBranchInDb', 'updateUserLastLoginInDb', 'updateUserPasswordInDb',
+    'updateUserProfileInDb', 'updateWelfarePostInDb'
+  ];
+  const actual = Object.keys(dbBarrel).sort();
+  assert.deepEqual(actual, expected);
+});
