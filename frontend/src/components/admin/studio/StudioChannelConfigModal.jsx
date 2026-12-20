@@ -63,9 +63,9 @@ export default function StudioChannelConfigModal({
 
           {editingChannel === 'zalo' && (
             <>
-              <div style={{ background: '#F0F9FF', border: '1.5px solid #BAE6FD', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ background: '#F8FAFC', border: '1.5px solid #CBD5E1', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <i className="fa-solid fa-users" /> TÊN NHÓM ZALO TIẾP NHẬN BẢN TIN: *
                   </label>
                   <input
@@ -78,7 +78,7 @@ export default function StudioChannelConfigModal({
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#0369A1', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <i className="fa-solid fa-link" /> LINK NHÓM ZALO CÔNG ĐOÀN:
                   </label>
                   <input
@@ -103,7 +103,7 @@ export default function StudioChannelConfigModal({
                   />
                 </div>
 
-                <div style={{ fontSize: '11.5px', color: '#0369A1', lineHeight: '1.5', background: '#E0F2FE', padding: '8px 12px', borderRadius: '6px' }}>
+                <div style={{ fontSize: '11.5px', color: '#002855', lineHeight: '1.5', background: '#E0F2FE', padding: '8px 12px', borderRadius: '6px' }}>
                   <strong>Kênh phát hành nội bộ:</strong> Tin bài duyệt xuất bản sẽ được Bot Công Đoàn tự động phát tới các Cán bộ, Giảng viên trong Nhóm Zalo Công đoàn đã chọn.
                 </div>
               </div>
@@ -179,7 +179,7 @@ export default function StudioChannelConfigModal({
                   placeholder="EAA..."
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontFamily: 'monospace' }}
                 />
-                <div style={{ fontSize: '11px', color: '#0284C7', marginTop: '4px', lineHeight: '1.4' }}>
+                <div style={{ fontSize: '11px', color: '#002855', marginTop: '4px', lineHeight: '1.4' }}>
                   <strong>Tự động quy đổi:</strong> Bạn có thể dán User Token hoặc Page Token từ Graph API Explorer. Máy chủ sẽ tự động gọi Meta Graph API v20.0 để trích xuất Page Access Token vĩnh viễn tương ứng.
                 </div>
               </div>

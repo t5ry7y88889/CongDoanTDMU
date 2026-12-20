@@ -40,7 +40,7 @@ export default function StudioAiSettingsModal({
               <button
                 type="button"
                 onClick={() => setShowKeys(!showKeys)}
-                style={{ background: 'none', border: 'none', color: '#2563EB', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}
+                style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}
               >
                 {showKeys ? 'Ẩn Khóa' : 'Hiện Khóa'}
               </button>

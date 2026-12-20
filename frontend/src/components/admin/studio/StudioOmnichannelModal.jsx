@@ -43,7 +43,7 @@ export default function StudioOmnichannelModal({
               CHỌN CÁC KÊNH PHÁT HÀNH ĐỒNG LOẠT:
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '10px 14px', borderRadius: '8px', border: `1.5px solid ${omniChannels.web ? '#0284C7' : '#E2E8F0'}`, background: omniChannels.web ? '#F0F9FF' : '#FFF', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '10px 14px', borderRadius: '8px', border: `1.5px solid ${omniChannels.web ? '#002855' : '#E2E8F0'}`, background: omniChannels.web ? '#F8FAFC' : '#FFF', cursor: 'pointer' }}>
                 <input type="checkbox" checked={omniChannels.web} onChange={e => setOmniChannels(p => ({ ...p, web: e.target.checked }))} style={{ marginTop: '3px', width: '16px', height: '16px' }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: '13px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -54,14 +54,14 @@ export default function StudioOmnichannelModal({
                 </div>
               </label>
 
-              <div style={{ borderRadius: '8px', border: `1.5px solid ${omniChannels.fb ? '#1877F2' : '#E2E8F0'}`, background: omniChannels.fb ? '#EFF6FF' : '#FFF', padding: '10px 14px' }}>
+              <div style={{ borderRadius: '8px', border: `1.5px solid ${omniChannels.fb ? '#1877F2' : '#E2E8F0'}`, background: omniChannels.fb ? '#F7F8FA' : '#FFF', padding: '10px 14px' }}>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={omniChannels.fb} onChange={e => setOmniChannels(p => ({ ...p, fb: e.target.checked }))} style={{ marginTop: '3px', width: '16px', height: '16px' }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: '13px', fontWeight: '800', color: '#1877F2', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <i className="fa-brands fa-facebook" />
                       <span>Fanpage Facebook Công Đoàn TDMU</span>
-                      <span style={{ fontSize: '10px', background: '#DBEAFE', color: '#1E40AF', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Meta Graph API v20.0</span>
+                      <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#1E40AF', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Meta Graph API v20.0</span>
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Tự động đăng kèm caption tối ưu, ảnh bìa và link bài viết.</div>
                   </div>
@@ -72,7 +72,7 @@ export default function StudioOmnichannelModal({
                     <select
                       value={selectedFbAccId}
                       onChange={e => setSelectedFbAccId(e.target.value)}
-                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid #93C5FD', fontSize: '11.5px', fontWeight: '600', color: '#1E293B', background: '#FFF' }}
+                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid #CBD5E1', fontSize: '11.5px', fontWeight: '600', color: '#1E293B', background: '#FFF' }}
                     >
                       {(channelAccounts.facebook || []).map(acc => (
                         <option key={acc.id} value={acc.id}>{acc.name} {acc.isDefault ? '(Mặc định)' : ''}</option>
@@ -82,21 +82,21 @@ export default function StudioOmnichannelModal({
                 )}
               </div>
 
-              <div style={{ borderRadius: '8px', border: `1.5px solid ${omniChannels.zalo ? '#0068FF' : '#E2E8F0'}`, background: omniChannels.zalo ? '#F0F9FF' : '#FFF', padding: '10px 14px' }}>
+              <div style={{ borderRadius: '8px', border: `1.5px solid ${omniChannels.zalo ? '#0068FF' : '#E2E8F0'}`, background: omniChannels.zalo ? '#F8FAFC' : '#FFF', padding: '10px 14px' }}>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={omniChannels.zalo} onChange={e => setOmniChannels(p => ({ ...p, zalo: e.target.checked }))} style={{ marginTop: '3px', width: '16px', height: '16px' }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: '13px', fontWeight: '800', color: '#0068FF', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <i className="fa-solid fa-comment-dots" />
                       <span>Zalo Official Account (OA) TDMU</span>
-                      <span style={{ fontSize: '10px', background: '#E0F2FE', color: '#0369A1', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Open API v3.0</span>
+                      <span style={{ fontSize: '10px', background: '#E0F2FE', color: '#002855', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Open API v3.0</span>
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Gửi bản tin thông báo trực tiếp đến cán bộ, đoàn viên theo dõi OA hoặc Tester.</div>
                   </div>
                 </label>
                 {omniChannels.zalo && (
                   <div style={{ marginTop: '8px', paddingLeft: '28px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#0369A1' }}>Tài khoản:</span>
+                    <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#002855' }}>Tài khoản:</span>
                     <select
                       value={selectedZaloAccId}
                       onChange={e => setSelectedZaloAccId(e.target.value)}
@@ -119,16 +119,16 @@ export default function StudioOmnichannelModal({
               </div>
               {publishResult.results?.web && (
                 <div style={{ fontSize: '12px', color: '#15803D' }}>
-                  <strong>Website:</strong> {publishResult.results.web.message} (<a href={publishResult.results.web.url} target="_blank" rel="noreferrer" style={{ color: '#0284C7', textDecoration: 'underline' }}>Xem bài viết</a>)
+                  <strong>Website:</strong> {publishResult.results.web.message} (<a href={publishResult.results.web.url} target="_blank" rel="noreferrer" style={{ color: '#002855', textDecoration: 'underline' }}>Xem bài viết</a>)
                 </div>
               )}
               {publishResult.results?.facebook && (
-                <div style={{ fontSize: '12px', color: '#1D4ED8' }}>
+                <div style={{ fontSize: '12px', color: '#002855' }}>
                   <strong>Facebook:</strong> {publishResult.results.facebook.message} (<a href={publishResult.results.facebook.permalinkUrl} target="_blank" rel="noreferrer" style={{ color: '#1877F2', textDecoration: 'underline' }}>Xem bài Fanpage</a>)
                 </div>
               )}
               {publishResult.results?.zalo && (
-                <div style={{ fontSize: '12px', color: '#0369A1' }}>
+                <div style={{ fontSize: '12px', color: '#002855' }}>
                   <strong>Zalo OA:</strong> {publishResult.results.zalo.message} (Mã tin: {publishResult.results.zalo.messageId})
                 </div>
               )}

@@ -18,7 +18,7 @@ export default function StudioZaloQrModal({
             <i className="fa-solid fa-comment-dots" style={{ fontSize: '20px', color: '#60A5FA' }} />
             <div>
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800' }}>KẾT NỐI BOT ZALO TỰ ĐỘNG</h3>
-              <div style={{ fontSize: '11px', color: '#BFDBFE' }}>Tự động bắn tin vào nhóm Zalo 100% ngầm</div>
+              <div style={{ fontSize: '11px', color: '#CBD5E1' }}>Tự động bắn tin vào nhóm Zalo 100% ngầm</div>
             </div>
           </div>
           <button
@@ -32,7 +32,7 @@ export default function StudioZaloQrModal({
         </div>
 
         <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' }}>
-          <div style={{ width: '260px', height: '260px', borderRadius: '12px', border: '2px dashed #93C5FD', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
+          <div style={{ width: '260px', height: '260px', borderRadius: '12px', border: '2px dashed #CBD5E1', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
             {zaloQrImage ? (
               <img width="400" height="240" src={zaloQrImage} alt="Zalo QR Code" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             ) : (
@@ -43,8 +43,8 @@ export default function StudioZaloQrModal({
             )}
           </div>
 
-          <div style={{ background: zaloQrStatus === 'success' ? '#ECFDF5' : (zaloQrStatus === 'scanned' ? '#FEF3C7' : '#EFF6FF'), border: `1px solid ${zaloQrStatus === 'success' ? '#A7F3D0' : (zaloQrStatus === 'scanned' ? '#FDE68A' : '#BFDBFE')}`, borderRadius: '8px', padding: '10px 14px', width: '100%', boxSizing: 'border-box' }}>
-            <div style={{ fontSize: '12.5px', fontWeight: '800', color: zaloQrStatus === 'success' ? '#065F46' : (zaloQrStatus === 'scanned' ? '#92400E' : '#0369A1') }}>
+          <div style={{ background: zaloQrStatus === 'success' ? '#ECFDF5' : (zaloQrStatus === 'scanned' ? '#FEF3C7' : '#F7F8FA'), border: `1px solid ${zaloQrStatus === 'success' ? '#A7F3D0' : (zaloQrStatus === 'scanned' ? '#FDE68A' : '#CBD5E1')}`, borderRadius: '8px', padding: '10px 14px', width: '100%', boxSizing: 'border-box' }}>
+            <div style={{ fontSize: '12.5px', fontWeight: '800', color: zaloQrStatus === 'success' ? '#065F46' : (zaloQrStatus === 'scanned' ? '#92400E' : '#002855') }}>
               {zaloQrMessage || 'Vui lòng mở app Zalo trên điện thoại để quét mã'}
             </div>
           </div>
@@ -60,7 +60,7 @@ export default function StudioZaloQrModal({
         <div style={{ padding: '12px 20px', background: '#F1F5F9', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button
             onClick={onRetryQr}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0284C7', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
+            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#002855', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
           >
             <i className="fa-solid fa-arrows-rotate" /> Tạo lại mã
           </button>

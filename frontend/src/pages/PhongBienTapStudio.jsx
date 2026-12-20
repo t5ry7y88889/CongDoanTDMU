@@ -19,6 +19,7 @@ import StudioAdminModulesRouter from '../components/admin/studio/StudioAdminModu
 import StudioRestrictedAccess from '../components/admin/studio/StudioRestrictedAccess';
 import useZaloBot from '../components/admin/studio/useZaloBot';
 import useStudioChannels from '../components/admin/studio/useStudioChannels';
+import { useStudioDrafts } from '../hooks/useStudioDrafts';
 import {
   getPublicArticleUrl as buildPublicArticleUrl,
   getDocumentFiles,
@@ -117,9 +118,6 @@ export default function AdminStudio() {
   const [omniChannels, setOmniChannels] = useState({ web: true, fb: true, zalo: true });
 
   // ── Drafts drawer (tự thu gọn trên màn hình <= 1500px để nhường không gian soạn thảo rộng rãi) ──
-  const [draftsOpen, setDraftsOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1520 : false));
-  const [draftsList, setDraftsList] = useState([]);
-  const [draftsLoading, setDraftsLoading] = useState(false);
   const [isStartingNewArticle, setIsStartingNewArticle] = useState(true);
   const navigate = useNavigate();
   const [authModalOpen, setAuthModalOpen] = useState(() => {
@@ -320,33 +318,19 @@ export default function AdminStudio() {
   // ═══════════════════════════════════════════════════════════════════════════
   // DRAFTS
   // ═══════════════════════════════════════════════════════════════════════════
-  const fetchDrafts = useCallback(async () => {
-    try {
-      setDraftsLoading(true);
-      const res = await fetch('/api/articles/drafts');
-      const data = await res.json();
-      if (data.success) setDraftsList(data.data || []);
-    } catch {}
-    finally { setDraftsLoading(false); }
+  const restoreLocalDraft = useCallback((saved) => {
+    setTitle(saved.title || '');
+    setSapo(saved.sapo || '');
+    setBodyHtml(saved.bodyHtml || '');
+    if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
+    if (saved.bodyHtml) editorRef.current?.setData?.(saved.bodyHtml);
   }, []);
 
-  useEffect(() => {
-    if (authChecking || !currentUser) return;
-    const t = setTimeout(() => {
-      fetchDrafts();
-      try {
-        const saved = JSON.parse(localStorage.getItem('tdmu_react_studio_draft') || '{}');
-        if (saved.title || saved.bodyHtml) {
-          setTitle(saved.title || '');
-          setSapo(saved.sapo || '');
-          setBodyHtml(saved.bodyHtml || '');
-          if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
-          if (saved.bodyHtml) editorRef.current?.setData?.(saved.bodyHtml);
-        }
-      } catch { /* ignore invalid local draft */ }
-    }, 0);
-    return () => clearTimeout(t);
-  }, [authChecking, currentUser, fetchDrafts]);
+  const { draftsOpen, setDraftsOpen, draftsList, draftsLoading, fetchDrafts } = useStudioDrafts({
+    authChecking,
+    currentUser,
+    onRestoreLocalDraft: restoreLocalDraft
+  });
 
   // Switch tab in embedded portal instantly with zero reload
   const syncPortalTab = useCallback((tabId) => {
@@ -2068,7 +2052,7 @@ export default function AdminStudio() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
         <div className="text-center text-muted">
-          <i className="fa-solid fa-circle-notch fa-spin fa-2x text-primary mb-2" />
+          <i className="fa-solid fa-circle-notch fa-spin fa-2x  mb-2" />
           <div className="small">Đang xác thực phiên làm việc Cán bộ...</div>
         </div>
       </div>
@@ -2303,7 +2287,7 @@ export default function AdminStudio() {
           </div>
 
           {/* DRAGGABLE RESIZER */}
-          <div onMouseDown={startResize} style={{ width: '6px', background: '#E2E8F0', cursor: 'col-resize', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.background = '#2563EB'} onMouseLeave={e => e.currentTarget.style.background = '#E2E8F0'} title="Kéo để điều chỉnh">
+          <div onMouseDown={startResize} style={{ width: '6px', background: '#E2E8F0', cursor: 'col-resize', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.background = '#002855'} onMouseLeave={e => e.currentTarget.style.background = '#E2E8F0'} title="Kéo để điều chỉnh">
             <div style={{ width: '2px', height: '18px', background: '#94A3B8', borderRadius: '1px' }} />
           </div>
 

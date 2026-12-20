@@ -24,7 +24,7 @@ export default function StudioDraftsDrawer({
       <div style={{ padding: '8px', borderBottom: '1px solid #F1F5F9' }}>
         <button
           onClick={onStartNew}
-          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#EFF6FF' : '#FFF', border: isStartingNewArticle ? '1.5px solid #2563EB' : '1px dashed #CBD5E1', color: isStartingNewArticle ? '#1D4ED8' : '#475569', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#F7F8FA' : '#FFF', border: isStartingNewArticle ? '1.5px solid #002855' : '1px dashed #CBD5E1', color: isStartingNewArticle ? '#002855' : '#475569', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
         >
           <i className="fa-solid fa-plus" /> Tạo Bài Mới (Khởi động)
         </button>
@@ -50,8 +50,8 @@ export default function StudioDraftsDrawer({
               style={{
                 padding: '9px 10px',
                 borderRadius: '6px',
-                background: isActive ? '#EFF6FF' : (isRev ? '#FEF2F2' : 'transparent'),
-                border: isActive ? '1px solid #BFDBFE' : (isRev ? '1px solid #FECACA' : '1px solid transparent'),
+                background: isActive ? '#F7F8FA' : (isRev ? '#FEF2F2' : 'transparent'),
+                border: isActive ? '1px solid #CBD5E1' : (isRev ? '1px solid #FECACA' : '1px solid transparent'),
                 position: 'relative'
               }}
             >
@@ -88,7 +88,7 @@ export default function StudioDraftsDrawer({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                 <span style={{ fontSize: '9px', background: '#E2E8F0', color: '#475569', padding: '1px 4px', borderRadius: '2px' }}>Web</span>
-                {hasFb && <span style={{ fontSize: '9px', background: '#DBEAFE', color: '#1D4ED8', padding: '1px 4px', borderRadius: '2px' }}>FB</span>}
+                {hasFb && <span style={{ fontSize: '9px', background: '#E2E8F0', color: '#002855', padding: '1px 4px', borderRadius: '2px' }}>FB</span>}
                 {hasZalo && <span style={{ fontSize: '9px', background: '#DCFCE7', color: '#15803D', padding: '1px 4px', borderRadius: '2px' }}>Zalo</span>}
               </div>
 
@@ -99,7 +99,7 @@ export default function StudioDraftsDrawer({
                   {isAppr && <span style={{ color: '#15803D', fontWeight: '700' }}>Đã duyệt | </span>}
                   {(() => { try { const dt = new Date(d.updatedAt || d.createdAt); return isNaN(dt) ? 'Bản nháp' : dt.toLocaleDateString('vi-VN'); } catch { return 'Bản nháp'; } })()}
                 </span>
-                <span style={{ background: isActive ? '#BFDBFE' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#002855' : '#475569', fontWeight: '700' }}>#{d.id}</span>
+                <span style={{ background: isActive ? '#CBD5E1' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#002855' : '#475569', fontWeight: '700' }}>#{d.id}</span>
               </div>
             </div>
           );

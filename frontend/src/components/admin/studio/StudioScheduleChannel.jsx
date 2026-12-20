@@ -44,9 +44,9 @@ export default function StudioScheduleChannel({
         <div style={{ background: '#FFF', padding: '20px', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
             <div style={{ fontSize: '14px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-list-check" style={{ color: '#0284C7' }} /> Hàng Đợi Lập Lịch ({schedulesList.length})
+              <i className="fa-solid fa-list-check" style={{ color: '#002855' }} /> Hàng Đợi Lập Lịch ({schedulesList.length})
             </div>
-            <button onClick={onRefreshSchedules} style={{ background: 'none', border: 'none', color: '#0284C7', fontSize: '12px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <button onClick={onRefreshSchedules} style={{ background: 'none', border: 'none', color: '#002855', fontSize: '12px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <i className="fa-solid fa-rotate-right" /> Làm mới
             </button>
           </div>
