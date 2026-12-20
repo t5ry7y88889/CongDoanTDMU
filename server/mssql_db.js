@@ -20,8 +20,21 @@ const sqlConfig = {
 
 let mssqlPool = null;
 let isMssqlConnected = false;
+let mssqlConnecting = false;
+let mssqlRetryTimer = null;
+
+function scheduleMssqlRetry() {
+  if (mssqlRetryTimer || isMssqlConnected) return;
+  mssqlRetryTimer = setTimeout(() => {
+    mssqlRetryTimer = null;
+    if (!isMssqlConnected) initMssqlConnection();
+  }, 15000);
+  if (typeof mssqlRetryTimer.unref === 'function') mssqlRetryTimer.unref();
+}
 
 async function initMssqlConnection() {
+  if (mssqlConnecting || isMssqlConnected) return;
+  mssqlConnecting = true;
   try {
     const sql = require('mssql');
     mssqlPool = await sql.connect(sqlConfig);
@@ -33,6 +46,9 @@ async function initMssqlConnection() {
   } catch (err) {
     isMssqlConnected = false;
     console.log(`🟡 Operating in JSON DB Fallback mode: ${err.message}`);
+    scheduleMssqlRetry();
+  } finally {
+    mssqlConnecting = false;
   }
 }
 
@@ -524,6 +540,128 @@ async function getDocumentsFromDb(category = 'all', search = '', hieu_luc = 'all
     list = list.filter(d => (d.so_hieu || '').toLowerCase().includes(q) || (d.tieu_de || '').toLowerCase().includes(q));
   }
   return list;
+}
+
+async function getDocumentByIdFromDb(id) {
+  const numericId = parseInt(id, 10);
+  if (!Number.isFinite(numericId)) return null;
+  if (isMssqlConnected && mssqlPool) {
+    const sql = require('mssql');
+    const result = await mssqlPool.request()
+      .input('id', sql.Int, numericId)
+      .query(`
+        SELECT TOP 1
+          DocumentId AS id,
+          SoHieuVanBan AS so_hieu,
+          TenVanBan AS tieu_de,
+          LoaiVanBan AS loai_van_ban,
+          CASE 
+            WHEN LoaiVanBan = 'tuyentruyen' THEN N'Công văn tuyên truyền'
+            WHEN LoaiVanBan = 'kehoach' THEN N'Kế hoạch hoạt động'
+            WHEN LoaiVanBan = 'luat' THEN N'Văn bản luật'
+            WHEN LoaiVanBan = 'quyetdinh' THEN N'Quyết định'
+            ELSE LoaiVanBan
+          END AS loai_van_ban_ten,
+          CoQuanBanHanh AS co_quan_ban_hanh,
+          CONVERT(VARCHAR(10), NgayBanHanh, 120) AS ngay_ban_hanh,
+          NguoiKy AS nguoi_ky,
+          TepDinhKem AS file_url,
+          DungLuong AS dung_luong,
+          LuotTai AS luot_tai,
+          COALESCE(HieuLuc, 'con_hieu_luc') AS hieu_luc
+        FROM dbo.DOCUMENTS
+        WHERE DocumentId = @id
+      `);
+    return result.recordset[0] || null;
+  }
+  const db = loadDB();
+  return (db.documents || []).find(d => d.id === numericId || d.MaVanBan === numericId) || null;
+}
+
+async function insertDocumentToDb(data) {
+  if (!(isMssqlConnected && mssqlPool)) return null;
+  const sql = require('mssql');
+  const req = mssqlPool.request();
+  req.input('maNguoiDang', sql.Int, data.authorId || null);
+  req.input('soHieu', sql.NVarChar(100), data.so_hieu);
+  req.input('tenVanBan', sql.NVarChar(500), data.tieu_de);
+  req.input('loaiVanBan', sql.VarChar(50), data.loai_van_ban || 'tuyentruyen');
+  req.input('coQuan', sql.NVarChar(255), data.co_quan_ban_hanh || 'Ban Thường Vụ Công Đoàn TDMU');
+  req.input('ngayBanHanh', sql.Date, data.ngay_ban_hanh || new Date().toISOString().split('T')[0]);
+  req.input('nguoiKy', sql.NVarChar(200), data.nguoi_ky || 'Đại Diện Ban Chấp Hành Công Đoàn');
+  req.input('tepDinhKem', sql.NVarChar(500), data.file_url || '');
+  req.input('dungLuong', sql.VarChar(50), data.dung_luong || '1.5 MB');
+  req.input('hieuLuc', sql.VarChar(50), data.hieu_luc || 'con_hieu_luc');
+
+  const res = await req.query(`
+    INSERT INTO dbo.DOCUMENTS (
+      MaNguoiDang, SoHieuVanBan, TenVanBan, LoaiVanBan, CoQuanBanHanh,
+      NgayBanHanh, NguoiKy, TepDinhKem, DungLuong, LuotTai, NgayDang, HieuLuc
+    )
+    OUTPUT INSERTED.DocumentId AS id
+    VALUES (
+      @maNguoiDang, @soHieu, @tenVanBan, @loaiVanBan, @coQuan,
+      @ngayBanHanh, @nguoiKy, @tepDinhKem, @dungLuong, 0, SYSDATETIME(), @hieuLuc
+    )
+  `);
+  const insertedId = res.recordset[0]?.id;
+  return insertedId ? await getDocumentByIdFromDb(insertedId) : null;
+}
+
+async function updateDocumentInDb(id, data) {
+  if (!(isMssqlConnected && mssqlPool)) return null;
+  const numericId = parseInt(id, 10);
+  const existing = await getDocumentByIdFromDb(numericId);
+  if (!existing) return null;
+
+  const sql = require('mssql');
+  const req = mssqlPool.request();
+  req.input('id', sql.Int, numericId);
+  req.input('soHieu', sql.NVarChar(100), data.so_hieu || existing.so_hieu);
+  req.input('tenVanBan', sql.NVarChar(500), data.tieu_de || existing.tieu_de);
+  req.input('loaiVanBan', sql.VarChar(50), data.loai_van_ban || existing.loai_van_ban);
+  req.input('coQuan', sql.NVarChar(255), data.co_quan_ban_hanh || existing.co_quan_ban_hanh);
+  req.input('ngayBanHanh', sql.Date, data.ngay_ban_hanh || existing.ngay_ban_hanh);
+  req.input('nguoiKy', sql.NVarChar(200), data.nguoi_ky || existing.nguoi_ky);
+  req.input('tepDinhKem', sql.NVarChar(500), data.file_url !== undefined ? data.file_url : existing.file_url);
+  req.input('dungLuong', sql.VarChar(50), data.dung_luong || existing.dung_luong);
+  req.input('hieuLuc', sql.VarChar(50), data.hieu_luc || existing.hieu_luc);
+
+  await req.query(`
+    UPDATE dbo.DOCUMENTS
+    SET
+      SoHieuVanBan = @soHieu,
+      TenVanBan = @tenVanBan,
+      LoaiVanBan = @loaiVanBan,
+      CoQuanBanHanh = @coQuan,
+      NgayBanHanh = @ngayBanHanh,
+      NguoiKy = @nguoiKy,
+      TepDinhKem = @tepDinhKem,
+      DungLuong = @dungLuong,
+      HieuLuc = @hieuLuc
+    WHERE DocumentId = @id
+  `);
+  return await getDocumentByIdFromDb(numericId);
+}
+
+async function deleteDocumentFromDb(id) {
+  if (!(isMssqlConnected && mssqlPool)) return false;
+  const numericId = parseInt(id, 10);
+  const sql = require('mssql');
+  const res = await mssqlPool.request()
+    .input('id', sql.Int, numericId)
+    .query('DELETE FROM dbo.DOCUMENTS WHERE DocumentId = @id');
+  return (res.rowsAffected?.[0] || 0) > 0;
+}
+
+async function incrementDocumentDownloadInDb(id) {
+  if (!(isMssqlConnected && mssqlPool)) return false;
+  const numericId = parseInt(id, 10);
+  const sql = require('mssql');
+  const res = await mssqlPool.request()
+    .input('id', sql.Int, numericId)
+    .query('UPDATE dbo.DOCUMENTS SET LuotTai = COALESCE(LuotTai, 0) + 1 WHERE DocumentId = @id');
+  return (res.rowsAffected?.[0] || 0) > 0;
 }
 
 // =========================================================================
@@ -1646,6 +1784,35 @@ async function getTemplatesFromDb(category = 'all', search = '') {
   return list;
 }
 
+async function getTemplateByIdFromDb(id) {
+  const numericId = parseInt(id, 10);
+  if (!Number.isFinite(numericId)) return null;
+  if (isMssqlConnected && mssqlPool) {
+    const sql = require('mssql');
+    const res = await mssqlPool.request()
+      .input('id', sql.Int, numericId)
+      .query(`
+        SELECT TOP 1
+          TemplateId AS id,
+          MaHieu AS code,
+          TenBieuMau AS title,
+          ChuyenMuc AS category,
+          COALESCE(TenChuyenMuc, N'Biểu Mẫu Nghiệp Vụ') AS categoryName,
+          MoTa AS description,
+          DinhDang AS file_type,
+          DungLuong AS file_size,
+          DuongDanFile AS file_url,
+          LuotTai AS downloads_count,
+          CONVERT(VARCHAR(19), NgayTao, 120) AS created_at
+        FROM dbo.TEMPLATES
+        WHERE TemplateId = @id AND TrangThai = 1
+      `);
+    return res.recordset[0] || null;
+  }
+  const db = loadDB();
+  return (db.templates || []).find(t => t.id === numericId) || null;
+}
+
 async function insertTemplateToDb(data) {
   if (isMssqlConnected && mssqlPool) {
     try {
@@ -2740,6 +2907,11 @@ module.exports = {
   insertCommentToDb,
   deleteCommentFromDb,
   getDocumentsFromDb,
+  getDocumentByIdFromDb,
+  insertDocumentToDb,
+  updateDocumentInDb,
+  deleteDocumentFromDb,
+  incrementDocumentDownloadInDb,
   getCategoriesFromDb,
   getOrgDataFromDb,
   insertCadreToDb,
@@ -2773,6 +2945,7 @@ module.exports = {
   deleteBookmarkFromDb,
   getUserActivityFromDb,
   getTemplatesFromDb,
+  getTemplateByIdFromDb,
   insertTemplateToDb,
   deleteTemplateFromDb,
   incrementTemplateDownloadInDb,

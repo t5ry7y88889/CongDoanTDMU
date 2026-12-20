@@ -3,7 +3,15 @@ const router = express.Router();
 const path = require('path');
 const fs = require('fs');
 const { loadDB, saveDB } = require('../db');
-const { getDocumentsFromDb } = require('../mssql_db');
+const {
+  isMssqlConnected,
+  getDocumentsFromDb,
+  getDocumentByIdFromDb,
+  insertDocumentToDb,
+  updateDocumentInDb,
+  deleteDocumentFromDb,
+  incrementDocumentDownloadInDb
+} = require('../mssql_db');
 const { requireStaff } = require('../middleware/auth.middleware');
 const {
   validateAndDecodeDocumentBase64,
@@ -129,17 +137,23 @@ router.get('/demo-tinbaiviet', (req, res) => {
   }
 });
 
-router.get('/:id', (req, res) => {
-  const db = loadDB();
-  const id = parseInt(req.params.id);
-  const doc = (db.documents || []).find(d => d.id === id || d.MaVanBan === id);
-  if (!doc) {
-    return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản!' });
+router.get('/:id', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).json({ success: false, error: 'ID văn bản không hợp lệ!' });
   }
-  res.json({ success: true, data: doc });
+  try {
+    const doc = await getDocumentByIdFromDb(id);
+    if (!doc) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản!' });
+    }
+    return res.json({ success: true, data: doc });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
 });
 
-router.post('/', requireStaff, (req, res) => {
+router.post('/', requireStaff, async (req, res) => {
   const {
     so_hieu,
     tieu_de,
@@ -160,7 +174,7 @@ router.post('/', requireStaff, (req, res) => {
 
   const db = loadDB();
   db.documents = db.documents || [];
-  const nextId = db.documents.length > 0 ? Math.max(...db.documents.map(d => parseInt(d.id) || 0)) + 1 : 1;
+  const nextId = db.documents.length > 0 ? Math.max(...db.documents.map(d => parseInt(d.id, 10) || 0)) + 1 : 1;
 
   let savedFileUrl = `uploads/documents/van_ban_${nextId}.pdf`;
   let calculatedSize = dung_luong || '1.5 MB';
@@ -170,7 +184,7 @@ router.post('/', requireStaff, (req, res) => {
     if (!result.ok) {
       return res.status(result.status).json({ success: false, error: result.error });
     }
-    const safeName = `VB_${nextId}_${result.safeBaseName}${result.ext}`;
+    const safeName = `VB_${Date.now()}_${result.safeBaseName}${result.ext}`;
     const uploadDir1 = path.join(__dirname, '../../public/uploads/documents');
     if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
     fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
@@ -189,27 +203,44 @@ router.post('/', requireStaff, (req, res) => {
     savedFileUrl = file_url.trim().replace(/^\/+/, '');
   }
 
+  const payload = {
+    authorId: req.user?.id || null,
+    so_hieu: so_hieu.trim(),
+    tieu_de: tieu_de.trim(),
+    loai_van_ban: loai_van_ban || 'tuyentruyen',
+    loai_van_ban_ten: categoryNames[loai_van_ban] || 'Công văn tuyên truyền',
+    co_quan_ban_hanh: (co_quan_ban_hanh || 'Ban Thường Vụ Công Đoàn TDMU').trim(),
+    ngay_ban_hanh: ngay_ban_hanh || new Date().toISOString().split('T')[0],
+    nguoi_ky: (nguoi_ky || 'Đại Diện Ban Chấp Hành Công Đoàn').trim(),
+    hieu_luc: hieu_luc || 'con_hieu_luc',
+    file_url: savedFileUrl,
+    dung_luong: calculatedSize
+  };
+
+  if (isMssqlConnected()) {
+    try {
+      const inserted = await insertDocumentToDb(payload);
+      if (!inserted) {
+        return res.status(500).json({ success: false, error: 'Không thể lưu văn bản vào SQL Server.' });
+      }
+      return res.status(201).json({ success: true, message: 'Đã đăng tải văn bản chỉ đạo thành công!', data: inserted });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
   const newDoc = {
     id: nextId,
     MaVanBan: nextId,
-    so_hieu: so_hieu.trim(),
-    SoHieuVanBan: so_hieu.trim(),
-    tieu_de: tieu_de.trim(),
-    TenVanBan: tieu_de.trim(),
-    loai_van_ban: loai_van_ban || 'tuyentruyen',
-    LoaiVanBan: loai_van_ban || 'tuyentruyen',
-    loai_van_ban_ten: categoryNames[loai_van_ban] || 'Công văn tuyên truyền',
-    co_quan_ban_hanh: (co_quan_ban_hanh || 'Ban Thường Vụ Công Đoàn TDMU').trim(),
-    CoQuanBanHanh: (co_quan_ban_hanh || 'Ban Thường Vụ Công Đoàn TDMU').trim(),
-    ngay_ban_hanh: ngay_ban_hanh || new Date().toISOString().split('T')[0],
-    NgayBanHanh: ngay_ban_hanh || new Date().toISOString().split('T')[0],
-    nguoi_ky: (nguoi_ky || 'Đại Diện Ban Chấp Hành Công Đoàn').trim(),
-    NguoiKy: (nguoi_ky || 'Đại Diện Ban Chấp Hành Công Đoàn').trim(),
-    hieu_luc: hieu_luc || 'con_hieu_luc', // con_hieu_luc | het_hieu_luc
-    file_url: savedFileUrl,
-    FileUrl: savedFileUrl,
-    dung_luong: calculatedSize,
-    DungLuong: calculatedSize,
+    ...payload,
+    SoHieuVanBan: payload.so_hieu,
+    TenVanBan: payload.tieu_de,
+    LoaiVanBan: payload.loai_van_ban,
+    CoQuanBanHanh: payload.co_quan_ban_hanh,
+    NgayBanHanh: payload.ngay_ban_hanh,
+    NguoiKy: payload.nguoi_ky,
+    FileUrl: payload.file_url,
+    DungLuong: payload.dung_luong,
     luot_tai: 0,
     LuotTai: 0,
     created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
@@ -217,18 +248,13 @@ router.post('/', requireStaff, (req, res) => {
 
   db.documents.unshift(newDoc);
   saveDB(db);
-
-  res.json({ success: true, message: 'Đã đăng tải văn bản chỉ đạo thành công!', data: newDoc });
+  return res.status(201).json({ success: true, message: 'Đã đăng tải văn bản chỉ đạo thành công!', data: newDoc });
 });
 
-router.put('/:id', requireStaff, (req, res) => {
-  const db = loadDB();
-  db.documents = db.documents || [];
-  const id = parseInt(req.params.id);
-  const idx = db.documents.findIndex(d => d.id === id || d.MaVanBan === id);
-
-  if (idx === -1) {
-    return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản cần chỉnh sửa!' });
+router.put('/:id', requireStaff, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).json({ success: false, error: 'ID văn bản không hợp lệ!' });
   }
 
   const {
@@ -245,24 +271,21 @@ router.put('/:id', requireStaff, (req, res) => {
     fileName
   } = req.body;
 
+  const updates = {};
   if (fileBase64 && fileName) {
     const result = validateAndDecodeDocumentBase64(fileBase64, fileName);
     if (!result.ok) {
       return res.status(result.status).json({ success: false, error: result.error });
     }
-    const safeName = `VB_${id}_${result.safeBaseName}${result.ext}`;
+    const safeName = `VB_${id}_${Date.now()}_${result.safeBaseName}${result.ext}`;
     const uploadDir1 = path.join(__dirname, '../../public/uploads/documents');
     if (!fs.existsSync(uploadDir1)) fs.mkdirSync(uploadDir1, { recursive: true });
     fs.writeFileSync(path.join(uploadDir1, safeName), result.buffer);
 
-    const relUrl = `uploads/documents/${safeName}`;
-    db.documents[idx].file_url = relUrl;
-    db.documents[idx].FileUrl = relUrl;
-    const calcSize = (result.buffer.length / 1024 > 1024)
+    updates.file_url = `uploads/documents/${safeName}`;
+    updates.dung_luong = (result.buffer.length / 1024 > 1024)
       ? (result.buffer.length / (1024 * 1024)).toFixed(1) + ' MB'
       : (result.buffer.length / 1024).toFixed(1) + ' KB';
-    db.documents[idx].dung_luong = calcSize;
-    db.documents[idx].DungLuong = calcSize;
   } else if (file_url) {
     if (!isValidManualDocUrl(file_url)) {
       return res.status(400).json({
@@ -270,52 +293,75 @@ router.put('/:id', requireStaff, (req, res) => {
         error: 'Đường dẫn file_url không hợp lệ. Chỉ chấp nhận tệp nội bộ dưới /uploads/documents/.'
       });
     }
-    const cleanUrl = file_url.trim().replace(/^\/+/, '');
-    db.documents[idx].file_url = cleanUrl;
-    db.documents[idx].FileUrl = cleanUrl;
+    updates.file_url = file_url.trim().replace(/^\/+/, '');
   }
 
-  if (so_hieu) {
-    db.documents[idx].so_hieu = so_hieu.trim();
-    db.documents[idx].SoHieuVanBan = so_hieu.trim();
-  }
-  if (tieu_de) {
-    db.documents[idx].tieu_de = tieu_de.trim();
-    db.documents[idx].TenVanBan = tieu_de.trim();
-  }
-  if (loai_van_ban) {
-    db.documents[idx].loai_van_ban = loai_van_ban;
-    db.documents[idx].LoaiVanBan = loai_van_ban;
-    db.documents[idx].loai_van_ban_ten = categoryNames[loai_van_ban] || loai_van_ban;
-  }
-  if (co_quan_ban_hanh) {
-    db.documents[idx].co_quan_ban_hanh = co_quan_ban_hanh.trim();
-    db.documents[idx].CoQuanBanHanh = co_quan_ban_hanh.trim();
-  }
-  if (ngay_ban_hanh) {
-    db.documents[idx].ngay_ban_hanh = ngay_ban_hanh;
-    db.documents[idx].NgayBanHanh = ngay_ban_hanh;
-  }
-  if (nguoi_ky) {
-    db.documents[idx].nguoi_ky = nguoi_ky.trim();
-    db.documents[idx].NguoiKy = nguoi_ky.trim();
-  }
-  if (hieu_luc) {
-    db.documents[idx].hieu_luc = hieu_luc;
-  }
-  if (dung_luong && !(fileBase64 && fileName)) {
-    db.documents[idx].dung_luong = dung_luong;
-    db.documents[idx].DungLuong = dung_luong;
+  if (so_hieu) updates.so_hieu = so_hieu.trim();
+  if (tieu_de) updates.tieu_de = tieu_de.trim();
+  if (loai_van_ban) updates.loai_van_ban = loai_van_ban;
+  if (co_quan_ban_hanh) updates.co_quan_ban_hanh = co_quan_ban_hanh.trim();
+  if (ngay_ban_hanh) updates.ngay_ban_hanh = ngay_ban_hanh;
+  if (nguoi_ky) updates.nguoi_ky = nguoi_ky.trim();
+  if (hieu_luc) updates.hieu_luc = hieu_luc;
+  if (dung_luong && !(fileBase64 && fileName)) updates.dung_luong = dung_luong;
+
+  if (isMssqlConnected()) {
+    try {
+      const updated = await updateDocumentInDb(id, updates);
+      if (!updated) {
+        return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản cần chỉnh sửa!' });
+      }
+      return res.json({ success: true, message: 'Đã cập nhật văn bản thành công!', data: updated });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
   }
 
-  saveDB(db);
-  res.json({ success: true, message: 'Đã cập nhật văn bản thành công!', data: db.documents[idx] });
-});
-
-router.delete('/:id', requireStaff, (req, res) => {
   const db = loadDB();
   db.documents = db.documents || [];
-  const id = parseInt(req.params.id);
+  const idx = db.documents.findIndex(d => d.id === id || d.MaVanBan === id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản cần chỉnh sửa!' });
+  }
+  const target = db.documents[idx];
+  if (updates.file_url !== undefined) { target.file_url = updates.file_url; target.FileUrl = updates.file_url; }
+  if (updates.dung_luong !== undefined) { target.dung_luong = updates.dung_luong; target.DungLuong = updates.dung_luong; }
+  if (updates.so_hieu) { target.so_hieu = updates.so_hieu; target.SoHieuVanBan = updates.so_hieu; }
+  if (updates.tieu_de) { target.tieu_de = updates.tieu_de; target.TenVanBan = updates.tieu_de; }
+  if (updates.loai_van_ban) {
+    target.loai_van_ban = updates.loai_van_ban;
+    target.LoaiVanBan = updates.loai_van_ban;
+    target.loai_van_ban_ten = categoryNames[updates.loai_van_ban] || updates.loai_van_ban;
+  }
+  if (updates.co_quan_ban_hanh) { target.co_quan_ban_hanh = updates.co_quan_ban_hanh; target.CoQuanBanHanh = updates.co_quan_ban_hanh; }
+  if (updates.ngay_ban_hanh) { target.ngay_ban_hanh = updates.ngay_ban_hanh; target.NgayBanHanh = updates.ngay_ban_hanh; }
+  if (updates.nguoi_ky) { target.nguoi_ky = updates.nguoi_ky; target.NguoiKy = updates.nguoi_ky; }
+  if (updates.hieu_luc) target.hieu_luc = updates.hieu_luc;
+
+  saveDB(db);
+  return res.json({ success: true, message: 'Đã cập nhật văn bản thành công!', data: target });
+});
+
+router.delete('/:id', requireStaff, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).json({ success: false, error: 'ID văn bản không hợp lệ!' });
+  }
+
+  if (isMssqlConnected()) {
+    try {
+      const deleted = await deleteDocumentFromDb(id);
+      if (!deleted) {
+        return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản!' });
+      }
+      return res.json({ success: true, message: 'Đã xóa văn bản thành công!' });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
+  const db = loadDB();
+  db.documents = db.documents || [];
   const idx = db.documents.findIndex(d => d.id === id || d.MaVanBan === id);
   if (idx === -1) {
     return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản!' });
@@ -323,15 +369,22 @@ router.delete('/:id', requireStaff, (req, res) => {
 
   const deleted = db.documents.splice(idx, 1)[0];
   saveDB(db);
-  res.json({ success: true, message: 'Đã xóa văn bản thành công!', data: deleted });
+  return res.json({ success: true, message: 'Đã xóa văn bản thành công!', data: deleted });
 });
 
 // Download endpoint with download counter increment
-router.get('/download/:id', (req, res) => {
-  const db = loadDB();
-  db.documents = db.documents || [];
-  const id = parseInt(req.params.id);
-  const doc = db.documents.find(d => d.id === id || d.MaVanBan === id);
+router.get('/download/:id', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).send('ID văn bản không hợp lệ.');
+  }
+
+  let doc = null;
+  try {
+    doc = await getDocumentByIdFromDb(id);
+  } catch (err) {
+    return res.status(500).send(err.message);
+  }
 
   if (!doc) {
     return res.status(404).send('Không tìm thấy văn bản.');
@@ -344,10 +397,21 @@ router.get('/download/:id', (req, res) => {
     return res.status(404).send('Tệp văn bản gốc chưa được tải lên hoặc không tồn tại trên hệ thống lưu trữ.');
   }
 
-  // Increment download counter only after verifying file exists
-  doc.luot_tai = (doc.luot_tai || 0) + 1;
-  doc.LuotTai = doc.luot_tai;
-  saveDB(db);
+  if (isMssqlConnected()) {
+    try {
+      await incrementDocumentDownloadInDb(id);
+    } catch (err) {
+      console.error('MSSQL Increment Document Download Error:', err.message);
+    }
+  } else {
+    const db = loadDB();
+    const localDoc = (db.documents || []).find(d => d.id === id || d.MaVanBan === id);
+    if (localDoc) {
+      localDoc.luot_tai = (localDoc.luot_tai || 0) + 1;
+      localDoc.LuotTai = localDoc.luot_tai;
+      saveDB(db);
+    }
+  }
 
   const downloadName = path.basename(filePath);
   const ext = path.extname(filePath).toLowerCase();

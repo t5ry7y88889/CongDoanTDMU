@@ -5,7 +5,9 @@ const fs = require('fs');
 const { requireStaff } = require('../middleware/auth.middleware');
 const { loadDB, saveDB } = require('../db');
 const {
+  isMssqlConnected,
   getTemplatesFromDb,
+  getTemplateByIdFromDb,
   insertTemplateToDb,
   deleteTemplateFromDb,
   incrementTemplateDownloadInDb
@@ -103,28 +105,30 @@ router.post('/', requireStaff, async (req, res) => {
     created_at: new Date().toISOString()
   };
 
-  try {
+  if (isMssqlConnected()) {
     const inserted = await insertTemplateToDb(newTemplate);
-    if (inserted && inserted.id) {
-      newTemplate.id = inserted.id;
+    if (!inserted || !inserted.id) {
+      return res.status(500).json({ success: false, error: 'Không thể lưu biểu mẫu vào SQL Server.' });
     }
-  } catch (e) {
-    console.error('Error inserting template into MSSQL:', e.message);
+    newTemplate.id = inserted.id;
+    return res.status(201).json({ success: true, message: 'Đã thêm biểu mẫu mới thành công!', data: newTemplate });
   }
 
   db.templates.push(newTemplate);
   saveDB(db);
 
-  res.json({ success: true, message: 'Đã thêm biểu mẫu mới thành công!', data: newTemplate });
+  res.status(201).json({ success: true, message: 'Đã thêm biểu mẫu mới thành công!', data: newTemplate });
 });
 
 // 4. DELETE /api/templates/:id
 router.delete('/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  try {
-    await deleteTemplateFromDb(id);
-  } catch (e) {
-    console.error('Error deleting template from MSSQL:', e.message);
+  if (isMssqlConnected()) {
+    const deleted = await deleteTemplateFromDb(id);
+    if (!deleted) {
+      return res.status(500).json({ success: false, error: 'Không thể xóa biểu mẫu trên SQL Server.' });
+    }
+    return res.json({ success: true, message: 'Đã xóa biểu mẫu thành công!' });
   }
 
   const db = loadDB();
@@ -142,9 +146,7 @@ router.delete('/:id', requireStaff, async (req, res) => {
 // 5. GET /api/templates/download/:id (Increments count and sends file safely)
 router.get('/download/:id', async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const db = loadDB();
-  db.templates = db.templates || [];
-  const template = db.templates.find(t => t.id === id);
+  const template = await getTemplateByIdFromDb(id);
 
   const localPath = template ? resolveSafePublicFile(template.file_url, 'uploads') : null;
   if (!localPath || !fs.existsSync(localPath)) {
@@ -154,14 +156,16 @@ router.get('/download/:id', async (req, res) => {
     });
   }
 
-  try {
+  if (isMssqlConnected()) {
     await incrementTemplateDownloadInDb(id);
-  } catch (e) {
-    console.error('Error incrementing download in MSSQL:', e.message);
+  } else {
+    const db = loadDB();
+    const localTpl = (db.templates || []).find(t => t.id === id);
+    if (localTpl) {
+      localTpl.downloads_count = (localTpl.downloads_count || 0) + 1;
+      saveDB(db);
+    }
   }
-
-  template.downloads_count = (template.downloads_count || 0) + 1;
-  saveDB(db);
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.download(localPath, path.basename(localPath));

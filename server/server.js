@@ -174,7 +174,7 @@ app.get('*', (req, res, next) => {
   }
   if (!fs.existsSync(spaHtml)) {
     return res.status(503).type('html').send(
-      '<!doctype html><meta charset="utf-8"><title>Công đoàn TDMU — Chưa build giao diện</title>' +
+      '<!doctype html><meta charset="utf-8"><title>Công đoàn TDMU - Chưa build giao diện</title>' +
       '<body style="font-family:system-ui,sans-serif;max-width:580px;margin:60px auto;padding:24px;color:#0F172A">' +
       '<h2>Chưa biên dịch giao diện React (`frontend/dist`)</h2>' +
       '<p>Chạy lệnh sau tại thư mục gốc dự án rồi tải lại trang:</p>' +
