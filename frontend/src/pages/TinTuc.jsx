@@ -237,7 +237,7 @@ const TinTuc = () => {
                       alt={a.title}
                       width="360"
                       height="225"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                       onError={(e) => {
                         e.target.onerror = null;

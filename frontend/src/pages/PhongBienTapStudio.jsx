@@ -130,6 +130,20 @@ export default function AdminStudio() {
   const [authChecking, setAuthChecking] = useState(true);
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
 
+  const restoreLocalDraft = useCallback((saved) => {
+    setTitle(saved.title || '');
+    setSapo(saved.sapo || '');
+    setBodyHtml(saved.bodyHtml || '');
+    if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
+    if (saved.bodyHtml) editorRef.current?.setData?.(saved.bodyHtml);
+  }, []);
+
+  const { draftsOpen, setDraftsOpen, draftsList, draftsLoading, fetchDrafts } = useStudioDrafts({
+    authChecking,
+    currentUser,
+    onRestoreLocalDraft: restoreLocalDraft
+  });
+
   useEffect(() => {
     let cancelled = false;
     const token = getStoredToken();
@@ -316,21 +330,8 @@ export default function AdminStudio() {
   }, []);
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // DRAFTS
+  // DRAFTS (hook initialized above activeDossier to avoid TDZ)
   // ═══════════════════════════════════════════════════════════════════════════
-  const restoreLocalDraft = useCallback((saved) => {
-    setTitle(saved.title || '');
-    setSapo(saved.sapo || '');
-    setBodyHtml(saved.bodyHtml || '');
-    if (saved.activeArticleId) setActiveArticleId(saved.activeArticleId);
-    if (saved.bodyHtml) editorRef.current?.setData?.(saved.bodyHtml);
-  }, []);
-
-  const { draftsOpen, setDraftsOpen, draftsList, draftsLoading, fetchDrafts } = useStudioDrafts({
-    authChecking,
-    currentUser,
-    onRestoreLocalDraft: restoreLocalDraft
-  });
 
   // Switch tab in embedded portal instantly with zero reload
   const syncPortalTab = useCallback((tabId) => {
