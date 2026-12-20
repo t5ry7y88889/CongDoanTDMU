@@ -384,9 +384,7 @@ textarea:focus-visible,
   margin-bottom: 24px;
 }
 
-/* Identity Motif: The TDMU Gazette Rule (36px Emblem Gold + Navy hairline) */
-.tieudelon,
-.tieudelon-section {
+.tieudelon {
   font-family: var(--font-editorial);
   font-size: 17px;
   font-weight: 700;
@@ -402,8 +400,7 @@ textarea:focus-visible,
   letter-spacing: 0.01em;
 }
 
-.tieudelon::after,
-.tieudelon-section::after {
+.tieudelon::after {
   content: '';
   position: absolute;
   left: 0;
@@ -424,97 +421,6 @@ textarea:focus-visible,
 
 .tieudelon a:hover {
   text-decoration: underline;
-}
-
-/* 4. Editorial News Feed & Cards */
-.new_item {
-  margin-bottom: 22px;
-}
-
-.new_item_title {
-  font-family: var(--font-editorial);
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.45;
-  margin-bottom: 8px;
-}
-
-.new_item_title a {
-  color: var(--tdmu-navy);
-  text-decoration: none;
-}
-
-.new_item_title a:hover {
-  text-decoration: underline;
-}
-
-.new_item_img {
-  width: 100%;
-  height: 175px;
-  object-fit: cover;
-  border-radius: var(--radius-control);
-  margin-bottom: 10px;
-  border: 1px solid var(--border-subtle);
-}
-
-.new_item_time {
-  font-size: 12px;
-  color: var(--text-muted);
-  display: block;
-  margin-bottom: 6px;
-}
-
-.new_item_desc {
-  font-size: 13.5px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.news-hero-headline {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-
-.hero-img-wrap {
-  position: relative;
-  overflow: hidden;
-  height: 340px;
-}
-
-.hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.magazine-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  transition: border-color 0.15s ease;
-}
-
-.magazine-card:hover {
-  border-color: var(--tdmu-navy);
-}
-
-.magazine-thumb-wrap {
-  position: relative;
-  height: 190px;
-  overflow: hidden;
-}
-
-.magazine-thumb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* 5. Structured Filter Tabs (No Pill Spam) */
@@ -603,7 +509,7 @@ textarea:focus-visible,
 }
 
 .list-group-tdmu .list-group-item:hover {
-  background-color: #EFF6FF;
+  background-color: #F1F5F9;
   color: var(--tdmu-navy);
 }
 
@@ -613,69 +519,6 @@ textarea:focus-visible,
   border-bottom: 1px solid var(--border-subtle);
   padding: 28px 0;
   margin-top: 28px;
-}
-
-.list-group-vb {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.list-group-vb-item {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  padding: 11px 16px;
-  text-decoration: none;
-  font-size: 13.5px;
-  color: var(--text-primary);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.list-group-vb-item:hover {
-  background: var(--bg-subtle);
-  border-color: var(--tdmu-navy);
-  color: var(--tdmu-navy);
-}
-
-.notice-quick-box {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  padding: 16px;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-/* 7. Article Detail Page Typography */
-.article-main-container {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  padding: 32px 40px;
-  margin-bottom: 28px;
-}
-
-.article-headline {
-  font-family: var(--font-editorial);
-  font-size: clamp(21px, 2.3vw, 27px);
-  font-weight: 700;
-  color: var(--tdmu-navy);
-  line-height: 1.38;
-  margin-bottom: 16px;
-}
-
-.article-meta-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 14px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 13px;
-  color: var(--text-muted);
-  flex-wrap: wrap;
-  gap: 12px;
 }
 
 .article-lead,
@@ -698,47 +541,7 @@ p.sapo {
   margin-bottom: 18px;
 }
 
-.audio-narration-card {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  padding: 12px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 22px;
-}
-
-.reaction-pill {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-control);
-  padding: 6px 13px;
-  min-height: 36px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.reaction-pill:hover {
-  background: #EFF6FF;
-  border-color: var(--tdmu-navy);
-  color: var(--tdmu-navy);
-}
-
-.reaction-pill.liked {
-  background: #FEF2F2;
-  border-color: #FECACA;
-  color: #B91C1C;
-}
-
-blockquote,
-.editorial-quote {
+blockquote {
   margin: 22px 0;
   padding: 14px 20px;
   background: var(--bg-subtle);
@@ -751,7 +554,6 @@ blockquote,
   line-height: 1.7;
 }
 
-.journalism-figure,
 .article-content figure,
 .reader-article-body figure,
 .ck-content figure {
@@ -760,16 +562,10 @@ blockquote,
   text-align: center;
 }
 
-.journalism-figure:empty,
-.journalism-figure:not(:has(img)) {
-  display: none;
-}
-
 .article-content img,
 .article-lead img,
 .reader-article-body img,
-.ck-content img,
-.journalism-figure img {
+.ck-content img {
   max-width: 100%;
   height: auto;
   max-height: 480px;
@@ -781,8 +577,7 @@ blockquote,
 
 .article-content figcaption,
 .reader-article-body figcaption,
-.ck-content figcaption,
-.journalism-figure figcaption {
+.ck-content figcaption {
   font-size: 13px;
   color: var(--text-muted);
   font-style: italic;
@@ -842,21 +637,15 @@ blockquote,
 }
 
 .tag-vice-president {
-  background: #EFF6FF;
+  background: #F1F5F9;
   color: #002855;
-  border: 1px solid #BFDBFE;
+  border: 1px solid #CBD5E1;
 }
 
 .tag-executive {
   background: #F0FDF4;
   color: #15803D;
   border: 1px solid #BBF7D0;
-}
-
-.tag-inspector {
-  background: #FFFBEB;
-  color: #B45309;
-  border: 1px solid #FDE68A;
 }
 
 .profile-modal-header {
@@ -935,7 +724,7 @@ blockquote,
 }
 
 .btn-auth-back:hover {
-  background: #EFF6FF;
+  background: #F1F5F9;
   border-color: var(--tdmu-navy);
 }
 
@@ -1175,151 +964,6 @@ blockquote,
   background: var(--bg-card);
 }
 
-/* 10. Pagination & AI Diff Utilities */
-.tdmu-pagination-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border-subtle);
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.tdmu-pagination-wrapper.empty {
-  justify-content: center;
-  padding: 16px;
-  color: var(--text-muted);
-}
-
-.tdmu-pagination-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.tdmu-pagination-info {
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
-.tdmu-pagination-info strong {
-  color: var(--text-primary);
-}
-
-.tdmu-pagination-size-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tdmu-size-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.tdmu-page-size-select {
-  padding: 5px 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--tdmu-navy);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-control);
-  background-color: var(--bg-card);
-}
-
-.tdmu-pagination-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-}
-
-.tdmu-page-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  text-decoration: none;
-}
-
-.tdmu-page-btn:hover:not(.disabled):not(.active) {
-  background: var(--bg-subtle);
-  border-color: var(--border-control);
-  color: var(--tdmu-navy);
-}
-
-.tdmu-page-btn.active {
-  background: var(--tdmu-navy);
-  border-color: var(--tdmu-navy);
-  color: #FFFFFF;
-  font-weight: 700;
-}
-
-.tdmu-page-btn.disabled,
-.tdmu-page-btn:disabled {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.floating-ai-bubble .bubble-btn {
-  background: transparent;
-  border: none;
-  color: #F8FAFC;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: var(--radius-control);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.floating-ai-bubble .bubble-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.ai-diff-container {
-  border: 1px dashed #0369A1;
-  background: #F0F9FF;
-  padding: 12px 16px;
-  border-radius: var(--radius-card);
-  margin: 14px 0;
-}
-
-.diff-removed {
-  background-color: #FEE2E2;
-  color: #B91C1C;
-  text-decoration: line-through;
-  padding: 2px 5px;
-  border-radius: var(--radius-tag);
-  margin-right: 6px;
-}
-
-.diff-added {
-  background-color: #DCFCE7;
-  color: #15803D;
-  font-weight: 600;
-  padding: 2px 5px;
-  border-radius: var(--radius-tag);
-}
-
 /* 11. Portal Footer */
 .portal-footer {
   background: var(--tdmu-navy-deep);
@@ -1367,27 +1011,21 @@ blockquote,
   .top-brand-header {
     padding: 10px 0;
   }
-  .content-box,
-  .article-main-container {
+  .content-box {
     padding: 18px 16px;
-  }
-  .hero-img-wrap {
-    height: 240px;
   }
 }
 
 @media (max-width: 767.98px) {
   .btn,
-  .doc-tab-btn,
-  .btn-portal-access,
-  .btn-nav-utility,
-  .btn-nav-login,
-  .btn-auth-back,
-  .hero-ctrl-btn,
-  .tdmu-page-btn,
-  .reaction-pill,
-  .form-control,
-  .form-select {
+.doc-tab-btn,
+.btn-portal-access,
+.btn-nav-utility,
+.btn-nav-login,
+.btn-auth-back,
+.hero-ctrl-btn,
+.form-control,
+.form-select {
     min-height: 44px;
   }
   .hero-ctrl-btn {
