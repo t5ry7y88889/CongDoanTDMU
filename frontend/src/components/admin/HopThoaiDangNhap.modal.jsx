@@ -14,7 +14,7 @@ const DEMO_ACCOUNTS = [
     email: 'editor@tdmu.edu.vn',
     badge: 'Biên tập viên',
     badgeBg: '#F7F8FA',
-    badgeColor: '#002855'
+    badgeColor: '#002B52'
   },
   {
     name: 'Cộng tác viên truyền thông',
@@ -117,7 +117,7 @@ export default function HopThoaiDangNhap({
       >
         <div
           style={{
-            background: '#002855',
+            background: '#002B52',
             padding: '16px 20px',
             color: '#FFFFFF',
             display: 'flex',
@@ -192,7 +192,7 @@ export default function HopThoaiDangNhap({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002855' }}>{acc.name}</div>
+                    <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#002B52' }}>{acc.name}</div>
                     <div style={{ fontSize: '11px', color: '#475569' }}>{acc.email}</div>
                   </div>
                   <span
@@ -285,7 +285,7 @@ export default function HopThoaiDangNhap({
                 padding: '10px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: '#002855',
+                background: '#002B52',
                 color: '#FFFFFF',
                 fontWeight: '700',
                 fontSize: '13px',
@@ -311,7 +311,7 @@ export default function HopThoaiDangNhap({
         >
           <div>
             Phiên hiện tại:{' '}
-            <strong style={{ color: '#002855' }}>{currentUser?.ho_ten || 'Chưa xác thực'}</strong>
+            <strong style={{ color: '#002B52' }}>{currentUser?.ho_ten || 'Chưa xác thực'}</strong>
             {currentUser?.roleName ? ` (${currentUser.roleName})` : ''}
           </div>
           <button

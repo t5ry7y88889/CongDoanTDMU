@@ -150,12 +150,12 @@ const PhucLoiDoanVien = () => {
                         </span>
                       </div>
 
-                      <h2 className="mb-2" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '15.5px', fontWeight: 700, lineHeight: 1.42 }}>
+                      <h2 className="mb-2" style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '15.5px', fontWeight: 700, lineHeight: 1.42 }}>
                         <button
                           type="button"
                           onClick={() => setSelectedNotice(n)}
                           className="p-0 border-0 bg-transparent text-start fw-bold"
-                          style={{ color: '#0B2545' }}
+                          style={{ color: '#002B52' }}
                         >
                           {n.title}
                         </button>
@@ -285,7 +285,7 @@ const PhucLoiDoanVien = () => {
             onClick={() => setSelectedNotice(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '780px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B2545' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#002B52' }}>
               <h2 id="welfareModalTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Chi tiết văn bản chính sách phúc lợi
               </h2>
@@ -301,7 +301,7 @@ const PhucLoiDoanVien = () => {
               <div
                 className="bg-white p-4 rounded border"
                 style={{
-                  fontFamily: "'Merriweather', 'Times New Roman', serif",
+                  fontFamily: "'Newsreader', 'Times New Roman', serif",
                   lineHeight: 1.7,
                   color: '#0F172A',
                   fontSize: '14.5px'
@@ -325,7 +325,7 @@ const PhucLoiDoanVien = () => {
                 </div>
 
                 <div className="text-center my-3">
-                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#0B2545', fontSize: '17px', lineHeight: 1.45 }}>
+                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#002B52', fontSize: '17px', lineHeight: 1.45 }}>
                     {selectedNotice.title}
                   </h3>
                 </div>

@@ -127,7 +127,7 @@ export default function ModalThamDinhBaiViet({
         );
       case 'published':
         return (
-          <span style={{ background: '#F7F8FA', color: '#002855', border: '1px solid #CBD5E1', padding: '4px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ background: '#F7F8FA', color: '#002B52', border: '1px solid #CBD5E1', padding: '4px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <i className="fa-solid fa-globe" aria-hidden="true" /> Đã phát hành
           </span>
         );
@@ -139,7 +139,7 @@ export default function ModalThamDinhBaiViet({
         );
       case 'pending_review':
         return (
-          <span style={{ background: '#FEF3C7', color: '#D97706', border: '1px solid #FCD34D', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '800', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ background: '#FEF3C7', color: '#D97706', border: '1px solid #A6C8F5', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '800', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <i className="fa-solid fa-clock-rotate-left" /> Chờ Thẩm Định
           </span>
         );
@@ -265,7 +265,7 @@ export default function ModalThamDinhBaiViet({
         {/* ─── 1. TOP MASTER BAR: Điều Hướng & Chỉ Số Tòa Soạn ─── */}
         <div style={{
           padding: '12px 24px',
-          background: '#002855',
+          background: '#002B52',
           color: '#FFF',
           display: 'flex',
           justifyContent: 'space-between',
@@ -285,7 +285,7 @@ export default function ModalThamDinhBaiViet({
             }}>
               TÒA SOẠN &amp; THẨM ĐỊNH
             </div>
-            <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#FCD34D', fontSize: '13px' }}>
+            <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#A6C8F5', fontSize: '13px' }}>
               #TDMU-{String(article.id).padStart(3, '0')}
             </span>
             <span style={{ color: '#64748B' }}>|</span>
@@ -293,7 +293,7 @@ export default function ModalThamDinhBaiViet({
             {isResubmitted && (
               <span style={{
                 background: '#F7F8FA',
-                color: '#002855',
+                color: '#002B52',
                 border: '1px solid #CBD5E1',
                 padding: '3px 9px',
                 borderRadius: '4px',
@@ -323,7 +323,7 @@ export default function ModalThamDinhBaiViet({
                 fontWeight: '700',
                 cursor: 'pointer',
                 background: activeChannelTab === 'web' ? '#FFF' : 'transparent',
-                color: activeChannelTab === 'web' ? '#002855' : '#E2E8F0',
+                color: activeChannelTab === 'web' ? '#002B52' : '#E2E8F0',
                 transition: 'all 0.15s ease',
                 display: 'flex',
                 alignItems: 'center',
@@ -442,7 +442,7 @@ export default function ModalThamDinhBaiViet({
                       height: '32px',
                       borderRadius: '50%',
                       background: '#E2E8F0',
-                      color: '#002855',
+                      color: '#002B52',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -462,8 +462,8 @@ export default function ModalThamDinhBaiViet({
                 )}
 
                 {/* Header Tạp Chí */}
-                <div style={{ borderBottom: '2px solid #002855', paddingBottom: '12px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', color: '#002855', letterSpacing: '0.2px' }}>
+                <div style={{ borderBottom: '2px solid #002B52', paddingBottom: '12px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', color: '#002B52', letterSpacing: '0.2px' }}>
                     <i className="fa-solid fa-landmark me-1" /> CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT · BẢN THẨM ĐỊNH
                   </div>
                   <div style={{ fontSize: '12px', color: '#64748B', fontFamily: "system-ui, sans-serif" }}>
@@ -497,7 +497,7 @@ export default function ModalThamDinhBaiViet({
                     width: '42px',
                     height: '42px',
                     borderRadius: '50%',
-                    background: '#002855',
+                    background: '#002B52',
                     color: '#FFF',
                     display: 'flex',
                     alignItems: 'center',
@@ -702,8 +702,8 @@ export default function ModalThamDinhBaiViet({
 
               {/* Khối 1: Tóm Tắt Kiểm Tra Đa Kênh */}
               <div style={{ padding: '16px 18px', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
-                <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-clipboard-check" style={{ color: '#002855' }} /> Tiêu chí thẩm định đa kênh
+                <div style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', textTransform: 'uppercase', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="fa-solid fa-clipboard-check" style={{ color: '#002B52' }} /> Tiêu chí thẩm định đa kênh
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
@@ -731,8 +731,8 @@ export default function ModalThamDinhBaiViet({
               {/* Khối 1b: Kiểm chứng thông tin tự động so với CSDL TDMU */}
               <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                  <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} /> Kiểm chứng CSDL TDMU
+                  <div style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <i className="fa-solid fa-shield-halved" style={{ color: '#002B52' }} /> Kiểm chứng CSDL TDMU
                   </div>
                   <button
                     type="button"
@@ -741,7 +741,7 @@ export default function ModalThamDinhBaiViet({
                     style={{
                       background: '#FFFFFF',
                       border: '1px solid #CBD5E1',
-                      color: '#002855',
+                      color: '#002B52',
                       borderRadius: '5px',
                       padding: '4px 9px',
                       fontSize: '11px',
@@ -780,7 +780,7 @@ export default function ModalThamDinhBaiViet({
                             <button
                               type="button"
                               onClick={() => applyQuickPreset(`Sửa lại thông tin: ${f.claim} (${f.evidence})`)}
-                              style={{ marginTop: '4px', background: 'none', border: 'none', padding: 0, color: '#002855', fontSize: '11px', fontWeight: '700', textDecoration: 'underline', cursor: 'pointer' }}
+                              style={{ marginTop: '4px', background: 'none', border: 'none', padding: 0, color: '#002B52', fontSize: '11px', fontWeight: '700', textDecoration: 'underline', cursor: 'pointer' }}
                             >
                               + Chèn vào lời phê yêu cầu sửa
                             </button>
@@ -794,8 +794,8 @@ export default function ModalThamDinhBaiViet({
 
               {/* Khối 2: Lời phê của biên tập viên */}
               <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: '12px', fontWeight: '800', color: '#002855', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-pen-nib" style={{ color: '#002855' }} /> Lời phê & yêu cầu chỉnh sửa
+                <div style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="fa-solid fa-pen-nib" style={{ color: '#002B52' }} /> Lời phê & yêu cầu chỉnh sửa
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748B', marginBottom: '8px' }}>
                   Góp ý chỉ đạo cán bộ viết bài (hoặc chọn mẫu nhanh):
@@ -870,10 +870,10 @@ export default function ModalThamDinhBaiViet({
                 padding: '8px 12px',
                 borderRadius: '6px',
                 background: isApproved ? '#DCFCE7' : (isPublished ? '#E2E8F0' : '#FEF3C7'),
-                border: isApproved ? '1px solid #86EFAC' : (isPublished ? '1px solid #CBD5E1' : '1px solid #FCD34D'),
+                border: isApproved ? '1px solid #86EFAC' : (isPublished ? '1px solid #CBD5E1' : '1px solid #A6C8F5'),
                 fontSize: '12px',
                 fontWeight: '700',
-                color: isApproved ? '#15803D' : (isPublished ? '#002855' : '#92400E'),
+                color: isApproved ? '#15803D' : (isPublished ? '#002B52' : '#92400E'),
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'
@@ -892,7 +892,7 @@ export default function ModalThamDinhBaiViet({
                     rel="noreferrer"
                     style={{
                       width: '100%',
-                      background: '#002855',
+                      background: '#002B52',
                       border: 'none',
                       color: '#FFF',
                       padding: '11px 16px',
@@ -1000,7 +1000,7 @@ export default function ModalThamDinhBaiViet({
                     style={{
                       width: '100%',
                       background: isApproved
-                        ? '#002855'
+                        ? '#002B52'
                         : '#E2E8F0',
                       border: isApproved ? 'none' : '1px solid #CBD5E1',
                       color: isApproved ? '#FFF' : '#64748B',

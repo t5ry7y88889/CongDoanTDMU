@@ -49,10 +49,10 @@ export default function StudioRestrictedAccess({
         </div>
         <h1
           style={{
-            fontFamily: "var(--font-editorial, 'Merriweather', Georgia, serif)",
+            fontFamily: "var(--font-editorial, 'Newsreader', Georgia, serif)",
             fontSize: '20px',
             fontWeight: '700',
-            color: '#002855',
+            color: '#002B52',
             margin: '0 0 10px 0'
           }}
         >

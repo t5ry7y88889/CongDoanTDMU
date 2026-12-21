@@ -157,7 +157,7 @@ export default function QuanLyTinTuc({
 
     if (isResubmitted) {
       return (
-        <span style={{ background: '#F7F8FA', color: '#002855', border: '1px solid #CBD5E1', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ background: '#F7F8FA', color: '#002B52', border: '1px solid #CBD5E1', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <i className="fa-solid fa-arrows-rotate" style={{ fontSize: '10px' }} /> Đã sửa (gửi lại)
         </span>
       );
@@ -184,7 +184,7 @@ export default function QuanLyTinTuc({
         );
       case 'published':
         return (
-          <span style={{ background: '#E2E8F0', color: '#002855', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+          <span style={{ background: '#E2E8F0', color: '#002B52', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
             <i className="fa-solid fa-globe" style={{ fontSize: '10px' }} /> Đã phát hành
           </span>
         );
@@ -199,13 +199,15 @@ export default function QuanLyTinTuc({
 
   return (
     <div className="admin-page">
+      <div style={{ maxWidth: '1260px', margin: '0 auto' }}>
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+          <span className="admin-domain-kicker">Truyền thông &amp; xuất bản đa kênh</span>
+          <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#002B52', margin: '0 0 4px 0' }}>
             Quy trình kiểm duyệt &amp; quản lý tin bài
           </h1>
-          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-            Thẩm định bài viết từ cán bộ, phản hồi chỉnh sửa hoặc phê duyệt phát hành đa kênh.
+          <p style={{ fontSize: '13.5px', color: '#424750', margin: 0 }}>
+            Thẩm định bài viết theo vòng đời xuất bản, yêu cầu chỉnh sửa hoặc phê duyệt phát hành Web, Facebook và Zalo.
           </p>
         </div>
         <button type="button" onClick={loadArticles} className="action-btn studio-btn-secondary">
@@ -214,125 +216,97 @@ export default function QuanLyTinTuc({
         </button>
       </header>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        {[
-          { id: 'articles', label: 'Danh sách tin bài', icon: 'fa-newspaper', count: articles.length },
-          { id: 'schedule', label: 'Lịch hẹn xuất bản', icon: 'fa-calendar-check' }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveView(tab.id)}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '6px',
-              border: activeView === tab.id ? '1px solid #002855' : '1px solid #CBD5E1',
-              background: activeView === tab.id ? '#002855' : '#FFFFFF',
-              color: activeView === tab.id ? '#FFFFFF' : '#334155',
-              fontSize: '13px',
-              fontWeight: activeView === tab.id ? '700' : '600',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px'
-            }}
-          >
-            <i className={`fa-solid ${tab.icon}`} style={{ color: activeView === tab.id ? '#FCD34D' : '#475569' }} aria-hidden="true" />
-            <span>{tab.label}</span>
-            {tab.count !== undefined && (
-              <span style={{ background: activeView === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeView === tab.id ? '#FFFFFF' : '#002855', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
-                {tab.count}
-              </span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'articles', label: 'Danh sách tin bài', icon: 'fa-newspaper', count: articles.length },
+            { id: 'schedule', label: 'Lịch hẹn xuất bản', icon: 'fa-calendar-check' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveView(tab.id)}
+              style={{
+                padding: '8px 14px',
+                borderRadius: '4px',
+                border: activeView === tab.id ? '1px solid #002B52' : '1px solid #CFD4DC',
+                background: activeView === tab.id ? '#002B52' : '#FFFFFF',
+                color: activeView === tab.id ? '#FFFFFF' : '#424750',
+                fontSize: '13px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px'
+              }}
+            >
+              <i className={`fa-solid ${tab.icon}`} style={{ color: activeView === tab.id ? '#A6C8F5' : '#5C6370' }} aria-hidden="true" />
+              <span>{tab.label}</span>
+              {tab.count !== undefined && (
+                <span className="admin-mono-code" style={{ background: activeView === tab.id ? 'rgba(255,255,255,0.16)' : '#F3F2EE', color: activeView === tab.id ? '#FFFFFF' : '#002B52', padding: '1px 6px', borderRadius: '2px' }}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {activeView === 'articles' && (
+          <div style={{ display: 'flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid #CFD4DC', borderRadius: '4px', padding: '6px 12px', width: '300px', maxWidth: '100%' }}>
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ color: '#5C6370', marginRight: '8px', fontSize: '12.5px' }} />
+            <input
+              type="text"
+              aria-label="Tìm bài viết theo tiêu đề, tác giả"
+              placeholder="Tìm theo tiêu đề, tác giả, chuyên mục..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ border: 'none', background: 'transparent', width: '100%', fontSize: '13px', color: '#16191D', outline: 'none' }}
+            />
+            {search && (
+              <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setSearch('')} style={{ border: 'none', background: 'transparent', color: '#5C6370', cursor: 'pointer', padding: 0 }}>
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
             )}
-          </button>
-        ))}
+          </div>
+        )}
       </div>
 
       {activeView === 'schedule' ? (
         <QuanLyLichXuatBan onGoToEditor={onGoToEditor} embedded />
       ) : (
       <>
-      <div className="admin-ledger-strip" aria-label="Thống kê trạng thái tin bài">
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Tổng bài viết</span>
-          <span className="admin-ledger-value">{articles.length}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Chờ thẩm định</span>
-          <span className="admin-ledger-value" style={{ color: countPending > 0 ? '#B45309' : '#002855' }}>{countPending}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Yêu cầu sửa</span>
-          <span className="admin-ledger-value" style={{ color: countRevision > 0 ? '#B91C1C' : '#002855' }}>{countRevision}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Đã phê duyệt</span>
-          <span className="admin-ledger-value" style={{ color: '#15803D' }}>{countApproved}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Đã phát hành</span>
-          <span className="admin-ledger-value">{countPublished}</span>
-        </div>
-      </div>
-
-      {/* Bộ lọc và Tìm kiếm */}
-      <div style={{ background: '#FFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '12px 16px', marginBottom: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          {[
-            { id: 'all', label: `Tất cả (${articles.length})` },
-            { id: 'pending_review', label: `Chờ duyệt (${countPending})`, color: '#B45309', bg: '#FFFBEB' },
-            { id: 'requires_revision', label: `Yêu cầu sửa (${countRevision})`, color: '#B91C1C', bg: '#FEF2F2' },
-            { id: 'approved', label: `Đã duyệt (${countApproved})`, color: '#15803D', bg: '#F0FDF4' },
-            { id: 'published', label: `Đã phát hành (${countPublished})`, color: '#002855', bg: '#F7F8FA' },
-            { id: 'draft', label: `Bản nháp (${countDrafts})`, color: '#475569', bg: '#F8FAFC' }
-          ].map(tab => {
-            const active = filterStatus === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setFilterStatus(tab.id)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '12.5px',
-                  fontWeight: '700',
-                  border: active ? (tab.color ? `1.5px solid ${tab.color}` : '1.5px solid #002855') : '1px solid #CBD5E1',
-                  background: active ? (tab.bg || '#002855') : '#FFF',
-                  color: active ? (tab.color || '#FFF') : '#475569',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Ô tìm kiếm */}
-        <div style={{ display: 'flex', alignItems: 'center', background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '6px 12px', width: '280px', maxWidth: '100%' }}>
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ color: '#64748B', marginRight: '8px' }} />
-          <input
-            type="text"
-            aria-label="Tìm bài viết theo tiêu đề, tác giả"
-            placeholder="Tìm theo tiêu đề, tác giả..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ border: 'none', background: 'transparent', width: '100%', fontSize: '13px', color: '#1E293B' }}
-          />
-          {search && (
-            <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setSearch('')} style={{ border: 'none', background: 'transparent', color: '#64748B', cursor: 'pointer', padding: 0 }}>
-              <i className="fa-solid fa-xmark" aria-hidden="true" />
+      {/* Interactive Editorial Pipeline Stage Filter */}
+      <div className="admin-ledger-strip" role="tablist" aria-label="Lọc tin bài theo bước trong quy trình kiểm duyệt">
+        {[
+          { id: 'all', label: 'Tất cả bài viết', count: articles.length, color: '#002B52' },
+          { id: 'pending_review', label: 'Chờ thẩm định', count: countPending, color: countPending > 0 ? '#7A4608' : '#002B52' },
+          { id: 'requires_revision', label: 'Yêu cầu sửa', count: countRevision, color: countRevision > 0 ? '#BA1A1A' : '#002B52' },
+          { id: 'approved', label: 'Đã phê duyệt', count: countApproved, color: '#15803D' },
+          { id: 'published', label: 'Đã phát hành', count: countPublished, color: '#002B52' },
+          { id: 'draft', label: 'Bản nháp', count: countDrafts, color: '#5C6370' }
+        ].map((stage) => {
+          const isActive = filterStatus === stage.id;
+          return (
+            <button
+              key={stage.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setFilterStatus(stage.id)}
+              className={`admin-ledger-cell ${isActive ? 'is-active' : ''}`}
+            >
+              <span className="admin-ledger-label">{stage.label}</span>
+              <span className="admin-ledger-value" style={{ color: stage.color }}>{stage.count}</span>
             </button>
-          )}
-        </div>
+          );
+        })}
       </div>
 
       {/* Bảng danh sách bài viết chuẩn hóa */}
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+      <div className="admin-panel" style={{ overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center', color: '#64748B' }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#002855' }} />
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#002B52' }} />
             <div>Đang tải dữ liệu bài viết từ cơ sở dữ liệu...</div>
           </div>
         ) : filteredArticles.length === 0 ? (
@@ -380,7 +354,7 @@ export default function QuanLyTinTuc({
 
                     {/* Mã chuẩn hóa */}
                     <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002855', background: '#F7F8FA', padding: '2px 6px', borderRadius: '4px', fontSize: '11.5px', whiteSpace: 'nowrap', display: 'inline-block' }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002B52', background: '#F7F8FA', padding: '2px 6px', borderRadius: '4px', fontSize: '11.5px', whiteSpace: 'nowrap', display: 'inline-block' }}>
                         {articleCode}
                       </span>
                     </td>
@@ -431,7 +405,7 @@ export default function QuanLyTinTuc({
                             }}
                             style={{
                               fontWeight: '700',
-                              color: '#002855',
+                              color: '#002B52',
                               cursor: 'pointer',
                               marginBottom: '2px',
                               lineHeight: 1.3,
@@ -451,7 +425,7 @@ export default function QuanLyTinTuc({
                               {article.categoryName || 'Chung'}
                             </span>
                             <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#334155', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Web</span>
-                            {hasFb && <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#002855', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>FB</span>}
+                            {hasFb && <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#002B52', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>FB</span>}
                             {hasZalo && <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Zalo</span>}
                           </div>
                           {article.reviewNotes && !isPublished && (
@@ -491,7 +465,7 @@ export default function QuanLyTinTuc({
                             style={{
                               background: '#FFFFFF',
                               border: '1px solid #CBD5E1',
-                              color: '#002855',
+                              color: '#002B52',
                               borderRadius: '6px',
                               padding: '5px 10px',
                               fontSize: '12px',
@@ -509,8 +483,8 @@ export default function QuanLyTinTuc({
                             type="button"
                             onClick={() => handlePublishLive(article)}
                             style={{
-                              background: '#002855',
-                              border: '1px solid #002855',
+                              background: '#002B52',
+                              border: '1px solid #002B52',
                               color: '#FFFFFF',
                               borderRadius: '6px',
                               padding: '5px 10px',
@@ -529,8 +503,8 @@ export default function QuanLyTinTuc({
                             type="button"
                             onClick={() => setReviewModalArticle(article)}
                             style={{
-                              background: article.status === 'pending_review' ? '#002855' : '#FFFFFF',
-                              border: article.status === 'pending_review' ? '1px solid #002855' : '1px solid #CBD5E1',
+                              background: article.status === 'pending_review' ? '#002B52' : '#FFFFFF',
+                              border: article.status === 'pending_review' ? '1px solid #002B52' : '1px solid #CBD5E1',
                               color: article.status === 'pending_review' ? '#FFFFFF' : '#1E293B',
                               borderRadius: '6px',
                               padding: '5px 10px',
@@ -606,6 +580,7 @@ export default function QuanLyTinTuc({
           }}
         />
       )}
+      </div>
     </div>
   );
 }

@@ -14,13 +14,13 @@ export default function StudioScheduleChannel({
     <div style={{ flex: 1, overflowY: 'auto', padding: '18px 24px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '24px' }}>
         <div style={{ background: '#FFF', padding: '20px', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ fontSize: '14px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <i className="fa-solid fa-calendar-plus" style={{ color: '#002855' }} /> Hẹn Lịch Xuất Bản Tự Động
+          <div style={{ fontSize: '14px', fontWeight: '800', color: '#002B52', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <i className="fa-solid fa-calendar-plus" style={{ color: '#002B52' }} /> Hẹn Lịch Xuất Bản Tự Động
           </div>
           <div style={{ fontSize: '12px', color: '#64748B' }}>Hệ thống Dispatcher sẽ tự động quét và phát hành đúng thời gian đã chọn:</div>
 
           <div>
-            <label style={{ fontSize: '12px', fontWeight: '700', color: '#002855', display: 'block', marginBottom: '6px' }}>Chọn các kênh đăng:</label>
+            <label style={{ fontSize: '12px', fontWeight: '700', color: '#002B52', display: 'block', marginBottom: '6px' }}>Chọn các kênh đăng:</label>
             <div style={{ display: 'flex', gap: '12px' }}>
               {[['web', 'Website'], ['fb', 'Facebook'], ['zalo', 'Zalo OA']].map(([ch, label]) => (
                 <label key={ch} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}>
@@ -32,21 +32,21 @@ export default function StudioScheduleChannel({
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', fontWeight: '700', color: '#002855', display: 'block', marginBottom: '6px' }}>Thời gian xuất bản:</label>
+            <label style={{ fontSize: '12px', fontWeight: '700', color: '#002B52', display: 'block', marginBottom: '6px' }}>Thời gian xuất bản:</label>
             <input type="datetime-local" value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box' }} />
           </div>
 
-          <button onClick={onConfirmSchedule} className="action-btn" style={{ background: '#002855', color: 'white', justifyContent: 'center', fontWeight: '700', padding: '10px 16px', marginTop: '6px' }}>
+          <button onClick={onConfirmSchedule} className="action-btn" style={{ background: '#002B52', color: 'white', justifyContent: 'center', fontWeight: '700', padding: '10px 16px', marginTop: '6px' }}>
             <i className="fa-solid fa-clock" /> Xác Nhận Lập Lịch Tự Động
           </button>
         </div>
 
         <div style={{ background: '#FFF', padding: '20px', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <div style={{ fontSize: '14px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-list-check" style={{ color: '#002855' }} /> Hàng Đợi Lập Lịch ({schedulesList.length})
+            <div style={{ fontSize: '14px', fontWeight: '800', color: '#002B52', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fa-solid fa-list-check" style={{ color: '#002B52' }} /> Hàng Đợi Lập Lịch ({schedulesList.length})
             </div>
-            <button onClick={onRefreshSchedules} style={{ background: 'none', border: 'none', color: '#002855', fontSize: '12px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <button onClick={onRefreshSchedules} style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '12px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <i className="fa-solid fa-rotate-right" /> Làm mới
             </button>
           </div>

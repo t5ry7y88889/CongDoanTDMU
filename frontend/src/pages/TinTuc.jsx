@@ -217,7 +217,7 @@ const TinTuc = () => {
                       <button
                         type="button"
                         className="btn btn-sm p-0 bg-transparent border-0 text-decoration-underline"
-                        style={{ color: isBookmarked(leadArticle.id) ? '#B91C1C' : '#0B2545', fontSize: '13px', fontWeight: 600 }}
+                        style={{ color: isBookmarked(leadArticle.id) ? '#B91C1C' : '#002B52', fontSize: '13px', fontWeight: 600 }}
                         onClick={() => toggleBookmark(leadArticle)}
                       >
                         {isBookmarked(leadArticle.id) ? 'Bỏ lưu bài viết' : 'Lưu đọc sau'}

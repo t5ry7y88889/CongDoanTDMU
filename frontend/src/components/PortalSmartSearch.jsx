@@ -8,7 +8,7 @@ const SUGGESTED_QUERIES = [
   'Chủ tịch Công đoàn'
 ];
 
-const PortalSmartSearch = () => {
+const PortalSmartSearch = ({ compact = false }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [mode, setMode] = useState('idle');
@@ -113,7 +113,7 @@ const PortalSmartSearch = () => {
         </div>
       </form>
 
-      {!hasSearched && (
+      {!compact && !hasSearched && (
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2" style={{ fontSize: '12.5px', color: '#475569' }}>
           <span>Gợi ý tra cứu:</span>
           {SUGGESTED_QUERIES.map((sample) => (
@@ -140,7 +140,7 @@ const PortalSmartSearch = () => {
         <div className="smart-search-results" aria-live="polite">
           <div
             className="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom"
-            style={{ background: '#F4F5F7', fontSize: '12.5px', color: '#334155' }}
+            style={{ background: '#F3F2EE', fontSize: '12.5px', color: '#424750' }}
           >
             <span>
               Tìm thấy <strong>{results.length}</strong> nguồn chính thức cho từ khóa <strong>&ldquo;{query}&rdquo;</strong>
@@ -177,7 +177,7 @@ const PortalSmartSearch = () => {
                     </span>
                   )}
                 </div>
-                <div className="fw-bold mb-1" style={{ color: '#0B2545', fontSize: '14px' }}>
+                <div className="fw-bold mb-1" style={{ color: '#002B52', fontSize: '14px' }}>
                   {item.title}
                 </div>
                 <div className="small" style={{ color: '#334155', lineHeight: 1.5 }}>

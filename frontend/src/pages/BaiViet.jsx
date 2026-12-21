@@ -188,7 +188,7 @@ const BaiViet = () => {
             <h1
               className="mb-3"
               style={{
-                fontFamily: "'Merriweather', Georgia, serif",
+                fontFamily: "'Newsreader', Georgia, serif",
                 fontSize: 'clamp(24px, 2.6vw, 32px)',
                 fontWeight: 700,
                 lineHeight: 1.32,
@@ -212,7 +212,7 @@ const BaiViet = () => {
                   type="button"
                   onClick={handleToggleSpeech}
                   className="btn-portal-access border-0 justify-content-center"
-                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#0B2545' }}
+                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#002B52' }}
                   aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                 >
                   <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
@@ -229,7 +229,7 @@ const BaiViet = () => {
                 onClick={copyArticleLink}
                 style={{
                   background: '#FFFFFF',
-                  color: '#0B2545',
+                  color: '#002B52',
                   border: '1px solid #CBD5E1',
                   borderRadius: '6px',
                   padding: '6px 12px',
@@ -319,7 +319,7 @@ const BaiViet = () => {
                   onClick={() => toggleBookmark(article)}
                   style={{
                     background: isBookmarked(article.id) ? '#FEF2F2' : '#FFFFFF',
-                    color: isBookmarked(article.id) ? '#B91C1C' : '#0B2545',
+                    color: isBookmarked(article.id) ? '#B91C1C' : '#002B52',
                     border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD5E1'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
@@ -337,7 +337,7 @@ const BaiViet = () => {
               style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
             >
               <div>
-                <div className="fw-semibold" style={{ color: '#0B2545', fontSize: '14.5px' }}>
+                <div className="fw-semibold" style={{ color: '#002B52', fontSize: '14.5px' }}>
                   Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
                 </div>
                 <div style={{ color: '#475569', fontSize: '13px', marginTop: '2px' }}>

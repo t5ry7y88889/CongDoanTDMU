@@ -201,7 +201,7 @@ const VanBan = () => {
                         <span className="welfare-code-tag">{d.so_hieu || d.SoHieuVanBan || '-'}</span>
                       </td>
                       <td>
-                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#0B2545', fontVariantNumeric: 'tabular-nums' }}>
+                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#002B52', fontVariantNumeric: 'tabular-nums' }}>
                           {d.so_hieu || d.SoHieuVanBan || 'Văn bản'}
                         </div>
                         <button
@@ -282,7 +282,7 @@ const VanBan = () => {
             onClick={() => setPreviewDoc(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '640px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B2545' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#002B52' }}>
               <h2 id="docPreviewTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Thông tin văn bản chỉ đạo
               </h2>
@@ -302,7 +302,7 @@ const VanBan = () => {
                     {catLabels[previewDoc.loai_van_ban || previewDoc.LoaiVanBan] || 'Văn bản'}
                   </span>
                 </div>
-                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Merriweather', Georgia, serif", fontSize: '17px', lineHeight: 1.45, color: '#0B2545' }}>
+                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '17px', lineHeight: 1.45, color: '#002B52' }}>
                   {previewDoc.tieu_de || previewDoc.TenVanBan}
                 </h3>
 

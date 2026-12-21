@@ -40,8 +40,8 @@ export default function StudioWebEditorCanvas({
       onDrop={handleDrop}
     >
       {isDraggingOver && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,40,85,0.12)', border: '3px dashed #002855', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#002855', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,40,85,0.12)', border: '3px dashed #002B52', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+          <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#002B52', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
             Thả tài liệu hoặc ảnh sự kiện vào đây để nạp hồ sơ
           </div>
         </div>
@@ -125,7 +125,7 @@ export default function StudioWebEditorCanvas({
         {activeArticleStatus === 'pending_review' && (
           <div style={{
             background: '#FFFBEB',
-            border: '1.5px solid #FCD34D',
+            border: '1.5px solid #A6C8F5',
             borderRadius: '8px',
             padding: '10px 16px',
             marginBottom: '18px',
@@ -174,10 +174,10 @@ export default function StudioWebEditorCanvas({
             minHeight: '48px',
             fontSize: 'clamp(20px, 2.2vw, 25px)',
             fontWeight: '700',
-            color: '#002855',
+            color: '#002B52',
             border: 'none',
             borderBottom: '2px solid #E2E8F0',
-            fontFamily: "var(--font-editorial, 'Merriweather', Georgia, serif)",
+            fontFamily: "var(--font-editorial, 'Newsreader', Georgia, serif)",
             padding: '0 0 10px 0',
             lineHeight: '1.4',
             background: 'transparent',
@@ -189,7 +189,7 @@ export default function StudioWebEditorCanvas({
             wordBreak: 'normal',
             overflowWrap: 'break-word'
           }}
-          onFocus={e => { e.target.style.borderBottomColor = '#002855'; }}
+          onFocus={e => { e.target.style.borderBottomColor = '#002B52'; }}
           onBlur={e => { e.target.style.borderBottomColor = '#E2E8F0'; }}
         />
 

@@ -48,7 +48,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
       {!embedded && (
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
             Lịch xuất bản &amp; hàng đợi phân phối đa kênh
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
@@ -128,11 +128,11 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                       fontWeight: '700',
                       background: isPast ? '#FEF3C7' : '#DCFCE7',
                       color: isPast ? '#92400E' : '#166534',
-                      border: `1px solid ${isPast ? '#FCD34D' : '#86EFAC'}`
+                      border: `1px solid ${isPast ? '#A6C8F5' : '#86EFAC'}`
                     }}>
                       {isPast ? 'ĐANG XỬ LÝ / CHỜ TRIGGER' : 'SẮP PHÁT HÀNH'}
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#002855' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#002B52' }}>
                       ⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}
                     </span>
                   </div>
@@ -149,10 +149,10 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                           fontSize: '11px',
                           padding: '3px 8px',
                           borderRadius: '4px',
-                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#00285515',
-                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#002855',
+                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#002B5215',
+                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#002B52',
                           fontWeight: '600',
-                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#00285540'}`
+                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#002B5240'}`
                         }}
                       >
                         {ch === 'facebook' ? 'Facebook' : ch === 'zalo' ? 'Zalo OA' : 'Cổng TTDT'}

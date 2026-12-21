@@ -16,7 +16,7 @@ export default function StudioDraftsDrawer({
   return (
     <aside style={{ width: '240px', background: '#FFF', borderRight: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', flexShrink: 0, zIndex: 20 }}>
       <div style={{ padding: '10px 12px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
-        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#002855' }}><i className="fa-solid fa-box-archive" style={{ marginRight: '5px' }} />Tủ bản thảo ({draftsList.length})</span>
+        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#002B52' }}><i className="fa-solid fa-box-archive" style={{ marginRight: '5px' }} />Tủ bản thảo ({draftsList.length})</span>
         <button onClick={onClose} style={{ background: '#F1F5F9', color: '#475569', border: '1px solid #CBD5E1', borderRadius: '4px', padding: '3px 7px', fontSize: '10px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Thu gọn tủ bản thảo">
           <i className="fa-solid fa-chevron-left" /> Thu gọn
         </button>
@@ -24,7 +24,7 @@ export default function StudioDraftsDrawer({
       <div style={{ padding: '8px', borderBottom: '1px solid #F1F5F9' }}>
         <button
           onClick={onStartNew}
-          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#F7F8FA' : '#FFF', border: isStartingNewArticle ? '1.5px solid #002855' : '1px solid #CBD5E1', color: isStartingNewArticle ? '#002855' : '#334155', fontWeight: '700', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+          style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', background: isStartingNewArticle ? '#F7F8FA' : '#FFF', border: isStartingNewArticle ? '1.5px solid #002B52' : '1px solid #CBD5E1', color: isStartingNewArticle ? '#002B52' : '#334155', fontWeight: '700', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
         >
           <i className="fa-solid fa-plus" /> Tạo bài mới
         </button>
@@ -68,7 +68,7 @@ export default function StudioDraftsDrawer({
                     flex: 1,
                     fontSize: '12px',
                     fontWeight: isActive ? '800' : '600',
-                    color: isActive ? '#002855' : (isRev ? '#B91C1C' : '#1E293B'),
+                    color: isActive ? '#002B52' : (isRev ? '#B91C1C' : '#1E293B'),
                     lineHeight: '1.4',
                     cursor: 'pointer'
                   }}
@@ -88,7 +88,7 @@ export default function StudioDraftsDrawer({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                 <span style={{ fontSize: '9px', background: '#E2E8F0', color: '#475569', padding: '1px 4px', borderRadius: '2px' }}>Web</span>
-                {hasFb && <span style={{ fontSize: '9px', background: '#E2E8F0', color: '#002855', padding: '1px 4px', borderRadius: '2px' }}>FB</span>}
+                {hasFb && <span style={{ fontSize: '9px', background: '#E2E8F0', color: '#002B52', padding: '1px 4px', borderRadius: '2px' }}>FB</span>}
                 {hasZalo && <span style={{ fontSize: '9px', background: '#DCFCE7', color: '#15803D', padding: '1px 4px', borderRadius: '2px' }}>Zalo</span>}
               </div>
 
@@ -99,7 +99,7 @@ export default function StudioDraftsDrawer({
                   {isAppr && <span style={{ color: '#15803D', fontWeight: '700' }}>Đã duyệt | </span>}
                   {(() => { try { const dt = new Date(d.updatedAt || d.createdAt); return isNaN(dt) ? 'Bản nháp' : dt.toLocaleDateString('vi-VN'); } catch { return 'Bản nháp'; } })()}
                 </span>
-                <span style={{ background: isActive ? '#CBD5E1' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#002855' : '#475569', fontWeight: '700' }}>#{d.id}</span>
+                <span style={{ background: isActive ? '#CBD5E1' : '#E2E8F0', padding: '1px 4px', borderRadius: '3px', color: isActive ? '#002B52' : '#475569', fontWeight: '700' }}>#{d.id}</span>
               </div>
             </div>
           );

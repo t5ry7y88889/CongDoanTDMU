@@ -14,7 +14,7 @@ export default function StudioChannelConfigModal({
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',  zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div style={{ background: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '540px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: '16px 20px', background: editingChannel === 'facebook' ? '#002855' : '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '16px 20px', background: editingChannel === 'facebook' ? '#002B52' : '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: '800' }}>
             <i className={editingChannel === 'facebook' ? 'fa-brands fa-facebook' : 'fa-solid fa-comment-dots'} />
             <span>Cấu Hình Tài Khoản {editingChannel === 'facebook' ? 'Facebook Fanpage' : 'Zalo Gửi Tin'}</span>
@@ -26,7 +26,7 @@ export default function StudioChannelConfigModal({
 
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '72vh', overflowY: 'auto' }}>
           <div>
-            <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+            <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
               TÊN TÀI KHOẢN HIỂN THỊ: *
             </label>
             <input
@@ -39,7 +39,7 @@ export default function StudioChannelConfigModal({
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+            <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
               LOẠI HÌNH PHÁT HÀNH:
             </label>
             <select
@@ -65,7 +65,7 @@ export default function StudioChannelConfigModal({
             <>
               <div style={{ background: '#F8FAFC', border: '1.5px solid #CBD5E1', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <i className="fa-solid fa-users" /> TÊN NHÓM ZALO TIẾP NHẬN BẢN TIN: *
                   </label>
                   <input
@@ -78,7 +78,7 @@ export default function StudioChannelConfigModal({
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <i className="fa-solid fa-link" /> LINK NHÓM ZALO CÔNG ĐOÀN:
                   </label>
                   <input
@@ -103,7 +103,7 @@ export default function StudioChannelConfigModal({
                   />
                 </div>
 
-                <div style={{ fontSize: '11.5px', color: '#002855', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
+                <div style={{ fontSize: '11.5px', color: '#002B52', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
                   <strong>Kênh phát hành nội bộ:</strong> Tin bài duyệt xuất bản sẽ được Bot Công Đoàn tự động phát tới các Cán bộ, Giảng viên trong Nhóm Zalo Công đoàn đã chọn.
                 </div>
               </div>
@@ -111,7 +111,7 @@ export default function StudioChannelConfigModal({
               {editingAccountData.type === 'oa' && (
                 <>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
                       ZALO OA ID:
                     </label>
                     <input
@@ -124,7 +124,7 @@ export default function StudioChannelConfigModal({
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
                       ACCESS TOKEN ZALO OA:
                     </label>
                     <input
@@ -143,7 +143,7 @@ export default function StudioChannelConfigModal({
           {editingChannel === 'facebook' && (
             <>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
                   FACEBOOK PAGE ID:
                 </label>
                 <input
@@ -156,7 +156,7 @@ export default function StudioChannelConfigModal({
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
                   TÊN FANPAGE HIỂN THỊ:
                 </label>
                 <input
@@ -169,7 +169,7 @@ export default function StudioChannelConfigModal({
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002855', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'block', marginBottom: '4px' }}>
                   PAGE ACCESS TOKEN (Vĩnh viễn hoặc dài hạn):
                 </label>
                 <input
@@ -179,7 +179,7 @@ export default function StudioChannelConfigModal({
                   placeholder="EAA..."
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontFamily: 'monospace' }}
                 />
-                <div style={{ fontSize: '11px', color: '#002855', marginTop: '4px', lineHeight: '1.4' }}>
+                <div style={{ fontSize: '11px', color: '#002B52', marginTop: '4px', lineHeight: '1.4' }}>
                   <strong>Tự động quy đổi:</strong> Bạn có thể dán User Token hoặc Page Token từ Graph API Explorer. Máy chủ sẽ tự động gọi Meta Graph API v20.0 để trích xuất Page Access Token vĩnh viễn tương ứng.
                 </div>
               </div>
@@ -217,7 +217,7 @@ export default function StudioChannelConfigModal({
             </button>
             <button
               onClick={onSaveAccount}
-              style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
+              style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002B52', color: 'white', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
             >
               Lưu Cấu Hình
             </button>

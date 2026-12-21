@@ -49,13 +49,13 @@ export default function StudioMasterSidebar({
       onMouseEnter={!isMobile ? () => onHoverChange(true) : undefined}
       onMouseLeave={!isMobile ? () => onHoverChange(false) : undefined}
       style={{
-        width: expanded ? '236px' : '64px',
-        background: '#002855',
-        color: '#FFF',
-        transition: 'width 0.2s ease',
+        width: expanded ? '238px' : '64px',
+        background: '#0D1B2A',
+        color: '#F1F3F6',
+        transition: 'width 0.18s ease',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid rgba(255,255,255,0.08)',
+        borderRight: '1px solid rgba(166, 200, 245, 0.14)',
         zIndex: 100,
         flexShrink: 0,
         overflow: 'hidden'
@@ -105,7 +105,7 @@ export default function StudioMasterSidebar({
         {visibleSections.map((sec, si) => (
           <div key={si} style={{ marginBottom: '4px' }}>
             {expanded && (
-              <div style={{ fontSize: '10.5px', fontWeight: '700', color: '#CBD5E1', letterSpacing: '0.4px', padding: '8px 10px 4px' }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: '500', color: '#94A3B8', letterSpacing: '0.07em', padding: '10px 10px 4px' }}>
                 {sec.label}
               </div>
             )}
@@ -139,7 +139,7 @@ export default function StudioMasterSidebar({
                     className={item.icon}
                     aria-hidden="true"
                     style={{
-                      color: isActive ? '#FCD34D' : '#CBD5E1',
+                      color: isActive ? '#A6C8F5' : '#94A3B8',
                       fontSize: collapsed ? '15px' : '13.5px',
                       width: collapsed ? '100%' : '18px',
                       textAlign: 'center',

@@ -18,7 +18,7 @@ export default function StudioAiSettingsModal({
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)',  zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '520px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2), 0 10px 10px -5px rgba(0,0,0,0.1)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-        <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: '800' }}>
             <i className="fa-solid fa-sliders" style={{ color: '#38BDF8' }} />
             <span>Cấu Hình API Key AI Vision &amp; Biên Tập Tin Bài</span>
@@ -34,13 +34,13 @@ export default function StudioAiSettingsModal({
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '700', color: '#002855' }}>
+              <label style={{ fontSize: '12px', fontWeight: '700', color: '#002B52' }}>
                 Google Gemini API Key (Vision &amp; Viết Bài Chuẩn):
               </label>
               <button
                 type="button"
                 onClick={() => setShowKeys(!showKeys)}
-                style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}
+                style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}
               >
                 {showKeys ? 'Ẩn Khóa' : 'Hiện Khóa'}
               </button>
@@ -56,7 +56,7 @@ export default function StudioAiSettingsModal({
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#002855', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#002B52', marginBottom: '6px' }}>
               Groq API Key (Mô hình dự phòng Qwen 27B):
             </label>
             <input
@@ -91,7 +91,7 @@ export default function StudioAiSettingsModal({
             </button>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button onClick={onClose} style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#475569', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-              <button onClick={() => onSave(geminiKey, groqKey)} style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002855', color: 'white', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}>Lưu Cấu Hình</button>
+              <button onClick={() => onSave(geminiKey, groqKey)} style={{ padding: '8px 18px', borderRadius: '6px', border: 'none', background: '#002B52', color: 'white', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}>Lưu Cấu Hình</button>
             </div>
           </div>
         </div>

@@ -159,7 +159,7 @@ export default function HopThoaiPhatHanhDaKenh({
         {/* ─── 1. HEADER ─── */}
         <div style={{
           padding: '16px 24px',
-          background: '#002855',
+          background: '#002B52',
           color: '#FFF',
           display: 'flex',
           justifyContent: 'space-between',
@@ -230,7 +230,7 @@ export default function HopThoaiPhatHanhDaKenh({
               onError={(e) => { e.target.src = '/images/banner.jpg'; }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#002855', marginBottom: '2px' }}>
+              <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#002B52', marginBottom: '2px' }}>
                 {article.categoryName || 'Tin tức Công đoàn'} · Tác giả: {article.author || 'Cán bộ'}
               </div>
               <div style={{ fontSize: '13.5px', fontWeight: '800', color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -245,14 +245,14 @@ export default function HopThoaiPhatHanhDaKenh({
           {/* Danh sách lựa chọn nền tảng */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <div style={{ fontSize: '13px', fontWeight: '800', color: '#002855' }}>
+              <div style={{ fontSize: '13px', fontWeight: '800', color: '#002B52' }}>
                 CHỌN CÁC NỀN TẢNG BẠN MUỐN PHÁT HÀNH:
               </div>
               <div style={{ fontSize: '11.5px' }}>
                 <button
                   type="button"
                   onClick={() => setSelectedChannels({ web: true, facebook: true, zalo: true })}
-                  style={{ background: 'none', border: 'none', color: '#002855', fontWeight: '700', cursor: 'pointer', padding: '0 4px' }}
+                  style={{ background: 'none', border: 'none', color: '#002B52', fontWeight: '700', cursor: 'pointer', padding: '0 4px' }}
                 >
                   Chọn tất cả
                 </button>
@@ -277,7 +277,7 @@ export default function HopThoaiPhatHanhDaKenh({
                   gap: '12px',
                   padding: '12px 16px',
                   borderRadius: '8px',
-                  border: `1.5px solid ${selectedChannels.web ? '#002855' : '#E2E8F0'}`,
+                  border: `1.5px solid ${selectedChannels.web ? '#002B52' : '#E2E8F0'}`,
                   background: selectedChannels.web ? '#F8FAFC' : '#FFFFFF',
                   cursor: 'pointer'
                 }}
@@ -290,7 +290,7 @@ export default function HopThoaiPhatHanhDaKenh({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#002855', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#002B52', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <i className="fa-solid fa-globe" aria-hidden="true" /> Cổng Thông Tin Điện Tử TDMU
                     </div>
                     <span style={{ fontSize: '10.5px', background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
@@ -326,7 +326,7 @@ export default function HopThoaiPhatHanhDaKenh({
                       <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#1877F2', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <i className="fa-brands fa-facebook" style={{ fontSize: '16px' }} aria-hidden="true" /> Trang Fanpage Facebook Công Đoàn TDMU
                       </div>
-                      <span style={{ fontSize: '10.5px', background: '#E2E8F0', color: '#002855', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
+                      <span style={{ fontSize: '10.5px', background: '#E2E8F0', color: '#002B52', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
                         Fanpage
                       </span>
                     </div>
@@ -342,7 +342,7 @@ export default function HopThoaiPhatHanhDaKenh({
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setShowFbPreview(!showFbPreview); }}
-                      style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                      style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
                       <i className={`fa-solid fa-chevron-${showFbPreview ? 'up' : 'down'}`} />
                       {showFbPreview ? 'Thu gọn nội dung Facebook' : 'Xem nội dung bản tin Facebook sẽ đăng'}
@@ -397,7 +397,7 @@ export default function HopThoaiPhatHanhDaKenh({
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setShowZaloPreview(!showZaloPreview); }}
-                        style={{ background: 'none', border: 'none', color: '#002855', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                        style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '11.5px', fontWeight: '700', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                       >
                         <i className={`fa-solid fa-chevron-${showZaloPreview ? 'up' : 'down'}`} />
                         {showZaloPreview ? 'Thu gọn nội dung Zalo' : 'Xem nội dung tin nhắn Zalo sẽ gửi'}
@@ -540,7 +540,7 @@ export default function HopThoaiPhatHanhDaKenh({
                   padding: '9px 24px',
                   borderRadius: '8px',
                   border: 'none',
-                  background: (isPublishing || selectedCount === 0) ? '#94A3B8' : '#002855',
+                  background: (isPublishing || selectedCount === 0) ? '#94A3B8' : '#002B52',
                   color: '#FFF',
                   fontSize: '13px',
                   fontWeight: '800',

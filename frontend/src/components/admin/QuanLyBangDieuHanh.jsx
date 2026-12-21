@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const STATUS_META = {
   published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
-  approved: { label: 'Đã duyệt', color: '#002855', bg: '#F7F8FA' },
+  approved: { label: 'Đã duyệt', color: '#002B52', bg: '#F7F8FA' },
   pending_review: { label: 'Chờ duyệt', color: '#92400E', bg: '#FEF3C7' },
   requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
   draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
@@ -124,14 +124,15 @@ export default function QuanLyBangDieuHanh() {
 
   return (
     <div className="admin-page">
-      <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div style={{ maxWidth: '1260px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
-            <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+            <span className="admin-domain-kicker">Điều hành tổng quan · Nhiệm kỳ 2023 – 2028</span>
+            <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#002B52', margin: '0 0 4px 0' }}>
               Bảng điều hành Công đoàn TDMU
             </h1>
-            <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
-              Theo dõi đầu việc cần thẩm định, phản hồi đoàn viên và tình hình xuất bản đa kênh.
+            <p style={{ fontSize: '13.5px', color: '#424750', margin: 0 }}>
+              Tập trung đầu việc cần Ban Biên tập &amp; Ban Thường vụ xử lý ngay, đồng bộ tình hình xuất bản đa kênh.
             </p>
           </div>
           <button
@@ -146,56 +147,67 @@ export default function QuanLyBangDieuHanh() {
         </header>
 
         {errorMsg && (
-          <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '600' }}>
+          <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#BA1A1A', padding: '12px 16px', borderRadius: '4px', fontSize: '13px', fontWeight: '600' }}>
             {errorMsg}
           </div>
         )}
 
-        {/* Decision-first action queue */}
-        <section aria-label="Đầu việc cần xử lý">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
-            <div style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-              <div>
-                <div style={{ fontSize: '12.5px', fontWeight: '600', color: '#475569' }}>Bài viết chờ thẩm định</div>
-                <div style={{ fontSize: '26px', fontWeight: '800', color: pendingEditorial > 0 ? '#B45309' : '#002855', marginTop: '2px' }}>
+        {/* Priority Decision Queue — Unified Hairline Bar */}
+        <section aria-label="Đầu việc cần xử lý" className="admin-priority-grid">
+          <div className="admin-priority-cell">
+            <div>
+              <div className="admin-priority-top">
+                <span className="admin-ledger-label">Bài viết chờ thẩm định</span>
+                <span className={`admin-priority-num ${pendingEditorial > 0 ? 'is-alert' : ''}`}>
                   {pendingEditorial}
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                  {stats.pendingReviewCount} chờ duyệt · {stats.revisionCount} yêu cầu sửa
-                </div>
+                </span>
               </div>
+              <div style={{ fontSize: '12.5px', color: '#5C6370', marginTop: '6px' }}>
+                <span className="admin-mono-code">{stats.pendingReviewCount}</span> chờ duyệt · <span className="admin-mono-code">{stats.revisionCount}</span> cần chỉnh sửa
+              </div>
+            </div>
+            <div>
               <button type="button" onClick={() => openSection('articles')} className="action-btn studio-btn-secondary">
-                Kiểm duyệt
+                <span>Mở hàng đợi kiểm duyệt</span>
+                <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} aria-hidden="true" />
               </button>
             </div>
+          </div>
 
-            <div style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-              <div>
-                <div style={{ fontSize: '12.5px', fontWeight: '600', color: '#475569' }}>Thư góp ý chưa phản hồi</div>
-                <div style={{ fontSize: '26px', fontWeight: '800', color: stats.pendingFeedbackCount > 0 ? '#B45309' : '#002855', marginTop: '2px' }}>
+          <div className="admin-priority-cell">
+            <div>
+              <div className="admin-priority-top">
+                <span className="admin-ledger-label">Thư góp ý chưa phản hồi</span>
+                <span className={`admin-priority-num ${stats.pendingFeedbackCount > 0 ? 'is-alert' : ''}`}>
                   {stats.pendingFeedbackCount}
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                  Tổng cộng {stats.feedbackCount} thư đã tiếp nhận
-                </div>
+                </span>
               </div>
+              <div style={{ fontSize: '12.5px', color: '#5C6370', marginTop: '6px' }}>
+                Tổng cộng <span className="admin-mono-code">{stats.feedbackCount}</span> thư đoàn viên đã tiếp nhận
+              </div>
+            </div>
+            <div>
               <button type="button" onClick={() => openSection('feedback')} className="action-btn studio-btn-secondary">
-                Mở hòm thư
+                <span>Phản hồi đoàn viên</span>
+                <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} aria-hidden="true" />
               </button>
             </div>
+          </div>
 
-            <div style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-              <div>
-                <div style={{ fontSize: '12.5px', fontWeight: '600', color: '#475569' }}>Xuất bản đa kênh</div>
-                <div style={{ fontSize: '26px', fontWeight: '800', color: '#002855', marginTop: '2px' }}>
-                  {stats.publishedCount}
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                  Web: {stats.publishedCount} · Facebook: {stats.fbDispatched} · Zalo: {stats.zaloDispatched}
-                </div>
+          <div className="admin-priority-cell">
+            <div>
+              <div className="admin-priority-top">
+                <span className="admin-ledger-label">Xuất bản đa kênh</span>
+                <span className="admin-priority-num">{stats.publishedCount}</span>
               </div>
-              <button type="button" onClick={() => openSection('ai-creator')} className="action-btn studio-btn-secondary">
-                Soạn bài
+              <div style={{ fontSize: '12.5px', color: '#5C6370', marginTop: '6px' }}>
+                Web <span className="admin-mono-code">{stats.publishedCount}</span> · FB <span className="admin-mono-code">{stats.fbDispatched}</span> · Zalo <span className="admin-mono-code">{stats.zaloDispatched}</span>
+              </div>
+            </div>
+            <div>
+              <button type="button" onClick={() => openSection('ai-creator')} className="action-btn studio-btn-primary">
+                <i className="fa-solid fa-pen-nib" style={{ fontSize: '11px' }} aria-hidden="true" />
+                <span>Soạn tin bài mới</span>
               </button>
             </div>
           </div>
@@ -221,43 +233,43 @@ export default function QuanLyBangDieuHanh() {
         </section>
 
         {/* Two-column operational detail */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '18px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px', alignItems: 'start' }}>
           {/* Recent articles */}
-          <section style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
-            <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '14.5px', fontWeight: '700', color: '#002855', margin: 0 }}>Tin bài cập nhật gần đây</h2>
+          <section className="admin-panel">
+            <div className="admin-panel-head">
+              <h2 className="admin-panel-title">Tin bài cập nhật gần đây</h2>
               <button
                 type="button"
                 onClick={() => openSection('articles')}
-                style={{ background: 'none', border: 'none', color: '#002855', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
               >
-                Xem tất cả
+                Xem tất cả →
               </button>
             </div>
             {recentArticles.length === 0 ? (
-              <div style={{ padding: '28px 18px', textAlign: 'center', color: '#475569', fontSize: '13px' }}>
-                Chưa có bài viết nào. Bấm &quot;Soạn bài&quot; để khởi tạo tin bài đầu tiên.
+              <div style={{ padding: '28px 18px', textAlign: 'center', color: '#5C6370', fontSize: '13px' }}>
+                Chưa có bài viết nào. Bấm &quot;Soạn tin bài mới&quot; để khởi tạo.
               </div>
             ) : (
               <div>
                 {recentArticles.map((art) => {
                   const meta = STATUS_META[art.status] || STATUS_META.published;
                   return (
-                    <div key={art.id} style={{ padding: '12px 18px', borderBottom: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                    <div key={art.id} style={{ padding: '12px 18px', borderBottom: '1px solid #EAE9E4', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                       <div style={{ minWidth: 0 }}>
                         <a
                           href={`/bai-viet?id=${art.id}`}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ color: '#0F172A', fontWeight: '600', fontSize: '13px', textDecoration: 'none', display: 'block', lineHeight: 1.4 }}
+                          style={{ color: '#16191D', fontWeight: '600', fontSize: '13.5px', textDecoration: 'none', display: 'block', lineHeight: 1.4 }}
                         >
                           {art.title}
                         </a>
-                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px' }}>
-                          {art.categoryName || 'Tin hoạt động'} · {(art.createdAt || '').slice(0, 10)}
+                        <div style={{ fontSize: '11.5px', color: '#5C6370', marginTop: '3px' }}>
+                          {art.categoryName || 'Tin hoạt động'} · <span className="admin-mono-code">{(art.createdAt || '').slice(0, 10)}</span>
                         </div>
                       </div>
-                      <span style={{ background: meta.bg, color: meta.color, fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      <span style={{ background: meta.bg, color: meta.color, fontSize: '11px', fontWeight: '600', padding: '3px 8px', borderRadius: '2px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                         {meta.label}
                       </span>
                     </div>
@@ -268,61 +280,61 @@ export default function QuanLyBangDieuHanh() {
           </section>
 
           {/* AI Telemetry & Recent Audit Activity */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <section style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ fontSize: '14.5px', fontWeight: '700', color: '#002855', margin: 0 }}>Hiệu năng Trợ lý AI (30 ngày)</h2>
-                <span style={{ fontSize: '11.5px', fontWeight: '600', color: aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? '#15803D' : '#475569' }}>
-                  {aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? 'Đang ghi nhận' : (aiTelemetry?.connected ? 'Chưa có phiên' : 'Chế độ cục bộ')}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <h2 className="admin-panel-title">Hiệu năng Trợ lý AI (30 ngày)</h2>
+                <span className="admin-mono-code" style={{ color: aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? '#15803D' : '#5C6370' }}>
+                  {aiTelemetry?.connected && aiTelemetry?.summary?.totalRuns ? 'Đang ghi nhận' : (aiTelemetry?.connected ? 'Sẵn sàng' : 'Cục bộ')}
                 </span>
               </div>
               {aiTelemetry?.connected && aiTelemetry?.summary ? (
                 <div style={{ padding: '14px 18px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: recentAiRuns.length ? '12px' : 0 }}>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#475569' }}>Lượt chạy</div>
-                      <div style={{ fontSize: '18px', fontWeight: '800', color: '#0F172A' }}>{aiTelemetry.summary.totalRuns || 0}</div>
+                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Lượt chạy</div>
+                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#002B52' }}>{aiTelemetry.summary.totalRuns || 0}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#475569' }}>Tỉ lệ thành công</div>
-                      <div style={{ fontSize: '18px', fontWeight: '800', color: '#15803D' }}>
+                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Tỉ lệ thành công</div>
+                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#15803D' }}>
                         {aiTelemetry.summary.totalRuns ? Math.round((aiTelemetry.summary.successRuns / aiTelemetry.summary.totalRuns) * 100) : 100}%
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#475569' }}>Độ trễ TB</div>
-                      <div style={{ fontSize: '18px', fontWeight: '800', color: '#0F172A' }}>{Math.round(aiTelemetry.summary.avgLatencyMs || 0)} ms</div>
+                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Độ trễ TB</div>
+                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#16191D' }}>{Math.round(aiTelemetry.summary.avgLatencyMs || 0)}ms</div>
                     </div>
                   </div>
                   {recentAiRuns.slice(0, 3).map((r, i) => (
-                    <div key={r.RunId || i} style={{ fontSize: '12px', color: '#334155', padding: '6px 0', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <div key={r.RunId || i} style={{ fontSize: '12px', color: '#424750', padding: '7px 0', borderTop: '1px solid #EAE9E4', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                       <span>{r.TaskType || 'Biên tập'} ({r.Provider || 'Cloud AI'})</span>
-                      <span style={{ color: r.Status === 'success' ? '#15803D' : '#B91C1C', fontWeight: '600' }}>
+                      <span className="admin-mono-code" style={{ color: r.Status === 'success' ? '#15803D' : '#BA1A1A' }}>
                         {r.LatencyMs ? `${r.LatencyMs}ms` : r.Status}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div style={{ padding: '18px', fontSize: '12.5px', color: '#475569', lineHeight: 1.55 }}>
-                  Chưa có phiên đo hiệu năng AI được lưu. Kết nối cơ sở dữ liệu chính và chạy tác vụ biên tập AI để theo dõi số lượng token và thời gian phản hồi.
+                <div style={{ padding: '18px', fontSize: '12.5px', color: '#5C6370', lineHeight: 1.55 }}>
+                  Chưa có phiên đo hiệu năng AI được lưu. Chạy tác vụ biên tập AI để theo dõi token và thời gian phản hồi.
                 </div>
               )}
             </section>
 
-            <section style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ fontSize: '14.5px', fontWeight: '700', color: '#002855', margin: 0 }}>Nhật ký tác nghiệp gần đây</h2>
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <h2 className="admin-panel-title">Nhật ký tác nghiệp gần đây</h2>
                 <button
                   type="button"
                   onClick={() => openSection('audits')}
-                  style={{ background: 'none', border: 'none', color: '#002855', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                 >
-                  Chi tiết
+                  Chi tiết →
                 </button>
               </div>
               {auditLogs.length === 0 ? (
-                <div style={{ padding: '18px', fontSize: '12.5px', color: '#475569' }}>
+                <div style={{ padding: '18px', fontSize: '12.5px', color: '#5C6370' }}>
                   Chưa ghi nhận thao tác quản trị nào trong phiên này.
                 </div>
               ) : (
@@ -331,10 +343,10 @@ export default function QuanLyBangDieuHanh() {
                     const rawAction = String(log.action || log.Action || '').trim();
                     const actionLabel = AUDIT_ACTION_LABELS[rawAction.toLowerCase()] || rawAction;
                     return (
-                      <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '12.5px', color: '#1E293B' }}>
+                      <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #EAE9E4', fontSize: '12.5px', color: '#16191D' }}>
                         <div style={{ fontWeight: '600' }}>{actionLabel}</div>
-                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
-                          {log.actorName || log.ActorName || 'Hệ thống'} · {formatAuditTime(log.createdAt || log.CreatedAt)}
+                        <div style={{ fontSize: '11.5px', color: '#5C6370', marginTop: '2px' }}>
+                          {log.actorName || log.ActorName || 'Hệ thống'} · <span className="admin-mono-code">{formatAuditTime(log.createdAt || log.CreatedAt)}</span>
                         </div>
                       </div>
                     );

@@ -370,7 +370,7 @@ export default function QuanLyCoCauToChuc() {
     <div className="admin-page">
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002855', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
             Quản Lý Cơ Cấu Tổ Chức &amp; Cán Bộ Công Đoàn
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -444,12 +444,12 @@ export default function QuanLyCoCauToChuc() {
       <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '16px 20px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {[
-            { id: 'all', label: `Tất cả (${cadres.length})`, color: '#002855' },
+            { id: 'all', label: `Tất cả (${cadres.length})`, color: '#002B52' },
             { id: 'btv', label: `Ban Thường Vụ (${countBTV})`, color: '#D97706' },
-            { id: 'bch', label: `Ban Chấp Hành (${countBCH})`, color: '#002855' },
+            { id: 'bch', label: `Ban Chấp Hành (${countBCH})`, color: '#002B52' },
             { id: 'ubkt', label: `Ủy Ban Kiểm Tra (${countUBKT})`, color: '#16A34A' },
-            { id: 'boards', label: `Quản Lý Các Ban (${boards.length})`, color: '#002855' },
-            { id: 'units', label: `Tổ Công Đoàn Cơ Sở (${units.length})`, color: '#002855' }
+            { id: 'boards', label: `Quản Lý Các Ban (${boards.length})`, color: '#002B52' },
+            { id: 'units', label: `Tổ Công Đoàn Cơ Sở (${units.length})`, color: '#002B52' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -496,7 +496,7 @@ export default function QuanLyCoCauToChuc() {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: '#475569' }}>
-              <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#002855' }} />
+              <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#002B52' }} />
               <div>Đang tải danh sách cơ cấu cán bộ...</div>
             </div>
           ) : filteredCadres.length === 0 ? (
@@ -543,9 +543,9 @@ export default function QuanLyCoCauToChuc() {
                         />
                       </td>
                       <td style={{ padding: '14px 16px' }}>
-                        <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px' }}>{c.name || c.HoVaTen}</div>
+                        <div style={{ fontWeight: '700', color: '#002B52', fontSize: '14px' }}>{c.name || c.HoVaTen}</div>
                         <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                          <span style={{ color: '#002855', fontWeight: '600' }}>{c.degree || c.HocHamHocVi || 'Cử nhân'}</span>
+                          <span style={{ color: '#002B52', fontWeight: '600' }}>{c.degree || c.HocHamHocVi || 'Cử nhân'}</span>
                           <span style={{ margin: '0 6px', color: '#CBD5E1' }}>·</span>
                           <span>Mã: {c.code || c.MaCanBo || `CB_${String(c.id || c.MaNhanSu || (index + 1)).padStart(2, '0')}`}</span>
                         </div>
@@ -574,7 +574,7 @@ export default function QuanLyCoCauToChuc() {
                         )}
                       </td>
                       <td style={{ padding: '14px 16px', fontSize: '12px', color: '#64748B' }}>
-                        <div><i className="fa-solid fa-envelope me-1" style={{ color: '#002855' }} /> {c.email || c.Email || 'Chưa cập nhật'}</div>
+                        <div><i className="fa-solid fa-envelope me-1" style={{ color: '#002B52' }} /> {c.email || c.Email || 'Chưa cập nhật'}</div>
                         {c.phone && <div><i className="fa-solid fa-phone me-1" style={{ color: '#16A34A' }} /> {c.phone}</div>}
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'center' }}>
@@ -609,13 +609,13 @@ export default function QuanLyCoCauToChuc() {
       {filterTab === 'boards' && (
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
           <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} />
+            <div style={{ fontWeight: '700', color: '#002B52', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fa-solid fa-shield-halved" style={{ color: '#002B52' }} />
               Danh sách các ban / hội đồng Công đoàn
             </div>
             <button
               onClick={openAddBoardModal}
-              style={{ background: '#002855', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002B52', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" /> Thêm Ban Mới
             </button>
@@ -645,8 +645,8 @@ export default function QuanLyCoCauToChuc() {
                   </td>
                   <td style={{ padding: '14px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <i className="fa-solid fa-shield-halved" style={{ color: '#002855' }} />
-                      <strong style={{ color: '#002855', fontSize: '14px' }}>{b.name || b.TenToChuc}</strong>
+                      <i className="fa-solid fa-shield-halved" style={{ color: '#002B52' }} />
+                      <strong style={{ color: '#002B52', fontSize: '14px' }}>{b.name || b.TenToChuc}</strong>
                     </div>
                   </td>
                   <td style={{ padding: '14px 16px', fontSize: '12.5px', color: '#475569' }}>
@@ -657,7 +657,7 @@ export default function QuanLyCoCauToChuc() {
                   <td style={{ padding: '14px 16px', fontSize: '12.5px', color: '#334155' }}>
                     {b.description || b.MoTaChucNang || 'Chức năng, quyền hạn theo Điều lệ Công đoàn.'}
                   </td>
-                  <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: '700', color: '#002855' }}>
+                  <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: '700', color: '#002B52' }}>
                     {b.orderIndex !== undefined ? b.orderIndex : (b.ThuTuHienThi || (index + 1))}
                   </td>
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
@@ -695,14 +695,14 @@ export default function QuanLyCoCauToChuc() {
       {filterTab === 'units' && (
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
           <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontWeight: '700', color: '#002855', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-users-rectangle" style={{ color: '#002855' }} aria-hidden="true" />
+            <div style={{ fontWeight: '700', color: '#002B52', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fa-solid fa-users-rectangle" style={{ color: '#002B52' }} aria-hidden="true" />
               Danh sách Tổ Công đoàn cơ sở
             </div>
             <button
               type="button"
               onClick={openAddUnitModal}
-              style={{ background: '#002855', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#002B52', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Tổ Công đoàn
             </button>
@@ -727,17 +727,17 @@ export default function QuanLyCoCauToChuc() {
                   onMouseLeave={e => e.currentTarget.style.background = '#FFF'}
                 >
                   <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                    <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002855', background: '#E0F2FE', padding: '3px 8px', borderRadius: '4px' }}>
+                    <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002B52', background: '#E0F2FE', padding: '3px 8px', borderRadius: '4px' }}>
                       {u.code || u.MaDinhDanh || `TCD_${String(index + 1).padStart(2, '0')}`}
                     </span>
                   </td>
-                  <td style={{ padding: '14px 16px', fontWeight: '700', color: '#002855' }}>
+                  <td style={{ padding: '14px 16px', fontWeight: '700', color: '#002B52' }}>
                     {u.name || u.TenToCongDoan}
                   </td>
                   <td style={{ padding: '14px 16px', color: '#334155' }}>
                     <strong>{u.leader || u.ToTruong || 'Ban Chấp Hành Tổ'}</strong>
                   </td>
-                  <td style={{ padding: '14px 16px', color: '#002855' }}>
+                  <td style={{ padding: '14px 16px', color: '#002B52' }}>
                     <i className="fa-solid fa-envelope me-1 text-muted" /> {u.email || u.EmailLienHe || 'Chưa cập nhật'}
                   </td>
                   <td style={{ padding: '14px 16px', color: '#475569' }}>
@@ -773,7 +773,7 @@ export default function QuanLyCoCauToChuc() {
       {editingCadre && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '640px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '16px', fontWeight: '800' }}>
                 <i className="fa-solid fa-user-pen me-2" aria-hidden="true" /> {editingCadre.id ? 'Cập Nhật Hồ Sơ Cán Bộ' : 'Thêm Cán Bộ Vào Cơ Cấu Tổ Chức'}
               </div>
@@ -946,7 +946,7 @@ export default function QuanLyCoCauToChuc() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002855', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002B52', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingCadre.id ? 'Cập Nhật Hồ Sơ' : 'Thêm Cán Bộ')}
                 </button>
@@ -960,7 +960,7 @@ export default function QuanLyCoCauToChuc() {
       {editingBoard && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '540px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '16px', fontWeight: '800' }}>
                 <i className="fa-solid fa-shield-halved me-2" aria-hidden="true" />
                 {editingBoard.id ? `Chỉnh Sửa Ban: ${formBoard.name}` : 'Thêm Ban / Hội Đồng Mới'}
@@ -1025,7 +1025,7 @@ export default function QuanLyCoCauToChuc() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002855', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002B52', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingBoard.id ? 'Lưu Thay Đổi' : 'Thêm Ban Mới')}
                 </button>
@@ -1039,7 +1039,7 @@ export default function QuanLyCoCauToChuc() {
       {editingUnit && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '540px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002855', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '16px', fontWeight: '800' }}>
                 <i className="fa-solid fa-users-rectangle me-2" aria-hidden="true" />
                 {editingUnit.id ? `Cập Nhật Tổ Công Đoàn: ${formUnit.name}` : 'Thêm Tổ Công Đoàn Cơ Sở Mới'}
@@ -1129,7 +1129,7 @@ export default function QuanLyCoCauToChuc() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002855', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#002B52', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingUnit.id ? 'Lưu Thay Đổi' : 'Thêm Tổ Mới')}
                 </button>

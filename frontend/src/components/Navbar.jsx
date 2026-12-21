@@ -17,8 +17,8 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const userDropdownRef = useRef(null);
 
   const [settings, setSettings] = useState({
-    brandTitle: 'CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT',
-    brandSub: 'THU DAU MOT UNIVERSITY TRADE UNION',
+    brandTitle: 'Công đoàn Trường Đại học Thủ Dầu Một',
+    brandSub: 'Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 – 2028',
     hotline: '(0274) 3.815.184'
   });
 
@@ -41,10 +41,14 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
     getSiteSettings()
       .then((res) => {
         if (res.success && res.data) {
+          const rawTitle = (res.data.siteName || res.data.brandTitle || '').trim();
+          const normalizedTitle =
+            rawTitle && rawTitle === rawTitle.toUpperCase()
+              ? 'Công đoàn Trường Đại học Thủ Dầu Một'
+              : (rawTitle || 'Công đoàn Trường Đại học Thủ Dầu Một');
           setSettings((prev) => ({
             ...prev,
-            brandTitle: res.data.siteName || res.data.brandTitle || prev.brandTitle,
-            brandSub: res.data.brandSub || prev.brandSub,
+            brandTitle: normalizedTitle,
             hotline: res.data.hotline || prev.hotline
           }));
         }
@@ -117,32 +121,116 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
 
   return (
     <>
-      <header className="top-brand-header">
-        <div className="container d-flex justify-content-between align-items-center gap-2">
-          <div className="d-flex align-items-center gap-2 gap-md-3 min-w-0">
+      <header className="top-brand-header tdmu-masthead">
+        <div className="container d-flex justify-content-between align-items-center gap-3">
+          <div className="d-flex align-items-center gap-3 min-w-0">
             <Link to="/" className="d-flex align-items-center text-decoration-none flex-shrink-0">
               <img
                 src="/images/logo_cong_doan.png"
                 alt="Logo Công đoàn Trường Đại học Thủ Dầu Một"
-                width="52"
-                height="52"
-                style={{ height: '52px', width: '52px', objectFit: 'contain' }}
+                width="46"
+                height="46"
+                style={{ height: '46px', width: '46px', objectFit: 'contain' }}
               />
             </Link>
             <div className="min-w-0">
-              <div className="brand-title-main">{settings.brandTitle}</div>
               <span className="brand-sub-main">{settings.brandSub}</span>
+              <Link to="/" className="brand-title-main text-decoration-none d-block">
+                {settings.brandTitle}
+              </Link>
             </div>
           </div>
-          <div className="d-none d-lg-flex align-items-center gap-2 flex-shrink-0">
-            <span className="badge-hotline">
+
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <span className="badge-hotline d-none d-xl-inline-flex">
               <i className="fa-solid fa-phone me-2" aria-hidden="true" />
-              <span>Đường dây nóng: {settings.hotline}</span>
+              <span>{settings.hotline}</span>
             </span>
+
+            {currentUser && onOpenBookmarks && (
+              <button
+                type="button"
+                className="btn-nav-utility"
+                onClick={onOpenBookmarks}
+                aria-label={`Mở tủ sách đọc sau (${bookmarkCount} bài đã lưu)`}
+              >
+                <i className="fa-regular fa-bookmark" aria-hidden="true" />
+                <span className="d-none d-md-inline">Đọc sau</span>
+                <span className="nav-count-tag">({bookmarkCount})</span>
+              </button>
+            )}
+
             {isCadre && (
-              <Link to="/admin" className="btn-portal-access">
+              <Link to="/admin" className="btn-portal-access d-none d-md-inline-flex">
                 <i className="fa-solid fa-pen-nib me-2" aria-hidden="true" />
                 <span>Phòng Biên Tập</span>
+              </Link>
+            )}
+
+            {currentUser ? (
+              <div className="dropdown position-relative" ref={userDropdownRef}>
+                <button
+                  type="button"
+                  className="btn-nav-utility dropdown-toggle"
+                  aria-expanded={userDropdownOpen}
+                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                >
+                  <img
+                    src={currentUser.avatar || '/images/default-avatar.svg'}
+                    alt=""
+                    width="22"
+                    height="22"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/images/default-avatar.svg';
+                    }}
+                    style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }}
+                  />
+                  <span className="d-none d-lg-inline text-truncate" style={{ maxWidth: '130px' }}>
+                    {currentUser.ho_ten || currentUser.name || 'Đoàn viên'}
+                  </span>
+                </button>
+                <ul className={`dropdown-menu dropdown-menu-end py-1 ${userDropdownOpen ? 'show' : ''}`} style={{ minWidth: '224px' }}>
+                  <li className="px-3 py-2 border-bottom" style={{ background: '#F3F2EE' }}>
+                    <div className="fw-bold text-dark text-truncate">{currentUser.ho_ten || currentUser.name}</div>
+                    <div className="small" style={{ color: '#424750' }}>{roleTitle}</div>
+                  </li>
+                  <li>
+                    <Link className="dropdown-item py-2" to="/ho-so" onClick={() => setUserDropdownOpen(false)}>
+                      Hồ sơ cá nhân
+                    </Link>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="dropdown-item py-2"
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        if (onOpenBookmarks) onOpenBookmarks();
+                      }}
+                    >
+                      Tủ sách đọc sau ({bookmarkCount})
+                    </button>
+                  </li>
+                  {isCadre && (
+                    <li>
+                      <Link className="dropdown-item py-2" to="/admin" onClick={() => setUserDropdownOpen(false)}>
+                        Phòng Biên Tập &amp; Quản trị
+                      </Link>
+                    </li>
+                  )}
+                  <li><hr className="dropdown-divider my-1" /></li>
+                  <li>
+                    <button type="button" className="dropdown-item py-2 fw-semibold" style={{ color: '#BA1A1A' }} onClick={handleLogout}>
+                      Đăng xuất
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <Link to="/dang-nhap" className="btn-portal-access">
+                <i className="fa-solid fa-right-to-bracket me-2" aria-hidden="true" />
+                <span>Đăng nhập</span>
               </Link>
             )}
           </div>
@@ -151,17 +239,19 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
 
       <nav className="navbar navbar-expand-lg navbar-tdmu sticky-top" aria-label="Điều hướng chính">
         <div className="container">
-          <button
-            className="navbar-toggler text-white d-lg-none d-inline-flex align-items-center gap-2 px-3 py-2 my-1"
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="tdmuNavbar"
-            style={{ border: '1px solid rgba(255,255,255,0.35)', borderRadius: '6px', minHeight: '44px', fontSize: '13px', fontWeight: 700 }}
-          >
-            <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
-            <span>Danh mục</span>
-          </button>
+          <div className="d-flex d-lg-none align-items-center justify-content-between w-100 py-1">
+            <button
+              className="navbar-toggler-swiss d-inline-flex align-items-center gap-2"
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="tdmuNavbar"
+            >
+              <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
+              <span>Danh mục</span>
+            </button>
+            <span className="nav-mono-tag">16 Tổ Công đoàn</span>
+          </div>
 
           <div className={`collapse navbar-collapse ${mobileMenuOpen ? 'show' : ''}`} id="tdmuNavbar">
             <ul className="navbar-nav me-auto">
@@ -273,87 +363,9 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
               </li>
             </ul>
 
-            <div className="d-flex align-items-center gap-2 py-2 py-lg-0">
-              {currentUser && onOpenBookmarks && (
-                <button
-                  type="button"
-                  className="btn-nav-utility"
-                  onClick={onOpenBookmarks}
-                  aria-label={`Mở tủ sách đọc sau (${bookmarkCount} bài đã lưu)`}
-                >
-                  <i className="fa-regular fa-bookmark" aria-hidden="true" />
-                  <span className="d-lg-none d-xl-inline">Đọc sau</span>
-                  <span className="nav-count-tag">{bookmarkCount}</span>
-                </button>
-              )}
-
-              {currentUser ? (
-                <div className="dropdown position-relative" ref={userDropdownRef}>
-                  <button
-                    type="button"
-                    className="btn-nav-utility dropdown-toggle"
-                    aria-expanded={userDropdownOpen}
-                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  >
-                    <img
-                      src={currentUser.avatar || '/images/default-avatar.svg'}
-                      alt=""
-                      width="24"
-                      height="24"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/images/default-avatar.svg';
-                      }}
-                      style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
-                    />
-                    <span className="d-none d-lg-inline text-truncate" style={{ maxWidth: '125px' }}>
-                      {currentUser.ho_ten || currentUser.name || 'Đoàn viên'}
-                    </span>
-                  </button>
-                  <ul className={`dropdown-menu dropdown-menu-end py-1 ${userDropdownOpen ? 'show' : ''}`} style={{ minWidth: '220px' }}>
-                    <li className="px-3 py-2 border-bottom" style={{ background: '#F8FAFC' }}>
-                      <div className="fw-bold text-dark text-truncate">{currentUser.ho_ten || currentUser.name}</div>
-                      <div className="small" style={{ color: '#475569' }}>{roleTitle}</div>
-                    </li>
-                    <li>
-                      <Link className="dropdown-item py-2" to="/ho-so" onClick={() => setUserDropdownOpen(false)}>
-                        Hồ sơ cá nhân
-                      </Link>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        className="dropdown-item py-2"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          if (onOpenBookmarks) onOpenBookmarks();
-                        }}
-                      >
-                        Tủ sách đọc sau ({bookmarkCount})
-                      </button>
-                    </li>
-                    {isCadre && (
-                      <li>
-                        <Link className="dropdown-item py-2" to="/admin" onClick={() => setUserDropdownOpen(false)}>
-                          Phòng Biên Tập &amp; Quản trị
-                        </Link>
-                      </li>
-                    )}
-                    <li><hr className="dropdown-divider my-1" /></li>
-                    <li>
-                      <button type="button" className="dropdown-item py-2 fw-semibold" style={{ color: '#B91C1C' }} onClick={handleLogout}>
-                        Đăng xuất
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              ) : (
-                <Link to="/dang-nhap" className="btn-nav-login">
-                  <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />
-                  <span>Đăng nhập</span>
-                </Link>
-              )}
-            </div>
+            <span className="nav-mono-tag d-none d-xl-inline-block">
+              16 Tổ Công đoàn bộ phận
+            </span>
           </div>
         </div>
       </nav>

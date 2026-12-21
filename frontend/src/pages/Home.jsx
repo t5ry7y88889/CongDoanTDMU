@@ -1,17 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PortalSmartSearch from '../components/PortalSmartSearch';
-import { getSiteSettings } from '../utils/siteSettingsCache';
 import { formatViDate } from '../utils/formatDate';
-
-const FALLBACK_EXTERNAL_LINKS = [
-  { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
-  { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
-  { id: 3, title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn' },
-  { id: 4, title: 'LĐLĐ Tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
-  { id: 5, title: 'Báo Lao Động', url: 'https://laodong.vn/' },
-  { id: 6, title: 'Phần mềm quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
-];
 
 function resolveArticleImage(art) {
   const raw = art?.thumbImage || art?.image;
@@ -19,38 +9,22 @@ function resolveArticleImage(art) {
   return raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw;
 }
 
-function parseDateChip(rawDate) {
-  if (!rawDate) return { day: '--', month: 'Mới' };
-  const d = new Date(String(rawDate).replace(' ', 'T'));
-  if (Number.isNaN(d.getTime())) return { day: '--', month: 'Mới' };
-  return {
-    day: String(d.getDate()).padStart(2, '0'),
-    month: `Th${String(d.getMonth() + 1).padStart(2, '0')}`
-  };
+function isAllCapsPoster(title) {
+  const s = String(title || '').trim();
+  if (s.length < 18) return false;
+  const letters = s.replace(/[^A-Za-zÀ-ỹ]/g, '');
+  return letters.length > 10 && letters === letters.toUpperCase();
 }
 
 const Home = () => {
   const [articles, setArticles] = useState([]);
-  const [banners, setBanners] = useState([]);
   const [documents, setDocuments] = useState([]);
-  const [templatesCount, setTemplatesCount] = useState(0);
+  const [templates, setTemplates] = useState([]);
   const [welfareList, setWelfareList] = useState([]);
-  const [externalLinks, setExternalLinks] = useState([]);
   const [quickNotices, setQuickNotices] = useState([]);
-  const [officeInfo, setOfficeInfo] = useState({
-    address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh',
-    hotline: '(0274) 3.815.184',
-    email: 'congdoan@tdmu.edu.vn'
-  });
-  const [stats, setStats] = useState({ online: 1, totalViews: 0 });
+  const [orgCounts, setOrgCounts] = useState({ cadres: 15, units: 16 });
   const [loading, setLoading] = useState(true);
   const [stageIndex, setStageIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(() => {
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-    return false;
-  });
 
   useEffect(() => {
     fetch('/api/articles?status=published&summaryOnly=1')
@@ -60,15 +34,6 @@ const Home = () => {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-
-    fetch('/api/banners')
-      .then((r) => r.json())
-      .then((res) => {
-        if (res?.success && Array.isArray(res.data)) {
-          setBanners(res.data.filter((b) => b.image && !b.image.includes('banner.jpg')));
-        }
-      })
-      .catch(() => {});
 
     fetch('/api/documents')
       .then((r) => r.json())
@@ -80,7 +45,7 @@ const Home = () => {
     fetch('/api/templates')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setTemplatesCount(data.data.length);
+        if (data && Array.isArray(data.data)) setTemplates(data.data);
       })
       .catch(() => {});
 
@@ -91,13 +56,6 @@ const Home = () => {
       })
       .catch(() => {});
 
-    fetch('/api/external-links')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && Array.isArray(data.data) && data.data.length > 0) setExternalLinks(data.data);
-      })
-      .catch(() => {});
-
     fetch('/api/quick-notices')
       .then((r) => r.json())
       .then((data) => {
@@ -105,223 +63,275 @@ const Home = () => {
       })
       .catch(() => {});
 
-    getSiteSettings()
+    fetch('/api/org-full-tree')
+      .then((r) => r.json())
       .then((res) => {
         if (res?.success && res.data) {
-          setOfficeInfo((prev) => ({
-            address: res.data.address || prev.address,
-            hotline: res.data.hotline || prev.hotline,
-            email: res.data.email || prev.email
-          }));
+          const units = Array.isArray(res.data.units) ? res.data.units.length : 16;
+          const cadres = Array.isArray(res.data.cadres) ? res.data.cadres.length : 15;
+          if (units > 0 || cadres > 0) {
+            setOrgCounts({ cadres: cadres || 15, units: units || 16 });
+          }
         }
       })
       .catch(() => {});
-
-    const fetchStats = () => {
-      fetch('/api/stats/realtime')
-        .then((r) => r.json())
-        .then((data) => {
-          if (data && data.success) {
-            setStats({
-              online: data.online || 1,
-              totalViews: data.totalViews || 0
-            });
-          }
-        })
-        .catch(() => {});
-    };
-
-    fetchStats();
-    fetch('/api/stats/ping', { method: 'POST' }).catch(() => {});
-    const interval = setInterval(() => {
-      fetch('/api/stats/ping', { method: 'POST' })
-        .then(() => fetchStats())
-        .catch(() => {});
-    }, 30000);
-
-    return () => clearInterval(interval);
   }, []);
 
-  // Combine top real articles + any valid admin banner into a unified above-the-fold lead stage
-  const stageSlides = useMemo(() => {
-    const slides = [];
-    const seenUrls = new Set();
-
-    articles.slice(0, 3).forEach((art) => {
-      const href = `/bai-viet?id=${art.id}`;
-      seenUrls.add(href);
-      slides.push({
-        id: `art-${art.id}`,
-        title: art.title,
-        summary: art.summary || '',
-        image: resolveArticleImage(art),
-        category: art.categoryName || 'Hoạt động công đoàn',
-        date: formatViDate(art.publishedAt || art.createdAt),
-        href,
-        ctaLabel: 'Đọc bản tin'
-      });
+  // Curate editorial lead stories: real university event photography first, poster graphics last
+  const leadSlides = useMemo(() => {
+    if (!articles.length) return [];
+    const sorted = [...articles].sort((a, b) => {
+      const aPoster = isAllCapsPoster(a.title) ? 1 : 0;
+      const bPoster = isAllCapsPoster(b.title) ? 1 : 0;
+      if (aPoster !== bPoster) return aPoster - bPoster;
+      return 0;
     });
+    return sorted.slice(0, 4).map((art) => ({
+      id: art.id,
+      title: art.title,
+      summary: art.summary || '',
+      image: resolveArticleImage(art),
+      category: art.categoryName || 'Hoạt Động & Phong Trào',
+      date: formatViDate(art.publishedAt || art.createdAt),
+      href: `/bai-viet?id=${art.id}`
+    }));
+  }, [articles]);
 
-    banners.forEach((b) => {
-      const href = b.linkUrl || '/tin-tuc';
-      if (seenUrls.has(href)) return;
-      seenUrls.add(href);
-      slides.push({
-        id: `ban-${b.id}`,
-        title: b.title,
-        summary: b.subtitle || '',
-        image: b.thumbImage || b.image,
-        category: 'Tiêu điểm Công đoàn',
-        date: '',
-        href,
-        ctaLabel: 'Xem chi tiết'
-      });
-    });
+  const activeLead = leadSlides[stageIndex % Math.max(leadSlides.length, 1)] || null;
 
-    return slides;
-  }, [articles, banners]);
+  // Dispatch rail: 2–3 newest dispatches excluding the currently active lead
+  const railDispatches = useMemo(() => {
+    return articles
+      .filter((a) => !activeLead || a.id !== activeLead.id)
+      .slice(0, 2);
+  }, [articles, activeLead]);
 
-  useEffect(() => {
-    if (stageSlides.length <= 1 || isPaused) return;
-    const timer = setInterval(() => {
-      setStageIndex((prev) => (prev + 1) % stageSlides.length);
-    }, 7000);
-    return () => clearInterval(timer);
-  }, [stageSlides.length, isPaused]);
+  // 4-column editorial strip: next 4 real-photo stories
+  const stripArticles = useMemo(() => {
+    const excludeIds = new Set([activeLead?.id, ...railDispatches.map((a) => a.id)].filter(Boolean));
+    const fresh = articles.filter((a) => !excludeIds.has(a.id) && !isAllCapsPoster(a.title));
+    if (fresh.length >= 4) return fresh.slice(0, 4);
+    const nonPoster = articles.filter((a) => a.id !== activeLead?.id && !isAllCapsPoster(a.title));
+    if (nonPoster.length >= 4) return nonPoster.slice(0, 4);
+    return articles.filter((a) => a.id !== activeLead?.id).slice(0, 4);
+  }, [articles, activeLead, railDispatches]);
 
-  const activeSlide = stageSlides[stageIndex] || stageSlides[0] || null;
-  const feedArticles = articles.slice(1, 5);
-  const gridArticles = articles.length >= 6 ? articles.slice(5, 9) : articles.slice(1, 5);
   const featuredWelfare = welfareList.slice(0, 3);
   const recentDocs = documents.slice(0, 5);
-  const linksToRender = externalLinks.length > 0 ? externalLinks : FALLBACK_EXTERNAL_LINKS;
+  const quickTemplates = templates.slice(0, 5);
+
+  const handlePrevSlide = () => {
+    if (leadSlides.length <= 1) return;
+    setStageIndex((prev) => (prev - 1 + leadSlides.length) % leadSlides.length);
+  };
+
+  const handleNextSlide = () => {
+    if (leadSlides.length <= 1) return;
+    setStageIndex((prev) => (prev + 1) % leadSlides.length);
+  };
 
   return (
     <>
-      {/* BAND 1: Above-the-Fold Editorial Masthead Stage (No stacked giant banners) */}
-      <section className="home-stage-band" aria-label="Tin tiêu điểm và thông báo mới nhất">
+      {/* BAND 1: Swiss Quick-Lookup Command Strip */}
+      <section className="swiss-lookup-band" aria-label="Tra cứu nhanh và lối tắt nghiệp vụ">
+        <div className="container">
+          <div className="swiss-lookup-grid">
+            <div className="swiss-lookup-search">
+              <PortalSmartSearch compact />
+            </div>
+
+            <div className="swiss-utility-tiles">
+              <Link to="/van-ban" className="swiss-utility-tile">
+                <div className="swiss-utility-top">
+                  <span className="swiss-utility-count">
+                    {documents.length > 0 ? `${documents.length} văn bản` : 'Văn bản'}
+                  </span>
+                  <i className="fa-solid fa-scale-balanced swiss-utility-icon" aria-hidden="true" />
+                </div>
+                <span className="swiss-utility-label">Văn bản chỉ đạo</span>
+              </Link>
+
+              <Link to="/bieu-mau" className="swiss-utility-tile">
+                <div className="swiss-utility-top">
+                  <span className="swiss-utility-count">
+                    {templates.length > 0 ? `${templates.length} mẫu đơn BM` : 'Biểu mẫu BM'}
+                  </span>
+                  <i className="fa-regular fa-file-lines swiss-utility-icon" aria-hidden="true" />
+                </div>
+                <span className="swiss-utility-label">Biểu mẫu nghiệp vụ</span>
+              </Link>
+
+              <Link to="/phuc-loi-doan-vien" className="swiss-utility-tile is-editorial">
+                <div className="swiss-utility-top">
+                  <span className="swiss-utility-count">
+                    {welfareList.length > 0 ? `${welfareList.length} chương trình` : 'Chính sách'}
+                  </span>
+                  <i className="fa-solid fa-hand-holding-heart swiss-utility-icon" aria-hidden="true" />
+                </div>
+                <span className="swiss-utility-label">Chính sách phúc lợi</span>
+              </Link>
+
+              <Link to="/lien-he#hop-thu-gop-y" className="swiss-utility-tile">
+                <div className="swiss-utility-top">
+                  <span className="swiss-utility-count">{orgCounts.units} Tổ CĐ</span>
+                  <i className="fa-regular fa-comments swiss-utility-icon" aria-hidden="true" />
+                </div>
+                <span className="swiss-utility-label">Hộp thư góp ý</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 2: Broadsheet Asymmetric Hero (8:4 with vertical hairline rule) */}
+      <section className="broadsheet-hero-band" aria-label="Tin tiêu điểm và bản tin mới nhất">
         <div className="container">
           {loading ? (
-            <div className="py-5 text-center" style={{ color: '#475569' }}>
-              Đang tải bản tin từ cơ sở dữ liệu...
-            </div>
-          ) : !activeSlide ? (
-            <div className="py-5 text-center" style={{ color: '#475569' }}>
-              Chưa có bài viết nào được xuất bản.
+            <div className="py-5 text-center" style={{ color: '#424750' }}>
+              Đang tải dữ liệu cổng thông tin...
             </div>
           ) : (
-            <div className="home-stage-grid">
-              <article className="min-w-0">
-                <div className="stage-lead-media-wrap">
-                  <Link to={activeSlide.href} aria-label={activeSlide.title} className="d-block h-100">
-                    <img
-                      src={activeSlide.image}
-                      alt={activeSlide.title}
-                      width="760"
-                      height="428"
-                      fetchPriority="high"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/uploads/thumbs/art_3_cover.jpg';
-                      }}
-                    />
-                  </Link>
-                  {stageSlides.length > 1 && (
-                    <div className="stage-slide-controls" aria-label="Điều khiển tin tiêu điểm">
-                      <button
-                        type="button"
-                        className="hero-ctrl-btn"
-                        onClick={() => setStageIndex((prev) => (prev - 1 + stageSlides.length) % stageSlides.length)}
-                        aria-label="Tin tiêu điểm trước"
-                      >
-                        <i className="fa-solid fa-chevron-left" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="hero-ctrl-btn"
-                        onClick={() => setIsPaused((p) => !p)}
-                        aria-label={isPaused ? 'Tiếp tục chuyển tin' : 'Tạm dừng chuyển tin'}
-                      >
-                        <i className={`fa-solid ${isPaused ? 'fa-play' : 'fa-pause'}`} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="hero-ctrl-btn"
-                        onClick={() => setStageIndex((prev) => (prev + 1) % stageSlides.length)}
-                        aria-label="Tin tiêu điểm kế tiếp"
-                      >
-                        <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-                      </button>
-                      <span className="hero-slide-counter" aria-live="polite">
-                        {stageIndex + 1}/{stageSlides.length}
-                      </span>
-                    </div>
-                  )}
-                </div>
+            <div className="broadsheet-grid">
+              {/* Left 8 cols: Lead Editorial Story */}
+              <article className="broadsheet-lead-col">
+                {activeLead ? (
+                  <>
+                    <div className="broadsheet-meta-bar">
+                      <div>
+                        <span className="editorial-kicker">{activeLead.category}</span>
+                        {activeLead.date && (
+                          <>
+                            <span className="editorial-meta-dot">·</span>
+                            <time className="editorial-mono-date">{activeLead.date}</time>
+                          </>
+                        )}
+                      </div>
 
-                <div className="stage-lead-body">
-                  <div className="meta-quiet">
-                    <span className="meta-quiet-category">{activeSlide.category}</span>
-                    {activeSlide.date && <span>{activeSlide.date}</span>}
+                      {leadSlides.length > 1 && (
+                        <div className="broadsheet-pager">
+                          <span className="broadsheet-pager-label">
+                            Tiêu điểm {String(stageIndex + 1).padStart(2, '0')}/{String(leadSlides.length).padStart(2, '0')}
+                          </span>
+                          <button
+                            type="button"
+                            className="broadsheet-pager-btn"
+                            onClick={handlePrevSlide}
+                            aria-label="Tin tiêu điểm trước"
+                          >
+                            <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="broadsheet-pager-btn"
+                            onClick={handleNextSlide}
+                            aria-label="Tin tiêu điểm tiếp theo"
+                          >
+                            <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <h1 className="broadsheet-display-h1">
+                      <Link to={activeLead.href}>{activeLead.title}</Link>
+                    </h1>
+
+                    {activeLead.summary && (
+                      <p className="broadsheet-lead-summary">{activeLead.summary}</p>
+                    )}
+
+                    <figure className="broadsheet-figure">
+                      <Link to={activeLead.href} className="broadsheet-photo-frame">
+                        <img
+                          src={activeLead.image}
+                          alt={activeLead.title}
+                          loading="eager"
+                          fetchPriority="high"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = '/uploads/thumbs/art_5_cover.jpg';
+                          }}
+                        />
+                      </Link>
+                      <figcaption className="broadsheet-figcaption">
+                        <span>Công đoàn Trường Đại học Thủ Dầu Một · {activeLead.category}</span>
+                        <Link to={activeLead.href} className="broadsheet-read-link">
+                          <span>Đọc toàn văn</span>
+                          <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                        </Link>
+                      </figcaption>
+                    </figure>
+                  </>
+                ) : (
+                  <div className="py-4">
+                    <h1 className="broadsheet-display-h1">Công đoàn Trường Đại học Thủ Dầu Một</h1>
+                    <p className="broadsheet-lead-summary mt-3">
+                      Cổng thông tin chính thức tổng hợp tin tức hoạt động, chính sách chăm lo phúc lợi, văn bản chỉ đạo và biểu mẫu nghiệp vụ cho đoàn viên.
+                    </p>
                   </div>
-                  <h1 className="stage-lead-title">
-                    <Link to={activeSlide.href}>{activeSlide.title}</Link>
-                  </h1>
-                  {activeSlide.summary && (
-                    <p className="stage-lead-summary">{activeSlide.summary}</p>
-                  )}
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    <Link to={activeSlide.href} className="btn-tdmu-primary">
-                      {activeSlide.ctaLabel}
-                    </Link>
-                    <Link to="/tin-tuc" className="btn-tdmu-outline">
-                      Tất cả tin tức
-                    </Link>
-                  </div>
-                </div>
+                )}
               </article>
 
-              <aside className="stage-feed-panel" aria-label="Thông báo và bản tin mới">
-                <div className="band-heading-row mb-3">
-                  <h2 className="band-heading" style={{ fontSize: '18px' }}>Bản tin mới cập nhật</h2>
-                  <Link to="/tin-tuc" className="band-more-link">Xem thêm</Link>
+              {/* Right 4 cols: Hairline-Ruled Dispatches + Real Institutional Facts */}
+              <aside className="broadsheet-rail-col" aria-label="Bản tin mới và tổ chức công đoàn">
+                <div className="broadsheet-rail-head">
+                  <span className="broadsheet-rail-label">Bản tin mới nhất</span>
+                  <Link to="/tin-tuc" className="editorial-mono-date text-decoration-none">
+                    Tất cả tin →
+                  </Link>
                 </div>
 
-                <div className="stage-feed-list">
-                  {feedArticles.map((art) => {
-                    const chip = parseDateChip(art.publishedAt || art.createdAt);
-                    return (
-                      <div className="stage-feed-item" key={art.id}>
-                        <div className="date-chip" aria-hidden="true">
-                          <span className="date-chip-day">{chip.day}</span>
-                          <span className="date-chip-month">{chip.month}</span>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="stage-feed-tag">{art.categoryName || 'Tin tức'}</span>
-                          <h3 className="stage-feed-title">
-                            <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
-                          </h3>
-                        </div>
-                      </div>
-                    );
-                  })}
+                {railDispatches.map((art) => (
+                  <article key={art.id} className="broadsheet-dispatch-item">
+                    <div>
+                      <span className="editorial-kicker">{art.categoryName || 'Tin tức'}</span>
+                      <span className="editorial-meta-dot">·</span>
+                      <time className="editorial-mono-date">{formatViDate(art.publishedAt || art.createdAt)}</time>
+                    </div>
+                    <h2 className="broadsheet-dispatch-title">
+                      <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
+                    </h2>
+                    {art.summary && <p className="broadsheet-dispatch-summary">{art.summary}</p>}
+                  </article>
+                ))}
+
+                {/* Real Institutional Facts Ledger */}
+                <div className="institutional-facts-box">
+                  <div className="d-flex align-items-center justify-content-between">
+                    <span className="broadsheet-rail-label">Tổ chức Công đoàn cơ sở</span>
+                    <Link to="/co-cau-to-chuc" className="editorial-mono-date text-decoration-none">
+                      Chi tiết
+                    </Link>
+                  </div>
+
+                  <div>
+                    <div className="institutional-fact-row">
+                      <span className="institutional-fact-key">Nhiệm kỳ đại hội</span>
+                      <span className="institutional-fact-val font-mono-code">2023 – 2028</span>
+                    </div>
+                    <div className="institutional-fact-row">
+                      <span className="institutional-fact-key">Ban Chấp hành</span>
+                      <span className="institutional-fact-val">{orgCounts.cadres} Ủy viên BCH</span>
+                    </div>
+                    <div className="institutional-fact-row">
+                      <span className="institutional-fact-key">Mạng lưới trực thuộc</span>
+                      <span className="institutional-fact-val">{orgCounts.units} Tổ Công đoàn bộ phận</span>
+                    </div>
+                  </div>
                 </div>
 
                 {quickNotices.length > 0 && (
-                  <div className="stage-notice-highlight">
-                    <div className="fw-bold mb-2" style={{ fontSize: '13.5px', color: '#0B2545' }}>
-                      <i className="fa-solid fa-bullhorn me-2" aria-hidden="true" style={{ color: '#1D4ED8' }} />
-                      Thông báo từ Văn phòng Công đoàn
-                    </div>
+                  <div className="institutional-facts-box">
+                    <span className="broadsheet-rail-label">Thông báo Văn phòng Công đoàn</span>
                     <div className="d-flex flex-column gap-2">
                       {quickNotices.slice(0, 2).map((notice, idx) => (
-                        <div key={notice.id || idx} className="stage-notice-item" style={{ fontSize: '13px', color: '#334155', lineHeight: 1.48 }}>
+                        <div key={notice.id || idx} className="stage-notice-item" style={{ fontSize: '13px', lineHeight: 1.48 }}>
                           {notice.linkUrl ? (
                             <Link to={notice.linkUrl} className="stage-notice-link">
                               {notice.content || notice.title}
                             </Link>
                           ) : (
-                            <span>{notice.content || notice.title}</span>
+                            <span style={{ color: '#424750' }}>{notice.content || notice.title}</span>
                           )}
                         </div>
                       ))}
@@ -334,209 +344,41 @@ const Home = () => {
         </div>
       </section>
 
-      {/* BAND 2: Grounded Smart Search + 4-Column Quick Member Actions */}
-      <section className="band-tint" aria-label="Tra cứu nhanh và tiện ích đoàn viên">
-        <div className="container">
-          <div className="band-heading-row mb-3">
-            <h2 className="band-heading">Tra cứu nhanh và tiện ích đoàn viên</h2>
-            <span style={{ fontSize: '13px', color: '#475569' }}>
-              Dữ liệu đồng bộ từ kho văn bản, biểu mẫu và chính sách chính thức
-            </span>
-          </div>
-
-          <PortalSmartSearch />
-
-          <div className="quick-actions-grid mt-3">
-            <Link to="/van-ban" className="quick-action-card">
-              <span className="quick-action-icon">
-                <i className="fa-solid fa-file-lines" aria-hidden="true" />
-              </span>
-              <span className="quick-action-title">Văn bản chỉ đạo &amp; điều hành</span>
-              <span className="quick-action-meta">
-                {documents.length > 0 ? `${documents.length} văn bản đang lưu hành` : 'Luật, quyết định, kế hoạch'}
-              </span>
-            </Link>
-
-            <Link to="/bieu-mau" className="quick-action-card">
-              <span className="quick-action-icon">
-                <i className="fa-solid fa-folder-open" aria-hidden="true" />
-              </span>
-              <span className="quick-action-title">Biểu mẫu nghiệp vụ</span>
-              <span className="quick-action-meta">
-                {templatesCount > 0 ? `${templatesCount} mẫu đơn BM tải về ngay` : 'Mẫu gia nhập, trợ cấp, thi đua'}
-              </span>
-            </Link>
-
-            <Link to="/phuc-loi-doan-vien" className="quick-action-card">
-              <span className="quick-action-icon">
-                <i className="fa-solid fa-heart-pulse" aria-hidden="true" />
-              </span>
-              <span className="quick-action-title">Chính sách phúc lợi</span>
-              <span className="quick-action-meta">
-                {welfareList.length > 0 ? `${welfareList.length} chương trình chăm lo đang áp dụng` : 'Khám sức khỏe, CEP, trợ cấp'}
-              </span>
-            </Link>
-
-            <Link to="/lien-he#hop-thu-gop-y" className="quick-action-card">
-              <span className="quick-action-icon">
-                <i className="fa-solid fa-comments" aria-hidden="true" />
-              </span>
-              <span className="quick-action-title">Hộp thư góp ý &amp; phản hồi</span>
-              <span className="quick-action-meta">
-                Gửi kiến nghị tới Ban Thường vụ và xem giải đáp công khai
-              </span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* BAND 3: Borderless 2-Column Editorial News Grid + Hairline Sidebar (Locked 8:4 Spine on White) */}
-      <section className="band-white" id="tintuc">
-        <div className="container">
-          <div className="home-editorial-split">
-            <div className="min-w-0">
-              <div className="band-heading-row">
-                <h2 className="band-heading">Hoạt động và phong trào đoàn viên</h2>
-                <Link to="/tin-tuc" className="band-more-link">Xem tất cả tin tức</Link>
-              </div>
-
-              {gridArticles.length > 0 ? (
-                <div className="editorial-grid-2">
-                  {gridArticles.map((art) => (
-                    <article className="editorial-card" key={art.id}>
-                      <Link
-                        to={`/bai-viet?id=${art.id}`}
-                        className="editorial-card-media"
-                        aria-label={art.title}
-                      >
-                        <img
-                          src={resolveArticleImage(art)}
-                          alt={art.title}
-                          width="420"
-                          height="262"
-                          loading="eager"
-                          decoding="async"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = '/uploads/thumbs/art_3_cover.jpg';
-                          }}
-                        />
-                      </Link>
-                      <div className="editorial-card-body">
-                        <div className="meta-quiet" style={{ fontSize: '12.5px' }}>
-                          <span className="meta-quiet-category">{art.categoryName || 'Tin tức'}</span>
-                          <span>{formatViDate(art.publishedAt || art.createdAt)}</span>
-                        </div>
-                        <h3 className="editorial-card-title">
-                          <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
-                        </h3>
-                        {art.summary && (
-                          <p className="editorial-card-sapo">{art.summary}</p>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-4" style={{ color: '#52627A' }}>
-                  Chưa có thêm bản tin nào khác.
-                </div>
-              )}
-            </div>
-
-            <aside className="editorial-sidebar-col">
-              <div className="sidebar-well">
-                <h2 className="section-header-clean">Văn phòng Công đoàn</h2>
-                <div className="d-flex flex-column gap-2" style={{ fontSize: '13.5px', color: '#334155' }}>
-                  <div>
-                    <strong className="d-block" style={{ color: '#0B172A' }}>Địa chỉ làm việc</strong>
-                    <span>{officeInfo.address}</span>
-                  </div>
-                  <div>
-                    <strong className="d-block" style={{ color: '#0B172A' }}>Điện thoại</strong>
-                    <span>{officeInfo.hotline}</span>
-                  </div>
-                  <div>
-                    <strong className="d-block" style={{ color: '#0B172A' }}>Email công vụ</strong>
-                    <a href={`mailto:${officeInfo.email}`} className="fw-semibold text-decoration-none">
-                      {officeInfo.email}
-                    </a>
-                  </div>
-                  <div className="pt-2 mt-1">
-                    <Link to="/co-cau-to-chuc" className="btn-tdmu-outline w-100 bg-white">
-                      Xem cơ cấu 16 Tổ Công đoàn
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              <div className="sidebar-section">
-                <h2 className="section-header-clean">Liên kết đơn vị</h2>
-                <ul className="quiet-link-list">
-                  {linksToRender.map((link) => (
-                    <li key={link.id || link.url}>
-                      <a href={link.url} target="_blank" rel="noopener noreferrer">
-                        {link.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="sidebar-section">
-                <h2 className="section-header-clean">Thống kê truy cập</h2>
-                <div className="stats-quiet-row">
-                  <span>Đang truy cập</span>
-                  <span className="stats-quiet-value">{stats.online.toLocaleString('vi-VN')}</span>
-                </div>
-                <div className="stats-quiet-row">
-                  <span>Tổng lượt xem</span>
-                  <span className="stats-quiet-value">{stats.totalViews.toLocaleString('vi-VN')}</span>
-                </div>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      {/* BAND 4: Highlighted Welfare Policies (Cool Mist Surface Band) */}
-      {featuredWelfare.length > 0 && (
-        <section className="band-tint" aria-label="Chính sách chăm lo và phúc lợi nổi bật">
+      {/* BAND 3: 4-Column Hairline Editorial Strip (Zero Boxed Cards) */}
+      {stripArticles.length > 0 && (
+        <section className="editorial-strip-band" aria-label="Nhịp sống Công đoàn và sự kiện nổi bật">
           <div className="container">
-            <div className="band-heading-row">
-              <h2 className="band-heading">Chăm lo và phúc lợi đoàn viên nổi bật</h2>
-              <Link to="/phuc-loi-doan-vien" className="band-more-link">Xem toàn bộ chính sách</Link>
+            <div className="swiss-section-head">
+              <h2 className="swiss-section-h2">Nhịp sống Công đoàn &amp; Sự kiện nổi bật</h2>
+              <Link to="/tin-tuc" className="broadsheet-read-link">
+                <span>Xem toàn bộ chuyên mục Tin tức</span>
+                <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </Link>
             </div>
 
-            <div className="welfare-grid-3">
-              {featuredWelfare.map((item) => (
-                <article className="welfare-policy-card" key={item.id}>
-                  <div className="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
-                    <span className="welfare-code-tag">{item.code}</span>
-                    <span style={{ fontSize: '12.5px', color: '#52627A', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatViDate(item.date) || item.date}
-                    </span>
-                  </div>
-                  <h3 className="editorial-card-title mb-2" style={{ fontSize: '16px' }}>
-                    <Link to="/phuc-loi-doan-vien">{item.title}</Link>
-                  </h3>
-                  <div className="welfare-meta-box mt-auto">
-                    <div className="welfare-meta-row">
-                      <span className="welfare-meta-label">Đối tượng</span>
-                      <span style={{ color: '#0B172A' }}>{item.target_audience || item.target || 'Đoàn viên TDMU'}</span>
+            <div className="editorial-strip-4">
+              {stripArticles.map((art) => (
+                <article key={art.id} className="editorial-strip-col">
+                  <Link to={`/bai-viet?id=${art.id}`} className="editorial-strip-thumb">
+                    <img
+                      src={resolveArticleImage(art)}
+                      alt={art.title}
+                      loading="eager"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = '/uploads/thumbs/art_5_cover.jpg';
+                      }}
+                    />
+                  </Link>
+                  <div>
+                    <div>
+                      <span className="editorial-kicker">{art.categoryName || 'Hoạt động'}</span>
+                      <span className="editorial-meta-dot">·</span>
+                      <time className="editorial-mono-date">{formatViDate(art.publishedAt || art.createdAt)}</time>
                     </div>
-                    <div className="welfare-meta-row">
-                      <span className="welfare-meta-label">Hỗ trợ</span>
-                      <span style={{ color: '#334155' }}>{item.budget_range || item.amount || 'Theo quy định'}</span>
-                    </div>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
-                    <span className="small fw-semibold" style={{ color: '#52627A' }}>
-                      {item.category_name || 'Phúc lợi'}
-                    </span>
-                    <Link to="/phuc-loi-doan-vien" className="btn-tdmu-outline">
-                      Xem chi tiết
-                    </Link>
+                    <h3 className="editorial-strip-title">
+                      <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
+                    </h3>
                   </div>
                 </article>
               ))}
@@ -545,59 +387,140 @@ const Home = () => {
         </section>
       )}
 
-      {/* BAND 5: Recent Official Documents Ledger (Clean Borderless Table on White) */}
-      <section className="band-white" id="sectionTB" aria-label="Văn bản chỉ đạo mới ban hành">
+      {/* BAND 4: Deep Ink Contrasting Band for Member Welfare (#0D1B2A) */}
+      <section className="welfare-ink-band" aria-label="Chính sách chăm lo và phúc lợi đoàn viên">
         <div className="container">
-          <div className="band-heading-row">
-            <h2 className="band-heading">Văn bản chỉ đạo mới ban hành</h2>
-            <Link to="/van-ban" className="band-more-link">Mở kho văn bản</Link>
+          <div className="welfare-ink-head">
+            <div>
+              <span className="welfare-ink-kicker">
+                Chính sách phúc lợi đoàn viên · {welfareList.length || 5} chương trình
+              </span>
+              <h2 className="welfare-ink-h2">Chăm lo sức khỏe, tài chính &amp; trợ cấp đoàn viên</h2>
+            </div>
+            <Link to="/phuc-loi-doan-vien" className="welfare-ink-more">
+              <span>Xem tất cả {welfareList.length || 5} chương trình phúc lợi</span>
+              <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+            </Link>
           </div>
 
-          {recentDocs.length > 0 ? (
-            <div className="table-responsive">
-              <table className="tdmu-table-clean">
-                <thead>
-                  <tr>
-                    <th className="d-none d-md-table-cell" style={{ width: '160px', paddingLeft: 0 }}>Số hiệu</th>
-                    <th>Trích yếu văn bản</th>
-                    <th className="d-none d-lg-table-cell" style={{ width: '150px' }}>Ngày ban hành</th>
-                    <th style={{ width: '140px', textAlign: 'right', paddingRight: 0 }}>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentDocs.map((doc) => (
-                    <tr key={doc.id}>
-                      <td className="d-none d-md-table-cell" style={{ paddingLeft: 0 }}>
-                        <span className="welfare-code-tag">{doc.so_hieu}</span>
-                      </td>
-                      <td>
-                        <div className="d-md-none fw-bold small mb-1" style={{ color: '#1D4ED8' }}>{doc.so_hieu}</div>
-                        <div className="fw-semibold" style={{ color: '#0B172A' }}>{doc.tieu_de}</div>
-                        <div className="small" style={{ color: '#52627A' }}>
-                          {doc.co_quan_ban_hanh || 'Công đoàn TDMU'}
-                        </div>
-                      </td>
-                      <td className="d-none d-lg-table-cell" style={{ color: '#52627A', fontVariantNumeric: 'tabular-nums' }}>
-                        {formatViDate(doc.ngay_ban_hanh)}
-                      </td>
-                      <td className="text-end" style={{ paddingRight: 0 }}>
-                        <Link
-                          to={`/van-ban#${doc.loai_van_ban || 'all'}`}
-                          className="btn-tdmu-outline"
-                        >
-                          Xem văn bản
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="welfare-ink-grid-3">
+            {featuredWelfare.map((item) => (
+              <article key={item.id} className="welfare-ink-item">
+                <div>
+                  <div className="welfare-ink-top">
+                    <span className="welfare-ink-code">{item.code || 'CHÍNH SÁCH'}</span>
+                    <span className="editorial-mono-date" style={{ color: '#CBD5E1' }}>
+                      {formatViDate(item.date || item.publish_date || item.created_at)}
+                    </span>
+                  </div>
+                  <h3 className="welfare-ink-title">{item.title}</h3>
+                  <p className="welfare-ink-meta">
+                    {(item.target || item.target_audience) && (
+                      <span className="d-block mb-1">
+                        <strong style={{ color: '#F1F3F6' }}>Đối tượng:</strong> {item.target || item.target_audience}
+                      </span>
+                    )}
+                    {(item.benefit_amount || item.issuer) && (
+                      <span className="d-block">
+                        <strong style={{ color: '#F1F3F6' }}>{item.benefit_amount ? 'Hỗ trợ:' : 'Ban hành:'}</strong> {item.benefit_amount || item.issuer}
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <Link to="/phuc-loi-doan-vien" className="welfare-ink-cta">
+                  <span>Xem hướng dẫn &amp; thủ tục</span>
+                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 5: Swiss Tabular Document Ledger (8 cols) + Administrative Forms BM-01..BM-05 (4 cols) */}
+      <section className="docs-forms-band" aria-label="Văn bản chỉ đạo và biểu mẫu nghiệp vụ">
+        <div className="container">
+          <div className="docs-forms-split">
+            {/* Left 8 cols: Official Directives Ledger */}
+            <div>
+              <div className="swiss-section-head mb-3">
+                <h2 className="swiss-section-h2">Văn bản chỉ đạo &amp; Pháp quy gần đây</h2>
+                <Link to="/van-ban" className="broadsheet-read-link">
+                  <span>Kho văn bản ({documents.length || 5})</span>
+                  <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="swiss-ledger-header">
+                <span>Số hiệu</span>
+                <span>Trích yếu nội dung</span>
+                <span className="text-end">Ban hành</span>
+              </div>
+
+              <div>
+                {recentDocs.map((doc) => {
+                  const docCode = doc.so_hieu || doc.SoHieuVanBan || doc.code || 'VĂN BẢN';
+                  const docTitle = doc.tieu_de || doc.TenVanBan || doc.title || '';
+                  const docIssuer = doc.co_quan_ban_hanh || doc.CoQuanBanHanh || doc.issuer || '';
+                  const docDate = formatViDate(doc.ngay_ban_hanh || doc.NgayBanHanh || doc.date || doc.created_at || doc.createdAt);
+                  return (
+                    <Link key={doc.id || doc.MaVanBan} to="/van-ban" className="swiss-ledger-row">
+                      <div>
+                        <span className="swiss-doc-badge">{docCode}</span>
+                      </div>
+                      <div>
+                        <div className="swiss-doc-title">{docTitle}</div>
+                        {docIssuer && <div className="swiss-doc-issuer">{docIssuer}</div>}
+                      </div>
+                      <div className="swiss-doc-right">
+                        <time className="editorial-mono-date">{docDate}</time>
+                        <i className="fa-solid fa-arrow-right" style={{ fontSize: '12px', color: '#002B52' }} aria-hidden="true" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          ) : (
-            <p className="mb-0 py-3" style={{ color: '#52627A', fontSize: '14px' }}>
-              Chưa có văn bản chỉ đạo nào được đăng tải.
-            </p>
-          )}
+
+            {/* Right 4 cols: Administrative Forms BM-01 to BM-05 */}
+            <aside className="swiss-forms-panel" aria-label="Biểu mẫu nghiệp vụ tải nhanh">
+              <div className="swiss-forms-head">
+                <h3 className="swiss-forms-title">Biểu mẫu nghiệp vụ</h3>
+                <span className="swiss-forms-range">BM-01 – BM-05</span>
+              </div>
+
+              <div>
+                {quickTemplates.length > 0 ? (
+                  quickTemplates.map((tpl) => (
+                    <a
+                      key={tpl.id}
+                      href={`/api/templates/download/${tpl.id}`}
+                      className="swiss-form-row"
+                      title={`Tải nhanh ${tpl.code || 'biểu mẫu'}`}
+                    >
+                      <span>
+                        <strong className="swiss-form-code">{tpl.code}</strong>
+                        <span>{tpl.title}</span>
+                      </span>
+                      <i className="fa-solid fa-download flex-shrink-0" style={{ fontSize: '13px', color: '#002B52' }} aria-hidden="true" />
+                    </a>
+                  ))
+                ) : (
+                  <p className="small mb-2" style={{ color: '#424750' }}>
+                    Đang tải danh sách biểu mẫu nghiệp vụ chính thức...
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-3 mt-1 border-top" style={{ borderColor: '#CFD4DC' }}>
+                <Link to="/bieu-mau" className="broadsheet-read-link">
+                  <span>Xem toàn bộ kho biểu mẫu</span>
+                  <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                </Link>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
     </>
