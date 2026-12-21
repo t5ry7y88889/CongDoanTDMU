@@ -56,7 +56,7 @@ export default function StudioFacebookChannel({
               </select>
               <button
                 onClick={() => openEditAccountModal('facebook', selectedFbAccId)}
-                style={{ padding: '5px 9px', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#FFF', color: '#002B52', fontSize: '11px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ padding: '5px 9px', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#FFF', color: '#004A99', fontSize: '11px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                 title="Cấu hình Access Token, Page ID của tài khoản này"
               >
                 Cài đặt Token
@@ -78,7 +78,7 @@ export default function StudioFacebookChannel({
           </span>
           <button
             onClick={() => testChannelConnection('facebook')}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#F7F8FA', color: '#002B52', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#F7F8FA', color: '#004A99', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
             title="Kiểm tra kết nối tới Meta API với token của tài khoản đang chọn"
           >
             <i className="fa-solid fa-circle-check" /> Test Kết Nối
@@ -90,8 +90,8 @@ export default function StudioFacebookChannel({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ padding: '8px 12px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-              <span style={{ background: '#002B52', color: 'white', fontSize: '9px', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>BÀI BÁO GỐC</span>
-              <span style={{ fontSize: '12px', fontWeight: '700', color: '#002B52', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={{ background: '#004A99', color: 'white', fontSize: '9px', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>BÀI BÁO GỐC</span>
+              <span style={{ fontSize: '12px', fontWeight: '700', color: '#004A99', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {title || 'Chưa đặt tiêu đề bài báo'}
               </span>
             </div>
@@ -104,10 +104,10 @@ export default function StudioFacebookChannel({
             <button onClick={generateFbWithAi} className="action-btn" style={{ background: '#1877F2', color: 'white', fontWeight: '800', boxShadow: '0 2px 6px rgba(24,119,242,0.25)' }} title="AI tự động phân tích bài báo và viết caption Facebook chuẩn tương tác, tự đính kèm đầy đủ link bài và file">
               AI Tối Ưu Caption
             </button>
-            <button onClick={syncFbFromWeb} className="action-btn" style={{ background: '#F7F8FA', color: '#002B52', border: '1px solid #E2E8F0', fontWeight: '700' }} title="Đồng bộ tiêu đề, sapo, đường dẫn bài viết và danh sách tệp vào nội dung">
+            <button onClick={syncFbFromWeb} className="action-btn" style={{ background: '#F7F8FA', color: '#004A99', border: '1px solid #E2E8F0', fontWeight: '700' }} title="Đồng bộ tiêu đề, sapo, đường dẫn bài viết và danh sách tệp vào nội dung">
               Đồng Bộ Nhanh
             </button>
-            <button onClick={() => insertArticleLinkToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#002B52', border: '1px solid #E2E8F0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn nhanh link công khai của bài báo vào caption">
+            <button onClick={() => insertArticleLinkToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#004A99', border: '1px solid #E2E8F0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn nhanh link công khai của bài báo vào caption">
               Chèn Link Bài
             </button>
             <button onClick={() => insertDocLinksToChannel('fb')} className="action-btn" style={{ background: '#FFF', color: '#15803D', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn link tải toàn bộ tài liệu đính kèm vào caption">
@@ -116,7 +116,7 @@ export default function StudioFacebookChannel({
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '600' }}>Tỷ lệ:</span>
               {['1:1 Vuông', '4:5 Dọc', '16:9 Ngang'].map(r => (
-                <button key={r} onClick={() => setFbRatio(r)} className="fbpill" style={{ background: fbRatio === r ? '#1877F2' : '#F7F8FA', color: fbRatio === r ? 'white' : '#002B52', border: fbRatio === r ? 'none' : '1px solid #E2E8F0', padding: '3px 8px', fontSize: '11px' }}>{r}</button>
+                <button key={r} onClick={() => setFbRatio(r)} className="fbpill" style={{ background: fbRatio === r ? '#1877F2' : '#F7F8FA', color: fbRatio === r ? 'white' : '#004A99', border: fbRatio === r ? 'none' : '1px solid #E2E8F0', padding: '3px 8px', fontSize: '11px' }}>{r}</button>
               ))}
             </div>
           </div>
@@ -149,7 +149,7 @@ export default function StudioFacebookChannel({
               <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '700' }}>Hashtag:</span>
                 {FB_HASHTAGS.map(tag => (
-                  <button key={tag} onClick={() => insertFbHashtag(tag)} className="fbpill" style={{ padding: '2px 8px', fontSize: '11px', background: '#F7F8FA', color: '#002B52', border: '1px solid #E2E8F0' }}>{tag}</button>
+                  <button key={tag} onClick={() => insertFbHashtag(tag)} className="fbpill" style={{ padding: '2px 8px', fontSize: '11px', background: '#F7F8FA', color: '#004A99', border: '1px solid #E2E8F0' }}>{tag}</button>
                 ))}
               </div>
               <div style={{ fontSize: '11.5px', fontWeight: '700', color: fbCaption.length > 500 ? '#DC2626' : '#64748B' }}>
@@ -166,7 +166,7 @@ export default function StudioFacebookChannel({
 
             <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '12px', fontWeight: '800', color: '#004A99', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <i className="fa-solid fa-images" style={{ color: '#1877F2' }} />
                   ẢNH ĐÍNH KÈM BÀI ĐĂNG ({fbSelectedPhotos.length} ảnh):
                   {fbSelectedPhotos.length > 1 && (
@@ -198,7 +198,7 @@ export default function StudioFacebookChannel({
                         setFbSelectedPhotos(prev => Array.from(new Set([...prev, ...allUrls])));
                         showRollbackToast(`Đã nạp ${allUrls.length} ảnh từ hồ sơ sự kiện`);
                       }}
-                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#FFF', color: '#002B52', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
+                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#FFF', color: '#004A99', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
                       title="Nạp toàn bộ ảnh sự kiện đã phân tích trong hồ sơ"
                     >
                       Nạp ảnh hồ sơ ({eventPhotos.length})
@@ -256,12 +256,12 @@ export default function StudioFacebookChannel({
             borderRadius: '8px',
             padding: '12px 14px',
             fontSize: '12px',
-            color: '#002B52',
+            color: '#004A99',
             display: 'flex',
             alignItems: 'center',
             gap: '8px'
           }}>
-            <i className="fa-solid fa-circle-check" style={{ color: '#002B52', fontSize: '15px', flexShrink: 0 }} />
+            <i className="fa-solid fa-circle-check" style={{ color: '#004A99', fontSize: '15px', flexShrink: 0 }} />
             <div>
               Nội dung và ảnh Facebook được hệ thống tự động lưu vào bản thảo khi bạn bấm nút <strong>&quot;Lưu Bản Thảo&quot;</strong> ở thanh công cụ trên cùng.
             </div>
@@ -269,7 +269,7 @@ export default function StudioFacebookChannel({
         </div>
 
         <div style={{ position: 'sticky', top: '10px' }}>
-          <div style={{ fontSize: '12px', fontWeight: '800', color: '#002B52', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <div style={{ fontSize: '12px', fontWeight: '800', color: '#004A99', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '5px' }}>
             <i className="fa-solid fa-mobile-screen" style={{ color: '#1877F2' }} /> XEM TRƯỚC TRÊN BẢNG TIN FACEBOOK:
           </div>
 

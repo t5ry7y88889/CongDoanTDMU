@@ -157,7 +157,7 @@ export default function QuanLyTinTuc({
 
     if (isResubmitted) {
       return (
-        <span style={{ background: '#F7F8FA', color: '#002B52', border: '1px solid #CBD5E1', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ background: '#F7F8FA', color: '#004A99', border: '1px solid #CBD5E1', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <i className="fa-solid fa-arrows-rotate" style={{ fontSize: '10px' }} /> Đã sửa (gửi lại)
         </span>
       );
@@ -184,7 +184,7 @@ export default function QuanLyTinTuc({
         );
       case 'published':
         return (
-          <span style={{ background: '#E2E8F0', color: '#002B52', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+          <span style={{ background: '#E2E8F0', color: '#004A99', padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
             <i className="fa-solid fa-globe" style={{ fontSize: '10px' }} /> Đã phát hành
           </span>
         );
@@ -203,7 +203,7 @@ export default function QuanLyTinTuc({
       <header className="admin-gazette-header">
         <div>
           <span className="admin-domain-kicker">Truyền thông &amp; xuất bản đa kênh</span>
-          <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#004A99', margin: '0 0 4px 0' }}>
             Quy trình kiểm duyệt &amp; quản lý tin bài
           </h1>
           <p style={{ fontSize: '13.5px', color: '#424750', margin: 0 }}>
@@ -229,8 +229,8 @@ export default function QuanLyTinTuc({
               style={{
                 padding: '8px 14px',
                 borderRadius: '4px',
-                border: activeView === tab.id ? '1px solid #002B52' : '1px solid #CFD4DC',
-                background: activeView === tab.id ? '#002B52' : '#FFFFFF',
+                border: activeView === tab.id ? '1px solid #004A99' : '1px solid #DCE3EC',
+                background: activeView === tab.id ? '#004A99' : '#FFFFFF',
                 color: activeView === tab.id ? '#FFFFFF' : '#424750',
                 fontSize: '13px',
                 fontWeight: '600',
@@ -240,10 +240,10 @@ export default function QuanLyTinTuc({
                 gap: '7px'
               }}
             >
-              <i className={`fa-solid ${tab.icon}`} style={{ color: activeView === tab.id ? '#A6C8F5' : '#5C6370' }} aria-hidden="true" />
+              <i className={`fa-solid ${tab.icon}`} style={{ color: activeView === tab.id ? '#93C5FD' : '#5C6370' }} aria-hidden="true" />
               <span>{tab.label}</span>
               {tab.count !== undefined && (
-                <span className="admin-mono-code" style={{ background: activeView === tab.id ? 'rgba(255,255,255,0.16)' : '#F3F2EE', color: activeView === tab.id ? '#FFFFFF' : '#002B52', padding: '1px 6px', borderRadius: '2px' }}>
+                <span className="admin-mono-code" style={{ background: activeView === tab.id ? 'rgba(255,255,255,0.16)' : '#F5F7FA', color: activeView === tab.id ? '#FFFFFF' : '#004A99', padding: '1px 6px', borderRadius: '2px' }}>
                   {tab.count}
                 </span>
               )}
@@ -252,7 +252,7 @@ export default function QuanLyTinTuc({
         </div>
 
         {activeView === 'articles' && (
-          <div style={{ display: 'flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid #CFD4DC', borderRadius: '4px', padding: '6px 12px', width: '300px', maxWidth: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid #DCE3EC', borderRadius: '4px', padding: '6px 12px', width: '300px', maxWidth: '100%' }}>
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ color: '#5C6370', marginRight: '8px', fontSize: '12.5px' }} />
             <input
               type="text"
@@ -278,11 +278,11 @@ export default function QuanLyTinTuc({
       {/* Interactive Editorial Pipeline Stage Filter */}
       <div className="admin-ledger-strip" role="tablist" aria-label="Lọc tin bài theo bước trong quy trình kiểm duyệt">
         {[
-          { id: 'all', label: 'Tất cả bài viết', count: articles.length, color: '#002B52' },
-          { id: 'pending_review', label: 'Chờ thẩm định', count: countPending, color: countPending > 0 ? '#7A4608' : '#002B52' },
-          { id: 'requires_revision', label: 'Yêu cầu sửa', count: countRevision, color: countRevision > 0 ? '#BA1A1A' : '#002B52' },
+          { id: 'all', label: 'Tất cả bài viết', count: articles.length, color: '#004A99' },
+          { id: 'pending_review', label: 'Chờ thẩm định', count: countPending, color: countPending > 0 ? '#C2410C' : '#004A99' },
+          { id: 'requires_revision', label: 'Yêu cầu sửa', count: countRevision, color: countRevision > 0 ? '#BA1A1A' : '#004A99' },
           { id: 'approved', label: 'Đã phê duyệt', count: countApproved, color: '#15803D' },
-          { id: 'published', label: 'Đã phát hành', count: countPublished, color: '#002B52' },
+          { id: 'published', label: 'Đã phát hành', count: countPublished, color: '#004A99' },
           { id: 'draft', label: 'Bản nháp', count: countDrafts, color: '#5C6370' }
         ].map((stage) => {
           const isActive = filterStatus === stage.id;
@@ -306,7 +306,7 @@ export default function QuanLyTinTuc({
       <div className="admin-panel" style={{ overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center', color: '#64748B' }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#002B52' }} />
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '24px', marginBottom: '10px', color: '#004A99' }} />
             <div>Đang tải dữ liệu bài viết từ cơ sở dữ liệu...</div>
           </div>
         ) : filteredArticles.length === 0 ? (
@@ -354,7 +354,7 @@ export default function QuanLyTinTuc({
 
                     {/* Mã chuẩn hóa */}
                     <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#002B52', background: '#F7F8FA', padding: '2px 6px', borderRadius: '4px', fontSize: '11.5px', whiteSpace: 'nowrap', display: 'inline-block' }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: '700', color: '#004A99', background: '#F7F8FA', padding: '2px 6px', borderRadius: '4px', fontSize: '11.5px', whiteSpace: 'nowrap', display: 'inline-block' }}>
                         {articleCode}
                       </span>
                     </td>
@@ -405,7 +405,7 @@ export default function QuanLyTinTuc({
                             }}
                             style={{
                               fontWeight: '700',
-                              color: '#002B52',
+                              color: '#004A99',
                               cursor: 'pointer',
                               marginBottom: '2px',
                               lineHeight: 1.3,
@@ -425,7 +425,7 @@ export default function QuanLyTinTuc({
                               {article.categoryName || 'Chung'}
                             </span>
                             <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#334155', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Web</span>
-                            {hasFb && <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#002B52', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>FB</span>}
+                            {hasFb && <span style={{ fontSize: '10px', background: '#E2E8F0', color: '#004A99', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>FB</span>}
                             {hasZalo && <span style={{ fontSize: '10px', background: '#DCFCE7', color: '#15803D', padding: '1px 5px', borderRadius: '3px', fontWeight: '600' }}>Zalo</span>}
                           </div>
                           {article.reviewNotes && !isPublished && (
@@ -465,7 +465,7 @@ export default function QuanLyTinTuc({
                             style={{
                               background: '#FFFFFF',
                               border: '1px solid #CBD5E1',
-                              color: '#002B52',
+                              color: '#004A99',
                               borderRadius: '6px',
                               padding: '5px 10px',
                               fontSize: '12px',
@@ -483,8 +483,8 @@ export default function QuanLyTinTuc({
                             type="button"
                             onClick={() => handlePublishLive(article)}
                             style={{
-                              background: '#002B52',
-                              border: '1px solid #002B52',
+                              background: '#004A99',
+                              border: '1px solid #004A99',
                               color: '#FFFFFF',
                               borderRadius: '6px',
                               padding: '5px 10px',
@@ -503,8 +503,8 @@ export default function QuanLyTinTuc({
                             type="button"
                             onClick={() => setReviewModalArticle(article)}
                             style={{
-                              background: article.status === 'pending_review' ? '#002B52' : '#FFFFFF',
-                              border: article.status === 'pending_review' ? '1px solid #002B52' : '1px solid #CBD5E1',
+                              background: article.status === 'pending_review' ? '#004A99' : '#FFFFFF',
+                              border: article.status === 'pending_review' ? '1px solid #004A99' : '1px solid #CBD5E1',
                               color: article.status === 'pending_review' ? '#FFFFFF' : '#1E293B',
                               borderRadius: '6px',
                               padding: '5px 10px',

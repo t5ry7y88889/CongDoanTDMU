@@ -1,35 +1,35 @@
-/* TDMU Trade Union Portal Design System — V5 Final Hybrid: Editorial Swiss Portal (see DESIGN.md) */
+/* TDMU Trade Union Portal Design System — V5.1 TDMU Modern Identity (see DESIGN.md) */
 
 :root {
-  --tdmu-navy: #002B52;
-  --tdmu-navy-hover: #0F4C81;
-  --tdmu-navy-deep: #0D1B2A;
-  --tdmu-accent: #0F4C81;
-  --tdmu-accent-hover: #002B52;
-  --tdmu-accent-soft: #DCE6F5;
-  --tdmu-on-navy-accent: #A6C8F5;
-  --tdmu-editorial-accent: #7A4608;
-  --tdmu-editorial-soft: #FFDFC2;
-  /* Legacy token aliases mapped cleanly to Editorial Swiss tokens */
-  --tdmu-gold-rule: #002B52;
-  --tdmu-gold-ink: #7A4608;
-  --tdmu-gold-on-navy: #A6C8F5;
+  --tdmu-navy: #004A99;
+  --tdmu-navy-hover: #0D63B8;
+  --tdmu-navy-deep: #0B2447;
+  --tdmu-accent: #0D63B8;
+  --tdmu-accent-hover: #004A99;
+  --tdmu-accent-soft: #EBF3FC;
+  --tdmu-on-navy-accent: #93C5FD;
+  --tdmu-editorial-accent: #C2410C;
+  --tdmu-editorial-soft: #FFF7ED;
+  /* Legacy token aliases mapped cleanly to TDMU Modern Identity */
+  --tdmu-gold-rule: #004A99;
+  --tdmu-gold-ink: #C2410C;
+  --tdmu-gold-on-navy: #93C5FD;
 
-  --bg-body: #FAF9F6;
-  --bg-paper: #FAF9F6;
-  --bg-band-tint: #F3F2EE;
-  --bg-well: #EAE9E4;
+  --bg-body: #FFFFFF;
+  --bg-paper: #FFFFFF;
+  --bg-band-tint: #F5F7FA;
+  --bg-well: #EDF2F7;
   --bg-card: #FFFFFF;
-  --bg-subtle: #F3F2EE;
-  --border-subtle: #CFD4DC;
-  --border-control: #B8C0CC;
-  --border-strong: #6E747E;
+  --bg-subtle: #F5F7FA;
+  --border-subtle: #DCE3EC;
+  --border-control: #CBD5E1;
+  --border-strong: #64748B;
 
-  --text-primary: #16191D;
-  --text-secondary: #424750;
-  --text-muted: #5C6370;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #526075;
 
-  --font-editorial: 'Newsreader', Georgia, serif;
+  --font-editorial: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -38,8 +38,8 @@
   --radius-tag: 2px;
   --radius-modal: 6px;
 
-  --shadow-sticky: 0 1px 0 rgba(207, 212, 220, 0.9);
-  --shadow-menu: 0 12px 28px rgba(13, 27, 42, 0.12);
+  --shadow-sticky: 0 1px 0 rgba(220, 227, 236, 0.95);
+  --shadow-menu: 0 12px 28px rgba(11, 36, 71, 0.12);
 }
 
 *, *::before, *::after {
@@ -143,14 +143,26 @@ textarea:focus-visible,
   letter-spacing: 0.05em;
 }
 
+.brand-dual-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--border-subtle);
+}
+
 .brand-title-main {
   color: var(--tdmu-navy) !important;
   font-family: var(--font-editorial);
-  font-size: clamp(17px, 1.75vw, 24px);
-  font-weight: 600;
+  font-size: clamp(16px, 1.55vw, 21px);
+  font-weight: 700;
   margin: 0;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
 }
 
 .badge-hotline {
@@ -2588,10 +2600,10 @@ blockquote {
 
 .broadsheet-display-h1 {
   font-family: var(--font-editorial);
-  font-size: clamp(28px, 3vw, 44px);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: clamp(26px, 2.7vw, 38px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
   margin: 0;
   text-wrap: balance;
@@ -2706,9 +2718,10 @@ blockquote {
 
 .broadsheet-dispatch-title {
   font-family: var(--font-editorial);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.32;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
   margin: 0;
   text-wrap: balance;
 }
@@ -2787,11 +2800,11 @@ blockquote {
 
 .swiss-section-h2 {
   font-family: var(--font-editorial);
-  font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
+  font-size: clamp(21px, 1.9vw, 27px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--tdmu-navy);
   margin: 0;
 }
 
@@ -2838,10 +2851,11 @@ blockquote {
 
 .editorial-strip-title {
   font-family: var(--font-editorial);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.34;
-  margin: 4px 0 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  margin: 6px 0 0;
   text-wrap: balance;
 }
 
@@ -2885,10 +2899,11 @@ blockquote {
 
 .welfare-ink-h2 {
   font-family: var(--font-editorial);
-  font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 600;
-  line-height: 1.2;
-  color: #F1F3F6;
+  font-size: clamp(21px, 1.9vw, 27px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
   margin: 0;
 }
 
@@ -2946,9 +2961,10 @@ blockquote {
 
 .welfare-ink-title {
   font-family: var(--font-editorial);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   color: #FFFFFF;
   margin: 0 0 12px;
 }
@@ -3024,7 +3040,7 @@ blockquote {
   font-size: 12px;
   font-weight: 500;
   background: var(--tdmu-accent-soft);
-  color: #0E2239;
+  color: var(--tdmu-navy);
   padding: 3px 8px;
   border-radius: var(--radius-tag);
   font-variant-numeric: tabular-nums;
@@ -3069,9 +3085,10 @@ blockquote {
 
 .swiss-forms-title {
   font-family: var(--font-editorial);
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--tdmu-navy);
   margin: 0;
 }
 

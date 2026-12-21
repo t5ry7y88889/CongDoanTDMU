@@ -5,7 +5,7 @@ import { notify, confirmAction } from '../../utils/dialog';
 const CATEGORIES = [
   { id: 'all', label: 'Tất Cả Chuyên Mục' },
   { id: 'le_tet', label: 'Chăm Lo Lễ Tết & Kỷ Niệm', color: '#D97706', bg: '#FEF3C7', icon: 'fa-gift' },
-  { id: 'tro_cap', label: 'Trợ Cấp Khó Khăn & Hiếu Hỷ', color: '#002B52', bg: '#F7F8FA', icon: 'fa-hand-holding-heart' },
+  { id: 'tro_cap', label: 'Trợ Cấp Khó Khăn & Hiếu Hỷ', color: '#004A99', bg: '#F7F8FA', icon: 'fa-hand-holding-heart' },
   { id: 'vay_von', label: 'Vay Vốn Quỹ Trợ Vốn CEP', color: '#15803D', bg: '#ECFDF5', icon: 'fa-sack-dollar' },
   { id: 'y_te', label: 'Khám Sức Khỏe & Tầm Soát', color: '#16A34A', bg: '#F0FDF4', icon: 'fa-notes-medical' },
   { id: 'nu_cong', label: 'Nữ Công & Trẻ Em', color: '#DB2777', bg: '#FDF2F8', icon: 'fa-children' },
@@ -159,7 +159,7 @@ export default function QuanLyPhucLoi() {
     <div className="admin-page">
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
             Quản Lý Văn Bản &amp; Chính Sách Phúc Lợi
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -210,11 +210,11 @@ export default function QuanLyPhucLoi() {
               style={{
                 padding: '6px 12px',
                 borderRadius: '6px',
-                border: filterCat === cat.id ? '1px solid #002B52' : '1px solid #E2E8F0',
+                border: filterCat === cat.id ? '1px solid #004A99' : '1px solid #E2E8F0',
                 fontSize: '12.5px',
                 fontWeight: filterCat === cat.id ? '700' : '600',
                 cursor: 'pointer',
-                background: filterCat === cat.id ? '#002B52' : '#FFFFFF',
+                background: filterCat === cat.id ? '#004A99' : '#FFFFFF',
                 color: filterCat === cat.id ? '#FFFFFF' : '#334155'
               }}
             >
@@ -239,7 +239,7 @@ export default function QuanLyPhucLoi() {
       <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#002B52', marginBottom: '12px' }} />
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#004A99', marginBottom: '12px' }} />
             <div>Đang tải kho văn bản phúc lợi...</div>
           </div>
         ) : filtered.length === 0 ? (
@@ -268,13 +268,13 @@ export default function QuanLyPhucLoi() {
                   onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
                   onMouseLeave={e => e.currentTarget.style.background = '#FFF'}
                 >
-                  <td style={{ padding: '14px 16px', fontWeight: '800', color: '#002B52' }}>
+                  <td style={{ padding: '14px 16px', fontWeight: '800', color: '#004A99' }}>
                     <span style={{ fontFamily: 'monospace', fontSize: '13px', background: '#F1F5F9', padding: '3px 8px', borderRadius: '4px', border: '1px solid #CBD5E1' }}>
                       {item.code || `PL-0${item.id}`}
                     </span>
                   </td>
                   <td style={{ padding: '14px 16px' }}>
-                    <div style={{ fontWeight: '700', color: '#002B52', fontSize: '14px', lineHeight: 1.4 }}>
+                    <div style={{ fontWeight: '700', color: '#004A99', fontSize: '14px', lineHeight: 1.4 }}>
                       {item.title}
                     </div>
                     {item.description && (
@@ -283,7 +283,7 @@ export default function QuanLyPhucLoi() {
                       </div>
                     )}
                     {item.target && (
-                      <div style={{ fontSize: '11.5px', color: '#002B52', marginTop: '3px' }}>
+                      <div style={{ fontSize: '11.5px', color: '#004A99', marginTop: '3px' }}>
                         <i className="fa-solid fa-users me-1" /> Đối tượng: {item.target}
                       </div>
                     )}
@@ -358,7 +358,7 @@ export default function QuanLyPhucLoi() {
       {editingPolicy && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '580px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <i className="fa-solid fa-file-pdf" style={{ color: '#CBD5E1' }} aria-hidden="true" />
                 <span>{editingPolicy.id ? 'Cập Nhật Văn Bản Phúc Lợi' : 'Đăng Tải Văn Bản Phúc Lợi (Kèm PDF)'}</span>
@@ -461,7 +461,7 @@ export default function QuanLyPhucLoi() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingPolicy.id ? 'Cập Nhật Văn Bản' : 'Lưu & Đăng Tải')}
                 </button>

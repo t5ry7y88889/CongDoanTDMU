@@ -91,7 +91,7 @@ export default function QuanLyKhoTriThucAI() {
       <div style={{ background: '#FFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 22px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002B52', margin: 0 }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#004A99', margin: 0 }}>
               Kho tri thức AI &amp; chỉ mục đối chiếu sự thật (Hybrid RAG)
             </h3>
             <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>
@@ -159,7 +159,7 @@ export default function QuanLyKhoTriThucAI() {
                       fontWeight: '600'
                     }}
                   >
-                    {status?.sourceLabels?.[srcKey] || srcKey}: <strong style={{ color: '#002B52' }}>{count}</strong>
+                    {status?.sourceLabels?.[srcKey] || srcKey}: <strong style={{ color: '#004A99' }}>{count}</strong>
                   </span>
                 ))}
               </div>
@@ -169,7 +169,7 @@ export default function QuanLyKhoTriThucAI() {
       </div>
 
       <div style={{ background: '#FFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 22px' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#002B52', margin: '0 0 10px 0' }}>
+        <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#004A99', margin: '0 0 10px 0' }}>
           Kiểm tra truy xuất Hybrid RAG (Từ khóa + Vector)
         </h3>
         <form onSubmit={handleSearch} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
@@ -195,7 +195,7 @@ export default function QuanLyKhoTriThucAI() {
         {searchResult && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ fontSize: '12px', color: '#475569' }}>
-              Chế độ truy xuất: <strong style={{ color: '#002B52' }}>{searchResult.retrievalMode}</strong> · Tổng chỉ mục: <strong>{searchResult.totalIndexed}</strong>
+              Chế độ truy xuất: <strong style={{ color: '#004A99' }}>{searchResult.retrievalMode}</strong> · Tổng chỉ mục: <strong>{searchResult.totalIndexed}</strong>
             </div>
             {(searchResult.results || []).length === 0 ? (
               <div style={{ padding: '16px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', fontSize: '13px', color: '#475569' }}>
@@ -215,7 +215,7 @@ export default function QuanLyKhoTriThucAI() {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                      <strong style={{ fontSize: '13px', color: '#002B52' }}>{item.citation}</strong>
+                      <strong style={{ fontSize: '13px', color: '#004A99' }}>{item.citation}</strong>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
                           {badge.label}

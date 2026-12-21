@@ -220,7 +220,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
     <div className="admin-page">
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
             Trang chủ &amp; cấu hình hệ thống
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -246,23 +246,23 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
             style={{
               padding: '9px 16px',
               borderRadius: '6px',
-              border: subTab === t.id ? '1px solid #002B52' : '1px solid #CBD5E1',
+              border: subTab === t.id ? '1px solid #004A99' : '1px solid #CBD5E1',
               fontSize: '13px',
               fontWeight: subTab === t.id ? '700' : '600',
               cursor: 'pointer',
-              background: subTab === t.id ? '#002B52' : '#FFFFFF',
+              background: subTab === t.id ? '#004A99' : '#FFFFFF',
               color: subTab === t.id ? '#FFFFFF' : '#334155',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
             }}
           >
-            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#A6C8F5' : '#475569' }} aria-hidden="true" />
+            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#93C5FD' : '#475569' }} aria-hidden="true" />
             <span>{t.label}</span>
             {t.count !== undefined && (
               <span style={{
                 background: subTab === t.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9',
-                color: subTab === t.id ? '#FFF' : '#002B52',
+                color: subTab === t.id ? '#FFF' : '#004A99',
                 padding: '1px 7px',
                 borderRadius: '10px',
                 fontSize: '11px',
@@ -289,7 +289,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002B52', margin: 0 }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#004A99', margin: 0 }}>
                 Danh sách thông báo nhanh (thanh chạy trang chủ)
               </h3>
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở dải thanh thông báo động ngay dưới Banner chính</p>
@@ -297,7 +297,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
             <button
               type="button"
               onClick={() => openNoticeModal()}
-              style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm thông báo
             </button>
@@ -323,7 +323,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                     <button
                       type="button"
                       onClick={() => openNoticeModal()}
-                      style={{ background: '#002B52', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      style={{ background: '#004A99', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                     >
                       + Tạo thông báo đầu tiên
                     </button>
@@ -331,13 +331,13 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                 </tr>
               ) : notices.map((n, i) => (
                 <tr key={n.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002B52' }}>#{n.orderIndex || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002B52' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#004A99' }}>#{n.orderIndex || (i + 1)}</td>
+                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#004A99' }}>
                     <i className={`fa-solid ${n.icon || 'fa-bullhorn'} me-2`} style={{ color: '#B45309' }} aria-hidden="true" />
                     {n.title}
                   </td>
                   <td style={{ padding: '12px 14px', color: '#334155' }}>{n.content}</td>
-                  <td style={{ padding: '12px 14px', color: '#002B52', fontSize: '12px' }}>{n.linkUrl || '-'}</td>
+                  <td style={{ padding: '12px 14px', color: '#004A99', fontSize: '12px' }}>{n.linkUrl || '-'}</td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                     <RowActionMenu
                       label={`Tác vụ thông báo ${n.title}`}
@@ -361,7 +361,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#002B52', margin: 0 }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#004A99', margin: 0 }}>
                 Danh sách liên kết website hữu ích
               </h3>
               <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở cột bên phải trang chủ (Tổng LĐLĐ, LĐLĐ Tỉnh, Cổng ĐH TDMU...)</p>
@@ -369,7 +369,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
             <button
               type="button"
               onClick={() => openLinkModal()}
-              style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm liên kết
             </button>
@@ -393,7 +393,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                     <button
                       type="button"
                       onClick={() => openLinkModal()}
-                      style={{ background: '#002B52', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      style={{ background: '#004A99', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                     >
                       + Thêm liên kết đầu tiên
                     </button>
@@ -401,13 +401,13 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                 </tr>
               ) : links.map((l, i) => (
                 <tr key={l.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002B52' }}>#{l.orderIndex || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002B52' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#004A99' }}>#{l.orderIndex || (i + 1)}</td>
+                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#004A99' }}>
                     <i className="fa-solid fa-arrow-up-right-from-square me-2" style={{ color: '#15803D' }} aria-hidden="true" />
                     {l.title}
                   </td>
                   <td style={{ padding: '12px 14px' }}>
-                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#002B52', textDecoration: 'none' }}>{l.url}</a>
+                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#004A99', textDecoration: 'none' }}>{l.url}</a>
                   </td>
                   <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                     <RowActionMenu
@@ -431,7 +431,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002B52', margin: 0 }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#004A99', margin: 0 }}>
                 Quản Trị Chuyên Mục Tin Tức &amp; Bài Viết
               </h3>
               <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>Phân loại các tuyến bài viết trên Cổng thông tin.</p>
@@ -439,7 +439,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
             <button
               type="button"
               onClick={() => openCategoryModal()}
-              style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm chuyên mục
             </button>
@@ -464,7 +464,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                     <button
                       type="button"
                       onClick={() => openCategoryModal()}
-                      style={{ background: '#002B52', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      style={{ background: '#004A99', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                     >
                       + Thêm chuyên mục đầu tiên
                     </button>
@@ -472,9 +472,9 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
                 </tr>
               ) : categories.map((c, i) => (
                 <tr key={c.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#002B52' }}>#{c.id || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002B52' }}>
-                    <i className="fa-solid fa-folder me-2" style={{ color: '#002B52' }} aria-hidden="true" />
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '800', color: '#004A99' }}>#{c.id || (i + 1)}</td>
+                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#004A99' }}>
+                    <i className="fa-solid fa-folder me-2" style={{ color: '#004A99' }} aria-hidden="true" />
                     {c.name}
                   </td>
                   <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#475569' }}>{c.slug || '-'}</td>
@@ -499,7 +499,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       {/* ── SUBTAB 4: CẤU HÌNH WEBSITE CHUNG ────────────────────────── */}
       {subTab === 'site' && (
         <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '28px', maxWidth: '800px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#004A99', margin: '0 0 4px 0' }}>
             Cấu Hình Thông Tin Chung Cổng Thông Tin
           </h3>
           <p style={{ fontSize: '12.5px', color: '#64748B', margin: '0 0 20px 0' }}>Các thông tin này hiển thị trên thanh Header, Footer và Hotline liên hệ</p>
@@ -566,7 +566,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               <button
                 type="submit"
                 disabled={saving}
-                style={{ background: '#002B52', color: '#A6C8F5', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,40,85,0.2)' }}
+                style={{ background: '#004A99', color: '#93C5FD', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,40,85,0.2)' }}
               >
                 {saving ? 'Đang lưu...' : 'Lưu Thay Đổi Cấu Hình'}
               </button>
@@ -579,7 +579,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       {modalItem && modalType === 'notice' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa thông báo nhanh' : 'Thêm thông báo nhanh'}</span>
               <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
@@ -604,7 +604,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Thông Báo'}</button>
+                <button type="submit" disabled={saving} style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Thông Báo'}</button>
               </div>
             </form>
           </div>
@@ -614,7 +614,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       {modalItem && modalType === 'link' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa liên kết ngoài' : 'Thêm liên kết ngoài'}</span>
               <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
@@ -633,7 +633,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Liên Kết'}</button>
+                <button type="submit" disabled={saving} style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Liên Kết'}</button>
               </div>
             </form>
           </div>
@@ -643,7 +643,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       {modalItem && modalType === 'category' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '16px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '15px' }}>{modalItem.id ? 'Sửa chuyên mục' : 'Thêm chuyên mục mới'}</span>
               <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
@@ -662,7 +662,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Chuyên Mục'}</button>
+                <button type="submit" disabled={saving} style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Chuyên Mục'}</button>
               </div>
             </form>
           </div>

@@ -50,12 +50,12 @@ export default function StudioMasterSidebar({
       onMouseLeave={!isMobile ? () => onHoverChange(false) : undefined}
       style={{
         width: expanded ? '238px' : '64px',
-        background: '#0D1B2A',
-        color: '#F1F3F6',
+        background: '#0B2447',
+        color: '#F8FAFC',
         transition: 'width 0.18s ease',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid rgba(166, 200, 245, 0.14)',
+        borderRight: '1px solid rgba(147, 197, 253, 0.16)',
         zIndex: 100,
         flexShrink: 0,
         overflow: 'hidden'
@@ -139,7 +139,7 @@ export default function StudioMasterSidebar({
                     className={item.icon}
                     aria-hidden="true"
                     style={{
-                      color: isActive ? '#A6C8F5' : '#94A3B8',
+                      color: isActive ? '#93C5FD' : '#94A3B8',
                       fontSize: collapsed ? '15px' : '13.5px',
                       width: collapsed ? '100%' : '18px',
                       textAlign: 'center',

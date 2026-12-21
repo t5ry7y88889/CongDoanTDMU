@@ -387,7 +387,7 @@ const Home = () => {
         </section>
       )}
 
-      {/* BAND 4: Deep Ink Contrasting Band for Member Welfare (#0D1B2A) */}
+      {/* BAND 4: Deep Ink Contrasting Band for Member Welfare (#0B2447) */}
       <section className="welfare-ink-band" aria-label="Chính sách chăm lo và phúc lợi đoàn viên">
         <div className="container">
           <div className="welfare-ink-head">
@@ -475,7 +475,7 @@ const Home = () => {
                       </div>
                       <div className="swiss-doc-right">
                         <time className="editorial-mono-date">{docDate}</time>
-                        <i className="fa-solid fa-arrow-right" style={{ fontSize: '12px', color: '#002B52' }} aria-hidden="true" />
+                        <i className="fa-solid fa-arrow-right" style={{ fontSize: '12px', color: '#004A99' }} aria-hidden="true" />
                       </div>
                     </Link>
                   );
@@ -503,7 +503,7 @@ const Home = () => {
                         <strong className="swiss-form-code">{tpl.code}</strong>
                         <span>{tpl.title}</span>
                       </span>
-                      <i className="fa-solid fa-download flex-shrink-0" style={{ fontSize: '13px', color: '#002B52' }} aria-hidden="true" />
+                      <i className="fa-solid fa-download flex-shrink-0" style={{ fontSize: '13px', color: '#004A99' }} aria-hidden="true" />
                     </a>
                   ))
                 ) : (
@@ -513,7 +513,7 @@ const Home = () => {
                 )}
               </div>
 
-              <div className="pt-3 mt-1 border-top" style={{ borderColor: '#CFD4DC' }}>
+              <div className="pt-3 mt-1 border-top" style={{ borderColor: '#DCE3EC' }}>
                 <Link to="/bieu-mau" className="broadsheet-read-link">
                   <span>Xem toàn bộ kho biểu mẫu</span>
                   <i className="fa-solid fa-arrow-right" aria-hidden="true" />

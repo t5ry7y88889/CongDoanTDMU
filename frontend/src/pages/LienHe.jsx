@@ -178,7 +178,7 @@ const LienHe = () => {
                       <tr key={b.id || b.MaToCongDoan || idx}>
                         <td className="text-center fw-bold d-none d-md-table-cell" style={{ color: '#475569' }}>{idx + 1}</td>
                         <td>
-                          <strong style={{ color: '#002B52' }}>{b.name || b.TenToCongDoan}</strong>
+                          <strong style={{ color: '#004A99' }}>{b.name || b.TenToCongDoan}</strong>
                           {(b.code || b.MaDinhDanh) && (
                             <span className="badge bg-light text-dark border ms-1" style={{ fontSize: '10.5px', fontVariantNumeric: 'tabular-nums' }}>
                               {b.code || b.MaDinhDanh}
@@ -194,8 +194,8 @@ const LienHe = () => {
                         </td>
                         <td>
                           <div>
-                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#002B52' }} />
-                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#002B52' }}>
+                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#004A99' }} />
+                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#004A99' }}>
                               {b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}
                             </a>
                           </div>
@@ -398,7 +398,7 @@ const LienHe = () => {
 
             {loadingFeedbacks ? (
               <div className="text-center py-4" style={{ color: '#475569' }}>
-                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#002B52' }} role="status" />
+                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#004A99' }} role="status" />
                 <div className="small">Đang tải danh sách ý kiến...</div>
               </div>
             ) : publicFeedbacks.length === 0 ? (
@@ -461,7 +461,7 @@ const LienHe = () => {
                           <span className="small" style={{ color: '#475569' }}>({unit})</span>
                         </div>
 
-                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#002B52' }}>
+                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#004A99' }}>
                           {title}
                         </h3>
                         <div className="small mb-2" style={{ whiteSpace: 'pre-line', lineHeight: 1.6, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '10px 14px', borderRadius: '6px', color: '#334155' }}>

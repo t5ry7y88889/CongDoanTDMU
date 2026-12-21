@@ -52,7 +52,7 @@ const GioiThieu = () => {
           <div className="portal-surface p-3 p-md-4">
             <h1 className="page-header-clean">Quá trình hình thành và phát triển</h1>
 
-            <p className="article-reading-measure fw-semibold" style={{ fontSize: '15.5px', color: '#002B52' }}>
+            <p className="article-reading-measure fw-semibold" style={{ fontSize: '15.5px', color: '#004A99' }}>
               Công đoàn cơ sở Trường Đại học Thủ Dầu Một là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động thuộc Trường Đại học Thủ Dầu Một, trực thuộc sự lãnh đạo của Đảng ủy Trường và sự chỉ đạo của Liên đoàn Lao động Tỉnh Bình Dương.
             </p>
 

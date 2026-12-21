@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const STATUS_META = {
   published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
-  approved: { label: 'Đã duyệt', color: '#002B52', bg: '#F7F8FA' },
+  approved: { label: 'Đã duyệt', color: '#004A99', bg: '#F7F8FA' },
   pending_review: { label: 'Chờ duyệt', color: '#92400E', bg: '#FEF3C7' },
   requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
   draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
@@ -128,7 +128,7 @@ export default function QuanLyBangDieuHanh() {
         <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
             <span className="admin-domain-kicker">Điều hành tổng quan · Nhiệm kỳ 2023 – 2028</span>
-            <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#002B52', margin: '0 0 4px 0' }}>
+            <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#004A99', margin: '0 0 4px 0' }}>
               Bảng điều hành Công đoàn TDMU
             </h1>
             <p style={{ fontSize: '13.5px', color: '#424750', margin: 0 }}>
@@ -241,7 +241,7 @@ export default function QuanLyBangDieuHanh() {
               <button
                 type="button"
                 onClick={() => openSection('articles')}
-                style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#004A99', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
               >
                 Xem tất cả →
               </button>
@@ -255,7 +255,7 @@ export default function QuanLyBangDieuHanh() {
                 {recentArticles.map((art) => {
                   const meta = STATUS_META[art.status] || STATUS_META.published;
                   return (
-                    <div key={art.id} style={{ padding: '12px 18px', borderBottom: '1px solid #EAE9E4', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                    <div key={art.id} style={{ padding: '12px 18px', borderBottom: '1px solid #EDF2F7', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                       <div style={{ minWidth: 0 }}>
                         <a
                           href={`/bai-viet?id=${art.id}`}
@@ -293,7 +293,7 @@ export default function QuanLyBangDieuHanh() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: recentAiRuns.length ? '12px' : 0 }}>
                     <div>
                       <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Lượt chạy</div>
-                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#002B52' }}>{aiTelemetry.summary.totalRuns || 0}</div>
+                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#004A99' }}>{aiTelemetry.summary.totalRuns || 0}</div>
                     </div>
                     <div>
                       <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Tỉ lệ thành công</div>
@@ -307,7 +307,7 @@ export default function QuanLyBangDieuHanh() {
                     </div>
                   </div>
                   {recentAiRuns.slice(0, 3).map((r, i) => (
-                    <div key={r.RunId || i} style={{ fontSize: '12px', color: '#424750', padding: '7px 0', borderTop: '1px solid #EAE9E4', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <div key={r.RunId || i} style={{ fontSize: '12px', color: '#424750', padding: '7px 0', borderTop: '1px solid #EDF2F7', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                       <span>{r.TaskType || 'Biên tập'} ({r.Provider || 'Cloud AI'})</span>
                       <span className="admin-mono-code" style={{ color: r.Status === 'success' ? '#15803D' : '#BA1A1A' }}>
                         {r.LatencyMs ? `${r.LatencyMs}ms` : r.Status}
@@ -328,7 +328,7 @@ export default function QuanLyBangDieuHanh() {
                 <button
                   type="button"
                   onClick={() => openSection('audits')}
-                  style={{ background: 'none', border: 'none', color: '#002B52', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#004A99', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Chi tiết →
                 </button>
@@ -343,7 +343,7 @@ export default function QuanLyBangDieuHanh() {
                     const rawAction = String(log.action || log.Action || '').trim();
                     const actionLabel = AUDIT_ACTION_LABELS[rawAction.toLowerCase()] || rawAction;
                     return (
-                      <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #EAE9E4', fontSize: '12.5px', color: '#16191D' }}>
+                      <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #EDF2F7', fontSize: '12.5px', color: '#16191D' }}>
                         <div style={{ fontWeight: '600' }}>{actionLabel}</div>
                         <div style={{ fontSize: '11.5px', color: '#5C6370', marginTop: '2px' }}>
                           {log.actorName || log.ActorName || 'Hệ thống'} · <span className="admin-mono-code">{formatAuditTime(log.createdAt || log.CreatedAt)}</span>

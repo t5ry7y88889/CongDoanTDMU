@@ -42,7 +42,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
     const a = (act || '').toUpperCase();
     if (a.includes('XUẤT_BẢN') || a.includes('PUBLISH')) return { bg: '#DCFCE7', color: '#166534', border: '#86EFAC' };
     if (a.includes('XÓA') || a.includes('DELETE')) return { bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5' };
-    if (a.includes('CẬP_NHẬT') || a.includes('UPDATE')) return { bg: '#FEF3C7', color: '#92400E', border: '#A6C8F5' };
+    if (a.includes('CẬP_NHẬT') || a.includes('UPDATE')) return { bg: '#FEF3C7', color: '#92400E', border: '#93C5FD' };
     return { bg: '#E0F2FE', color: '#075985', border: '#CBD5E1' };
   };
 
@@ -61,7 +61,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
       ) : (
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
             Nhật ký tác nghiệp &amp; vết kiểm duyệt
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
@@ -161,7 +161,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
                       </div>
                     </td>
                     <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: '700', color: '#002B52' }}>
+                      <div style={{ fontWeight: '700', color: '#004A99' }}>
                         {log.user_name || 'Cán bộ Công đoàn'}
                       </div>
                       <div style={{ fontSize: '12px', color: '#475569' }}>

@@ -305,7 +305,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
     <div className="admin-page">
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#002B52', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
             Quản lý kho văn bản và biểu mẫu
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -336,11 +336,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
           style={{
             padding: '9px 18px',
             borderRadius: '6px',
-            border: activeTab === 'documents' ? '1px solid #002B52' : '1px solid #CBD5E1',
+            border: activeTab === 'documents' ? '1px solid #004A99' : '1px solid #CBD5E1',
             fontSize: '13px',
             fontWeight: activeTab === 'documents' ? '700' : '600',
             cursor: 'pointer',
-            background: activeTab === 'documents' ? '#002B52' : '#FFF',
+            background: activeTab === 'documents' ? '#004A99' : '#FFF',
             color: activeTab === 'documents' ? '#FFF' : '#334155',
             display: 'flex',
             alignItems: 'center',
@@ -356,11 +356,11 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
           style={{
             padding: '9px 18px',
             borderRadius: '6px',
-            border: activeTab === 'templates' ? '1px solid #002B52' : '1px solid #CBD5E1',
+            border: activeTab === 'templates' ? '1px solid #004A99' : '1px solid #CBD5E1',
             fontSize: '13px',
             fontWeight: activeTab === 'templates' ? '700' : '600',
             cursor: 'pointer',
-            background: activeTab === 'templates' ? '#002B52' : '#FFF',
+            background: activeTab === 'templates' ? '#004A99' : '#FFF',
             color: activeTab === 'templates' ? '#FFF' : '#334155',
             display: 'flex',
             alignItems: 'center',
@@ -375,7 +375,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       {activeTab === 'documents' && (
         <div style={{ background: '#FFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '20px', overflowX: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#002B52', margin: 0 }}>Danh sách văn bản chỉ đạo và điều hành</h2>
+            <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#004A99', margin: 0 }}>Danh sách văn bản chỉ đạo và điều hành</h2>
             <button type="button" onClick={openAddDoc} className="action-btn studio-btn-primary">
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm văn bản
             </button>
@@ -396,7 +396,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
             <tbody>
               {documents.map((d, i) => (
                 <tr key={d.id || i} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002B52', fontVariantNumeric: 'tabular-nums' }}>
+                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#004A99', fontVariantNumeric: 'tabular-nums' }}>
                     {d.so_hieu}
                   </td>
                   <td style={{ padding: '12px 14px', fontWeight: '600', color: '#0F172A' }}>{d.tieu_de}</td>
@@ -410,7 +410,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                       href={`/api/documents/download/${d.id}`}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ color: '#002B52', fontWeight: '600', textDecoration: 'underline' }}
+                      style={{ color: '#004A99', fontWeight: '600', textDecoration: 'underline' }}
                     >
                       Tải về
                     </a>
@@ -422,7 +422,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                         {
                           label: 'Chỉnh sửa',
                           icon: 'fa-solid fa-pen',
-                          iconColor: '#002B52',
+                          iconColor: '#004A99',
                           onClick: () => openEditDoc(d)
                         },
                         {
@@ -452,7 +452,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       {activeTab === 'templates' && (
         <div style={{ background: '#FFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '20px', overflowX: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#002B52', margin: 0 }}>Danh sách biểu mẫu nghiệp vụ</h2>
+            <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#004A99', margin: 0 }}>Danh sách biểu mẫu nghiệp vụ</h2>
             <button type="button" onClick={openAddTpl} className="action-btn studio-btn-primary">
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm biểu mẫu
             </button>
@@ -471,7 +471,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
             <tbody>
               {templates.map((t, i) => (
                 <tr key={t.id || i} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#002B52', fontVariantNumeric: 'tabular-nums' }}>
+                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#004A99', fontVariantNumeric: 'tabular-nums' }}>
                     {t.code}
                   </td>
                   <td style={{ padding: '12px 14px', fontWeight: '600', color: '#0F172A' }}>
@@ -485,7 +485,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                       href={`/api/templates/download/${t.id}`}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ color: '#002B52', fontWeight: '600', textDecoration: 'underline' }}
+                      style={{ color: '#004A99', fontWeight: '600', textDecoration: 'underline' }}
                     >
                       Tải về
                     </a>
@@ -497,7 +497,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
                         {
                           label: 'Chỉnh sửa',
                           icon: 'fa-solid fa-pen',
-                          iconColor: '#002B52',
+                          iconColor: '#004A99',
                           onClick: () => openEditTpl(t)
                         },
                         {
@@ -527,7 +527,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       {editingDoc && (
         <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '10px', width: '100%', maxWidth: '540px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '14px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '14px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '700', fontSize: '15px' }}>
                 {editingDoc.id ? 'Chỉnh sửa văn bản' : 'Thêm văn bản chỉ đạo'}
               </span>
@@ -588,7 +588,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button type="button" onClick={() => setEditingDoc(null)} style={{ background: '#F7F8FA', border: '1px solid #CBD5E1', color: '#334155', padding: '8px 16px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu văn bản'}</button>
+                <button type="submit" disabled={saving} style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu văn bản'}</button>
               </div>
             </form>
           </div>
@@ -598,7 +598,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
       {editingTpl && (
         <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ background: '#FFF', borderRadius: '10px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '14px 20px', background: '#002B52', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '14px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '700', fontSize: '15px' }}>
                 {editingTpl.id ? 'Chỉnh sửa biểu mẫu' : 'Thêm biểu mẫu nghiệp vụ'}
               </span>
@@ -636,7 +636,7 @@ export default function QuanLyKhoVanBan({ initialTab = 'documents' }) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button type="button" onClick={() => setEditingTpl(null)} style={{ background: '#F7F8FA', border: '1px solid #CBD5E1', color: '#334155', padding: '8px 16px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#002B52', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu biểu mẫu'}</button>
+                <button type="submit" disabled={saving} style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu biểu mẫu'}</button>
               </div>
             </form>
           </div>

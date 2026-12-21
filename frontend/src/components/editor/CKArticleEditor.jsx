@@ -322,7 +322,7 @@ const CKArticleEditor = forwardRef(({
     fontColor: {
       columns: 4,
       colors: [
-        { color: '#002B52', label: 'Xanh TDMU' },
+        { color: '#004A99', label: 'Xanh TDMU' },
         { color: '#0284C7', label: 'Xanh Lam' },
         { color: '#16A34A', label: 'Xanh Lá' },
         { color: '#DC2626', label: 'Đỏ Đậm' },
@@ -530,7 +530,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h1.article-title {
           font-size: 24px !important;
           font-weight: 800 !important;
-          color: #002B52 !important;
+          color: #004A99 !important;
           margin-top: 8px !important;
           margin-bottom: 16px !important;
           line-height: 1.35 !important;
@@ -549,7 +549,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h2 {
           font-size: 20px !important;
           font-weight: 800 !important;
-          color: #002B52 !important;
+          color: #004A99 !important;
           margin-top: 24px !important;
           margin-bottom: 12px !important;
           line-height: 1.4 !important;
@@ -557,7 +557,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h3 {
           font-size: 17px !important;
           font-weight: 700 !important;
-          color: #002B52 !important;
+          color: #004A99 !important;
           margin-top: 18px !important;
           margin-bottom: 10px !important;
         }
@@ -602,7 +602,7 @@ const CKArticleEditor = forwardRef(({
           padding: 8px 12px !important;
         }
         .ckeditor-tdmu-wrapper .ck-content table th {
-          background: #002B52 !important;
+          background: #004A99 !important;
           color: #FFFFFF !important;
           font-weight: 700 !important;
         }

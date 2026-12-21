@@ -124,13 +124,22 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
       <header className="top-brand-header tdmu-masthead">
         <div className="container d-flex justify-content-between align-items-center gap-3">
           <div className="d-flex align-items-center gap-3 min-w-0">
-            <Link to="/" className="d-flex align-items-center text-decoration-none flex-shrink-0">
+            <Link to="/" className="brand-dual-logos text-decoration-none flex-shrink-0" aria-label="Trang chủ Công đoàn Trường Đại học Thủ Dầu Một">
               <img
                 src="/images/logo_cong_doan.png"
-                alt="Logo Công đoàn Trường Đại học Thủ Dầu Một"
-                width="46"
-                height="46"
-                style={{ height: '46px', width: '46px', objectFit: 'contain' }}
+                alt="Logo Công đoàn Việt Nam"
+                width="44"
+                height="44"
+                style={{ height: '44px', width: '44px', objectFit: 'contain' }}
+              />
+              <span className="brand-logo-divider d-none d-sm-inline-block" aria-hidden="true" />
+              <img
+                src="/images/tdmu_mark.png"
+                alt="Biểu trưng Trường Đại học Thủ Dầu Một"
+                width="48"
+                height="40"
+                className="d-none d-sm-inline-block"
+                style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
               />
             </Link>
             <div className="min-w-0">
@@ -191,7 +200,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                   </span>
                 </button>
                 <ul className={`dropdown-menu dropdown-menu-end py-1 ${userDropdownOpen ? 'show' : ''}`} style={{ minWidth: '224px' }}>
-                  <li className="px-3 py-2 border-bottom" style={{ background: '#F3F2EE' }}>
+                  <li className="px-3 py-2 border-bottom" style={{ background: '#F5F7FA' }}>
                     <div className="fw-bold text-dark text-truncate">{currentUser.ho_ten || currentUser.name}</div>
                     <div className="small" style={{ color: '#424750' }}>{roleTitle}</div>
                   </li>

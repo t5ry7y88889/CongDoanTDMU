@@ -39,9 +39,9 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
           boxShadow: '-12px 0 32px rgba(15, 23, 42, 0.18)'
         }}
       >
-        <div className="offcanvas-header text-white" style={{ background: '#002B52' }}>
+        <div className="offcanvas-header text-white" style={{ background: '#004A99' }}>
           <h2 id="bookmarksDrawerTitle" className="offcanvas-title fw-bold fs-6 mb-0">
-            <i className="fa-regular fa-bookmark me-2" aria-hidden="true" style={{ color: '#A6C8F5' }} />
+            <i className="fa-regular fa-bookmark me-2" aria-hidden="true" style={{ color: '#93C5FD' }} />
             Tủ sách đọc sau ({bookmarks.length})
           </h2>
           <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Đóng" />
@@ -79,7 +79,7 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
                         className="fw-bold text-decoration-none"
                         style={{
                           fontSize: '13px',
-                          color: '#002B52',
+                          color: '#004A99',
                           lineHeight: 1.4,
                           display: '-webkit-box',
                           WebkitLineClamp: 2,

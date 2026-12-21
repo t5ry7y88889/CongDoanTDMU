@@ -5,7 +5,7 @@ const TOAST_STYLES = {
   success: { accent: '#15803D', bg: '#F0FDF4', border: '#BBF7D0', icon: 'fa-circle-check', label: 'Thành công' },
   error: { accent: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', icon: 'fa-circle-exclamation', label: 'Thông báo lỗi' },
   warning: { accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A', icon: 'fa-triangle-exclamation', label: 'Lưu ý' },
-  info: { accent: '#002B52', bg: '#F7F8FA', border: '#CBD5E1', icon: 'fa-circle-info', label: 'Thông tin' }
+  info: { accent: '#004A99', bg: '#F7F8FA', border: '#CBD5E1', icon: 'fa-circle-info', label: 'Thông tin' }
 };
 
 export default function AppDialogs() {
@@ -210,7 +210,7 @@ export default function AppDialogs() {
                   height: '32px',
                   borderRadius: '6px',
                   background: activeConfirm.danger ? '#FEF2F2' : '#F7F8FA',
-                  color: activeConfirm.danger ? '#B91C1C' : '#002B52',
+                  color: activeConfirm.danger ? '#B91C1C' : '#004A99',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -279,7 +279,7 @@ export default function AppDialogs() {
                   padding: '8px 18px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: activeConfirm.danger ? '#B91C1C' : '#002B52',
+                  background: activeConfirm.danger ? '#B91C1C' : '#004A99',
                   color: '#FFFFFF',
                   fontSize: '13.5px',
                   fontWeight: 700,
