@@ -200,7 +200,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                   </span>
                 </button>
                 <ul className={`dropdown-menu dropdown-menu-end py-1 ${userDropdownOpen ? 'show' : ''}`} style={{ minWidth: '224px' }}>
-                  <li className="px-3 py-2 border-bottom" style={{ background: '#F5F7FA' }}>
+                  <li className="px-3 py-2 border-bottom" style={{ background: '#F4F6F9' }}>
                     <div className="fw-bold text-dark text-truncate">{currentUser.ho_ten || currentUser.name}</div>
                     <div className="small" style={{ color: '#424750' }}>{roleTitle}</div>
                   </li>

@@ -50,7 +50,7 @@ const PaginationBar = ({
                 className="page-link fw-semibold"
                 aria-current={p === currentPage ? 'page' : undefined}
                 onClick={() => onPageChange(p)}
-                style={p === currentPage ? { backgroundColor: '#004A99', borderColor: '#004A99' } : {}}
+                style={p === currentPage ? { backgroundColor: '#0B4F9C', borderColor: '#0B4F9C' } : {}}
               >
                 {p}
               </button>

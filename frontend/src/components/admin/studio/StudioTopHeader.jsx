@@ -67,7 +67,7 @@ export default function StudioTopHeader({
         </button>
 
         <div className="header-breadcrumb">
-          <strong style={{ color: '#0F172A', fontSize: '13.5px', fontWeight: '800' }}>
+          <strong style={{ color: '#182230', fontSize: '13.5px', fontWeight: '600' }}>
             {navTitles[activeNav] || 'Soạn thảo & biên tập'}
           </strong>
         </div>

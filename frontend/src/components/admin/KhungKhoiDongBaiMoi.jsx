@@ -100,7 +100,7 @@ export default function KhungKhoiDongBaiMoi({
       <div style={{ maxWidth: '860px', width: '100%', margin: '0 auto' }}>
         <header
           style={{
-            borderBottom: '2px solid #004A99',
+            borderBottom: '2px solid #0B4F9C',
             paddingBottom: '12px',
             marginBottom: '20px',
             position: 'relative',
@@ -113,15 +113,15 @@ export default function KhungKhoiDongBaiMoi({
         >
           <span
             aria-hidden="true"
-            style={{ position: 'absolute', left: 0, bottom: '-2px', width: '36px', height: '2px', background: '#D97706' }}
+            style={{ position: 'absolute', left: 0, bottom: '-2px', width: '36px', height: '2px', background: '#9A4A12' }}
           />
           <div>
             <h1
               style={{
-                fontFamily: "var(--font-editorial, 'Be Vietnam Pro', Georgia, serif)",
+                fontFamily: "var(--font-editorial, 'Be Vietnam Pro', sans-serif)",
                 fontSize: 'clamp(20px, 2vw, 24px)',
                 fontWeight: 700,
-                color: '#004A99',
+                color: '#182230',
                 margin: '0 0 4px 0',
                 lineHeight: 1.3
               }}
@@ -138,8 +138,8 @@ export default function KhungKhoiDongBaiMoi({
               onClick={onManualStart}
               style={{
                 background: '#FFFFFF',
-                border: '1px solid #CBD5E1',
-                color: '#004A99',
+                border: '1px solid #CBD3DE',
+                color: '#0B4F9C',
                 padding: '7px 12px',
                 borderRadius: '6px',
                 fontSize: '13px',
@@ -156,7 +156,7 @@ export default function KhungKhoiDongBaiMoi({
           aria-label="Biên tập từ tư liệu"
           style={{
             background: isDragOver ? '#F1F5F9' : '#FFFFFF',
-            border: isDragOver ? '1.5px solid #004A99' : '1px solid #E2E8F0',
+            border: isDragOver ? '1.5px solid #0B4F9C' : '1px solid #E2E7EE',
             borderRadius: '8px',
             padding: '20px 22px',
             marginBottom: '20px'
@@ -216,11 +216,11 @@ export default function KhungKhoiDongBaiMoi({
               gap: '12px',
               paddingBottom: '16px',
               marginBottom: '16px',
-              borderBottom: '1px solid #E2E8F0'
+              borderBottom: '1px solid #E2E7EE'
             }}
           >
             <div>
-              <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#0F172A', marginBottom: '2px' }}>
+              <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#182230', marginBottom: '2px' }}>
                 Tư liệu đính kèm
               </div>
               <div style={{ fontSize: '13px', color: '#475569' }}>
@@ -235,9 +235,9 @@ export default function KhungKhoiDongBaiMoi({
                   fileInputRef.current?.click();
                 }}
                 style={{
-                  background: '#004A99',
+                  background: '#0B4F9C',
                   color: '#FFFFFF',
-                  border: '1px solid #004A99',
+                  border: '1px solid #0B4F9C',
                   padding: '7px 14px',
                   borderRadius: '6px',
                   fontSize: '13px',
@@ -253,7 +253,7 @@ export default function KhungKhoiDongBaiMoi({
                 style={{
                   background: '#FFFFFF',
                   color: '#334155',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid #CBD3DE',
                   padding: '7px 14px',
                   borderRadius: '6px',
                   fontSize: '13px',
@@ -271,8 +271,8 @@ export default function KhungKhoiDongBaiMoi({
                 }}
                 style={{
                   background: '#FFFFFF',
-                  color: '#004A99',
-                  border: '1px solid #CBD5E1',
+                  color: '#0B4F9C',
+                  border: '1px solid #CBD3DE',
                   padding: '7px 14px',
                   borderRadius: '6px',
                   fontSize: '13px',
@@ -286,7 +286,7 @@ export default function KhungKhoiDongBaiMoi({
           </div>
 
           {((attachedDocFiles && attachedDocFiles.length > 0) || (eventPhotos && eventPhotos.length > 0)) && (
-            <div style={{ marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid #E2E8F0' }}>
+            <div style={{ marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid #E2E7EE' }}>
               <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#475569', marginBottom: '8px' }}>
                 Đã nạp {attachedDocFiles.length} tài liệu, {eventPhotos?.length || 0} ảnh
               </div>
@@ -300,11 +300,11 @@ export default function KhungKhoiDongBaiMoi({
                         alignItems: 'center',
                         gap: '8px',
                         background: '#F7F8FA',
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid #CBD3DE',
                         padding: '4px 10px',
                         borderRadius: '4px',
                         fontSize: '12.5px',
-                        color: '#0F172A'
+                        color: '#182230'
                       }}
                     >
                       {file.name}
@@ -333,7 +333,7 @@ export default function KhungKhoiDongBaiMoi({
                         height: '64px',
                         borderRadius: '4px',
                         overflow: 'hidden',
-                        border: '1px solid #CBD5E1'
+                        border: '1px solid #CBD3DE'
                       }}
                     >
                       <img
@@ -375,7 +375,7 @@ export default function KhungKhoiDongBaiMoi({
 
           <label
             htmlFor="studioPromptTextarea"
-            style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '8px' }}
+            style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#182230', marginBottom: '8px' }}
           >
             Yêu cầu biên tập
           </label>
@@ -387,11 +387,11 @@ export default function KhungKhoiDongBaiMoi({
             onChange={(e) => setPromptInput(e.target.value)}
             style={{
               width: '100%',
-              border: '1px solid #CBD5E1',
+              border: '1px solid #CBD3DE',
               borderRadius: '6px',
               padding: '10px 12px',
               fontSize: '14px',
-              color: '#0F172A',
+              color: '#182230',
               resize: 'vertical',
               fontFamily: 'inherit',
               lineHeight: 1.55,
@@ -405,7 +405,7 @@ export default function KhungKhoiDongBaiMoi({
               onClick={onStartWriting}
               disabled={isGenerating}
               style={{
-                background: isGenerating ? '#94A3B8' : '#004A99',
+                background: isGenerating ? '#94A3B8' : '#0B4F9C',
                 color: '#FFFFFF',
                 border: 'none',
                 padding: '10px 20px',
@@ -453,7 +453,7 @@ export default function KhungKhoiDongBaiMoi({
                 zIndex: 1,
                 background: '#FFFFFF',
                 borderRadius: '10px',
-                border: '1px solid #E2E8F0',
+                border: '1px solid #E2E7EE',
                 width: '100%',
                 maxWidth: '760px',
                 maxHeight: '85vh',
@@ -463,7 +463,7 @@ export default function KhungKhoiDongBaiMoi({
               <div
                 style={{
                   padding: '14px 20px',
-                  background: '#004A99',
+                  background: '#0B4F9C',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',
@@ -486,7 +486,7 @@ export default function KhungKhoiDongBaiMoi({
                     key={dossier.id}
                     style={{
                       padding: '14px 20px',
-                      borderBottom: i === SAMPLE_DOSSIERS.length - 1 ? 'none' : '1px solid #E2E8F0',
+                      borderBottom: i === SAMPLE_DOSSIERS.length - 1 ? 'none' : '1px solid #E2E7EE',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -495,7 +495,7 @@ export default function KhungKhoiDongBaiMoi({
                     }}
                   >
                     <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-                      <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', marginBottom: '2px' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: '#182230', marginBottom: '2px' }}>
                         {dossier.title}
                       </div>
                       <div style={{ fontSize: '12.5px', color: '#475569' }}>
@@ -515,7 +515,7 @@ export default function KhungKhoiDongBaiMoi({
                         style={{
                           background: '#FFFFFF',
                           color: '#334155',
-                          border: '1px solid #CBD5E1',
+                          border: '1px solid #CBD3DE',
                           padding: '6px 12px',
                           borderRadius: '6px',
                           fontSize: '12.5px',
@@ -532,7 +532,7 @@ export default function KhungKhoiDongBaiMoi({
                           if (onLoadSampleDossier) await onLoadSampleDossier(dossier, true);
                         }}
                         style={{
-                          background: '#004A99',
+                          background: '#0B4F9C',
                           color: '#FFFFFF',
                           border: 'none',
                           padding: '6px 12px',

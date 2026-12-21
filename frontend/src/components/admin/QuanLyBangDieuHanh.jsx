@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const STATUS_META = {
   published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
-  approved: { label: 'Đã duyệt', color: '#004A99', bg: '#F7F8FA' },
+  approved: { label: 'Đã duyệt', color: '#0B4F9C', bg: '#F7F8FA' },
   pending_review: { label: 'Chờ duyệt', color: '#92400E', bg: '#FEF3C7' },
   requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
   draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
@@ -128,7 +128,7 @@ export default function QuanLyBangDieuHanh() {
         <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
             <span className="admin-domain-kicker">Điều hành tổng quan · Nhiệm kỳ 2023 – 2028</span>
-            <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#004A99', margin: '0 0 4px 0' }}>
+            <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#182230', margin: '0 0 4px 0' }}>
               Bảng điều hành Công đoàn TDMU
             </h1>
             <p style={{ fontSize: '13.5px', color: '#424750', margin: 0 }}>
@@ -241,7 +241,7 @@ export default function QuanLyBangDieuHanh() {
               <button
                 type="button"
                 onClick={() => openSection('articles')}
-                style={{ background: 'none', border: 'none', color: '#004A99', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#0B4F9C', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
               >
                 Xem tất cả →
               </button>
@@ -293,7 +293,7 @@ export default function QuanLyBangDieuHanh() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: recentAiRuns.length ? '12px' : 0 }}>
                     <div>
                       <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Lượt chạy</div>
-                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#004A99' }}>{aiTelemetry.summary.totalRuns || 0}</div>
+                      <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#0B4F9C' }}>{aiTelemetry.summary.totalRuns || 0}</div>
                     </div>
                     <div>
                       <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Tỉ lệ thành công</div>
@@ -328,7 +328,7 @@ export default function QuanLyBangDieuHanh() {
                 <button
                   type="button"
                   onClick={() => openSection('audits')}
-                  style={{ background: 'none', border: 'none', color: '#004A99', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#0B4F9C', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Chi tiết →
                 </button>

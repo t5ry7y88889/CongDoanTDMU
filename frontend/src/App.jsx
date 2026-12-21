@@ -22,7 +22,7 @@ const HoSoCaNhan = lazy(() => import('./pages/HoSoCaNhan'));
 
 const PageLoader = () => (
   <div className="container py-5 my-4 text-center text-muted">
-    <i className="fa-solid fa-circle-notch fa-spin fa-2x mb-2" style={{ color: '#004A99' }}></i>
+    <i className="fa-solid fa-circle-notch fa-spin fa-2x mb-2" style={{ color: '#0B4F9C' }}></i>
     <div className="small">Đang tải nội dung...</div>
   </div>
 );
@@ -44,7 +44,7 @@ class ErrorBoundary extends React.Component {
         <div className="container my-5 py-5 text-center">
           <div className="p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', background: '#FFFBEB', border: '1px solid #FDE68A' }}>
             <i className="fa-solid fa-triangle-exclamation fa-3x mb-3" style={{ color: '#B45309' }} aria-hidden="true" />
-            <h1 className="fw-bold" style={{ fontSize: '20px', color: '#0F172A' }}>Đã có lỗi xảy ra khi tải nội dung</h1>
+            <h1 className="fw-bold" style={{ fontSize: '20px', color: '#182230' }}>Đã có lỗi xảy ra khi tải nội dung</h1>
             <p className="small mb-3" style={{ color: '#475569' }}>Hệ thống đã tự động ghi nhận nhật ký lỗi. Vui lòng bấm làm mới hoặc quay lại trang chủ.</p>
             {import.meta.env.DEV && this.state.error && (
               <div className="text-start bg-white p-3 rounded border mb-3 overflow-auto" style={{ maxHeight: '200px', fontSize: '12px' }}>
@@ -63,7 +63,7 @@ class ErrorBoundary extends React.Component {
                 style={{
                   background: '#FFFFFF',
                   color: '#334155',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid #CBD3DE',
                   borderRadius: '6px',
                   padding: '8px 16px',
                   fontSize: '13px',
@@ -178,7 +178,7 @@ function AppContent() {
         style={{
           position: 'absolute',
           zIndex: 9999,
-          background: '#004A99',
+          background: '#0B4F9C',
           color: '#FFFFFF',
           padding: '10px 16px',
           fontWeight: 700,

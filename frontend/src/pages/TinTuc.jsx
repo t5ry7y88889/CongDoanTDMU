@@ -103,7 +103,7 @@ const TinTuc = () => {
       <div className="portal-surface p-3 p-md-4 mb-4">
         <h1 className="page-header-clean">Tin tức và hoạt động</h1>
 
-        <div className="row g-3 align-items-center pb-3 mb-3" style={{ borderBottom: '1px solid #E2E8F0' }}>
+        <div className="row g-3 align-items-center pb-3 mb-3" style={{ borderBottom: '1px solid #E2E7EE' }}>
           <div className="col-lg-8">
             <div className="doc-filter-bar mb-0 border-0 pb-0 d-flex flex-wrap gap-2" id="articleCategoryFilter">
               <button
@@ -149,7 +149,7 @@ const TinTuc = () => {
                 type="text"
                 id="articleSearchInput"
                 className="form-control"
-                style={{ borderRadius: '6px', paddingLeft: '36px', fontSize: '13.5px', border: '1px solid #CBD5E1' }}
+                style={{ borderRadius: '6px', paddingLeft: '36px', fontSize: '13.5px', border: '1px solid #CBD3DE' }}
                 placeholder="Tìm kiếm bài viết, tác giả..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
@@ -164,7 +164,7 @@ const TinTuc = () => {
           </div>
         ) : filteredArticles.length === 0 ? (
           <div className="text-center py-5" style={{ color: '#475569' }}>
-            <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy bài viết nào khớp điều kiện</p>
+            <p className="fw-bold mb-1" style={{ color: '#182230' }}>Không tìm thấy bài viết nào khớp điều kiện</p>
             <p className="small mb-3">Thử xóa từ khóa tìm kiếm hoặc chuyển sang chuyên mục khác.</p>
             {(currentCategory !== 'all' || searchQuery) && (
               <button
@@ -212,12 +212,12 @@ const TinTuc = () => {
                     {leadArticle.summary && (
                       <p className="editorial-lead-sapo">{leadArticle.summary}</p>
                     )}
-                    <div className="meta-quiet pt-2 mt-1" style={{ borderTop: '1px solid #E2E8F0' }}>
+                    <div className="meta-quiet pt-2 mt-1" style={{ borderTop: '1px solid #E2E7EE' }}>
                       <span>{leadArticle.author || 'Ban Thường vụ'}</span>
                       <button
                         type="button"
                         className="btn btn-sm p-0 bg-transparent border-0 text-decoration-underline"
-                        style={{ color: isBookmarked(leadArticle.id) ? '#B91C1C' : '#004A99', fontSize: '13px', fontWeight: 600 }}
+                        style={{ color: isBookmarked(leadArticle.id) ? '#B91C1C' : '#0B4F9C', fontSize: '13px', fontWeight: 600 }}
                         onClick={() => toggleBookmark(leadArticle)}
                       >
                         {isBookmarked(leadArticle.id) ? 'Bỏ lưu bài viết' : 'Lưu đọc sau'}
@@ -273,7 +273,7 @@ const TinTuc = () => {
             </div>
 
             {listPool.length > 0 && (
-              <div className="mt-4 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
+              <div className="mt-4 pt-3" style={{ borderTop: '1px solid #E2E7EE' }}>
                 <PaginationBar
                   currentPage={currentPage}
                   totalItems={listPool.length}

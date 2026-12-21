@@ -48,7 +48,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
       {!embedded && (
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px 0' }}>
             Lịch xuất bản &amp; hàng đợi phân phối đa kênh
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
@@ -84,11 +84,11 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
           <div>Đang nạp danh sách lịch hẹn phát hành...</div>
         </div>
       ) : schedules.length === 0 ? (
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '52px 20px', textAlign: 'center' }}>
+        <div style={{ background: 'white', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '52px 20px', textAlign: 'center' }}>
           <div style={{ width: '56px', height: '56px', borderRadius: '8px', background: '#F1F5F9', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', fontSize: '22px' }}>
             <i className="fa-regular fa-calendar-xmark" aria-hidden="true" />
           </div>
-          <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#0F172A', margin: '0 0 6px' }}>Hiện không có bài viết nào trong hàng đợi hẹn giờ</h2>
+          <h2 style={{ fontSize: '15.5px', fontWeight: '700', color: '#182230', margin: '0 0 6px' }}>Hiện không có bài viết nào trong hàng đợi hẹn giờ</h2>
           <p style={{ fontSize: '13px', color: '#475569', maxWidth: '420px', margin: '0 auto 18px' }}>
             Khi soạn thảo tin bài, chọn mục &quot;Hẹn lịch&quot; để đặt thời gian phát hành tự động đa kênh.
           </p>
@@ -112,7 +112,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                 style={{
                   background: 'white',
                   borderRadius: '8px',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid #E2E7EE',
                   padding: '18px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -128,16 +128,16 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                       fontWeight: '700',
                       background: isPast ? '#FEF3C7' : '#DCFCE7',
                       color: isPast ? '#92400E' : '#166534',
-                      border: `1px solid ${isPast ? '#93C5FD' : '#86EFAC'}`
+                      border: `1px solid ${isPast ? '#A5C9F2' : '#86EFAC'}`
                     }}>
                       {isPast ? 'ĐANG XỬ LÝ / CHỜ TRIGGER' : 'SẮP PHÁT HÀNH'}
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#004A99' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C' }}>
                       ⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#0F172A', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#182230', margin: '0 0 10px 0', lineHeight: 1.4 }}>
                     {sch.title || 'Bài viết chưa đặt tiêu đề'}
                   </h3>
 
@@ -149,10 +149,10 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                           fontSize: '11px',
                           padding: '3px 8px',
                           borderRadius: '4px',
-                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#004A9915',
-                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#004A99',
+                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#0B4F9C15',
+                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#0B4F9C',
                           fontWeight: '600',
-                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#004A9940'}`
+                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#0B4F9C40'}`
                         }}
                       >
                         {ch === 'facebook' ? 'Facebook' : ch === 'zalo' ? 'Zalo OA' : 'Cổng TTDT'}

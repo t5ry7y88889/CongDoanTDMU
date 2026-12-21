@@ -322,13 +322,13 @@ const CKArticleEditor = forwardRef(({
     fontColor: {
       columns: 4,
       colors: [
-        { color: '#004A99', label: 'Xanh TDMU' },
+        { color: '#0B4F9C', label: 'Xanh TDMU' },
         { color: '#0284C7', label: 'Xanh Lam' },
         { color: '#16A34A', label: 'Xanh Lá' },
         { color: '#DC2626', label: 'Đỏ Đậm' },
         { color: '#EA580C', label: 'Cam' },
         { color: '#7C3AED', label: 'Tím' },
-        { color: '#0F172A', label: 'Đen Đậm' },
+        { color: '#182230', label: 'Đen Đậm' },
         { color: '#64748B', label: 'Xám Ghi' }
       ]
     },
@@ -491,7 +491,7 @@ const CKArticleEditor = forwardRef(({
           flex-direction: column;
           flex: 1;
           width: 100%;
-          border: 1px solid #E2E8F0 !important;
+          border: 1px solid #E2E7EE !important;
           border-radius: 8px !important;
           overflow: hidden !important;
           background: #FFFFFF !important;
@@ -502,7 +502,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-toolbar {
           background: #F8FAFC !important;
           border: none !important;
-          border-bottom: 1px solid #E2E8F0 !important;
+          border-bottom: 1px solid #E2E7EE !important;
           border-radius: 8px 8px 0 0 !important;
           padding: 6px 10px !important;
         }
@@ -517,7 +517,7 @@ const CKArticleEditor = forwardRef(({
           font-family: inherit !important;
           font-size: 16px !important;
           line-height: 1.85 !important;
-          color: #0F172A !important;
+          color: #182230 !important;
           border: none !important;
           background: #FFFFFF !important;
           box-shadow: none !important;
@@ -530,7 +530,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h1.article-title {
           font-size: 24px !important;
           font-weight: 800 !important;
-          color: #004A99 !important;
+          color: #0B4F9C !important;
           margin-top: 8px !important;
           margin-bottom: 16px !important;
           line-height: 1.35 !important;
@@ -541,7 +541,7 @@ const CKArticleEditor = forwardRef(({
           line-height: 1.7 !important;
           color: #1E293B !important;
           background: #F7F8FA !important;
-          border: 1px solid #E2E8F0 !important;
+          border: 1px solid #E2E7EE !important;
           padding: 12px 16px !important;
           border-radius: 8px !important;
           margin-bottom: 20px !important;
@@ -549,7 +549,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h2 {
           font-size: 20px !important;
           font-weight: 800 !important;
-          color: #004A99 !important;
+          color: #0B4F9C !important;
           margin-top: 24px !important;
           margin-bottom: 12px !important;
           line-height: 1.4 !important;
@@ -557,7 +557,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h3 {
           font-size: 17px !important;
           font-weight: 700 !important;
-          color: #004A99 !important;
+          color: #0B4F9C !important;
           margin-top: 18px !important;
           margin-bottom: 10px !important;
         }
@@ -566,8 +566,8 @@ const CKArticleEditor = forwardRef(({
           text-align: justify !important;
         }
         .ckeditor-tdmu-wrapper .ck-content blockquote {
-          border: 1px solid #E2E8F0 !important;
-          border-top: 2px solid #D97706 !important;
+          border: 1px solid #E2E7EE !important;
+          border-top: 2px solid #9A4A12 !important;
           background: #F7F8FA !important;
           padding: 12px 18px !important;
           border-radius: 8px !important;
@@ -581,7 +581,7 @@ const CKArticleEditor = forwardRef(({
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image img {
           border-radius: 8px !important;
-          border: 1px solid #E2E8F0 !important;
+          border: 1px solid #E2E7EE !important;
           max-width: 100% !important;
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image figcaption {
@@ -598,11 +598,11 @@ const CKArticleEditor = forwardRef(({
         }
         .ckeditor-tdmu-wrapper .ck-content table td,
         .ckeditor-tdmu-wrapper .ck-content table th {
-          border: 1px solid #CBD5E1 !important;
+          border: 1px solid #CBD3DE !important;
           padding: 8px 12px !important;
         }
         .ckeditor-tdmu-wrapper .ck-content table th {
-          background: #004A99 !important;
+          background: #0B4F9C !important;
           color: #FFFFFF !important;
           font-weight: 700 !important;
         }

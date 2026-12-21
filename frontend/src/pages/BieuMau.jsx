@@ -143,7 +143,7 @@ const BieuMau = () => {
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
-            <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy biểu mẫu phù hợp</p>
+            <p className="fw-bold mb-1" style={{ color: '#182230' }}>Không tìm thấy biểu mẫu phù hợp</p>
             <p className="small mb-0">Vui lòng thử từ khóa khác hoặc chọn toàn bộ chuyên mục.</p>
           </div>
         ) : (
@@ -161,7 +161,7 @@ const BieuMau = () => {
                       <span className="small fw-semibold" style={{ color: '#475569' }}>{t.categoryName}</span>
                     )}
                   </div>
-                  <h2 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#0F172A' }}>{t.title}</h2>
+                  <h2 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: '#182230' }}>{t.title}</h2>
                   {t.description && (
                     <p className="mb-1" style={{ color: '#334155', fontSize: '13.5px', maxWidth: '72ch' }}>{t.description}</p>
                   )}

@@ -126,20 +126,20 @@ const VanBan = () => {
               Kho lưu trữ {documents.length} văn bản pháp luật, quyết định, kế hoạch và công văn chỉ đạo của Công đoàn.
             </p>
           </div>
-          <div className="position-relative" style={{ minWidth: '260px' }}>
+          <div className="position-relative" style={{ flex: '0 0 300px', maxWidth: '100%' }}>
             <label htmlFor="docSearchInput" className="visually-hidden">
               Tìm số hiệu, trích yếu, người ký
             </label>
             <i
               className="fa-solid fa-magnifying-glass position-absolute"
               aria-hidden="true"
-              style={{ left: '12px', top: '13px', color: '#52627A', fontSize: '12.5px' }}
+              style={{ left: '12px', top: '13px', color: '#5F6D7E', fontSize: '12.5px' }}
             />
             <input
               id="docSearchInput"
               type="search"
               className="form-control form-control-sm"
-              style={{ paddingLeft: '34px', minHeight: '40px', borderColor: '#C5D0E0', borderRadius: '6px' }}
+              style={{ paddingLeft: '34px', minHeight: '40px', borderColor: '#CBD3DE', borderRadius: '5px', fontSize: '13.5px' }}
               placeholder="Tìm số hiệu, trích yếu, người ký..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -174,7 +174,7 @@ const VanBan = () => {
           </div>
         ) : filteredDocs.length === 0 ? (
           <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
-            <div className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy văn bản nào phù hợp</div>
+            <div className="fw-bold mb-1" style={{ color: '#182230' }}>Không tìm thấy văn bản nào phù hợp</div>
             <small>Thử tìm kiếm với từ khóa khác hoặc chọn nhóm văn bản khác.</small>
           </div>
         ) : (
@@ -201,14 +201,14 @@ const VanBan = () => {
                         <span className="welfare-code-tag">{d.so_hieu || d.SoHieuVanBan || '-'}</span>
                       </td>
                       <td>
-                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#004A99', fontVariantNumeric: 'tabular-nums' }}>
+                        <div className="d-md-none small fw-bold mb-1" style={{ color: '#0B4F9C', fontVariantNumeric: 'tabular-nums' }}>
                           {d.so_hieu || d.SoHieuVanBan || 'Văn bản'}
                         </div>
                         <button
                           type="button"
                           onClick={() => setPreviewDoc(d)}
                           className="p-0 border-0 bg-transparent text-start fw-semibold mb-1"
-                          style={{ color: '#0F172A', lineHeight: 1.45 }}
+                          style={{ color: '#182230', lineHeight: 1.45 }}
                         >
                           {d.tieu_de || d.TenVanBan || ''}
                         </button>
@@ -235,10 +235,10 @@ const VanBan = () => {
                             gap: '4px',
                             color: isConHieuLuc ? '#15803D' : '#475569',
                             background: isConHieuLuc ? '#F0FDF4' : '#F1F5F9',
-                            border: `1px solid ${isConHieuLuc ? '#BBF7D0' : '#CBD5E1'}`
+                            border: `1px solid ${isConHieuLuc ? '#BBF7D0' : '#CBD3DE'}`
                           }}
                         >
-                          <i className={`fa-solid ${isConHieuLuc ? 'fa-check' : 'fa-clock'}`} aria-hidden="true" style={{ fontSize: '10px' }} />
+                          <i className={`fa-solid ${isConHieuLuc ? 'fa-check' : 'fa-clock'}`} aria-hidden="true" style={{ fontSize: '12px' }} />
                           <span>{isConHieuLuc ? 'Còn hiệu lực' : 'Hết hiệu lực'}</span>
                         </span>
                       </td>
@@ -282,7 +282,7 @@ const VanBan = () => {
             onClick={() => setPreviewDoc(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '640px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#004A99' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B4F9C' }}>
               <h2 id="docPreviewTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Thông tin văn bản chỉ đạo
               </h2>
@@ -302,7 +302,7 @@ const VanBan = () => {
                     {catLabels[previewDoc.loai_van_ban || previewDoc.LoaiVanBan] || 'Văn bản'}
                   </span>
                 </div>
-                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Be Vietnam Pro', Georgia, serif", fontSize: '17px', lineHeight: 1.45, color: '#004A99' }}>
+                <h3 className="fw-bold mb-3" style={{ fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: '17px', lineHeight: 1.45, color: '#182230' }}>
                   {previewDoc.tieu_de || previewDoc.TenVanBan}
                 </h3>
 

@@ -175,7 +175,7 @@ export default function QuanLyBanners({ embedded = false }) {
       {embedded ? (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#004A99', margin: 0 }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#182230', margin: 0 }}>
               Danh sách banner &amp; slider trang chủ
             </h3>
             <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>
@@ -194,7 +194,7 @@ export default function QuanLyBanners({ embedded = false }) {
       ) : (
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px 0' }}>
             Quản trị banner &amp; slider trang chủ
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -236,7 +236,7 @@ export default function QuanLyBanners({ embedded = false }) {
       </div>
 
       {/* Search Toolbar */}
-      <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '14px 20px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div style={{ background: '#FFF', border: '1px solid #E2E7EE', borderRadius: '10px', padding: '14px 20px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', width: '320px', maxWidth: '100%' }}>
           <input
             type="text"
@@ -244,7 +244,7 @@ export default function QuanLyBanners({ embedded = false }) {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tiêu đề, khẩu hiệu..."
-            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
           />
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', fontSize: '12px' }} />
         </div>
@@ -256,12 +256,12 @@ export default function QuanLyBanners({ embedded = false }) {
       {/* Banner Cards Grid */}
       {loading ? (
         <div style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
-          <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#004A99', marginBottom: '12px' }} />
+          <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#0B4F9C', marginBottom: '12px' }} />
           <div>Đang nạp danh sách banner...</div>
         </div>
       ) : filteredBanners.length === 0 ? (
-        <div style={{ padding: '60px', textAlign: 'center', color: '#64748B', background: '#FFF', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-          <i className="fa-regular fa-image" style={{ fontSize: '36px', color: '#CBD5E1', marginBottom: '10px' }} />
+        <div style={{ padding: '60px', textAlign: 'center', color: '#64748B', background: '#FFF', borderRadius: '10px', border: '1px solid #E2E7EE' }}>
+          <i className="fa-regular fa-image" style={{ fontSize: '36px', color: '#CBD3DE', marginBottom: '10px' }} />
           <div>Không tìm thấy banner nào phù hợp</div>
         </div>
       ) : (
@@ -280,7 +280,7 @@ export default function QuanLyBanners({ embedded = false }) {
                 style={{
                   background: '#FFF',
                   borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid #E2E7EE',
                   overflow: 'hidden',
                   boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
                   display: 'flex',
@@ -288,7 +288,7 @@ export default function QuanLyBanners({ embedded = false }) {
                 }}
               >
                 {/* Image Preview with Badges */}
-                <div style={{ position: 'relative', height: '180px', background: '#0F172A', overflow: 'hidden' }}>
+                <div style={{ position: 'relative', height: '180px', background: '#182230', overflow: 'hidden' }}>
                   <img
                     src={img}
                     alt={title}
@@ -298,7 +298,7 @@ export default function QuanLyBanners({ embedded = false }) {
                     onError={(e) => { e.target.src = '/images/banner.jpg'; }}
                   />
                   <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px' }}>
-                    <span style={{ background: '#004A99', color: 'white', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '800' }}>
+                    <span style={{ background: '#0B4F9C', color: 'white', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>
                       Thứ tự: #{order}
                     </span>
                     <span
@@ -319,7 +319,7 @@ export default function QuanLyBanners({ embedded = false }) {
                 {/* Content */}
                 <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
-                    <h3 style={{ fontSize: '14.5px', fontWeight: '800', color: '#004A99', margin: '0 0 6px 0', lineHeight: 1.4 }}>
+                    <h3 style={{ fontSize: '14.5px', fontWeight: '600', color: '#182230', margin: '0 0 6px 0', lineHeight: 1.4 }}>
                       {title}
                     </h3>
                     {subtitle && (
@@ -328,7 +328,7 @@ export default function QuanLyBanners({ embedded = false }) {
                       </p>
                     )}
                     <div style={{ fontSize: '11.5px', color: '#475569', wordBreak: 'break-all' }}>
-                      <i className="fa-solid fa-link me-1" style={{ color: '#004A99' }} aria-hidden="true" /> {link}
+                      <i className="fa-solid fa-link me-1" style={{ color: '#0B4F9C' }} aria-hidden="true" /> {link}
                     </div>
                   </div>
 
@@ -343,8 +343,8 @@ export default function QuanLyBanners({ embedded = false }) {
                         onClick={() => openEditModal(b)}
                         style={{
                           background: '#FFFFFF',
-                          border: '1px solid #CBD5E1',
-                          color: '#004A99',
+                          border: '1px solid #CBD3DE',
+                          color: '#0B4F9C',
                           padding: '5px 11px',
                           borderRadius: '6px',
                           fontSize: '12px',
@@ -383,13 +383,13 @@ export default function QuanLyBanners({ embedded = false }) {
       {/* ADD / EDIT MODAL */}
       {editingBanner && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '560px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
-            <div style={{ padding: '16px 20px', background: '#004A99', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-images" style={{ color: '#CBD5E1' }} aria-hidden="true" />
+          <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '560px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
+            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '15px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-images" style={{ color: '#CBD3DE' }} aria-hidden="true" />
                 <span>{editingBanner.id ? 'Chỉnh Sửa Banner Trình Chiếu' : 'Thêm Banner Slider Mới'}</span>
               </div>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingBanner(null)} style={{ background: 'none', border: 'none', color: '#CBD5E1', fontSize: '20px', cursor: 'pointer' }}></button>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingBanner(null)} style={{ background: 'none', border: 'none', color: '#CBD3DE', fontSize: '20px', cursor: 'pointer' }}></button>
             </div>
 
             <form onSubmit={handleSave} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -403,7 +403,7 @@ export default function QuanLyBanners({ embedded = false }) {
                   value={form.title}
                   onChange={e => setForm({ ...form, title: e.target.value })}
                   placeholder="Nhập tiêu đề banner"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>
 
@@ -416,7 +416,7 @@ export default function QuanLyBanners({ embedded = false }) {
                   value={form.subtitle}
                   onChange={e => setForm({ ...form, subtitle: e.target.value })}
                   placeholder="Nhập khẩu hiệu hoặc mô tả ngắn"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
                 />
               </div>
 
@@ -428,7 +428,7 @@ export default function QuanLyBanners({ embedded = false }) {
                 {/* Chọn ảnh trực tiếp từ máy tính */}
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap' }}>
                   <label style={{
-                    background: '#004A99',
+                    background: '#0B4F9C',
                     color: '#FFF',
                     padding: '8px 16px',
                     borderRadius: '6px',
@@ -452,11 +452,11 @@ export default function QuanLyBanners({ embedded = false }) {
                   value={form.image}
                   onChange={e => setForm({ ...form, image: e.target.value })}
                   placeholder="/uploads/banner.jpg hoặc /images/banner.jpg"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
 
                 {form.image && (
-                  <div style={{ marginTop: '8px', height: '120px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #CBD5E1', position: 'relative', background: '#0F172A' }}>
+                  <div style={{ marginTop: '8px', height: '120px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #CBD3DE', position: 'relative', background: '#182230' }}>
                     <img
                       src={form.image}
                       alt="Xem trước banner"
@@ -482,7 +482,7 @@ export default function QuanLyBanners({ embedded = false }) {
                     value={form.linkUrl}
                     onChange={e => setForm({ ...form, linkUrl: e.target.value })}
                     placeholder="/gioi-thieu"
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
                 <div>
@@ -494,7 +494,7 @@ export default function QuanLyBanners({ embedded = false }) {
                     min="1"
                     value={form.orderIndex}
                     onChange={e => setForm({ ...form, orderIndex: parseInt(e.target.value) || 1 })}
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
               </div>
@@ -507,7 +507,7 @@ export default function QuanLyBanners({ embedded = false }) {
                   onChange={e => setForm({ ...form, isActive: e.target.checked })}
                   style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                 />
-                <label htmlFor="isActiveBanner" style={{ fontSize: '13px', fontWeight: '600', color: '#004A99', cursor: 'pointer' }}>
+                <label htmlFor="isActiveBanner" style={{ fontSize: '13px', fontWeight: '600', color: '#0B4F9C', cursor: 'pointer' }}>
                   Kích hoạt hiển thị trực tiếp lên Slider Trang Chủ
                 </label>
               </div>
@@ -516,14 +516,14 @@ export default function QuanLyBanners({ embedded = false }) {
                 <button
                   type="button"
                   onClick={() => setEditingBanner(null)}
-                  style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ background: '#004A99', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   {saving ? 'Đang lưu...' : (editingBanner.id ? 'Cập Nhật Banner' : 'Lưu Banner Mới')}
                 </button>

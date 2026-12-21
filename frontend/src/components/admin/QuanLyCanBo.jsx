@@ -196,7 +196,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
     <div className="admin-page">
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px' }}>
             Quản lý tài khoản &amp; phân quyền cán bộ
           </h1>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
@@ -224,8 +224,8 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '8px 14px',
               borderRadius: '6px',
-              border: activeTab === tab.id ? '1px solid #004A99' : '1px solid #CBD5E1',
-              background: activeTab === tab.id ? '#004A99' : '#FFFFFF',
+              border: activeTab === tab.id ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
+              background: activeTab === tab.id ? '#0B4F9C' : '#FFFFFF',
               color: activeTab === tab.id ? '#FFFFFF' : '#334155',
               fontSize: '13px',
               fontWeight: activeTab === tab.id ? '700' : '600',
@@ -235,10 +235,10 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
               gap: '7px'
             }}
           >
-            <i className={`fa-solid ${tab.icon}`} style={{ color: activeTab === tab.id ? '#93C5FD' : '#475569' }} aria-hidden="true" />
+            <i className={`fa-solid ${tab.icon}`} style={{ color: activeTab === tab.id ? '#A5C9F2' : '#475569' }} aria-hidden="true" />
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span style={{ background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeTab === tab.id ? '#FFFFFF' : '#004A99', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
+              <span style={{ background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeTab === tab.id ? '#FFFFFF' : '#0B4F9C', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
                 {tab.count}
               </span>
             )}
@@ -274,15 +274,15 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
       </div>
 
       {/* Filters and Search */}
-      <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '12px 12px 0 0', border: '1px solid #E2E8F0', borderBottom: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+      <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '12px 12px 0 0', border: '1px solid #E2E7EE', borderBottom: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
             onClick={() => setFilterRole('all')}
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'all' ? '1px solid #004A99' : '1px solid #CBD5E1',
-              background: filterRole === 'all' ? '#004A99' : '#FFF',
+              border: filterRole === 'all' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
+              background: filterRole === 'all' ? '#0B4F9C' : '#FFF',
               color: filterRole === 'all' ? '#FFF' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
@@ -296,7 +296,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'admin' ? '1px solid #DC2626' : '1px solid #CBD5E1',
+              border: filterRole === 'admin' ? '1px solid #DC2626' : '1px solid #CBD3DE',
               background: filterRole === 'admin' ? '#FEF2F2' : '#FFF',
               color: filterRole === 'admin' ? '#DC2626' : '#475569',
               fontWeight: '700',
@@ -311,9 +311,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'editor' ? '1px solid #004A99' : '1px solid #CBD5E1',
+              border: filterRole === 'editor' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
               background: filterRole === 'editor' ? '#F7F8FA' : '#FFF',
-              color: filterRole === 'editor' ? '#004A99' : '#475569',
+              color: filterRole === 'editor' ? '#0B4F9C' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
               cursor: 'pointer'
@@ -326,9 +326,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'contributor' ? '1px solid #D97706' : '1px solid #CBD5E1',
+              border: filterRole === 'contributor' ? '1px solid #9A4A12' : '1px solid #CBD3DE',
               background: filterRole === 'contributor' ? '#FFFBEB' : '#FFF',
-              color: filterRole === 'contributor' ? '#D97706' : '#475569',
+              color: filterRole === 'contributor' ? '#9A4A12' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
               cursor: 'pointer'
@@ -341,9 +341,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
-              border: filterRole === 'member' ? '1px solid #004A99' : '1px solid #CBD5E1',
+              border: filterRole === 'member' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
               background: filterRole === 'member' ? '#F7F8FA' : '#FFF',
-              color: filterRole === 'member' ? '#004A99' : '#475569',
+              color: filterRole === 'member' ? '#0B4F9C' : '#475569',
               fontWeight: '700',
               fontSize: '12px',
               cursor: 'pointer'
@@ -359,7 +359,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '6px 12px',
               borderRadius: '6px',
-              border: '1px solid #CBD5E1',
+              border: '1px solid #CBD3DE',
               fontSize: '12px',
               fontWeight: '600',
               color: '#334155',
@@ -380,16 +380,16 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tên, email, đơn vị..."
-            style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
           />
         </div>
       </div>
 
       {/* Users Table */}
-      <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '0 0 12px 12px', overflowX: 'auto' }}>
+      <div style={{ background: '#FFF', border: '1px solid #E2E7EE', borderRadius: '0 0 12px 12px', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
-            <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', color: '#475569', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase' }}>
+            <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E7EE', color: '#475569', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase' }}>
               <th style={{ padding: '12px 10px', width: '42px' }}>STT</th>
               <th style={{ padding: '12px 10px' }}>Cán Bộ &amp; Học Vị</th>
               <th style={{ padding: '12px 10px' }}>Email Công Vụ</th>
@@ -427,13 +427,13 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                           width: '36px',
                           height: '36px',
                           borderRadius: '50%',
-                          background: roleLower === 'admin' ? '#004A99' : (roleLower === 'editor' ? '#004A99' : '#B45309'),
+                          background: roleLower === 'admin' ? '#0B4F9C' : (roleLower === 'editor' ? '#0B4F9C' : '#B45309'),
                           color: '#FFF',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           fontSize: '12px',
-                          fontWeight: '800',
+                          fontWeight: '600',
                           overflow: 'hidden',
                           flexShrink: 0
                         }}>
@@ -444,7 +444,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                           )}
                         </div>
                         <div>
-                          <div style={{ fontWeight: '700', color: '#004A99' }}>{u.ho_ten || u.name}</div>
+                          <div style={{ fontWeight: '600', color: '#182230' }}>{u.ho_ten || u.name}</div>
                           <div style={{ fontSize: '11.5px', color: '#475569' }}>{u.position || 'Cán bộ Công đoàn'}</div>
                         </div>
                       </div>
@@ -466,9 +466,9 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                           borderRadius: '6px',
                           fontSize: '12px',
                           fontWeight: '700',
-                          border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #CBD5E1' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
+                          border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #CBD3DE' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
                           background: roleLower === 'admin' ? '#FEF2F2' : (roleLower === 'editor' ? '#F7F8FA' : (roleLower === 'contributor' ? '#FFFBEB' : '#F7F8FA')),
-                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#004A99' : (roleLower === 'contributor' ? '#B45309' : '#334155')),
+                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#0B4F9C' : (roleLower === 'contributor' ? '#B45309' : '#334155')),
                           cursor: 'pointer'
                         }}
                       >
@@ -553,11 +553,11 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             maxWidth: '540px',
             overflow: 'hidden',
             boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            border: '1px solid #E2E8F0'
+            border: '1px solid #E2E7EE'
           }}>
-            <div style={{ padding: '16px 20px', background: '#004A99', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-user-shield" style={{ color: '#CBD5E1' }} aria-hidden="true" />
+            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '15px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-user-shield" style={{ color: '#CBD3DE' }} aria-hidden="true" />
                 <span>Thêm Cán Bộ &amp; Cấp Quyền Hệ Thống Mới</span>
               </div>
               <button
@@ -581,7 +581,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   value={newUserForm.name}
                   onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
                   placeholder="Nhập họ và tên cán bộ"
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -595,7 +595,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   value={newUserForm.email}
                   onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
                   placeholder="email@tdmu.edu.vn"
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -609,7 +609,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                     value={newUserForm.unit}
                     onChange={e => setNewUserForm({ ...newUserForm, unit: e.target.value })}
                     placeholder="Nhập tên đơn vị công tác"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
@@ -621,7 +621,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                     value={newUserForm.position}
                     onChange={e => setNewUserForm({ ...newUserForm, position: e.target.value })}
                     placeholder="Nhập chức vụ"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -634,7 +634,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   <select
                     value={newUserForm.role}
                     onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '700', color: '#004A99' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '700', color: '#0B4F9C' }}
                   >
                     <option value="Admin">Quản trị viên (toàn quyền)</option>
                     <option value="Editor">Biên tập viên (viết &amp; duyệt bài)</option>
@@ -650,7 +650,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                     value={newUserForm.phone}
                     onChange={e => setNewUserForm({ ...newUserForm, phone: e.target.value })}
                     placeholder="0274.3815.184"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -663,7 +663,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <label style={{
                     background: '#F1F5F9',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid #CBD3DE',
                     padding: '8px 14px',
                     borderRadius: '6px',
                     fontSize: '12px',
@@ -683,7 +683,7 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                     value={newUserForm.avatar}
                     onChange={e => setNewUserForm({ ...newUserForm, avatar: e.target.value })}
                     placeholder="Đường dẫn ảnh hoặc chọn từ máy..."
-                    style={{ flex: 1, padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12px' }}
+                    style={{ flex: 1, padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12px' }}
                   />
                 </div>
               </div>
@@ -692,14 +692,14 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', color: '#475569', padding: '8px 18px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 18px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  style={{ background: '#004A99', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: '#0B4F9C', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
                 >
                   {creating ? 'Đang lưu CSDL...' : 'Tạo Tài Khoản & Cấp Quyền'}
                 </button>

@@ -35,13 +35,13 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
           width: 'min(380px, 92vw)',
           zIndex: 1045,
           visibility: 'visible',
-          borderLeft: '1px solid #E2E8F0',
+          borderLeft: '1px solid #E2E7EE',
           boxShadow: '-12px 0 32px rgba(15, 23, 42, 0.18)'
         }}
       >
-        <div className="offcanvas-header text-white" style={{ background: '#004A99' }}>
+        <div className="offcanvas-header text-white" style={{ background: '#0B4F9C' }}>
           <h2 id="bookmarksDrawerTitle" className="offcanvas-title fw-bold fs-6 mb-0">
-            <i className="fa-regular fa-bookmark me-2" aria-hidden="true" style={{ color: '#93C5FD' }} />
+            <i className="fa-regular fa-bookmark me-2" aria-hidden="true" style={{ color: '#A5C9F2' }} />
             Tủ sách đọc sau ({bookmarks.length})
           </h2>
           <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Đóng" />
@@ -51,7 +51,7 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
           {bookmarks.length === 0 ? (
             <div className="text-center py-5" style={{ color: '#475569' }}>
               <i className="fa-solid fa-book-open fa-2x mb-3 d-block" aria-hidden="true" style={{ color: '#94A3B8' }} />
-              <p className="mb-1 fw-bold" style={{ color: '#0F172A' }}>Tủ sách hiện đang trống</p>
+              <p className="mb-1 fw-bold" style={{ color: '#182230' }}>Tủ sách hiện đang trống</p>
               <small>Bấm vào biểu tượng đánh dấu trên các bài viết để lưu đọc lại khi cần.</small>
             </div>
           ) : (
@@ -79,7 +79,7 @@ const BookmarksDrawer = ({ isOpen, onClose, bookmarks = [], onRemoveBookmark }) 
                         className="fw-bold text-decoration-none"
                         style={{
                           fontSize: '13px',
-                          color: '#004A99',
+                          color: '#0B4F9C',
                           lineHeight: 1.4,
                           display: '-webkit-box',
                           WebkitLineClamp: 2,

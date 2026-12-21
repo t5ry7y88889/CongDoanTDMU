@@ -42,8 +42,8 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
     const a = (act || '').toUpperCase();
     if (a.includes('XUẤT_BẢN') || a.includes('PUBLISH')) return { bg: '#DCFCE7', color: '#166534', border: '#86EFAC' };
     if (a.includes('XÓA') || a.includes('DELETE')) return { bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5' };
-    if (a.includes('CẬP_NHẬT') || a.includes('UPDATE')) return { bg: '#FEF3C7', color: '#92400E', border: '#93C5FD' };
-    return { bg: '#E0F2FE', color: '#075985', border: '#CBD5E1' };
+    if (a.includes('CẬP_NHẬT') || a.includes('UPDATE')) return { bg: '#FEF3C7', color: '#92400E', border: '#A5C9F2' };
+    return { bg: '#E0F2FE', color: '#075985', border: '#CBD3DE' };
   };
 
   return (
@@ -61,7 +61,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
       ) : (
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#004A99', margin: '0 0 4px 0' }}>
+          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px 0' }}>
             Nhật ký tác nghiệp &amp; vết kiểm duyệt
           </h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
@@ -93,7 +93,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
               width: '100%',
               padding: '10px 14px 10px 40px',
               borderRadius: '8px',
-              border: '1px solid #CBD5E1',
+              border: '1px solid #CBD3DE',
               fontSize: '13.5px',
               background: 'white',
               boxSizing: 'border-box'
@@ -107,7 +107,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
           style={{
             padding: '10px 14px',
             borderRadius: '8px',
-            border: '1px solid #CBD5E1',
+            border: '1px solid #CBD3DE',
             fontSize: '13.5px',
             background: 'white',
             fontWeight: '600',
@@ -123,10 +123,10 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
       </div>
 
       {/* Logs Table */}
-      <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+      <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #E2E7EE', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
-            <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #CBD5E1', color: '#475569', fontWeight: '700' }}>
+            <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #CBD3DE', color: '#475569', fontWeight: '700' }}>
               <th style={{ padding: '14px 16px', width: '160px' }}>Thời gian</th>
               <th style={{ padding: '14px 16px', width: '220px' }}>Cán bộ thực hiện</th>
               <th style={{ padding: '14px 16px', width: '150px' }}>Hành động</th>
@@ -161,7 +161,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
                       </div>
                     </td>
                     <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: '700', color: '#004A99' }}>
+                      <div style={{ fontWeight: '700', color: '#0B4F9C' }}>
                         {log.user_name || 'Cán bộ Công đoàn'}
                       </div>
                       <div style={{ fontSize: '12px', color: '#475569' }}>

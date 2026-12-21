@@ -5,7 +5,7 @@ const TOAST_STYLES = {
   success: { accent: '#15803D', bg: '#F0FDF4', border: '#BBF7D0', icon: 'fa-circle-check', label: 'Thành công' },
   error: { accent: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', icon: 'fa-circle-exclamation', label: 'Thông báo lỗi' },
   warning: { accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A', icon: 'fa-triangle-exclamation', label: 'Lưu ý' },
-  info: { accent: '#004A99', bg: '#F7F8FA', border: '#CBD5E1', icon: 'fa-circle-info', label: 'Thông tin' }
+  info: { accent: '#0B4F9C', bg: '#F7F8FA', border: '#CBD3DE', icon: 'fa-circle-info', label: 'Thông tin' }
 };
 
 export default function AppDialogs() {
@@ -105,7 +105,7 @@ export default function AppDialogs() {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '11px',
-                  color: '#0F172A',
+                  color: '#182230',
                   fontSize: '13.5px',
                   lineHeight: 1.45
                 }}
@@ -190,7 +190,7 @@ export default function AppDialogs() {
               maxWidth: '440px',
               background: '#FFFFFF',
               borderRadius: '10px',
-              border: '1px solid #E2E8F0',
+              border: '1px solid #E2E7EE',
               boxShadow: '0 20px 45px rgba(15, 23, 42, 0.24)',
               overflow: 'hidden'
             }}
@@ -210,7 +210,7 @@ export default function AppDialogs() {
                   height: '32px',
                   borderRadius: '6px',
                   background: activeConfirm.danger ? '#FEF2F2' : '#F7F8FA',
-                  color: activeConfirm.danger ? '#B91C1C' : '#004A99',
+                  color: activeConfirm.danger ? '#B91C1C' : '#0B4F9C',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -224,8 +224,8 @@ export default function AppDialogs() {
                 style={{
                   margin: 0,
                   fontSize: '15.5px',
-                  fontWeight: 800,
-                  color: '#0F172A'
+                  fontWeight: '600',
+                  color: '#182230'
                 }}
               >
                 {activeConfirm.title}
@@ -261,7 +261,7 @@ export default function AppDialogs() {
                 style={{
                   padding: '8px 16px',
                   borderRadius: '6px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid #CBD3DE',
                   background: '#FFFFFF',
                   color: '#334155',
                   fontSize: '13.5px',
@@ -279,7 +279,7 @@ export default function AppDialogs() {
                   padding: '8px 18px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: activeConfirm.danger ? '#B91C1C' : '#004A99',
+                  background: activeConfirm.danger ? '#B91C1C' : '#0B4F9C',
                   color: '#FFFFFF',
                   fontSize: '13.5px',
                   fontWeight: 700,

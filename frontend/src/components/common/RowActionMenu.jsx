@@ -86,7 +86,7 @@ export default function RowActionMenu({
             left: `${coords.left}px`,
             width: '192px',
             background: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            border: '1px solid #CBD3DE',
             borderRadius: '8px',
             boxShadow: '0 10px 26px rgba(15, 23, 42, 0.16)',
             padding: '4px',
@@ -98,7 +98,7 @@ export default function RowActionMenu({
         >
           {visibleItems.map((item, idx) => {
             if (item.divider) {
-              return <div key={`div-${idx}`} style={{ height: '1px', background: '#E2E8F0', margin: '3px 6px' }} />;
+              return <div key={`div-${idx}`} style={{ height: '1px', background: '#E2E7EE', margin: '3px 6px' }} />;
             }
             const textColor = item.danger ? '#B91C1C' : '#1E293B';
             const iconColor = item.danger ? '#B91C1C' : (item.iconColor || '#475569');

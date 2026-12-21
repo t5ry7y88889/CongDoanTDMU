@@ -140,7 +140,7 @@ const PortalSmartSearch = ({ compact = false }) => {
         <div className="smart-search-results" aria-live="polite">
           <div
             className="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom"
-            style={{ background: '#F5F7FA', fontSize: '12.5px', color: '#424750' }}
+            style={{ background: '#F4F6F9', fontSize: '12.5px', color: '#424750' }}
           >
             <span>
               Tìm thấy <strong>{results.length}</strong> nguồn chính thức cho từ khóa <strong>&ldquo;{query}&rdquo;</strong>
@@ -177,7 +177,7 @@ const PortalSmartSearch = ({ compact = false }) => {
                     </span>
                   )}
                 </div>
-                <div className="fw-bold mb-1" style={{ color: '#004A99', fontSize: '14px' }}>
+                <div className="fw-bold mb-1" style={{ color: '#0B4F9C', fontSize: '14px' }}>
                   {item.title}
                 </div>
                 <div className="small" style={{ color: '#334155', lineHeight: 1.5 }}>

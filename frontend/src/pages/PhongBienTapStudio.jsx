@@ -2246,7 +2246,7 @@ export default function AdminStudio() {
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#FFF', position: 'relative' }}>
 
             {/* Channel tabs */}
-            <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', padding: '0 16px', height: '40px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #E2E7EE', background: '#F8FAFC', padding: '0 16px', height: '40px', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '2px' }}>
                 {[
                   { id: 'web', label: 'Website (Gốc)', cls: 'active-web' },
@@ -2366,7 +2366,7 @@ export default function AdminStudio() {
           </div>
 
           {/* DRAGGABLE RESIZER */}
-          <div onMouseDown={startResize} style={{ width: '6px', background: '#E2E8F0', cursor: 'col-resize', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.background = '#004A99'} onMouseLeave={e => e.currentTarget.style.background = '#E2E8F0'} title="Kéo để điều chỉnh">
+          <div onMouseDown={startResize} style={{ width: '6px', background: '#E2E7EE', cursor: 'col-resize', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.background = '#0B4F9C'} onMouseLeave={e => e.currentTarget.style.background = '#E2E7EE'} title="Kéo để điều chỉnh">
             <div style={{ width: '2px', height: '18px', background: '#94A3B8', borderRadius: '1px' }} />
           </div>
 

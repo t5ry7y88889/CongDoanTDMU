@@ -1,26 +1,14 @@
-# DESIGN.md — Cổng Thông Tin Công Đoàn TDMU (V5.1 TDMU Modern Identity)
+# DESIGN.md — Cổng Thông Tin Công Đoàn TDMU (V6 Calm TDMU Modern — 60-30-10)
 
-> Hệ thống thiết kế hợp nhất giữa **cấu trúc Editorial–Swiss 5 dải sạch sắc nét (từ Google Stitch)** và **bộ nhận diện thương hiệu chính thức của Trường Đại học Thủ Dầu Một (`tdmu.edu.vn`)**: nền trắng tinh hiện đại, Xanh dương Học thuật TDMU, điểm nhấn Cam năng lượng, phông chữ không chân Việt hóa toàn diện và cụm logo kép Công đoàn VN + Cánh hoa Dầu TDMU.
+> Thiết kế giữ nguyên ADN nhận diện **Trường Đại học Thủ Dầu Một (`tdmu.edu.vn`)** (logo kép Công đoàn VN + Cánh hoa Dầu TDMU, sans-serif hiện đại Việt hóa, điểm nhấn Xanh dương TDMU + Cam năng lượng có tiết chế) trên nền kiến trúc 5 dải sạch sắc nét, nhưng **giảm triệt để độ chói mắt** theo chuẩn thị giác 60–30–10.
 
-## 1. Nhận diện thương hiệu TDMU
-- **Logo kép đầu trang:** Logo Công đoàn Việt Nam (`logo_cong_doan.png`) đặt song song biểu trưng Cánh hoa Dầu TDMU (`tdmu_mark.png`), ngăn cách bằng đường mảnh `1px` — giữ đúng truyền thống của `congdoan.tdmu.edu.vn` theo phong cách hiện đại.
-- **Không dùng nền giấy ngà vàng hay phông serif cổ điển** — đồng bộ hoàn toàn tinh thần Đại học số năng động của `tdmu.edu.vn`.
+## 1. Quy tắc chống mỏi mắt (60–30–10)
+- **60% Nền trung tính dịu:** Canvas `--bg-body: #F4F6F9` (không dùng nền trắng chói cả màn hình), card/bảng `--bg-card: #FFFFFF`, nền phụ `--bg-band-tint: #EEF1F6`.
+- **30% Chữ xám than dễ đọc:** Toàn bộ tiêu đề (`h1–h3`), tên cán bộ, nội dung chính và tên văn bản dùng `--text-primary: #182230` (tương phản `14.8:1` AAA trên `#F4F6F9`), chữ phụ `#475569`, chú thích `#5F6D7E`, đường kẻ mảnh `#E2E7EE`.
+- **10% Xanh thương hiệu TDMU (`#0B4F9C`):** Chỉ dùng cho nút hành động chính, gạch chân menu active, liên kết tương tác, và mã số văn bản (`#EEF4FB` / `#0B4F9C`). Không tô xanh rực cho hàng loạt tiêu đề hay đoạn văn dài.
+- **Nhấn Cam TDMU tiết chế (`#9A4A12`):** Chỉ dùng cho nhãn chuyên mục nhỏ và số lượng việc cần xử lý — không lạm dụng nền vàng/đỏ/xanh lá sặc sỡ.
 
-## 2. Hệ màu (đã kiểm định WCAG AA/AAA)
-- **Nền & bề mặt:**
-  - `--bg-paper` / `--bg-card`: `#FFFFFF` (Trắng tinh hiện đại)
-  - `--bg-subtle`: `#F5F7FA` (Xám xanh lạnh dịu mắt cho dải tra cứu, nền Admin & chân trang)
-  - `--bg-well`: `#EDF2F7`
-  - `--border-subtle`: `#DCE3EC`
-- **Màu thương hiệu TDMU:**
-  - `--tdmu-navy`: `#004A99` (Xanh dương Học thuật TDMU — `8.61:1` AAA trên `#FFFFFF`, `8.02:1` AAA trên `#F5F7FA`)
-  - `--tdmu-navy-hover` / `--tdmu-accent`: `#0D63B8`
-  - `--tdmu-accent-soft`: `#EBF3FC`
-  - `--tdmu-navy-deep`: `#0B2447` (Dải Phúc lợi đoàn viên & Sidebar Admin)
-  - `--tdmu-on-navy-accent`: `#93C5FD` (`8.58:1` AAA trên `#0B2447`)
-  - `--tdmu-editorial-accent`: `#C2410C` (Cam TDMU chuẩn tương phản — `5.18:1` AA trên `#FFFFFF`, `4.83:1` AA trên `#F5F7FA`, chỉ dùng cho nhãn chuyên mục & chỉ mục nghiệp vụ)
-- **Chữ:** `--text-primary: #0F172A`, `--text-secondary: #334155`, `--text-muted: #526075`.
-
-## 3. Hệ chữ (100% Sans-serif hiện đại + Mono số liệu)
-- **Tiêu đề & Giao diện:** `Be Vietnam Pro` (`400 / 500 / 600 / 700 / 800`), tiêu đề lớn viết thường (`font-weight: 700`, `letter-spacing: -0.025em`) — sắc nét, trẻ trung, tối ưu dấu tiếng Việt.
-- **Mã số & Dữ liệu bảng:** `JetBrains Mono` (`tabular-nums`) cho số hiệu văn bản (`99/TB-CĐ`, `18/CV-CĐCS`), biểu mẫu (`BM-01`–`BM-05`), ngày tháng và số liệu điều hành.
+## 2. Phông chữ & trọng lượng
+- **Giao diện & Tiêu đề:** `Be Vietnam Pro` — giới hạn ở `400 / 500 / 600 / 700` (loại bỏ `800 / 900` gây nặng mắt trên dấu tiếng Việt).
+- **Cỡ chữ đọc tối thiểu:** `12px` cho nhãn/bảng biểu (bỏ chữ `10px / 10.5px` khó đọc).
+- **Mã số & Dữ liệu bảng:** `JetBrains Mono` (`tabular-nums`) cho số hiệu văn bản, mã biểu mẫu `BM-01..BM-05`, mã cán bộ và ngày ban hành.

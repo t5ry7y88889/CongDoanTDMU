@@ -52,7 +52,7 @@ const GioiThieu = () => {
           <div className="portal-surface p-3 p-md-4">
             <h1 className="page-header-clean">Quá trình hình thành và phát triển</h1>
 
-            <p className="article-reading-measure fw-semibold" style={{ fontSize: '15.5px', color: '#004A99' }}>
+            <p className="article-reading-measure" style={{ fontSize: '16px', color: '#182230', fontWeight: 500, lineHeight: 1.65 }}>
               Công đoàn cơ sở Trường Đại học Thủ Dầu Một là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động thuộc Trường Đại học Thủ Dầu Một, trực thuộc sự lãnh đạo của Đảng ủy Trường và sự chỉ đạo của Liên đoàn Lao động Tỉnh Bình Dương.
             </p>
 
@@ -75,13 +75,13 @@ const GioiThieu = () => {
             </ul>
 
             <div className="motto-banner mt-4">
-              <div className="small fw-semibold" style={{ color: '#E2E8F0' }}>
+              <div className="small fw-semibold" style={{ color: '#E2E7EE' }}>
                 Phương châm hành động nhiệm kỳ 2023 - 2028
               </div>
               <div className="motto-banner-quote">
                 &ldquo;Đổi mới - Dân chủ - Đoàn kết - Phát triển&rdquo;
               </div>
-              <div className="small" style={{ color: '#CBD5E1' }}>
+              <div className="small" style={{ color: '#CBD3DE' }}>
                 Vì quyền lợi hợp pháp, chính đáng của đoàn viên và người lao động Trường Đại học Thủ Dầu Một.
               </div>
             </div>

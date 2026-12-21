@@ -14,7 +14,7 @@ const DEMO_ACCOUNTS = [
     email: 'editor@tdmu.edu.vn',
     badge: 'Biên tập viên',
     badgeBg: '#F7F8FA',
-    badgeColor: '#004A99'
+    badgeColor: '#0B4F9C'
   },
   {
     name: 'Cộng tác viên truyền thông',
@@ -109,7 +109,7 @@ export default function HopThoaiDangNhap({
           width: '100%',
           maxWidth: '480px',
           boxShadow: '0 20px 44px rgba(15, 23, 42, 0.24)',
-          border: '1px solid #CBD5E1',
+          border: '1px solid #CBD3DE',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column'
@@ -117,13 +117,13 @@ export default function HopThoaiDangNhap({
       >
         <div
           style={{
-            background: '#004A99',
+            background: '#0B4F9C',
             padding: '16px 20px',
             color: '#FFFFFF',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            borderBottom: '2px solid #D97706'
+            borderBottom: '2px solid #9A4A12'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -139,7 +139,7 @@ export default function HopThoaiDangNhap({
               <h2 id="auth-switch-modal-title" style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#FFFFFF' }}>
                 Chuyển đổi phiên cán bộ
               </h2>
-              <div style={{ fontSize: '11.5px', color: '#CBD5E1', marginTop: '2px' }}>
+              <div style={{ fontSize: '11.5px', color: '#CBD3DE', marginTop: '2px' }}>
                 Công đoàn Trường Đại học Thủ Dầu Một
               </div>
             </div>
@@ -167,7 +167,7 @@ export default function HopThoaiDangNhap({
         </div>
 
         <div style={{ padding: '20px', maxHeight: '72vh', overflowY: 'auto' }}>
-          <div style={{ marginBottom: '16px', background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '12px' }}>
+          <div style={{ marginBottom: '16px', background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '12px' }}>
             <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
               Chuyển nhanh tài khoản kiểm thử phân quyền:
             </div>
@@ -181,7 +181,7 @@ export default function HopThoaiDangNhap({
                   style={{
                     padding: '8px 12px',
                     borderRadius: '6px',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid #CBD3DE',
                     background: '#FFFFFF',
                     cursor: loginLoading ? 'not-allowed' : 'pointer',
                     textAlign: 'left',
@@ -192,7 +192,7 @@ export default function HopThoaiDangNhap({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#004A99' }}>{acc.name}</div>
+                    <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#0B4F9C' }}>{acc.name}</div>
                     <div style={{ fontSize: '11px', color: '#475569' }}>{acc.email}</div>
                   </div>
                   <span
@@ -245,11 +245,11 @@ export default function HopThoaiDangNhap({
                 style={{
                   width: '100%',
                   padding: '9px 12px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid #CBD3DE',
                   borderRadius: '6px',
                   fontSize: '13px',
                   boxSizing: 'border-box',
-                  color: '#0F172A'
+                  color: '#182230'
                 }}
               />
             </div>
@@ -268,11 +268,11 @@ export default function HopThoaiDangNhap({
                 style={{
                   width: '100%',
                   padding: '9px 12px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid #CBD3DE',
                   borderRadius: '6px',
                   fontSize: '13px',
                   boxSizing: 'border-box',
-                  color: '#0F172A'
+                  color: '#182230'
                 }}
               />
             </div>
@@ -285,7 +285,7 @@ export default function HopThoaiDangNhap({
                 padding: '10px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: '#004A99',
+                background: '#0B4F9C',
                 color: '#FFFFFF',
                 fontWeight: '700',
                 fontSize: '13px',
@@ -301,7 +301,7 @@ export default function HopThoaiDangNhap({
           style={{
             padding: '12px 20px',
             background: '#F7F8FA',
-            borderTop: '1px solid #E2E8F0',
+            borderTop: '1px solid #E2E7EE',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -311,7 +311,7 @@ export default function HopThoaiDangNhap({
         >
           <div>
             Phiên hiện tại:{' '}
-            <strong style={{ color: '#004A99' }}>{currentUser?.ho_ten || 'Chưa xác thực'}</strong>
+            <strong style={{ color: '#0B4F9C' }}>{currentUser?.ho_ten || 'Chưa xác thực'}</strong>
             {currentUser?.roleName ? ` (${currentUser.roleName})` : ''}
           </div>
           <button
@@ -320,7 +320,7 @@ export default function HopThoaiDangNhap({
             style={{
               padding: '6px 12px',
               borderRadius: '6px',
-              border: '1px solid #CBD5E1',
+              border: '1px solid #CBD3DE',
               background: '#FFFFFF',
               color: '#334155',
               cursor: 'pointer',

@@ -1,45 +1,48 @@
-/* TDMU Trade Union Portal Design System — V5.1 TDMU Modern Identity (see DESIGN.md) */
+/* TDMU Trade Union Portal Design System — V6 Calm TDMU Modern (60-30-10 Eye-Comfort) */
 
 :root {
-  --tdmu-navy: #004A99;
-  --tdmu-navy-hover: #0D63B8;
-  --tdmu-navy-deep: #0B2447;
-  --tdmu-accent: #0D63B8;
-  --tdmu-accent-hover: #004A99;
-  --tdmu-accent-soft: #EBF3FC;
-  --tdmu-on-navy-accent: #93C5FD;
-  --tdmu-editorial-accent: #C2410C;
-  --tdmu-editorial-soft: #FFF7ED;
-  /* Legacy token aliases mapped cleanly to TDMU Modern Identity */
-  --tdmu-gold-rule: #004A99;
-  --tdmu-gold-ink: #C2410C;
-  --tdmu-gold-on-navy: #93C5FD;
+  /* 10% Brand Accent — scarce, dignified TDMU blue */
+  --tdmu-navy: #0B4F9C;
+  --tdmu-navy-hover: #083C78;
+  --tdmu-navy-deep: #0F253E;
+  --tdmu-accent: #0B4F9C;
+  --tdmu-accent-hover: #083C78;
+  --tdmu-accent-soft: #EEF4FB;
+  --tdmu-on-navy-accent: #A5C9F2;
+  --tdmu-editorial-accent: #9A4A12;
+  --tdmu-editorial-soft: #FAF2EB;
+  /* Legacy token aliases mapped cleanly */
+  --tdmu-gold-rule: #0B4F9C;
+  --tdmu-gold-ink: #9A4A12;
+  --tdmu-gold-on-navy: #A5C9F2;
 
-  --bg-body: #FFFFFF;
-  --bg-paper: #FFFFFF;
-  --bg-band-tint: #F5F7FA;
-  --bg-well: #EDF2F7;
+  /* 60% Calm Soft Neutrals (eliminate pure-white wall glare) */
+  --bg-body: #F4F6F9;
+  --bg-paper: #F4F6F9;
+  --bg-band-tint: #EEF1F6;
+  --bg-well: #ECEFF4;
   --bg-card: #FFFFFF;
-  --bg-subtle: #F5F7FA;
-  --border-subtle: #DCE3EC;
-  --border-control: #CBD5E1;
-  --border-strong: #64748B;
+  --bg-subtle: #F4F6F9;
+  --border-subtle: #E2E7EE;
+  --border-control: #CBD3DE;
+  --border-strong: #94A3B8;
 
-  --text-primary: #0F172A;
-  --text-secondary: #334155;
-  --text-muted: #526075;
+  /* 30% Calm Dark Ink (headings & body are slate-charcoal, NOT glaring blue) */
+  --text-primary: #182230;
+  --text-secondary: #475569;
+  --text-muted: #5F6D7E;
 
   --font-editorial: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-card: 4px;
-  --radius-control: 4px;
-  --radius-tag: 2px;
-  --radius-modal: 6px;
+  --radius-card: 6px;
+  --radius-control: 5px;
+  --radius-tag: 3px;
+  --radius-modal: 8px;
 
-  --shadow-sticky: 0 1px 0 rgba(220, 227, 236, 0.95);
-  --shadow-menu: 0 12px 28px rgba(11, 36, 71, 0.12);
+  --shadow-sticky: 0 1px 0 rgba(226, 231, 238, 0.95);
+  --shadow-menu: 0 10px 24px rgba(15, 37, 62, 0.1);
 }
 
 *, *::before, *::after {
@@ -156,12 +159,12 @@ textarea:focus-visible,
 }
 
 .brand-title-main {
-  color: var(--tdmu-navy) !important;
+  color: var(--text-primary) !important;
   font-family: var(--font-editorial);
-  font-size: clamp(16px, 1.55vw, 21px);
+  font-size: clamp(16px, 1.45vw, 19.5px);
   font-weight: 700;
   margin: 0;
-  line-height: 1.24;
+  line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
@@ -1271,7 +1274,7 @@ blockquote {
 }
 
 .editorial-lead-title a {
-  color: inherit;
+  color: var(--text-primary) !important;
   text-decoration: none;
 }
 
@@ -1337,7 +1340,7 @@ blockquote {
 }
 
 .news-row-title a {
-  color: inherit;
+  color: var(--text-primary) !important;
   text-decoration: none;
 }
 
@@ -1563,13 +1566,21 @@ blockquote {
    Locked 8fr:4fr spine | Cool Blue-Slate Neutrals | Surface Ladder (no box-in-box)
    ========================================================================== */
 
-/* Lock portal link colors to academic tokens (zero Bootstrap #0D6EFD leaks) */
-.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row) {
+/* Calm link defaults: dark ink headings, brand blue only on hover or inline text links */
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row):not(.swiss-utility-tile):not(.swiss-ledger-row):not(.swiss-form-row):not(.welfare-ink-cta):not(.welfare-ink-more) {
+  color: var(--text-primary);
+}
+
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row):not(.swiss-utility-tile):not(.swiss-ledger-row):not(.swiss-form-row):not(.welfare-ink-cta):not(.welfare-ink-more):hover {
   color: var(--tdmu-navy);
 }
 
-.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.btn-nav-login):not(.footer-link):not(.dropdown-item):not(.ledger-row):hover {
-  color: var(--tdmu-accent);
+.breadcrumb-box a,
+.quiet-link-list a,
+.article-content a,
+.footer-link,
+.stage-notice-link {
+  color: var(--tdmu-navy) !important;
 }
 
 /* Unified 2-tier buttons */
@@ -1597,12 +1608,12 @@ blockquote {
 }
 
 .btn-tdmu-outline {
-  background: transparent;
-  color: var(--tdmu-navy);
+  background: #FFFFFF;
+  color: var(--text-primary);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 7px 14px;
   min-height: 38px;
   display: inline-flex;
@@ -1611,17 +1622,17 @@ blockquote {
   gap: 6px;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .btn-tdmu-outline:hover:not(:disabled) {
   background: var(--tdmu-accent-soft);
-  border-color: var(--tdmu-accent);
-  color: var(--tdmu-accent);
+  border-color: var(--tdmu-navy);
+  color: var(--tdmu-navy);
 }
 
 .btn-tdmu-outline-accent {
-  border-color: var(--tdmu-navy);
+  border-color: var(--border-control);
   color: var(--tdmu-navy);
 }
 
@@ -2512,10 +2523,10 @@ blockquote {
   line-height: 1.3;
 }
 
-/* Band 2: Broadsheet Asymmetric Hero (8:4 with vertical hairline rule) */
+/* Band 2: Broadsheet Asymmetric Hero (calm white surface separated from #F4F6F9 bands) */
 .broadsheet-hero-band {
-  background: var(--bg-paper);
-  padding: 52px 0 56px;
+  background: #FFFFFF;
+  padding: 48px 0 52px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -2781,30 +2792,19 @@ blockquote {
   text-align: right;
 }
 
-/* Band 3: 4-Column Hairline Editorial Strip (Zero Boxed Cards) */
+/* Band 3: 4-Column Hairline Editorial Strip on calm #F4F6F9 ground */
 .editorial-strip-band {
   background: var(--bg-paper);
-  padding: 56px 0;
-}
-
-.swiss-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding-bottom: 14px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 52px 0;
 }
 
 .swiss-section-h2 {
   font-family: var(--font-editorial);
-  font-size: clamp(21px, 1.9vw, 27px);
+  font-size: clamp(20px, 1.75vw, 25px);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.28;
   letter-spacing: -0.02em;
-  color: var(--tdmu-navy);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -2995,8 +2995,8 @@ blockquote {
 
 /* Band 5: Swiss Document Ledger (8 cols) + Administrative Forms BM-01..05 (4 cols) */
 .docs-forms-band {
-  background: var(--bg-paper);
-  padding: 60px 0;
+  background: #FFFFFF;
+  padding: 52px 0;
 }
 
 .docs-forms-split {
@@ -3128,7 +3128,7 @@ blockquote {
   margin-right: 8px;
 }
 
-/* Subpage Harmonization with Editorial-Swiss */
+/* Subpage Harmonization — calm neutral ink, scarce TDMU blue */
 .portal-surface {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -3137,22 +3137,83 @@ blockquote {
 
 .page-header-clean {
   font-family: var(--font-editorial);
-  font-weight: 600;
-  color: var(--tdmu-navy);
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  font-size: clamp(22px, 1.9vw, 26px);
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
 }
 
-.doc-code-badge {
+.section-header-clean {
+  color: var(--text-primary) !important;
+  font-weight: 600 !important;
+}
+
+.doc-code-badge,
+.welfare-code-tag {
   font-family: var(--font-mono);
   background: var(--tdmu-accent-soft);
-  color: #0E2239;
+  color: var(--tdmu-navy);
   border-radius: var(--radius-tag);
+}
+
+.doc-tab-btn {
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-weight: 500;
+  border-radius: var(--radius-control);
+}
+
+.doc-tab-btn:hover {
+  border-color: var(--border-control);
+  color: var(--text-primary);
+  background: var(--bg-subtle);
 }
 
 .doc-tab-btn.active {
   background: var(--tdmu-navy);
   border-color: var(--tdmu-navy);
   color: #FFFFFF;
+  font-weight: 600;
+}
+
+.motto-banner {
+  background: var(--tdmu-navy-deep);
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 24px 28px;
+}
+
+.swiss-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Override harsh primary blue headings inside news cards, welfare cards & cadre directory */
+.news-card-title a,
+.welfare-policy-card h2 button,
+.cadre-card-item h3,
+.cadre-president-card h3 {
+  color: var(--text-primary) !important;
+}
+
+.news-card-title a:hover,
+.welfare-policy-card h2 button:hover {
+  color: var(--tdmu-navy) !important;
+}
+
+.welfare-policy-card {
+  border-color: var(--border-subtle);
+}
+
+.table > :not(caption) > * > * {
+  border-bottom-color: var(--border-subtle);
 }
 
 /* Responsive V5 Breakpoints */

@@ -28,7 +28,7 @@ export default function StudioRestrictedAccess({
           borderRadius: '10px',
           padding: '32px',
           textAlign: 'center',
-          border: '1px solid #E2E8F0'
+          border: '1px solid #E2E7EE'
         }}
       >
         <div
@@ -49,10 +49,10 @@ export default function StudioRestrictedAccess({
         </div>
         <h1
           style={{
-            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', Georgia, serif)",
+            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', sans-serif)",
             fontSize: '20px',
             fontWeight: '700',
-            color: '#004A99',
+            color: '#182230',
             margin: '0 0 10px 0'
           }}
         >

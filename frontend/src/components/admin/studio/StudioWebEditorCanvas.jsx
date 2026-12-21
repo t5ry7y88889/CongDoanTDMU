@@ -40,8 +40,8 @@ export default function StudioWebEditorCanvas({
       onDrop={handleDrop}
     >
       {isDraggingOver && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,40,85,0.12)', border: '3px dashed #004A99', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#004A99', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,40,85,0.12)', border: '3px dashed #0B4F9C', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+          <div style={{ background: 'white', borderRadius: '10px', padding: '20px 32px', fontSize: '15px', fontWeight: '700', color: '#0B4F9C', boxShadow: '0 10px 30px rgba(0,0,0,0.12)' }}>
             Thả tài liệu hoặc ảnh sự kiện vào đây để nạp hồ sơ
           </div>
         </div>
@@ -54,7 +54,7 @@ export default function StudioWebEditorCanvas({
         height: 'fit-content',
         background: '#FFFFFF',
         borderRadius: '8px',
-        border: '1px solid #E2E8F0',
+        border: '1px solid #E2E7EE',
         padding: '32px 40px 56px',
         display: 'flex',
         flexDirection: 'column',
@@ -73,7 +73,7 @@ export default function StudioWebEditorCanvas({
           }}>
             <i className="fa-solid fa-triangle-exclamation" style={{ color: '#DC2626', fontSize: '18px', marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: '800', color: '#991B1B', fontSize: '13px', marginBottom: '2px' }}>
+              <div style={{ fontWeight: '600', color: '#991B1B', fontSize: '13px', marginBottom: '2px' }}>
                 BÀI VIẾT BỊ TRẢ VỀ YÊU CẦU CHỈNH SỬA
               </div>
               <div style={{ color: '#7F1D1D', fontSize: '12.5px', lineHeight: 1.4 }}>
@@ -125,7 +125,7 @@ export default function StudioWebEditorCanvas({
         {activeArticleStatus === 'pending_review' && (
           <div style={{
             background: '#FFFBEB',
-            border: '1.5px solid #93C5FD',
+            border: '1.5px solid #A5C9F2',
             borderRadius: '8px',
             padding: '10px 16px',
             marginBottom: '18px',
@@ -133,7 +133,7 @@ export default function StudioWebEditorCanvas({
             alignItems: 'center',
             gap: '10px'
           }}>
-            <i className="fa-solid fa-clock-rotate-left" style={{ color: '#D97706', fontSize: '16px' }} />
+            <i className="fa-solid fa-clock-rotate-left" style={{ color: '#9A4A12', fontSize: '16px' }} />
             <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#92400E' }}>
               Bài viết đang trong trạng thái chờ Ban Biên Tập thẩm định và phê duyệt.
             </div>
@@ -174,10 +174,10 @@ export default function StudioWebEditorCanvas({
             minHeight: '48px',
             fontSize: 'clamp(20px, 2.2vw, 25px)',
             fontWeight: '700',
-            color: '#004A99',
+            color: '#0B4F9C',
             border: 'none',
-            borderBottom: '2px solid #E2E8F0',
-            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', Georgia, serif)",
+            borderBottom: '2px solid #E2E7EE',
+            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', sans-serif)",
             padding: '0 0 10px 0',
             lineHeight: '1.4',
             background: 'transparent',
@@ -189,13 +189,13 @@ export default function StudioWebEditorCanvas({
             wordBreak: 'normal',
             overflowWrap: 'break-word'
           }}
-          onFocus={e => { e.target.style.borderBottomColor = '#004A99'; }}
-          onBlur={e => { e.target.style.borderBottomColor = '#E2E8F0'; }}
+          onFocus={e => { e.target.style.borderBottomColor = '#0B4F9C'; }}
+          onBlur={e => { e.target.style.borderBottomColor = '#E2E7EE'; }}
         />
 
         <div style={{
           background: '#F7F8FA',
-          border: '1px solid #E2E8F0',
+          border: '1px solid #E2E7EE',
           borderRadius: '6px',
           padding: '12px 14px',
           marginBottom: '20px'

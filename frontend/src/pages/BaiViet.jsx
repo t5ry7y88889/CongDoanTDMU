@@ -188,37 +188,37 @@ const BaiViet = () => {
             <h1
               className="mb-3"
               style={{
-                fontFamily: "'Be Vietnam Pro', Georgia, serif",
+                fontFamily: "'Be Vietnam Pro', sans-serif",
                 fontSize: 'clamp(24px, 2.6vw, 32px)',
                 fontWeight: 700,
                 lineHeight: 1.32,
-                color: '#0F172A',
+                color: '#182230',
                 textAlign: 'left'
               }}
             >
               {article.title}
             </h1>
 
-            <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid #E2E8F0' }}>
-              <span>Tác giả: <strong style={{ color: '#0F172A' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
+            <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid #E2E7EE' }}>
+              <span>Tác giả: <strong style={{ color: '#182230' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
             </div>
 
             <div
               className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-4"
-              style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
+              style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '6px' }}
             >
               <div className="d-flex align-items-center gap-3">
                 <button
                   type="button"
                   onClick={handleToggleSpeech}
                   className="btn-portal-access border-0 justify-content-center"
-                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#004A99' }}
+                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#0B4F9C' }}
                   aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
                 >
                   <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
                 </button>
                 <div>
-                  <div className="fw-semibold" style={{ color: '#0F172A', fontSize: '14px' }}>Nghe bản tin</div>
+                  <div className="fw-semibold" style={{ color: '#182230', fontSize: '14px' }}>Nghe bản tin</div>
                   <div style={{ color: '#475569', fontSize: '12.5px' }}>
                     {isSpeaking ? 'Đang phát nội dung bằng giọng đọc trình duyệt' : 'Đọc tự động nội dung bài viết bằng giọng nói'}
                   </div>
@@ -229,8 +229,8 @@ const BaiViet = () => {
                 onClick={copyArticleLink}
                 style={{
                   background: '#FFFFFF',
-                  color: '#004A99',
-                  border: '1px solid #CBD5E1',
+                  color: '#0B4F9C',
+                  border: '1px solid #CBD3DE',
                   borderRadius: '6px',
                   padding: '6px 12px',
                   fontSize: '13px',
@@ -281,7 +281,7 @@ const BaiViet = () => {
 
             <div
               className="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 my-4"
-              style={{ borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}
+              style={{ borderTop: '1px solid #E2E7EE', borderBottom: '1px solid #E2E7EE' }}
             >
               <div className="d-flex flex-wrap gap-2">
                 <button
@@ -289,8 +289,8 @@ const BaiViet = () => {
                   onClick={handleLike}
                   style={{
                     background: isLiked ? '#F0FDF4' : '#FFFFFF',
-                    color: isLiked ? '#15803D' : '#0F172A',
-                    border: `1px solid ${isLiked ? '#BBF7D0' : '#CBD5E1'}`,
+                    color: isLiked ? '#15803D' : '#182230',
+                    border: `1px solid ${isLiked ? '#BBF7D0' : '#CBD3DE'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
                     fontSize: '13.5px',
@@ -304,8 +304,8 @@ const BaiViet = () => {
                   onClick={handleClap}
                   style={{
                     background: isClapped ? '#FFFBEB' : '#FFFFFF',
-                    color: isClapped ? '#1D4ED8' : '#0F172A',
-                    border: `1px solid ${isClapped ? '#FDE68A' : '#CBD5E1'}`,
+                    color: isClapped ? '#1D4ED8' : '#182230',
+                    border: `1px solid ${isClapped ? '#FDE68A' : '#CBD3DE'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
                     fontSize: '13.5px',
@@ -319,8 +319,8 @@ const BaiViet = () => {
                   onClick={() => toggleBookmark(article)}
                   style={{
                     background: isBookmarked(article.id) ? '#FEF2F2' : '#FFFFFF',
-                    color: isBookmarked(article.id) ? '#B91C1C' : '#004A99',
-                    border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD5E1'}`,
+                    color: isBookmarked(article.id) ? '#B91C1C' : '#0B4F9C',
+                    border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD3DE'}`,
                     borderRadius: '6px',
                     padding: '6px 12px',
                     fontSize: '13.5px',
@@ -334,10 +334,10 @@ const BaiViet = () => {
 
             <div
               className="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
-              style={{ background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: '6px' }}
+              style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '6px' }}
             >
               <div>
-                <div className="fw-semibold" style={{ color: '#004A99', fontSize: '14.5px' }}>
+                <div className="fw-semibold" style={{ color: '#0B4F9C', fontSize: '14.5px' }}>
                   Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
                 </div>
                 <div style={{ color: '#475569', fontSize: '13px', marginTop: '2px' }}>
@@ -360,9 +360,9 @@ const BaiViet = () => {
                   key={r.id}
                   to={`/bai-viet?id=${r.id}`}
                   className="py-2 text-decoration-none d-block"
-                  style={{ borderBottom: '1px solid #E2E8F0' }}
+                  style={{ borderBottom: '1px solid #E2E7EE' }}
                 >
-                  <div className="fw-semibold mb-1" style={{ color: '#0F172A', fontSize: '14px', lineHeight: 1.45 }}>
+                  <div className="fw-semibold mb-1" style={{ color: '#182230', fontSize: '14px', lineHeight: 1.45 }}>
                     {r.title}
                   </div>
                   <div style={{ color: '#475569', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>

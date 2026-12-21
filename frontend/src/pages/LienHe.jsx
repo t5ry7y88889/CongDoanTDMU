@@ -142,7 +142,7 @@ const LienHe = () => {
                   id="contactBranchSearch"
                   type="search"
                   className="form-control form-control-sm"
-                  style={{ minHeight: '38px', borderColor: '#CBD5E1', borderRadius: '6px' }}
+                  style={{ minHeight: '38px', borderColor: '#CBD3DE', borderRadius: '6px' }}
                   placeholder="Tìm tên tổ, tổ trưởng, đơn vị..."
                   value={branchSearch}
                   onChange={(e) => setBranchSearch(e.target.value)}
@@ -178,12 +178,14 @@ const LienHe = () => {
                       <tr key={b.id || b.MaToCongDoan || idx}>
                         <td className="text-center fw-bold d-none d-md-table-cell" style={{ color: '#475569' }}>{idx + 1}</td>
                         <td>
-                          <strong style={{ color: '#004A99' }}>{b.name || b.TenToCongDoan}</strong>
-                          {(b.code || b.MaDinhDanh) && (
-                            <span className="badge bg-light text-dark border ms-1" style={{ fontSize: '10.5px', fontVariantNumeric: 'tabular-nums' }}>
-                              {b.code || b.MaDinhDanh}
-                            </span>
-                          )}
+                          <div className="d-flex flex-column gap-1">
+                            <strong style={{ color: '#182230', fontWeight: 600 }}>{b.name || b.TenToCongDoan}</strong>
+                            {(b.code || b.MaDinhDanh) && (
+                              <span className="font-mono-code" style={{ fontSize: '11.5px', color: '#5F6D7E', width: 'fit-content' }}>
+                                {b.code || b.MaDinhDanh}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="d-none d-lg-table-cell">
                           <small style={{ color: '#475569' }}>{b.units || b.DonViThanhPhan || b.KhoiTrucThuoc || 'Đơn vị trực thuộc trường'}</small>
@@ -194,8 +196,8 @@ const LienHe = () => {
                         </td>
                         <td>
                           <div>
-                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#004A99' }} />
-                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#004A99' }}>
+                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#0B4F9C' }} />
+                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#0B4F9C' }}>
                               {b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}
                             </a>
                           </div>
@@ -398,12 +400,12 @@ const LienHe = () => {
 
             {loadingFeedbacks ? (
               <div className="text-center py-4" style={{ color: '#475569' }}>
-                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#004A99' }} role="status" />
+                <div className="spinner-border spinner-border-sm mb-2" style={{ color: '#0B4F9C' }} role="status" />
                 <div className="small">Đang tải danh sách ý kiến...</div>
               </div>
             ) : publicFeedbacks.length === 0 ? (
               <div className="text-center py-5 rounded border" style={{ background: '#F8FAFC', color: '#475569' }}>
-                <div className="fw-bold mb-1" style={{ color: '#0F172A' }}>Chưa có ý kiến công khai nào</div>
+                <div className="fw-bold mb-1" style={{ color: '#182230' }}>Chưa có ý kiến công khai nào</div>
                 <div className="small">Bạn có thể sử dụng biểu mẫu phía trên để gửi câu hỏi hoặc đề xuất tới Ban Thường vụ Công đoàn.</div>
               </div>
             ) : (
@@ -461,10 +463,10 @@ const LienHe = () => {
                           <span className="small" style={{ color: '#475569' }}>({unit})</span>
                         </div>
 
-                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#004A99' }}>
+                        <h3 className="fw-bold mb-2" style={{ fontSize: '15px', color: '#182230' }}>
                           {title}
                         </h3>
-                        <div className="small mb-2" style={{ whiteSpace: 'pre-line', lineHeight: 1.6, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '10px 14px', borderRadius: '6px', color: '#334155' }}>
+                        <div className="small mb-2" style={{ whiteSpace: 'pre-line', lineHeight: 1.6, background: '#F8FAFC', border: '1px solid #E2E7EE', padding: '10px 14px', borderRadius: '6px', color: '#334155' }}>
                           {content}
                         </div>
 

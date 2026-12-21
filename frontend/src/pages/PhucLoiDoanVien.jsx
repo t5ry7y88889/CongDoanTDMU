@@ -97,7 +97,7 @@ const PhucLoiDoanVien = () => {
                   Tổng hợp các văn bản, chương trình chăm lo sức khỏe, vay vốn và chính sách trợ cấp áp dụng cho đoàn viên, người lao động Công đoàn Trường Đại học Thủ Dầu Một.
                 </p>
               </div>
-              <div style={{ flex: '0 0 250px' }}>
+              <div style={{ flex: '0 0 290px', maxWidth: '100%' }}>
                 <label htmlFor="welfareSearchInput" className="visually-hidden">
                   Tìm kiếm thông báo phúc lợi
                 </label>
@@ -105,7 +105,7 @@ const PhucLoiDoanVien = () => {
                   id="welfareSearchInput"
                   type="search"
                   className="form-control form-control-sm"
-                  style={{ minHeight: '40px', borderColor: '#C5D0E0', borderRadius: '6px' }}
+                  style={{ minHeight: '40px', borderColor: '#CBD3DE', borderRadius: '5px', fontSize: '13.5px' }}
                   placeholder="Tìm số hiệu, đối tượng, nội dung..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -135,7 +135,7 @@ const PhucLoiDoanVien = () => {
               </div>
             ) : filteredNotices.length === 0 ? (
               <div className="text-center py-5 rounded border" style={{ background: '#F4F6FA', color: '#475569' }}>
-                <p className="fw-bold mb-1" style={{ color: '#0F172A' }}>Không tìm thấy chính sách phúc lợi phù hợp</p>
+                <p className="fw-bold mb-1" style={{ color: '#182230' }}>Không tìm thấy chính sách phúc lợi phù hợp</p>
                 <p className="small mb-0">Vui lòng chọn chuyên mục khác hoặc xóa từ khóa tìm kiếm.</p>
               </div>
             ) : (
@@ -150,12 +150,12 @@ const PhucLoiDoanVien = () => {
                         </span>
                       </div>
 
-                      <h2 className="mb-2" style={{ fontFamily: "'Be Vietnam Pro', Georgia, serif", fontSize: '15.5px', fontWeight: 700, lineHeight: 1.42 }}>
+                      <h2 className="mb-2" style={{ fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: '15.5px', fontWeight: 600, lineHeight: 1.44 }}>
                         <button
                           type="button"
                           onClick={() => setSelectedNotice(n)}
-                          className="p-0 border-0 bg-transparent text-start fw-bold"
-                          style={{ color: '#004A99' }}
+                          className="p-0 border-0 bg-transparent text-start"
+                          style={{ color: '#182230', fontWeight: 600 }}
                         >
                           {n.title}
                         </button>
@@ -180,7 +180,7 @@ const PhucLoiDoanVien = () => {
                       <div className="welfare-meta-box mt-auto">
                         <div className="welfare-meta-row">
                           <span className="welfare-meta-label">Đối tượng</span>
-                          <span style={{ color: '#0F172A' }}>{n.target_audience || n.target || 'Toàn thể đoàn viên TDMU'}</span>
+                          <span style={{ color: '#182230' }}>{n.target_audience || n.target || 'Toàn thể đoàn viên TDMU'}</span>
                         </div>
                         <div className="welfare-meta-row">
                           <span className="welfare-meta-label">Mức hỗ trợ</span>
@@ -285,7 +285,7 @@ const PhucLoiDoanVien = () => {
             onClick={() => setSelectedNotice(null)}
           />
           <div className="tdmu-modal-dialog" style={{ maxWidth: '780px' }}>
-            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#004A99' }}>
+            <div className="py-3 px-4 text-white d-flex justify-content-between align-items-center" style={{ background: '#0B4F9C' }}>
               <h2 id="welfareModalTitle" className="fw-bold mb-0" style={{ fontSize: '15px' }}>
                 Chi tiết văn bản chính sách phúc lợi
               </h2>
@@ -303,7 +303,7 @@ const PhucLoiDoanVien = () => {
                 style={{
                   fontFamily: "'Be Vietnam Pro', 'Times New Roman', serif",
                   lineHeight: 1.7,
-                  color: '#0F172A',
+                  color: '#182230',
                   fontSize: '14.5px'
                 }}
               >
@@ -325,7 +325,7 @@ const PhucLoiDoanVien = () => {
                 </div>
 
                 <div className="text-center my-3">
-                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#004A99', fontSize: '17px', lineHeight: 1.45 }}>
+                  <h3 style={{ fontWeight: 700, textTransform: 'uppercase', color: '#182230', fontSize: '17px', lineHeight: 1.45 }}>
                     {selectedNotice.title}
                   </h3>
                 </div>

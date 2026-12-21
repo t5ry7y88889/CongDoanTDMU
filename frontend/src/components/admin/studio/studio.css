@@ -1,29 +1,29 @@
-/* Admin & Studio Workspace Design System — V5.1 TDMU Modern Identity (see DESIGN.md) */
+/* Admin & Studio Workspace Design System — V6 Calm TDMU Modern (60-30-10 Eye-Comfort) */
 
 :root {
-  --tdmu-navy: #004A99;
-  --tdmu-navy-hover: #0D63B8;
-  --tdmu-ink-deep: #0B2447;
-  --tdmu-ink-accent: #93C5FD;
-  --tdmu-editorial-accent: #C2410C;
-  --tdmu-gold-rule: #004A99;
-  --tdmu-gold-ink: #C2410C;
-  --tdmu-gold-on-navy: #93C5FD;
-  --bg-canvas: #F5F7FA;
+  --tdmu-navy: #0B4F9C;
+  --tdmu-navy-hover: #083C78;
+  --tdmu-ink-deep: #0F253E;
+  --tdmu-ink-accent: #A5C9F2;
+  --tdmu-editorial-accent: #9A4A12;
+  --tdmu-gold-rule: #0B4F9C;
+  --tdmu-gold-ink: #9A4A12;
+  --tdmu-gold-on-navy: #A5C9F2;
+  --bg-canvas: #F4F6F9;
   --bg-paper: #FFFFFF;
-  --bg-subtle: #EDF2F7;
-  --ink-primary: #0F172A;
-  --ink-secondary: #334155;
-  --ink-muted: #526075;
-  --border-hairline: #DCE3EC;
-  --border-control: #CBD5E1;
+  --bg-subtle: #EDF1F6;
+  --ink-primary: #182230;
+  --ink-secondary: #475569;
+  --ink-muted: #5F6D7E;
+  --border-hairline: #E2E7EE;
+  --border-control: #CBD3DE;
   --font-editorial: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius-card: 4px;
-  --radius-control: 4px;
-  --radius-tag: 2px;
-  --radius-modal: 6px;
+  --radius-card: 6px;
+  --radius-control: 5px;
+  --radius-tag: 3px;
+  --radius-modal: 8px;
 }
 
 .admin-app-shell {
@@ -48,8 +48,8 @@
   font-family: var(--font-editorial);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.24;
-  color: var(--tdmu-navy);
+  line-height: 1.26;
+  color: var(--ink-primary) !important;
 }
 
 .admin-gazette-header {
@@ -130,7 +130,7 @@ button.admin-ledger-cell.is-active {
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 600;
-  color: var(--tdmu-navy);
+  color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -196,8 +196,8 @@ button.admin-ledger-cell.is-active {
 .admin-panel-title {
   font-family: var(--font-editorial);
   font-size: 15.5px;
-  font-weight: 700;
-  color: var(--tdmu-navy);
+  font-weight: 600;
+  color: var(--ink-primary);
   margin: 0;
 }
 
@@ -654,6 +654,27 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
 .log-item-running { color: var(--tdmu-navy); }
 .log-item-done { color: #15803D; }
 .log-item-error { color: #BA1A1A; }
+
+/* Keep admin tables calm: slate headers, subtle hover, neutral wrapping */
+.admin-app-shell table th {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ink-secondary) !important;
+  white-space: nowrap;
+}
+
+.admin-app-shell main h2 {
+  color: var(--ink-primary);
+}
+
+.admin-ledger-cell {
+  flex: 1 1 155px;
+  padding: 12px 15px;
+}
+
+.admin-ledger-label {
+  white-space: nowrap;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nav-item, .action-btn, .studio-icon-btn, .studio-subtle-btn { transition: none !important; }

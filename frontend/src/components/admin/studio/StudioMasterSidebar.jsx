@@ -50,7 +50,7 @@ export default function StudioMasterSidebar({
       onMouseLeave={!isMobile ? () => onHoverChange(false) : undefined}
       style={{
         width: expanded ? '238px' : '64px',
-        background: '#0B2447',
+        background: '#0F253E',
         color: '#F8FAFC',
         transition: 'width 0.18s ease',
         display: 'flex',
@@ -73,8 +73,8 @@ export default function StudioMasterSidebar({
           />
           {expanded && (
             <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              <div style={{ fontSize: '13px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '0.2px' }}>CÔNG ĐOÀN TDMU</div>
-              <div style={{ fontSize: '10px', color: '#CBD5E1' }}>Hệ thống Truyền thông</div>
+              <div style={{ fontSize: '13px', fontWeight: '600', color: '#FFFFFF', letterSpacing: '0.2px' }}>CÔNG ĐOÀN TDMU</div>
+              <div style={{ fontSize: '12px', color: '#CBD3DE' }}>Hệ thống Truyền thông</div>
             </div>
           )}
         </div>
@@ -105,7 +105,7 @@ export default function StudioMasterSidebar({
         {visibleSections.map((sec, si) => (
           <div key={si} style={{ marginBottom: '4px' }}>
             {expanded && (
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: '500', color: '#94A3B8', letterSpacing: '0.07em', padding: '10px 10px 4px' }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: '500', color: '#94A3B8', letterSpacing: '0.07em', padding: '10px 10px 4px' }}>
                 {sec.label}
               </div>
             )}
@@ -139,7 +139,7 @@ export default function StudioMasterSidebar({
                     className={item.icon}
                     aria-hidden="true"
                     style={{
-                      color: isActive ? '#93C5FD' : '#94A3B8',
+                      color: isActive ? '#A5C9F2' : '#94A3B8',
                       fontSize: collapsed ? '15px' : '13.5px',
                       width: collapsed ? '100%' : '18px',
                       textAlign: 'center',
@@ -156,7 +156,7 @@ export default function StudioMasterSidebar({
         ))}
       </nav>
 
-      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '10.5px', color: '#CBD5E1', display: 'flex', justifyContent: expanded ? 'flex-start' : 'center', alignItems: 'center' }}>
+      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: '#CBD3DE', display: 'flex', justifyContent: expanded ? 'flex-start' : 'center', alignItems: 'center' }}>
         <span>{expanded ? 'TDMU CMS · v2.0' : 'v2'}</span>
       </div>
     </aside>
