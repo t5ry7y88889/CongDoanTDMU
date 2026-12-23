@@ -84,7 +84,12 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
         FROM dbo.ARTICLES a
         LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
         LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
-        LEFT JOIN dbo.USERS u ON u.MaNhanSu = ns.MaNhanSu
+        OUTER APPLY (
+          SELECT TOP 1 HoTen
+          FROM dbo.USERS u
+          WHERE u.MaNhanSu = ns.MaNhanSu
+          ORDER BY u.UserId ASC
+        ) u
         ${whereSql}
         ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC
         ${pagingSql}
@@ -181,7 +186,12 @@ async function getArticleByIdFromDb(id) {
         FROM dbo.ARTICLES a
         LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
         LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
-        LEFT JOIN dbo.USERS u ON u.MaNhanSu = ns.MaNhanSu
+        OUTER APPLY (
+          SELECT TOP 1 HoTen
+          FROM dbo.USERS u
+          WHERE u.MaNhanSu = ns.MaNhanSu
+          ORDER BY u.UserId ASC
+        ) u
         WHERE a.DeletedAt IS NULL AND a.ArticleId = @id
       `;
       const result = await request.query(query);
@@ -209,8 +219,8 @@ async function insertArticleToDb(data) {
       const slug = slugPrefix + '-' + Date.now();
       let catId = parseInt(data.categoryId) || 1;
       if (![1, 2, 3].includes(catId)) catId = 1;
-      let authId = parseInt(data.authorId) || 1;
-      if (authId < 1 || authId > 17) authId = 1;
+      let authId = parseInt(data.authorId, 10) || 1;
+      if (!Number.isFinite(authId) || authId < 1) authId = 1;
       const isPublished = data.status === 'published';
       const insertArticleQuery = `
         INSERT INTO dbo.ARTICLES (TieuDe, Slug, CategoryId, MaTacGia, TomTat, NoiDung, HinhAnhDaiDien, TrangThai, IsAiGenerated, AiPrompt, NoiDungFB, NoiDungZalo, GhiChuKiemDuyet, NgayXuatBan, NgayTao, NgayCapNhat)
@@ -616,8 +626,11 @@ async function getArticleStatsFromDb() {
           COALESCE(SUM(CAST(COALESCE(LuotVoTay, 0) AS BIGINT)), 0) AS totalClaps,
           COUNT(CASE WHEN TrangThai = 'published' THEN 1 END) AS publishedCount,
           COUNT(CASE WHEN TrangThai = 'draft' THEN 1 END) AS draftCount,
-          COUNT(CASE WHEN TrangThai = 'pending' THEN 1 END) AS pendingCount
+          COUNT(CASE WHEN TrangThai IN ('pending_review', 'pending') THEN 1 END) AS pendingCount,
+          COUNT(CASE WHEN TrangThai = 'approved' THEN 1 END) AS approvedCount,
+          COUNT(CASE WHEN TrangThai = 'requires_revision' THEN 1 END) AS revisionCount
         FROM dbo.ARTICLES
+        WHERE DeletedAt IS NULL
       `);
       return res.recordset[0];
     } catch (err) {

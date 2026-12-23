@@ -6,43 +6,98 @@ const { isMssqlConnected, getMssqlPool } = require('./connection');
 async function getOrgDataFromDb() {
   if (isMssqlConnected() && getMssqlPool()) {
     try {
-      const boards = (await getMssqlPool().request().query("SELECT MaToChuc AS id, TenToChuc AS name, NhiemKy AS tenure, MoTaChucNang AS description FROM dbo.ORGANIZATIONS ORDER BY ThuTuHienThi")).recordset;
-      const units = (await getMssqlPool().request().query("SELECT MaToCongDoan AS id, MaDinhDanh AS code, TenToCongDoan AS name, ToTruong AS leader, EmailLienHe AS email, SoDienThoai AS phone, ZaloGroupId AS zaloGroupId FROM dbo.UNION_BRANCHES ORDER BY MaToCongDoan")).recordset;
-      const memberBoards = (await getMssqlPool().request().query(`
-        SELECT mb.MaNhanSu AS memberId, mb.MaToChuc AS boardId, o.TenToChuc AS boardName,
-               mb.ChucVuTrongBan AS boardRole, mb.NhiemKy AS tenure, mb.IsPrimary AS isPrimary
-        FROM dbo.MEMBER_BOARDS mb
-        JOIN dbo.ORGANIZATIONS o ON mb.MaToChuc = o.MaToChuc
-        ORDER BY mb.ThuTu ASC
-      `)).recordset;
+      const pool = getMssqlPool();
+      const [boardsRes, unitsRes, memberBoardsRes, cadresRes] = await Promise.all([
+        pool.request().query(`
+          SELECT MaToChuc AS id, TenToChuc AS name, NhiemKy AS tenure, MoTaChucNang AS description
+          FROM dbo.ORGANIZATIONS
+          ORDER BY ThuTuHienThi
+        `),
+        pool.request().query(`
+          SELECT
+            MaToCongDoan AS id,
+            MaToCongDoan,
+            MaDinhDanh AS code,
+            MaDinhDanh,
+            TenToCongDoan AS name,
+            TenToCongDoan,
+            ToTruong AS leader,
+            ToTruong,
+            EmailLienHe AS email,
+            EmailLienHe,
+            SoDienThoai AS phone,
+            SoDienThoai,
+            ZaloGroupId AS zaloGroupId,
+            COALESCE(LoaiTo, N'TCD') AS LoaiTo,
+            KhoiTrucThuoc,
+            DonViThanhPhan,
+            DonViThanhPhan AS units,
+            ToPho,
+            BanChapHanhBoPhan,
+            HinhAnh
+          FROM dbo.UNION_BRANCHES
+          WHERE COALESCE(TrangThai, 1) = 1
+          ORDER BY MaToCongDoan
+        `),
+        pool.request().query(`
+          SELECT mb.MaNhanSu AS memberId, mb.MaToChuc AS boardId, o.TenToChuc AS boardName,
+                 mb.ChucVuTrongBan AS boardRole, mb.NhiemKy AS tenure, mb.IsPrimary AS isPrimary
+          FROM dbo.MEMBER_BOARDS mb
+          JOIN dbo.ORGANIZATIONS o ON mb.MaToChuc = o.MaToChuc
+          ORDER BY mb.ThuTu ASC
+        `),
+        pool.request().query(`
+          SELECT
+            m.MaNhanSu AS id,
+            m.MaCanBo AS code,
+            m.HoVaTen AS name,
+            m.Email AS email,
+            CASE WHEN COALESCE(m.HidePublicPhone, 1) = 1 THEN NULL ELSE m.SoDienThoai END AS phone,
+            COALESCE(m.HocHamHocVi, N'Cử nhân') AS degree,
+            COALESCE(m.ChucVuCongDoan, N'Ủy viên') AS role,
+            COALESCE(m.ChucVuChuyenMon, N'Cán bộ') AS unit,
+            m.MaToCongDoan AS unit_id,
+            tb.TenToCongDoan AS unit_name,
+            m.MaToChuc AS board_id,
+            o.TenToChuc AS board_name,
+            COALESCE(m.AvatarUrl, u.AvatarUrl, '/images/default-avatar.svg') AS photo,
+            COALESCE(m.NhiemVuPhanCong, N'Tham gia công tác phong trào và thực hiện các nhiệm vụ do Ban Thường vụ phân công.') AS duties
+          FROM dbo.MEMBERS m
+          LEFT JOIN dbo.UNION_BRANCHES tb ON m.MaToCongDoan = tb.MaToCongDoan
+          LEFT JOIN dbo.ORGANIZATIONS o ON m.MaToChuc = o.MaToChuc
+          OUTER APPLY (
+            SELECT TOP 1 AvatarUrl
+            FROM dbo.USERS u
+            WHERE u.MaNhanSu = m.MaNhanSu
+            ORDER BY u.UserId ASC
+          ) u
+          WHERE COALESCE(m.TrangThai, 1) = 1
+          ORDER BY m.MaNhanSu ASC
+        `)
+      ]);
+
+      const boards = boardsRes.recordset;
+      const units = unitsRes.recordset.map((u) => {
+        let parsedBch = null;
+        if (typeof u.BanChapHanhBoPhan === 'string' && u.BanChapHanhBoPhan.trim().startsWith('[')) {
+          try {
+            parsedBch = JSON.parse(u.BanChapHanhBoPhan);
+          } catch {
+            parsedBch = null;
+          }
+        }
+        return {
+          ...u,
+          BanChapHanhBoPhan: parsedBch
+        };
+      });
+      const memberBoards = memberBoardsRes.recordset;
       const boardsByMember = new Map();
       for (const mb of memberBoards) {
         if (!boardsByMember.has(mb.memberId)) boardsByMember.set(mb.memberId, []);
         boardsByMember.get(mb.memberId).push(mb);
       }
-      const cadres = (await getMssqlPool().request().query(`
-        SELECT 
-          m.MaNhanSu AS id,
-          m.MaCanBo AS code,
-          m.HoVaTen AS name,
-          m.Email AS email,
-          CASE WHEN COALESCE(m.HidePublicPhone, 1) = 1 THEN NULL ELSE m.SoDienThoai END AS phone,
-          COALESCE(m.HocHamHocVi, N'Cử nhân') AS degree,
-          COALESCE(m.ChucVuCongDoan, N'Ủy viên') AS role,
-          COALESCE(m.ChucVuChuyenMon, N'Cán bộ') AS unit,
-          m.MaToCongDoan AS unit_id,
-          tb.TenToCongDoan AS unit_name,
-          m.MaToChuc AS board_id,
-          o.TenToChuc AS board_name,
-          COALESCE(u.AvatarUrl, '/images/default-avatar.svg') AS photo,
-          N'Tham gia công tác phong trào và thực hiện các nhiệm vụ do Ban Thường vụ phân công.' AS duties
-        FROM dbo.MEMBERS m
-        LEFT JOIN dbo.UNION_BRANCHES tb ON m.MaToCongDoan = tb.MaToCongDoan
-        LEFT JOIN dbo.ORGANIZATIONS o ON m.MaToChuc = o.MaToChuc
-        LEFT JOIN dbo.USERS u ON u.MaNhanSu = m.MaNhanSu
-        WHERE COALESCE(m.TrangThai, 1) = 1
-        ORDER BY m.MaNhanSu ASC
-      `)).recordset.map((c) => ({
+      const cadres = cadresRes.recordset.map((c) => ({
         ...c,
         boards: boardsByMember.get(c.id) || []
       }));
@@ -112,6 +167,8 @@ async function updateCadreInDb(id, data) {
       req.input('unit', sql.NVarChar, data.unit || data.don_vi || null);
       req.input('unitId', sql.Int, data.unit_id ? parseInt(data.unit_id) : null);
       req.input('boardId', sql.Int, data.board_id ? parseInt(data.board_id) : null);
+      req.input('avatar', sql.NVarChar(500), data.photo || data.AvatarUrl || data.HinhAnh || null);
+      req.input('duties', sql.NVarChar(1000), data.duties || data.NhiemVuPhanCong || null);
 
       await req.query(`
         UPDATE dbo.MEMBERS
@@ -122,7 +179,9 @@ async function updateCadreInDb(id, data) {
             ChucVuCongDoan = COALESCE(@role, ChucVuCongDoan),
             ChucVuChuyenMon = COALESCE(@unit, ChucVuChuyenMon),
             MaToCongDoan = COALESCE(@unitId, MaToCongDoan),
-            MaToChuc = COALESCE(@boardId, MaToChuc)
+            MaToChuc = COALESCE(@boardId, MaToChuc),
+            AvatarUrl = COALESCE(@avatar, AvatarUrl),
+            NhiemVuPhanCong = COALESCE(@duties, NhiemVuPhanCong)
         WHERE MaNhanSu = @id
       `);
     } catch (err) {
@@ -402,13 +461,19 @@ async function updateUnionBranchInDb(id, data) {
       req.input('leader', sql.NVarChar, data.leader || data.ToTruong || null);
       req.input('email', sql.VarChar, data.email || data.EmailLienHe || null);
       req.input('phone', sql.VarChar, data.phone || data.SoDienThoai || null);
+      req.input('loaiTo', sql.NVarChar(20), data.LoaiTo || null);
+      req.input('donVi', sql.NVarChar(500), data.units || data.DonViThanhPhan || null);
+      req.input('toPho', sql.NVarChar(200), data.ToPho !== undefined ? (data.ToPho || null) : null);
 
       await req.query(`
         UPDATE dbo.UNION_BRANCHES
         SET TenToCongDoan = COALESCE(@name, TenToCongDoan),
             ToTruong = COALESCE(@leader, ToTruong),
             EmailLienHe = COALESCE(@email, EmailLienHe),
-            SoDienThoai = COALESCE(@phone, SoDienThoai)
+            SoDienThoai = COALESCE(@phone, SoDienThoai),
+            LoaiTo = COALESCE(@loaiTo, LoaiTo),
+            DonViThanhPhan = COALESCE(@donVi, DonViThanhPhan),
+            ToPho = COALESCE(@toPho, ToPho)
         WHERE MaToCongDoan = @id
       `);
     } catch (err) {

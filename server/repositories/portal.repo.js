@@ -315,10 +315,11 @@ async function getSiteSettingsFromDb() {
 async function updateSiteSettingsInDb(newSettings, updatedBy = null) {
   const updaterId = updatedBy ? parseInt(updatedBy) : null;
   if (isMssqlConnected() && getMssqlPool()) {
+    const transaction = new sql.Transaction(getMssqlPool());
     try {
-      const sql = require('mssql');
+      await transaction.begin();
       for (const [k, v] of Object.entries(newSettings)) {
-        const req = getMssqlPool().request();
+        const req = new sql.Request(transaction);
         req.input('key', sql.NVarChar, k);
         req.input('val', sql.NVarChar, String(v));
         req.input('updatedBy', sql.Int, updaterId);
@@ -334,7 +335,9 @@ async function updateSiteSettingsInDb(newSettings, updatedBy = null) {
             VALUES (@key, @val, @updatedBy)
         `);
       }
+      await transaction.commit();
     } catch (err) {
+      try { await transaction.rollback(); } catch {}
       console.error("MSSQL updateSiteSettingsInDb error:", err.message);
     }
   }

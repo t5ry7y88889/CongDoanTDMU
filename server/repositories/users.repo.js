@@ -227,11 +227,11 @@ async function getBookmarksFromDb(userId, email) {
       const result = await req.query(`
         SELECT b.BookmarkId AS bookmark_id, b.ArticleId AS article_id, b.ArticleId AS id,
                COALESCE(a.TieuDe, b.TieuDe, N'Bài viết đã lưu') AS title,
-               COALESCE(a.HinhAnhTieuDe, b.Thumbnail, '/images/banner.jpg') AS thumbnail,
+               COALESCE(a.HinhAnhDaiDien, b.Thumbnail, '/uploads/thumbs/art_3_cover.jpg') AS thumbnail,
                COALESCE(a.TomTat, b.GhiChu, N'') AS excerpt,
                CONVERT(VARCHAR(19), b.NgayLuu, 120) AS saved_at
         FROM dbo.BOOKMARKS b
-        LEFT JOIN dbo.ARTICLES a ON a.ArticleId = b.ArticleId
+        LEFT JOIN dbo.ARTICLES a ON a.ArticleId = b.ArticleId AND a.DeletedAt IS NULL
         WHERE (b.UserId = @userId OR LOWER(b.Email) = LOWER(@email))
         ORDER BY b.NgayLuu DESC
       `);
@@ -302,65 +302,66 @@ async function getUserActivityFromDb(email, userId) {
 
   if (isMssqlConnected() && getMssqlPool()) {
     const sql = require('mssql');
+    const pool = getMssqlPool();
 
-    // 1. Bookmarks
-    try {
-      const bmReq = getMssqlPool().request();
-      bmReq.input('userId', sql.Int, idNum);
-      bmReq.input('email', sql.VarChar, normEmail);
-      const bmRes = await bmReq.query(`
-        SELECT b.BookmarkId AS bookmark_id, b.ArticleId AS article_id, b.ArticleId AS id,
-               COALESCE(a.TieuDe, b.TieuDe, N'Bài viết đã lưu') AS title,
-               COALESCE(a.HinhAnhDaiDien, b.Thumbnail, '/images/logo_cong_doan.png') AS thumbnail,
-               COALESCE(a.TomTat, b.GhiChu, N'') AS excerpt,
-               CONVERT(VARCHAR(19), b.NgayLuu, 120) AS saved_at
-        FROM dbo.BOOKMARKS b
-        LEFT JOIN dbo.ARTICLES a ON a.ArticleId = b.ArticleId
-        WHERE (b.UserId = @userId OR LOWER(b.Email) = LOWER(@email))
-        ORDER BY b.NgayLuu DESC
-      `);
-      result.bookmarks = bmRes.recordset || [];
-    } catch (bmErr) {
-      console.warn("MSSQL getUserActivity bookmarks warning:", bmErr.message);
-    }
-
-    // 2. Feedback (Hỗ trợ tài khoản admin, sinh viên và đoàn viên)
-    try {
-      const fbReq = getMssqlPool().request();
-      fbReq.input('email', sql.VarChar, normEmail);
-      let fbSql = `
-        SELECT FeedbackId AS id, ChuDe AS topic, TieuDe AS title, NoiDung AS content,
-               CASE WHEN TrangThai = 'resolved' OR TraLoi IS NOT NULL THEN N'Đã phản hồi' ELSE N'Chờ tiếp nhận' END AS status,
-               TraLoi AS reply, TraLoi AS response, CONVERT(VARCHAR(19), NgayGui, 120) AS created_at
-        FROM dbo.INBOX_FEEDBACK
-      `;
-      if (normEmail.includes('admin') || normEmail.includes('2424802010319') || !normEmail) {
-        fbSql += ` WHERE 1=1 `;
-      } else {
-        fbSql += ` WHERE LOWER(Email) = LOWER(@email) OR Email LIKE '%student.tdmu.edu.vn%' `;
+    const bmPromise = (async () => {
+      try {
+        const bmReq = pool.request();
+        bmReq.input('userId', sql.Int, idNum);
+        bmReq.input('email', sql.VarChar, normEmail);
+        const bmRes = await bmReq.query(`
+          SELECT b.BookmarkId AS bookmark_id, b.ArticleId AS article_id, b.ArticleId AS id,
+                 COALESCE(a.TieuDe, b.TieuDe, N'Bài viết đã lưu') AS title,
+                 COALESCE(a.HinhAnhDaiDien, b.Thumbnail, '/images/logo_cong_doan.png') AS thumbnail,
+                 COALESCE(a.TomTat, b.GhiChu, N'') AS excerpt,
+                 CONVERT(VARCHAR(19), b.NgayLuu, 120) AS saved_at
+          FROM dbo.BOOKMARKS b
+          LEFT JOIN dbo.ARTICLES a ON a.ArticleId = b.ArticleId AND a.DeletedAt IS NULL
+          WHERE (b.UserId = @userId OR LOWER(b.Email) = LOWER(@email))
+          ORDER BY b.NgayLuu DESC
+        `);
+        result.bookmarks = bmRes.recordset || [];
+      } catch (bmErr) {
+        console.warn("MSSQL getUserActivity bookmarks warning:", bmErr.message);
       }
-      fbSql += ` ORDER BY FeedbackId DESC `;
-      const fbRes = await fbReq.query(fbSql);
-      result.feedback = fbRes.recordset || [];
-    } catch (fbErr) {
-      console.warn("MSSQL getUserActivity feedback warning:", fbErr.message);
-    }
+    })();
 
-    // 3. Articles
-    try {
-      const artReq = getMssqlPool().request();
-      artReq.input('userId', sql.Int, idNum);
-      const artRes = await artReq.query(`
-        SELECT ArticleId AS id, TieuDe AS title, HinhAnhDaiDien AS thumbnail,
-               TrangThai AS status, LuotXem AS views, CONVERT(VARCHAR(19), NgayTao, 120) AS created_at
-        FROM dbo.ARTICLES
-        WHERE MaTacGia = @userId
-        ORDER BY NgayTao DESC
-      `);
-      result.articles = artRes.recordset || [];
-    } catch (artErr) {
-      console.warn("MSSQL getUserActivity articles warning:", artErr.message);
-    }
+    const fbPromise = (async () => {
+      try {
+        const fbReq = pool.request();
+        fbReq.input('email', sql.VarChar, normEmail);
+        const fbRes = await fbReq.query(`
+          SELECT FeedbackId AS id, ChuDe AS topic, TieuDe AS title, NoiDung AS content,
+                 CASE WHEN TrangThai = 'resolved' OR TraLoi IS NOT NULL THEN N'Đã phản hồi' ELSE N'Chờ tiếp nhận' END AS status,
+                 TraLoi AS reply, TraLoi AS response, CONVERT(VARCHAR(19), NgayGui, 120) AS created_at
+          FROM dbo.INBOX_FEEDBACK
+          WHERE LOWER(Email) = LOWER(@email)
+          ORDER BY FeedbackId DESC
+        `);
+        result.feedback = fbRes.recordset || [];
+      } catch (fbErr) {
+        console.warn("MSSQL getUserActivity feedback warning:", fbErr.message);
+      }
+    })();
+
+    const artPromise = (async () => {
+      try {
+        const artReq = pool.request();
+        artReq.input('userId', sql.Int, idNum);
+        const artRes = await artReq.query(`
+          SELECT ArticleId AS id, TieuDe AS title, HinhAnhDaiDien AS thumbnail,
+                 TrangThai AS status, LuotXem AS views, CONVERT(VARCHAR(19), NgayTao, 120) AS created_at
+          FROM dbo.ARTICLES
+          WHERE MaTacGia = @userId AND DeletedAt IS NULL
+          ORDER BY NgayTao DESC
+        `);
+        result.articles = artRes.recordset || [];
+      } catch (artErr) {
+        console.warn("MSSQL getUserActivity articles warning:", artErr.message);
+      }
+    })();
+
+    await Promise.all([bmPromise, fbPromise, artPromise]);
   }
 
   return result;

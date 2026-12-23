@@ -41,6 +41,27 @@ const SOURCE_LABELS = {
 let memoryChunksCache = [];
 let cacheLoadedAt = 0;
 let lastSyncStats = null;
+const queryEmbeddingCache = new Map();
+const QUERY_EMBED_TTL_MS = 15 * 60 * 1000;
+const QUERY_EMBED_MAX_ENTRIES = 200;
+
+function getCachedQueryEmbedding(normKey) {
+  const entry = queryEmbeddingCache.get(normKey);
+  if (!entry) return null;
+  if (Date.now() - entry.at > QUERY_EMBED_TTL_MS) {
+    queryEmbeddingCache.delete(normKey);
+    return null;
+  }
+  return entry.value;
+}
+
+function setCachedQueryEmbedding(normKey, value) {
+  if (queryEmbeddingCache.size >= QUERY_EMBED_MAX_ENTRIES) {
+    const oldestKey = queryEmbeddingCache.keys().next().value;
+    if (oldestKey) queryEmbeddingCache.delete(oldestKey);
+  }
+  queryEmbeddingCache.set(normKey, { value, at: Date.now() });
+}
 
 function normalizeVietnamese(str) {
   if (!str) return '';
@@ -959,7 +980,11 @@ async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includ
   let retrievalMode = 'lexical_hybrid';
 
   if (hasAnyVectors && getValidGeminiKey(apiKey)) {
-    const qEmb = await embedSingleText(qRaw, apiKey);
+    let qEmb = getCachedQueryEmbedding(qNorm);
+    if (!qEmb) {
+      qEmb = await embedSingleText(qRaw, apiKey);
+      if (qEmb?.vector) setCachedQueryEmbedding(qNorm, qEmb);
+    }
     if (qEmb?.vector) {
       retrievalMode = 'hybrid_bm25_vector_rrf';
       vectorRanked = poolChunks

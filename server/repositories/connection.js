@@ -9,9 +9,17 @@ const sqlConfig = {
   database: (process.env.DB_DATABASE || 'TDMU_TradeUnion_DB').trim(),
   user: (process.env.DB_USER || 'node_app').trim(),
   password: (process.env.DB_PASSWORD || 'TDMUNode@2026').trim(),
+  connectionTimeout: 10000,
+  requestTimeout: 15000,
+  pool: {
+    max: 20,
+    min: 2,
+    idleTimeoutMillis: 30000
+  },
   options: {
     encrypt: false,
-    trustServerCertificate: true
+    trustServerCertificate: true,
+    enableArithAbort: true
   }
 };
 
