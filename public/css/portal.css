@@ -2854,6 +2854,22 @@ blockquote {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Reserved-height skeleton blocks to eliminate Home CLS during API hydration */
+@keyframes tdmu-skeleton-pulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.52; }
+}
+
+.home-skeleton-block {
+  background: #E8EDF3;
+  border-radius: 4px;
+  animation: tdmu-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.home-campaign-skeleton {
+  min-height: 118px;
+}
+
 /* Override harsh primary blue headings inside welfare cards & cadre directory */
 .welfare-policy-card h2 button,
 .cadre-president-card h3 {

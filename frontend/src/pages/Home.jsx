@@ -30,6 +30,7 @@ const Home = () => {
   const [welfareList, setWelfareList] = useState([]);
   const [quickNotices, setQuickNotices] = useState([]);
   const [banners, setBanners] = useState([]);
+  const [bannersLoaded, setBannersLoaded] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [siteSettings, setSiteSettings] = useState({
     showHomeBanner: 'true',
@@ -54,7 +55,10 @@ const Home = () => {
             }));
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (active) setBannersLoaded(true);
+        });
 
       fetch('/api/banners')
         .then((r) => r.json())
@@ -67,7 +71,10 @@ const Home = () => {
             setBanners(activeList);
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (active) setBannersLoaded(true);
+        });
     };
 
     loadDynamicConfig();
@@ -253,7 +260,26 @@ const Home = () => {
       </section>
 
       {/* CAMPAIGN BANNER STRIP (Admin-controlled via QuanLyBanners & showHomeBanner) */}
-      {activeBanner && (() => {
+      {(() => {
+        if (siteSettings.showHomeBanner === 'false') return null;
+        if (!bannersLoaded) {
+          return (
+            <section className="home-campaign-band" aria-hidden="true">
+              <div className="container">
+                <div className="home-campaign-card home-campaign-skeleton">
+                  <div className="home-skeleton-block" style={{ width: '100%', height: '90px', borderRadius: '6px' }} />
+                  <div className="d-flex flex-column gap-2">
+                    <div className="home-skeleton-block" style={{ width: '140px', height: '12px' }} />
+                    <div className="home-skeleton-block" style={{ width: '72%', height: '18px' }} />
+                    <div className="home-skeleton-block" style={{ width: '54%', height: '13px' }} />
+                  </div>
+                  <div className="home-skeleton-block" style={{ width: '108px', height: '36px', borderRadius: '6px' }} />
+                </div>
+              </div>
+            </section>
+          );
+        }
+        if (!activeBanner) return null;
         const bannerTitle = activeBanner.title || activeBanner.TieuDe || 'Thông điệp Công đoàn Trường Đại học Thủ Dầu Một';
         const bannerSub = activeBanner.subtitle || activeBanner.PhuDe || '';
         const bannerLink = (activeBanner.linkUrl || activeBanner.DuongDanLienKet || '').trim();
@@ -268,6 +294,8 @@ const Home = () => {
                   <img
                     src={resolveBannerImage(activeBanner)}
                     alt={bannerTitle}
+                    width="160"
+                    height="90"
                     loading="eager"
                     onError={(e) => {
                       e.target.onerror = null;
@@ -336,8 +364,20 @@ const Home = () => {
       <section className="broadsheet-hero-band" aria-label="Tin tiêu điểm và bản tin mới nhất">
         <div className="container">
           {loading ? (
-            <div className="py-5 text-center" style={{ color: '#424750' }}>
-              Đang tải dữ liệu cổng thông tin...
+            <div className="broadsheet-grid" aria-busy="true" aria-label="Đang tải tin tiêu điểm">
+              <div className="broadsheet-lead-col">
+                <div className="home-skeleton-block mb-3" style={{ width: '180px', height: '14px' }} />
+                <div className="home-skeleton-block mb-2" style={{ width: '92%', height: '38px' }} />
+                <div className="home-skeleton-block mb-3" style={{ width: '68%', height: '38px' }} />
+                <div className="home-skeleton-block mb-3" style={{ width: '85%', height: '18px' }} />
+                <div className="home-skeleton-block" style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '6px' }} />
+              </div>
+              <div className="broadsheet-rail-col d-flex flex-column gap-4">
+                <div className="home-skeleton-block" style={{ width: '140px', height: '14px' }} />
+                <div className="home-skeleton-block" style={{ width: '100%', height: '92px' }} />
+                <div className="home-skeleton-block" style={{ width: '100%', height: '92px' }} />
+                <div className="home-skeleton-block" style={{ width: '100%', height: '140px' }} />
+              </div>
             </div>
           ) : (
             <div className="broadsheet-grid">
@@ -403,6 +443,8 @@ const Home = () => {
                         <img
                           src={activeLead.image}
                           alt={activeLead.title}
+                          width="800"
+                          height="500"
                           loading="eager"
                           fetchPriority="high"
                           onError={(e) => {
@@ -503,7 +545,7 @@ const Home = () => {
       </section>
 
       {/* BAND 3: 4-Column Hairline Editorial Strip (Zero Boxed Cards) */}
-      {stripArticles.length > 0 && (
+      {(loading || stripArticles.length > 0) && (
         <section className="editorial-strip-band" aria-label="Nhịp sống Công đoàn và sự kiện nổi bật">
           <div className="container">
             <div className="swiss-section-head">
@@ -514,6 +556,17 @@ const Home = () => {
               </Link>
             </div>
 
+            {loading ? (
+              <div className="editorial-strip-4" aria-hidden="true">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div key={idx} className="editorial-strip-col">
+                    <div className="home-skeleton-block" style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '6px' }} />
+                    <div className="home-skeleton-block" style={{ width: '60%', height: '12px' }} />
+                    <div className="home-skeleton-block" style={{ width: '92%', height: '18px' }} />
+                  </div>
+                ))}
+              </div>
+            ) : (
             <div className="editorial-strip-4">
               {stripArticles.map((art) => (
                 <article key={art.id} className="editorial-strip-col">
@@ -521,6 +574,8 @@ const Home = () => {
                     <img
                       src={resolveArticleImage(art)}
                       alt={art.title}
+                      width="400"
+                      height="250"
                       loading="eager"
                       onError={(e) => {
                         e.target.onerror = null;
@@ -541,6 +596,7 @@ const Home = () => {
                 </article>
               ))}
             </div>
+            )}
           </div>
         </section>
       )}
