@@ -12,10 +12,13 @@
     "start": "node server/server.js",
     "dev": "node server/server.js",
     "dev:client": "npm --prefix frontend run dev",
-    "lint": "node frontend/node_modules/oxlint/bin/oxlint server frontend/src",
+    "lint": "node frontend/node_modules/oxlint/bin/oxlint server frontend/src tools",
     "migrate": "node server/db/migrator.js",
     "db:audit": "node tools/db-audit.js",
     "test": "node --test server/tests/*.test.js",
+    "test:e2e": "playwright test",
+    "perf:load": "node tools/perf-load.js",
+    "perf:lighthouse": "node tools/perf-lighthouse.js",
     "verify": "npm run lint && npm run build && npm test"
   },
   "keywords": [
@@ -53,5 +56,11 @@
     "xlsx": "^0.18.5",
     "zca-js": "^2.2.0",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "autocannon": "^9.0.0",
+    "lighthouse": "^13.9.1"
   }
 }
