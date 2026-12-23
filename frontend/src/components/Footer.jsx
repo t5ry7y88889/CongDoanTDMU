@@ -2,6 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
 
+const SYSTEM_EXTERNAL_LINKS = [
+  { title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
+  { title: 'Đảng bộ TDMU', url: 'https://danguy.tdmu.edu.vn/' },
+  { title: 'Trung tâm Học liệu', url: 'https://btvhl.tdmu.edu.vn/' },
+  { title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn/' },
+  { title: 'LĐLĐ tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
+  { title: 'PM Quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
+];
+
 const Footer = () => {
   const [settings, setSettings] = useState({
     brandTitle: 'Công đoàn Trường Đại học Thủ Dầu Một',
@@ -38,7 +47,7 @@ const Footer = () => {
         <div className="row gy-4 align-items-start">
           <div className="col-lg-6 text-start">
             <h2 className="footer-heading">{settings.brandTitle}</h2>
-            <div className="footer-mono-sub">Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 – 2028</div>
+            <div className="footer-mono-sub">Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 - 2028</div>
             <p className="footer-address mb-2">
               {settings.address}
             </p>
@@ -60,15 +69,33 @@ const Footer = () => {
           </div>
 
           <div className="col-lg-3 col-sm-6 text-start">
-            <h2 className="footer-col-label">Chuyên mục &amp; 16 Tổ Công đoàn</h2>
+            <h2 className="footer-col-label">Chuyên mục &amp; Tổ Công đoàn</h2>
             <ul className="list-unstyled mb-0 footer-nav-list">
               <li><Link to="/tin-tuc" className="footer-link">Tin tức và hoạt động</Link></li>
               <li><Link to="/phuc-loi-doan-vien" className="footer-link">Chính sách phúc lợi</Link></li>
               <li><Link to="/van-ban" className="footer-link">Văn bản chỉ đạo</Link></li>
               <li><Link to="/bieu-mau" className="footer-link">Biểu mẫu nghiệp vụ</Link></li>
-              <li><Link to="/lien-he" className="footer-link">Gửi góp ý &amp; Danh bạ 16 Tổ CĐ</Link></li>
+              <li><Link to="/lien-he" className="footer-link">Gửi góp ý &amp; Danh bạ Tổ CĐ</Link></li>
             </ul>
           </div>
+        </div>
+
+        <div className="footer-links-strip" aria-label="Liên kết hệ thống">
+          <span className="footer-links-label">Liên kết hệ thống</span>
+          <ul className="footer-links-list">
+            {SYSTEM_EXTERNAL_LINKS.map((item) => (
+              <li key={item.url}>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-ext-link"
+                >
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

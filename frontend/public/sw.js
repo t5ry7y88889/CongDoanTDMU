@@ -1,5 +1,5 @@
 // SERVICE WORKER - PWA CACHING FOR TDMU TRADE UNION PORTAL (REACT SPA)
-const CACHE_NAME = 'tdmu-union-cache-v11';
+const CACHE_NAME = 'tdmu-union-cache-v12';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

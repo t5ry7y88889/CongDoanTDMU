@@ -2,13 +2,40 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
 
+const FALLBACK_EXTERNAL_LINKS = [
+  { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
+  { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
+  { id: 3, title: 'Tổng Liên đoàn Lao động Việt Nam', url: 'https://congdoanvietnam.vn/' },
+  { id: 4, title: 'Liên đoàn Lao động tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
+  { id: 5, title: 'Trung tâm Học liệu ĐH Thủ Dầu Một', url: 'https://btvhl.tdmu.edu.vn/' },
+  { id: 6, title: 'Phần mềm quản lý công đoàn viên', url: 'http://doanvien.congdoan.vn/' }
+];
+
+function isCdbpBranch(b) {
+  const loai = String(b.LoaiTo || b.loaiTo || b.type || '').toUpperCase();
+  const name = String(b.name || b.TenToCongDoan || '').toUpperCase();
+  const code = String(b.code || b.MaDinhDanh || '').toUpperCase();
+  return (
+    loai === 'CĐBP' ||
+    loai === 'CDBP' ||
+    name.includes('CĐBP') ||
+    name.includes('CÔNG ĐOÀN BỘ PHẬN') ||
+    code.startsWith('CDBP')
+  );
+}
+
+function formatTelHref(phone) {
+  return String(phone || '').replace(/[^0-9+]/g, '');
+}
+
 const LienHe = () => {
   const [unionBranches, setUnionBranches] = useState([]);
   const [branchSearch, setBranchSearch] = useState('');
   const [externalLinks, setExternalLinks] = useState([]);
   const [siteSettings, setSiteSettings] = useState({
-    hotline: '(0274) 3.815.184',
+    hotline: '(0274) 3.815.184 / 0918.154.609',
     email: 'congdoan@tdmu.edu.vn',
+    officeEmail: 'vpcongdoan@tdmu.edu.vn',
     address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'
   });
 
@@ -132,18 +159,18 @@ const LienHe = () => {
       <div className="row g-4">
         <div className="col-lg-9">
           <div className="portal-surface p-3 p-md-4 mb-4">
-            <div className="subpage-header">
-              <h1 className="page-header-clean">Danh bạ 16 Tổ Công đoàn bộ phận TDMU</h1>
+            <div className="subpage-header d-flex flex-wrap justify-content-between align-items-end gap-3">
+              <h1 className="page-header-clean mb-0">Danh bạ Công đoàn bộ phận &amp; Tổ Công đoàn</h1>
               <div style={{ minWidth: '240px' }}>
                 <label htmlFor="contactBranchSearch" className="visually-hidden">
-                  Tìm nhanh Tổ Công đoàn
+                  Tìm nhanh Công đoàn bộ phận, Tổ Công đoàn
                 </label>
                 <input
                   id="contactBranchSearch"
                   type="search"
                   className="form-control form-control-sm"
                   style={{ minHeight: '38px', borderColor: '#CBD3DE', borderRadius: '6px' }}
-                  placeholder="Tìm tên tổ, tổ trưởng, đơn vị..."
+                  placeholder="Tìm CĐBP, tên tổ, tổ trưởng, SĐT..."
                   value={branchSearch}
                   onChange={(e) => setBranchSearch(e.target.value)}
                 />
@@ -155,9 +182,9 @@ const LienHe = () => {
                 <thead className="table-light">
                   <tr>
                     <th className="d-none d-md-table-cell" style={{ width: '50px', textAlign: 'center' }}>STT</th>
-                    <th>Tên Tổ Công đoàn</th>
+                    <th>Công đoàn bộ phận / Tổ Công đoàn</th>
                     <th className="d-none d-lg-table-cell">Đơn vị trực thuộc</th>
-                    <th>Tổ trưởng / Đại diện</th>
+                    <th>Đại diện / Tổ trưởng</th>
                     <th>Liên hệ</th>
                   </tr>
                 </thead>
@@ -171,50 +198,75 @@ const LienHe = () => {
                           String(b.name || b.TenToCongDoan || '').toLowerCase().includes(q) ||
                           String(b.code || b.MaDinhDanh || '').toLowerCase().includes(q) ||
                           String(b.leader || b.ToTruong || '').toLowerCase().includes(q) ||
+                          String(b.ToPho || b.deputy || '').toLowerCase().includes(q) ||
+                          String(b.phone || b.SoDienThoai || '').toLowerCase().includes(q) ||
                           String(b.units || b.DonViThanhPhan || '').toLowerCase().includes(q)
                         );
                       })
-                      .map((b, idx) => (
-                      <tr key={b.id || b.MaToCongDoan || idx}>
-                        <td className="text-center fw-bold d-none d-md-table-cell" style={{ color: '#475569' }}>{idx + 1}</td>
-                        <td>
-                          <div className="d-flex flex-column gap-1">
-                            <strong style={{ color: '#182230', fontWeight: 600 }}>{b.name || b.TenToCongDoan}</strong>
-                            {(b.code || b.MaDinhDanh) && (
-                              <span className="font-mono-code" style={{ fontSize: '11.5px', color: '#5F6D7E', width: 'fit-content' }}>
-                                {b.code || b.MaDinhDanh}
+                      .map((b, idx) => {
+                        const cdbp = isCdbpBranch(b);
+                        const phone = b.phone || b.SoDienThoai;
+                        const email = b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn';
+                        const deputy = b.ToPho || b.deputy;
+
+                        return (
+                          <tr key={b.id || b.MaToCongDoan || idx}>
+                            <td className="text-center fw-semibold d-none d-md-table-cell" style={{ color: '#475569' }}>
+                              {idx + 1}
+                            </td>
+                            <td>
+                              <div className="d-flex flex-column gap-1">
+                                <div className="d-flex flex-wrap align-items-center gap-2">
+                                  <span className={`union-tier-badge ${cdbp ? 'union-tier-badge--cdbp' : ''}`}>
+                                    {cdbp ? 'CĐBP' : 'Tổ CĐ'}
+                                  </span>
+                                  <strong style={{ color: '#182230', fontWeight: 600 }}>
+                                    {b.name || b.TenToCongDoan}
+                                  </strong>
+                                </div>
+                                {(b.code || b.MaDinhDanh) && (
+                                  <span className="font-mono-code" style={{ fontSize: '12px', color: '#52627A', width: 'fit-content' }}>
+                                    {b.code || b.MaDinhDanh}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="d-none d-lg-table-cell">
+                              <span style={{ color: '#475569', fontSize: '12.5px' }}>
+                                {b.units || b.DonViThanhPhan || b.KhoiTrucThuoc || 'Đơn vị trực thuộc trường'}
                               </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="d-none d-lg-table-cell">
-                          <small style={{ color: '#475569' }}>{b.units || b.DonViThanhPhan || b.KhoiTrucThuoc || 'Đơn vị trực thuộc trường'}</small>
-                        </td>
-                        <td>
-                          <strong>{b.leader || b.ToTruong || 'Đang kiện toàn'}</strong>
-                          {b.ChucVu && <div style={{ fontSize: '11.5px', color: '#475569' }}>{b.ChucVu}</div>}
-                        </td>
-                        <td>
-                          <div>
-                            <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#0B4F9C' }} />
-                            <a href={`mailto:${b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}`} style={{ textDecoration: 'none', color: '#0B4F9C' }}>
-                              {b.email || b.EmailLienHe || 'congdoan@tdmu.edu.vn'}
-                            </a>
-                          </div>
-                          {(b.phone || b.SoDienThoai) && (
-                            <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
-                              <i className="fa-solid fa-phone me-1" aria-hidden="true" />
-                              {b.phone || b.SoDienThoai}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))
+                            </td>
+                            <td>
+                              <strong style={{ color: '#182230', fontWeight: 600 }}>
+                                {b.leader || b.ToTruong || 'Đang kiện toàn'}
+                              </strong>
+                              {b.ChucVu && <div style={{ fontSize: '12px', color: '#52627A' }}>{b.ChucVu}</div>}
+                              {deputy && <div style={{ fontSize: '12px', color: '#52627A' }}>Phó / Tổ phó: {deputy}</div>}
+                            </td>
+                            <td>
+                              <div>
+                                <i className="fa-regular fa-envelope me-1" aria-hidden="true" style={{ color: '#0B4F9C' }} />
+                                <a href={`mailto:${email}`} style={{ textDecoration: 'none', color: '#0B4F9C' }}>
+                                  {email}
+                                </a>
+                              </div>
+                              {phone && (
+                                <div style={{ fontSize: '12.5px', marginTop: '3px' }}>
+                                  <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link font-mono-code">
+                                    <i className="fa-solid fa-phone me-1" aria-hidden="true" />
+                                    {phone}
+                                  </a>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
                   ) : (
                     <tr>
                       <td colSpan="5" className="text-center py-4" style={{ color: '#475569' }}>
                         <i className="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />
-                        Đang tải danh bạ 16 Tổ Công đoàn...
+                        Đang tải danh bạ Công đoàn bộ phận và Tổ Công đoàn...
                       </td>
                     </tr>
                   )}
@@ -496,33 +548,50 @@ const LienHe = () => {
           <div className="panel-tdmu mb-4">
             <h2 className="panel-heading-tdmu m-0">Liên kết đơn vị</h2>
             <div className="list-group-tdmu">
-              {externalLinks.length > 0 ? (
-                externalLinks.map((l) => (
-                  <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    {l.title}
-                  </a>
-                ))
-              ) : (
-                <>
-                  <a href="https://tdmu.edu.vn/" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    Trường Đại học Thủ Dầu Một
-                  </a>
-                  <a href="https://danguy.tdmu.edu.vn/" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    Đảng bộ ĐH Thủ Dầu Một
-                  </a>
-                  <a href="https://congdoanvietnam.vn" target="_blank" rel="noopener noreferrer" className="list-group-item">
-                    Tổng LĐLĐ Việt Nam
-                  </a>
-                </>
-              )}
+              {(externalLinks.length > 0 ? externalLinks : FALLBACK_EXTERNAL_LINKS).map((l) => (
+                <a key={l.id || l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="list-group-item">
+                  {l.title}
+                </a>
+              ))}
             </div>
           </div>
 
           <div className="panel-tdmu">
             <h2 className="panel-heading-tdmu m-0">Văn phòng Công đoàn</h2>
             <div className="p-3" style={{ fontSize: '13px', color: '#334155' }}>
-              <p className="mb-2"><strong>Điện thoại:</strong> {siteSettings.hotline}</p>
-              <p className="mb-2"><strong>Email:</strong> {siteSettings.email}</p>
+              <p className="mb-2">
+                <strong>Điện thoại:</strong>{' '}
+                <span className="font-mono-code">
+                  {String(siteSettings.hotline || '(0274) 3.815.184 / 0918.154.609')
+                    .split('/')
+                    .map((seg, idx, arr) => {
+                      const clean = seg.trim();
+                      return (
+                        <React.Fragment key={clean || idx}>
+                          <a href={`tel:${formatTelHref(clean)}`} className="union-phone-link">
+                            {clean}
+                          </a>
+                          {idx < arr.length - 1 ? ' / ' : ''}
+                        </React.Fragment>
+                      );
+                    })}
+                </span>
+              </p>
+              <p className="mb-2">
+                <strong>Email Công đoàn:</strong>{' '}
+                <a href={`mailto:${siteSettings.email || 'congdoan@tdmu.edu.vn'}`} style={{ color: '#0B4F9C', textDecoration: 'none' }}>
+                  {siteSettings.email || 'congdoan@tdmu.edu.vn'}
+                </a>
+              </p>
+              <p className="mb-2">
+                <strong>Email Văn phòng:</strong>{' '}
+                <a
+                  href={`mailto:${siteSettings.officeEmail || 'vpcongdoan@tdmu.edu.vn'}`}
+                  style={{ color: '#0B4F9C', textDecoration: 'none' }}
+                >
+                  {siteSettings.officeEmail || 'vpcongdoan@tdmu.edu.vn'}
+                </a>
+              </p>
               <p className="mb-0"><strong>Địa chỉ:</strong> {siteSettings.address}</p>
             </div>
           </div>

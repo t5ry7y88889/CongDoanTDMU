@@ -5,8 +5,8 @@ import QuanLyKhoTriThucAI from './QuanLyKhoTriThucAI';
 import { notify, confirmAction } from '../../utils/dialog';
 
 export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
-  const [subTab, setSubTab] = useState(initialTab); // 'banners' | 'notices' | 'links' | 'categories' | 'site'
-  const [_loading, setLoading] = useState(true);
+  const [subTab, setSubTab] = useState(initialTab); // 'banners' | 'notices' | 'links' | 'categories' | 'knowledge' | 'site'
+  const [loading, setLoading] = useState(true);
 
   // 1. Data States
   const [notices, setNotices] = useState([]);
@@ -66,6 +66,15 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
     }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!modalItem) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setModalItem(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalItem]);
 
   // CRUD Notices
   const openNoticeModal = (item = null) => {
@@ -216,14 +225,27 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
     finally { setSaving(false); }
   };
 
+  const inputStyle = {
+    width: '100%',
+    padding: '9px 12px',
+    border: '1px solid #CBD3DE',
+    borderRadius: '5px',
+    fontSize: '13px',
+    color: '#182230',
+    background: '#FFFFFF',
+    boxSizing: 'border-box'
+  };
+
   return (
     <div className="admin-page">
+      <div style={{ maxWidth: '1260px', margin: '0 auto' }}>
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px 0' }}>
+          <span className="admin-domain-kicker">Quản trị hệ thống · Cổng thông tin</span>
+          <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#182230', margin: '0 0 4px 0' }}>
             Trang chủ &amp; cấu hình hệ thống
           </h1>
-          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+          <p style={{ fontSize: '13.5px', color: '#475569', margin: 0 }}>
             Quản trị banner đầu trang, thông báo chạy, liên kết ngoài, chuyên mục tin tức và thông tin hành chính chung.
           </p>
         </div>
@@ -244,29 +266,32 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
             key={t.id}
             onClick={() => setSubTab(t.id)}
             style={{
-              padding: '9px 16px',
+              padding: '8px 15px',
               borderRadius: '6px',
-              border: subTab === t.id ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
+              border: subTab === t.id ? '1px solid #0B4F9C' : '1px solid #E2E7EE',
               fontSize: '13px',
-              fontWeight: subTab === t.id ? '700' : '600',
+              fontWeight: '600',
               cursor: 'pointer',
               background: subTab === t.id ? '#0B4F9C' : '#FFFFFF',
-              color: subTab === t.id ? '#FFFFFF' : '#334155',
-              display: 'flex',
+              color: subTab === t.id ? '#FFFFFF' : '#475569',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: '8px',
+              whiteSpace: 'nowrap'
             }}
           >
-            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#A5C9F2' : '#475569' }} aria-hidden="true" />
+            <i className={`fa-solid ${t.icon}`} style={{ color: subTab === t.id ? '#A5C9F2' : '#52627A' }} aria-hidden="true" />
             <span>{t.label}</span>
             {t.count !== undefined && (
               <span style={{
-                background: subTab === t.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9',
-                color: subTab === t.id ? '#FFF' : '#0B4F9C',
+                background: subTab === t.id ? 'rgba(255,255,255,0.2)' : '#F8FAFC',
+                color: subTab === t.id ? '#FFFFFF' : '#0B4F9C',
+                border: subTab === t.id ? '1px solid rgba(255,255,255,0.18)' : '1px solid #E2E7EE',
                 padding: '1px 7px',
-                borderRadius: '10px',
-                fontSize: '11px',
-                fontWeight: '600'
+                borderRadius: '4px',
+                fontSize: '12px',
+                fontWeight: '600',
+                fontVariantNumeric: 'tabular-nums'
               }}>
                 {t.count}
               </span>
@@ -275,74 +300,87 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
         ))}
       </div>
 
-      {/* ── SUBTAB 0: BANNER TRANG CHỦ ─────────────────────────────── */}
+      {/* SUBTAB 0: BANNER TRANG CHỦ */}
       {subTab === 'banners' && (
-        <div style={{ background: '#FFF', borderRadius: '10px', border: '1px solid #E2E7EE', padding: '20px 22px' }}>
+        <div className="admin-panel" style={{ padding: '20px 22px' }}>
           <QuanLyBanners embedded />
         </div>
       )}
 
       {subTab === 'knowledge' && <QuanLyKhoTriThucAI />}
 
-      {/* ── SUBTAB 1: THÔNG BÁO NHANH ──────────────────────────────── */}
+      {/* SUBTAB 1: THÔNG BÁO NHANH */}
       {subTab === 'notices' && (
-        <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+        <div className="admin-panel">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E7EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#182230', margin: 0 }}>
+              <h2 className="admin-panel-title">
                 Danh sách thông báo nhanh (thanh chạy trang chủ)
-              </h3>
-              <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở dải thanh thông báo động ngay dưới Banner chính</p>
+              </h2>
+              <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
+                Hiển thị ở dải thanh thông báo động ngay dưới Banner chính.
+              </p>
             </div>
             <button
               type="button"
               onClick={() => openNoticeModal()}
-              style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm thông báo
             </button>
           </div>
 
           <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
-              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#475569', fontWeight: '700' }}>
+              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#52627A', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
                 <th style={{ padding: '12px 14px', width: '76px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thứ tự</th>
-                <th style={{ padding: '12px 14px', width: '220px', whiteSpace: 'nowrap' }}>Tiêu đề / chủ đề</th>
-                <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>Nội dung thông báo</th>
+                <th style={{ padding: '12px 14px', width: '230px', whiteSpace: 'nowrap' }}>Tiêu đề / chủ đề</th>
+                <th style={{ padding: '12px 14px', minWidth: '240px', whiteSpace: 'nowrap' }}>Nội dung thông báo</th>
                 <th style={{ padding: '12px 14px', width: '200px', whiteSpace: 'nowrap' }}>Đường dẫn chi tiết</th>
-                <th style={{ padding: '12px 14px', width: '100px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao tác</th>
+                <th style={{ padding: '12px 14px', width: '90px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {notices.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="5" style={{ padding: '44px 20px', textAlign: 'center', color: '#475569' }}>
-                    <div style={{ fontWeight: '700', color: '#1E293B', marginBottom: '6px' }}>Chưa có thông báo nhanh nào</div>
+                  <td colSpan="5" style={{ padding: '40px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#0B4F9C' }} aria-hidden="true" />
+                    Đang tải danh sách thông báo...
+                  </td>
+                </tr>
+              ) : notices.length === 0 ? (
+                <tr>
+                  <td colSpan="5" style={{ padding: '44px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <div style={{ fontWeight: '600', color: '#182230', marginBottom: '6px' }}>Chưa có thông báo nhanh nào</div>
                     <div style={{ fontSize: '12.5px', marginBottom: '14px' }}>Thêm thông báo để hiển thị trên dải chạy ngang đầu trang chủ.</div>
                     <button
                       type="button"
                       onClick={() => openNoticeModal()}
-                      style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      className="action-btn studio-btn-primary"
                     >
-                      + Tạo thông báo đầu tiên
+                      <i className="fa-solid fa-plus" aria-hidden="true" /> Tạo thông báo đầu tiên
                     </button>
                   </td>
                 </tr>
               ) : notices.map((n, i) => (
-                <tr key={n.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C' }}>#{n.orderIndex || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#0B4F9C' }}>
-                    <i className={`fa-solid ${n.icon || 'fa-bullhorn'} me-2`} style={{ color: '#B45309' }} aria-hidden="true" />
+                <tr key={n.id || i} style={{ borderBottom: '1px solid #E2E7EE' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    #{n.orderIndex || (i + 1)}
+                  </td>
+                  <td style={{ padding: '12px 14px', fontWeight: '600', color: '#182230' }}>
+                    <i className={`fa-solid ${n.icon || 'fa-bullhorn'}`} style={{ color: '#9A4A12', marginRight: '8px' }} aria-hidden="true" />
                     {n.title}
                   </td>
-                  <td style={{ padding: '12px 14px', color: '#334155' }}>{n.content}</td>
-                  <td style={{ padding: '12px 14px', color: '#0B4F9C', fontSize: '12px' }}>{n.linkUrl || '-'}</td>
-                  <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                  <td style={{ padding: '12px 14px', color: '#334155', lineHeight: 1.45 }}>{n.content}</td>
+                  <td style={{ padding: '12px 14px', color: '#0B4F9C', fontSize: '12.5px', fontFamily: 'var(--font-mono, monospace)' }}>
+                    {n.linkUrl || '-'}
+                  </td>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <RowActionMenu
                       label={`Tác vụ thông báo ${n.title}`}
                       items={[
-                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openNoticeModal(n) },
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', iconColor: '#0B4F9C', onClick: () => openNoticeModal(n) },
                         { divider: true },
                         { label: 'Xóa thông báo', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteNotice(n.id, n.title) }
                       ]}
@@ -356,64 +394,76 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
         </div>
       )}
 
-      {/* ── SUBTAB 2: LIÊN KẾT NGOÀI HỮU ÍCH ────────────────────────── */}
+      {/* SUBTAB 2: LIÊN KẾT NGOÀI HỮU ÍCH */}
       {subTab === 'links' && (
-        <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+        <div className="admin-panel">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E7EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#182230', margin: 0 }}>
+              <h2 className="admin-panel-title">
                 Danh sách liên kết website hữu ích
-              </h3>
-              <p style={{ fontSize: '12.5px', color: '#64748B', margin: '4px 0 0 0' }}>Hiển thị ở cột bên phải trang chủ (Tổng LĐLĐ, LĐLĐ Tỉnh, Cổng ĐH TDMU...)</p>
+              </h2>
+              <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
+                Hiển thị ở cột bên phải trang chủ (Tổng LĐLĐ, LĐLĐ Tỉnh, Cổng ĐH TDMU...).
+              </p>
             </div>
             <button
               type="button"
               onClick={() => openLinkModal()}
-              style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm liên kết
             </button>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
-              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#475569', fontWeight: '700' }}>
-                <th style={{ padding: '12px 14px', width: '60px', textAlign: 'center' }}>Thứ Tự</th>
-                <th style={{ padding: '12px 14px', width: '280px' }}>Tên Cơ Quan / Đơn Vị</th>
-                <th style={{ padding: '12px 14px' }}>Địa Chỉ URL</th>
-                <th style={{ padding: '12px 14px', width: '100px', textAlign: 'center' }}>Thao Tác</th>
+              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#52627A', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+                <th style={{ padding: '12px 14px', width: '76px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thứ tự</th>
+                <th style={{ padding: '12px 14px', width: '280px', whiteSpace: 'nowrap' }}>Tên cơ quan / đơn vị</th>
+                <th style={{ padding: '12px 14px', minWidth: '240px', whiteSpace: 'nowrap' }}>Địa chỉ URL</th>
+                <th style={{ padding: '12px 14px', width: '90px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {links.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="4" style={{ padding: '44px 20px', textAlign: 'center', color: '#475569' }}>
-                    <div style={{ fontWeight: '700', color: '#1E293B', marginBottom: '6px' }}>Chưa có liên kết ngoài nào</div>
+                  <td colSpan="4" style={{ padding: '40px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#0B4F9C' }} aria-hidden="true" />
+                    Đang tải danh sách liên kết...
+                  </td>
+                </tr>
+              ) : links.length === 0 ? (
+                <tr>
+                  <td colSpan="4" style={{ padding: '44px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <div style={{ fontWeight: '600', color: '#182230', marginBottom: '6px' }}>Chưa có liên kết ngoài nào</div>
                     <div style={{ fontSize: '12.5px', marginBottom: '14px' }}>Thêm liên kết đến Tổng LĐLĐ, LĐLĐ Tỉnh hoặc Cổng ĐH Thủ Dầu Một.</div>
                     <button
                       type="button"
                       onClick={() => openLinkModal()}
-                      style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      className="action-btn studio-btn-primary"
                     >
-                      + Thêm liên kết đầu tiên
+                      <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm liên kết đầu tiên
                     </button>
                   </td>
                 </tr>
               ) : links.map((l, i) => (
-                <tr key={l.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C' }}>#{l.orderIndex || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#0B4F9C' }}>
-                    <i className="fa-solid fa-arrow-up-right-from-square me-2" style={{ color: '#15803D' }} aria-hidden="true" />
+                <tr key={l.id || i} style={{ borderBottom: '1px solid #E2E7EE' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    #{l.orderIndex || (i + 1)}
+                  </td>
+                  <td style={{ padding: '12px 14px', fontWeight: '600', color: '#182230' }}>
+                    <i className="fa-solid fa-arrow-up-right-from-square" style={{ color: '#0B4F9C', marginRight: '8px', fontSize: '12px' }} aria-hidden="true" />
                     {l.title}
                   </td>
                   <td style={{ padding: '12px 14px' }}>
-                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#0B4F9C', textDecoration: 'none' }}>{l.url}</a>
+                    <a href={l.url} target="_blank" rel="noreferrer" style={{ color: '#0B4F9C', textDecoration: 'none', fontSize: '12.5px', wordBreak: 'break-all' }}>{l.url}</a>
                   </td>
-                  <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <RowActionMenu
                       label={`Tác vụ liên kết ${l.title}`}
                       items={[
-                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openLinkModal(l) },
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', iconColor: '#0B4F9C', onClick: () => openLinkModal(l) },
                         { divider: true },
                         { label: 'Xóa liên kết', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteLink(l.id, l.title) }
                       ]}
@@ -423,67 +473,92 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
-      {/* ── SUBTAB 3: CHUYÊN MỤC TIN TỨC ─────────────────────────────── */}
+      {/* SUBTAB 3: CHUYÊN MỤC TIN TỨC */}
       {subTab === 'categories' && (
-        <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '24px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+        <div className="admin-panel">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E7EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#182230', margin: 0 }}>
-                Quản Trị Chuyên Mục Tin Tức &amp; Bài Viết
-              </h3>
-              <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>Phân loại các tuyến bài viết trên Cổng thông tin.</p>
+              <h2 className="admin-panel-title">
+                Quản trị chuyên mục tin tức &amp; bài viết
+              </h2>
+              <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
+                Phân loại các tuyến bài viết trên Cổng thông tin.
+              </p>
             </div>
             <button
               type="button"
               onClick={() => openCategoryModal()}
-              style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="action-btn studio-btn-primary"
             >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm chuyên mục
             </button>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
-              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#475569', fontWeight: '700' }}>
-                <th style={{ padding: '12px 14px', width: '60px', textAlign: 'center' }}>Mã</th>
-                <th style={{ padding: '12px 14px', width: '240px' }}>Tên Chuyên Mục</th>
-                <th style={{ padding: '12px 14px', width: '180px' }}>Slug Định Danh</th>
-                <th style={{ padding: '12px 14px' }}>Mô Tả Chuyên Mục</th>
-                <th style={{ padding: '12px 14px', width: '100px', textAlign: 'center' }}>Thao Tác</th>
+              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#52627A', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+                <th style={{ padding: '12px 14px', width: '70px', textAlign: 'center', whiteSpace: 'nowrap' }}>Mã</th>
+                <th style={{ padding: '12px 14px', width: '240px', whiteSpace: 'nowrap' }}>Tên chuyên mục</th>
+                <th style={{ padding: '12px 14px', width: '200px', whiteSpace: 'nowrap' }}>Slug định danh</th>
+                <th style={{ padding: '12px 14px', minWidth: '220px', whiteSpace: 'nowrap' }}>Mô tả chuyên mục</th>
+                <th style={{ padding: '12px 14px', width: '90px', textAlign: 'center', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {categories.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="5" style={{ padding: '44px 20px', textAlign: 'center', color: '#475569' }}>
-                    <div style={{ fontWeight: '700', color: '#1E293B', marginBottom: '6px' }}>Chưa có chuyên mục nào</div>
+                  <td colSpan="5" style={{ padding: '40px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#0B4F9C' }} aria-hidden="true" />
+                    Đang tải chuyên mục tin tức...
+                  </td>
+                </tr>
+              ) : categories.length === 0 ? (
+                <tr>
+                  <td colSpan="5" style={{ padding: '44px 20px', textAlign: 'center', color: '#52627A' }}>
+                    <div style={{ fontWeight: '600', color: '#182230', marginBottom: '6px' }}>Chưa có chuyên mục nào</div>
                     <div style={{ fontSize: '12.5px', marginBottom: '14px' }}>Tạo chuyên mục để phân loại tin bài trên cổng thông tin.</div>
                     <button
                       type="button"
                       onClick={() => openCategoryModal()}
-                      style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+                      className="action-btn studio-btn-primary"
                     >
-                      + Thêm chuyên mục đầu tiên
+                      <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm chuyên mục đầu tiên
                     </button>
                   </td>
                 </tr>
               ) : categories.map((c, i) => (
-                <tr key={c.id || i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C' }}>#{c.id || (i + 1)}</td>
-                  <td style={{ padding: '12px 14px', fontWeight: '700', color: '#0B4F9C' }}>
-                    <i className="fa-solid fa-folder me-2" style={{ color: '#0B4F9C' }} aria-hidden="true" />
+                <tr key={c.id || i} style={{ borderBottom: '1px solid #E2E7EE' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    #{c.id || (i + 1)}
+                  </td>
+                  <td style={{ padding: '12px 14px', fontWeight: '600', color: '#182230' }}>
+                    <i className="fa-solid fa-folder" style={{ color: '#0B4F9C', marginRight: '8px', fontSize: '12.5px' }} aria-hidden="true" />
                     {c.name}
                   </td>
-                  <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#475569' }}>{c.slug || '-'}</td>
+                  <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                    <span style={{
+                      fontFamily: 'var(--font-mono, monospace)',
+                      fontSize: '12px',
+                      color: '#475569',
+                      background: '#F8FAFC',
+                      border: '1px solid #E2E7EE',
+                      padding: '2px 8px',
+                      borderRadius: '4px'
+                    }}>
+                      {c.slug || '-'}
+                    </span>
+                  </td>
                   <td style={{ padding: '12px 14px', color: '#475569' }}>{c.description || 'Chuyên mục tin bài chính thức'}</td>
-                  <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                  <td style={{ padding: '12px 14px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <RowActionMenu
                       label={`Tác vụ chuyên mục ${c.name}`}
                       items={[
-                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', onClick: () => openCategoryModal(c) },
+                        { label: 'Chỉnh sửa', icon: 'fa-solid fa-pen', iconColor: '#0B4F9C', onClick: () => openCategoryModal(c) },
                         { divider: true },
                         { label: 'Xóa chuyên mục', icon: 'fa-solid fa-trash', danger: true, onClick: () => deleteCategory(c.id, c.name) }
                       ]}
@@ -493,118 +568,127 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
-      {/* ── SUBTAB 4: CẤU HÌNH WEBSITE CHUNG ────────────────────────── */}
+      {/* SUBTAB 4: CẤU HÌNH WEBSITE CHUNG */}
       {subTab === 'site' && (
-        <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '28px', maxWidth: '800px', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#182230', margin: '0 0 4px 0' }}>
-            Cấu Hình Thông Tin Chung Cổng Thông Tin
-          </h3>
-          <p style={{ fontSize: '12.5px', color: '#64748B', margin: '0 0 20px 0' }}>Các thông tin này hiển thị trên thanh Header, Footer và Hotline liên hệ</p>
+        <div className="admin-panel" style={{ maxWidth: '820px' }}>
+          <div style={{ padding: '16px 24px', borderBottom: '1px solid #E2E7EE', background: '#F8FAFC' }}>
+            <h2 className="admin-panel-title">
+              Cấu hình thông tin chung cổng thông tin
+            </h2>
+            <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
+              Các thông tin hành chính này hiển thị đồng bộ trên thanh tiêu đề, chân trang và mục liên hệ.
+            </p>
+          </div>
 
-          <form onSubmit={saveGeneralSettings} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={saveGeneralSettings} style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
-              <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tiêu Đề Cổng Thông Tin (*):</label>
+              <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Tiêu đề cổng thông tin (*)</label>
               <input
                 type="text"
                 required
                 value={siteSettings.siteName}
                 onChange={e => setSiteSettings({ ...siteSettings, siteName: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                style={inputStyle}
               />
             </div>
             <div>
-              <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên Tiếng Anh Phụ Đề:</label>
+              <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên tiếng Anh phụ đề</label>
               <input
                 type="text"
                 value={siteSettings.brandSub}
                 onChange={e => setSiteSettings({ ...siteSettings, brandSub: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                style={inputStyle}
               />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Đường Dây Nóng (Hotline):</label>
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Đường dây nóng (Hotline)</label>
                 <input
                   type="text"
                   value={siteSettings.hotline}
                   onChange={e => setSiteSettings({ ...siteSettings, hotline: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                  style={inputStyle}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Hộp Thư Điện Tử (Email):</label>
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Hộp thư điện tử (Email)</label>
                 <input
                   type="email"
                   value={siteSettings.email}
                   onChange={e => setSiteSettings({ ...siteSettings, email: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                  style={inputStyle}
                 />
               </div>
             </div>
             <div>
-              <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Địa Chỉ Trụ Sở Công Đoàn:</label>
+              <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Địa chỉ trụ sở Công đoàn</label>
               <input
                 type="text"
                 value={siteSettings.address}
                 onChange={e => setSiteSettings({ ...siteSettings, address: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                style={inputStyle}
               />
             </div>
             <div>
-              <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Khẩu Hiệu Hành Động:</label>
+              <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Khẩu hiệu hành động</label>
               <input
                 type="text"
                 value={siteSettings.slogan}
                 onChange={e => setSiteSettings({ ...siteSettings, slogan: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }}
+                style={inputStyle}
               />
             </div>
-            <div style={{ marginTop: '10px' }}>
+            <div style={{ marginTop: '6px', paddingTop: '16px', borderTop: '1px solid #E2E7EE', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <span style={{ fontSize: '12px', color: '#52627A' }}>
+                Thay đổi có hiệu lực ngay sau khi lưu cấu hình.
+              </span>
               <button
                 type="submit"
                 disabled={saving}
-                style={{ background: '#0B4F9C', color: '#A5C9F2', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: '600', fontSize: '13.5px', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,40,85,0.2)' }}
+                style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '9px 22px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}
               >
-                {saving ? 'Đang lưu...' : 'Lưu Thay Đổi Cấu Hình'}
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi cấu hình'}
               </button>
             </div>
           </form>
         </div>
       )}
+      </div>
 
-      {/* ── MODALS (Notices, Links, Categories) ────────────────────── */}
+      {/* MODALS (Notices, Links, Categories) */}
       {modalItem && modalType === 'notice' && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
-            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Sửa thông báo nhanh' : 'Thêm thông báo nhanh'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD3DE', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.52)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '8px', width: '100%', maxWidth: '520px', overflow: 'hidden', border: '1px solid #E2E7EE', boxShadow: '0 20px 25px -5px rgba(15,23,42,0.18)' }}>
+            <div style={{ padding: '15px 20px', background: '#0B4F9C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Chỉnh sửa thông báo nhanh' : 'Thêm thông báo nhanh'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveNotice} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tiêu Đề / Chủ Đề (*):</label>
-                <input type="text" required value={formNotice.title} onChange={e => setFormNotice({ ...formNotice, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tiêu đề thông báo" />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Tiêu đề / chủ đề (*)</label>
+                <input type="text" required value={formNotice.title} onChange={e => setFormNotice({ ...formNotice, title: e.target.value })} style={inputStyle} placeholder="Nhập tiêu đề thông báo" />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Nội Dung Chi Tiết (*):</label>
-                <textarea required rows={3} value={formNotice.content} onChange={e => setFormNotice({ ...formNotice, content: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', resize: 'none' }} placeholder="Nhập nội dung vắn tắt hiển thị trên dòng chạy..." />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Nội dung chi tiết (*)</label>
+                <textarea required rows={3} value={formNotice.content} onChange={e => setFormNotice({ ...formNotice, content: e.target.value })} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Nhập nội dung vắn tắt hiển thị trên dòng chạy..." />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Đường Dẫn Chi Tiết:</label>
-                  <input type="text" value={formNotice.linkUrl} onChange={e => setFormNotice({ ...formNotice, linkUrl: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="/phuc-loi-doan-vien" />
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Đường dẫn chi tiết</label>
+                  <input type="text" value={formNotice.linkUrl} onChange={e => setFormNotice({ ...formNotice, linkUrl: e.target.value })} style={inputStyle} placeholder="/phuc-loi-doan-vien" />
                 </div>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Thứ Tự:</label>
-                  <input type="number" min="1" value={formNotice.orderIndex} onChange={e => setFormNotice({ ...formNotice, orderIndex: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} />
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Thứ tự</label>
+                  <input type="number" min="1" value={formNotice.orderIndex} onChange={e => setFormNotice({ ...formNotice, orderIndex: parseInt(e.target.value, 10) || 1 })} style={inputStyle} />
                 </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Thông Báo'}</button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', borderTop: '1px solid #E2E7EE', paddingTop: '14px' }}>
+                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F8FAFC', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>Hủy</button>
+                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 20px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu thông báo'}</button>
               </div>
             </form>
           </div>
@@ -612,28 +696,28 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       )}
 
       {modalItem && modalType === 'link' && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
-            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Sửa liên kết ngoài' : 'Thêm liên kết ngoài'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD3DE', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.52)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '8px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E7EE', boxShadow: '0 20px 25px -5px rgba(15,23,42,0.18)' }}>
+            <div style={{ padding: '15px 20px', background: '#0B4F9C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Chỉnh sửa liên kết ngoài' : 'Thêm liên kết ngoài'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveLink} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên Cơ Quan / Đơn Vị (*):</label>
-                <input type="text" required value={formLink.title} onChange={e => setFormLink({ ...formLink, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tên cơ quan hoặc đơn vị" />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên cơ quan / đơn vị (*)</label>
+                <input type="text" required value={formLink.title} onChange={e => setFormLink({ ...formLink, title: e.target.value })} style={inputStyle} placeholder="Nhập tên cơ quan hoặc đơn vị" />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Địa Chỉ URL (*):</label>
-                <input type="url" required value={formLink.url} onChange={e => setFormLink({ ...formLink, url: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="https://ldld.binhduong.gov.vn" />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Địa chỉ URL (*)</label>
+                <input type="url" required value={formLink.url} onChange={e => setFormLink({ ...formLink, url: e.target.value })} style={inputStyle} placeholder="https://ldld.binhduong.gov.vn" />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Thứ Tự Hiển Thị:</label>
-                <input type="number" min="1" value={formLink.orderIndex} onChange={e => setFormLink({ ...formLink, orderIndex: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Thứ tự hiển thị</label>
+                <input type="number" min="1" value={formLink.orderIndex} onChange={e => setFormLink({ ...formLink, orderIndex: parseInt(e.target.value, 10) || 1 })} style={inputStyle} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Liên Kết'}</button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', borderTop: '1px solid #E2E7EE', paddingTop: '14px' }}>
+                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F8FAFC', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>Hủy</button>
+                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 20px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu liên kết'}</button>
               </div>
             </form>
           </div>
@@ -641,28 +725,28 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       )}
 
       {modalItem && modalType === 'category' && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFF', borderRadius: '12px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
-            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Sửa chuyên mục' : 'Thêm chuyên mục mới'}</span>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#CBD3DE', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.52)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '8px', width: '100%', maxWidth: '500px', overflow: 'hidden', border: '1px solid #E2E7EE', boxShadow: '0 20px 25px -5px rgba(15,23,42,0.18)' }}>
+            <div style={{ padding: '15px 20px', background: '#0B4F9C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontWeight: '600', fontSize: '15px' }}>{modalItem.id ? 'Chỉnh sửa chuyên mục' : 'Thêm chuyên mục mới'}</span>
+              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setModalItem(null)} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>
             </div>
             <form onSubmit={saveCategory} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên Chuyên Mục (*):</label>
-                <input type="text" required value={formCategory.name} onChange={e => setFormCategory({ ...formCategory, name: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="Nhập tên chuyên mục" />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Tên chuyên mục (*)</label>
+                <input type="text" required value={formCategory.name} onChange={e => setFormCategory({ ...formCategory, name: e.target.value })} style={inputStyle} placeholder="Nhập tên chuyên mục" />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Slug Định Danh:</label>
-                <input type="text" value={formCategory.slug} onChange={e => setFormCategory({ ...formCategory, slug: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px' }} placeholder="hoat-dong-phong-trao" />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Slug định danh</label>
+                <input type="text" value={formCategory.slug} onChange={e => setFormCategory({ ...formCategory, slug: e.target.value })} style={inputStyle} placeholder="hoat-dong-phong-trao" />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>Mô Tả:</label>
-                <textarea rows={2} value={formCategory.description} onChange={e => setFormCategory({ ...formCategory, description: e.target.value })} style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', resize: 'none' }} placeholder="Mô tả tóm tắt nội dung của chuyên mục..." />
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>Mô tả</label>
+                <textarea rows={2} value={formCategory.description} onChange={e => setFormCategory({ ...formCategory, description: e.target.value })} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Mô tả tóm tắt nội dung của chuyên mục..." />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: '700', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu Chuyên Mục'}</button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', borderTop: '1px solid #E2E7EE', paddingTop: '14px' }}>
+                <button type="button" onClick={() => setModalItem(null)} style={{ background: '#F8FAFC', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>Hủy</button>
+                <button type="submit" disabled={saving} style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 20px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>{saving ? 'Đang lưu...' : 'Lưu chuyên mục'}</button>
               </div>
             </form>
           </div>

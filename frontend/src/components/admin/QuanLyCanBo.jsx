@@ -47,6 +47,15 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
     return () => clearTimeout(t);
   }, []);
 
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isModalOpen]);
+
   // 1. Phân quyền thực tế: Gọi API cập nhật vai trò vào hệ thống
   const handleUpdateRole = async (userId, newRole) => {
     try {
@@ -180,7 +189,10 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
       (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
       (u.unit || u.department || '').toLowerCase().includes(search.toLowerCase());
 
-    const matchesRole = filterRole === 'all' || u.normalizedRole === filterRole.toLowerCase();
+    const matchesRole = filterRole === 'all' ||
+      (filterRole === 'member'
+        ? ['member', 'doanvien', 'doan_vien'].includes(u.normalizedRole)
+        : u.normalizedRole === filterRole.toLowerCase());
     const matchesStatus = filterStatus === 'all' || (filterStatus === 'active' ? u.isActiveBool : !u.isActiveBool);
 
     return matchesSearch && matchesRole && matchesStatus;
@@ -192,14 +204,44 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
   const contributorCount = users.filter(u => (u.role || '').toLowerCase() === 'contributor').length;
   const memberCount = users.filter(u => ['member', 'doanvien', 'doan_vien'].includes((u.role || '').toLowerCase())).length;
 
+  const roleFilters = [
+    { id: 'all', label: 'Tổng tài khoản', count: totalUsers, color: '#0B4F9C' },
+    { id: 'admin', label: 'Quản trị viên', count: adminCount, color: '#B91C1C' },
+    { id: 'editor', label: 'Biên tập viên', count: editorCount, color: '#0B4F9C' },
+    { id: 'contributor', label: 'Cộng tác viên', count: contributorCount, color: '#9A4A12' },
+    { id: 'member', label: 'Đoàn viên', count: memberCount, color: '#475569' }
+  ];
+
+  const getRoleSelectStyle = (roleLower) => {
+    if (roleLower === 'admin') {
+      return { border: '1px solid #FECACA', background: '#FEF2F2', color: '#B91C1C' };
+    }
+    if (roleLower === 'editor') {
+      return { border: '1px solid #CBD3DE', background: '#F8FAFC', color: '#0B4F9C' };
+    }
+    if (roleLower === 'contributor') {
+      return { border: '1px solid #FDE68A', background: '#FFFBEB', color: '#9A4A12' };
+    }
+    return { border: '1px solid #E2E7EE', background: '#F8FAFC', color: '#475569' };
+  };
+
+  const getAvatarBg = (roleLower) => {
+    if (roleLower === 'admin') return '#0B4F9C';
+    if (roleLower === 'editor') return '#1E3A5F';
+    if (roleLower === 'contributor') return '#9A4A12';
+    return '#52627A';
+  };
+
   return (
     <div className="admin-page">
+      <div style={{ maxWidth: '1260px', margin: '0 auto' }}>
       <header className="admin-gazette-header">
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: '700', color: '#182230', margin: '0 0 4px' }}>
+          <span className="admin-domain-kicker">Tổ chức &amp; phân quyền hệ thống</span>
+          <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#182230', margin: '0 0 4px' }}>
             Quản lý tài khoản &amp; phân quyền cán bộ
           </h1>
-          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
+          <p style={{ fontSize: '13.5px', color: '#475569', margin: 0 }}>
             Phân cấp 4 vai trò (Quản trị viên, Biên tập viên, Cộng tác viên, Đoàn viên). Chỉ bật/tắt trạng thái hoạt động để bảo toàn vết kiểm duyệt.
           </p>
         </div>
@@ -224,21 +266,31 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
             style={{
               padding: '8px 14px',
               borderRadius: '6px',
-              border: activeTab === tab.id ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
+              border: activeTab === tab.id ? '1px solid #0B4F9C' : '1px solid #E2E7EE',
               background: activeTab === tab.id ? '#0B4F9C' : '#FFFFFF',
-              color: activeTab === tab.id ? '#FFFFFF' : '#334155',
+              color: activeTab === tab.id ? '#FFFFFF' : '#475569',
               fontSize: '13px',
-              fontWeight: activeTab === tab.id ? '700' : '600',
+              fontWeight: '600',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '7px'
+              gap: '7px',
+              whiteSpace: 'nowrap'
             }}
           >
-            <i className={`fa-solid ${tab.icon}`} style={{ color: activeTab === tab.id ? '#A5C9F2' : '#475569' }} aria-hidden="true" />
+            <i className={`fa-solid ${tab.icon}`} style={{ color: activeTab === tab.id ? '#A5C9F2' : '#52627A' }} aria-hidden="true" />
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span style={{ background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#F1F5F9', color: activeTab === tab.id ? '#FFFFFF' : '#0B4F9C', padding: '1px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
+              <span style={{
+                background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#F8FAFC',
+                color: activeTab === tab.id ? '#FFFFFF' : '#0B4F9C',
+                border: activeTab === tab.id ? '1px solid rgba(255,255,255,0.18)' : '1px solid #E2E7EE',
+                padding: '1px 7px',
+                borderRadius: '4px',
+                fontSize: '12px',
+                fontWeight: '600',
+                fontVariantNumeric: 'tabular-nums'
+              }}>
                 {tab.count}
               </span>
             )}
@@ -250,330 +302,357 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
         <QuanLyNhatKyTacNghiep embedded />
       ) : (
       <>
-      <div className="admin-ledger-strip" aria-label="Thống kê vai trò tài khoản">
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Tổng tài khoản</span>
-          <span className="admin-ledger-value">{totalUsers}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Quản trị viên</span>
-          <span className="admin-ledger-value">{adminCount}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Biên tập viên</span>
-          <span className="admin-ledger-value">{editorCount}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Cộng tác viên</span>
-          <span className="admin-ledger-value">{contributorCount}</span>
-        </div>
-        <div className="admin-ledger-cell">
-          <span className="admin-ledger-label">Đoàn viên</span>
-          <span className="admin-ledger-value">{memberCount}</span>
-        </div>
+      {/* Interactive Role Filter Ledger Strip (consolidated single source of role filtering) */}
+      <div className="admin-ledger-strip" role="tablist" aria-label="Lọc tài khoản theo vai trò">
+        {roleFilters.map((item) => {
+          const isActive = filterRole === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setFilterRole(item.id)}
+              className={`admin-ledger-cell ${isActive ? 'is-active' : ''}`}
+            >
+              <span className="admin-ledger-label">{item.label}</span>
+              <span className="admin-ledger-value" style={{ color: item.color }}>{item.count}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Filters and Search */}
-      <div style={{ background: '#FFF', padding: '16px 20px', borderRadius: '12px 12px 0 0', border: '1px solid #E2E7EE', borderBottom: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => setFilterRole('all')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: filterRole === 'all' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
-              background: filterRole === 'all' ? '#0B4F9C' : '#FFF',
-              color: filterRole === 'all' ? '#FFF' : '#475569',
-              fontWeight: '700',
+      {/* Unified Panel: Filter Toolbar + Users Table */}
+      <div className="admin-panel">
+        <div style={{
+          padding: '14px 18px',
+          background: '#FFFFFF',
+          borderBottom: '1px solid #E2E7EE',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '13px', fontWeight: '600', color: '#182230' }}>
+              Danh sách cán bộ
+            </span>
+            <span style={{
               fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Tất cả vai trò ({totalUsers})
-          </button>
-          <button
-            onClick={() => setFilterRole('admin')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: filterRole === 'admin' ? '1px solid #DC2626' : '1px solid #CBD3DE',
-              background: filterRole === 'admin' ? '#FEF2F2' : '#FFF',
-              color: filterRole === 'admin' ? '#DC2626' : '#475569',
-              fontWeight: '700',
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Quản trị ({adminCount})
-          </button>
-          <button
-            onClick={() => setFilterRole('editor')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: filterRole === 'editor' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
-              background: filterRole === 'editor' ? '#F7F8FA' : '#FFF',
-              color: filterRole === 'editor' ? '#0B4F9C' : '#475569',
-              fontWeight: '700',
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Biên tập viên ({editorCount})
-          </button>
-          <button
-            onClick={() => setFilterRole('contributor')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: filterRole === 'contributor' ? '1px solid #9A4A12' : '1px solid #CBD3DE',
-              background: filterRole === 'contributor' ? '#FFFBEB' : '#FFF',
-              color: filterRole === 'contributor' ? '#9A4A12' : '#475569',
-              fontWeight: '700',
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Cộng tác viên ({contributorCount})
-          </button>
-          <button
-            onClick={() => setFilterRole('member')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: filterRole === 'member' ? '1px solid #0B4F9C' : '1px solid #CBD3DE',
-              background: filterRole === 'member' ? '#F7F8FA' : '#FFF',
-              color: filterRole === 'member' ? '#0B4F9C' : '#475569',
-              fontWeight: '700',
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Đoàn viên ({memberCount})
-          </button>
+              color: '#52627A',
+              background: '#F8FAFC',
+              border: '1px solid #E2E7EE',
+              borderRadius: '4px',
+              padding: '2px 8px',
+              fontVariantNumeric: 'tabular-nums'
+            }}>
+              {filteredUsers.length} / {totalUsers} tài khoản
+            </span>
+            {(filterRole !== 'all' || filterStatus !== 'all' || search.trim()) && (
+              <button
+                type="button"
+                onClick={() => { setFilterRole('all'); setFilterStatus('all'); setSearch(''); }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#0B4F9C',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  padding: '2px 4px'
+                }}
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
+          </div>
 
-          <select
-            aria-label="Lọc theo trạng thái tài khoản"
-            value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value)}
-            style={{
-              padding: '6px 12px',
-              borderRadius: '6px',
-              border: '1px solid #CBD3DE',
-              fontSize: '12px',
-              fontWeight: '600',
-              color: '#334155',
-              background: '#FFF'
-            }}
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Đang hoạt động</option>
-            <option value="locked">Đã khóa / Tắt</option>
-          </select>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <select
+              aria-label="Lọc theo trạng thái tài khoản"
+              value={filterStatus}
+              onChange={e => setFilterStatus(e.target.value)}
+              style={{
+                height: '36px',
+                padding: '6px 12px',
+                borderRadius: '5px',
+                border: '1px solid #CBD3DE',
+                fontSize: '12.5px',
+                fontWeight: '600',
+                color: '#334155',
+                background: '#FFFFFF',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="locked">Đã khóa / Tắt</option>
+            </select>
+
+            <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
+              <i
+                className="fa-solid fa-magnifying-glass"
+                aria-hidden="true"
+                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#52627A', fontSize: '12px' }}
+              />
+              <input
+                type="text"
+                aria-label="Tìm kiếm cán bộ theo tên, email, đơn vị"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Tìm theo tên, email, đơn vị..."
+                style={{
+                  width: '100%',
+                  height: '36px',
+                  padding: '6px 28px 6px 32px',
+                  border: '1px solid #CBD3DE',
+                  borderRadius: '5px',
+                  fontSize: '13px',
+                  color: '#182230',
+                  background: '#FFFFFF',
+                  boxSizing: 'border-box'
+                }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  onClick={() => setSearch('')}
+                  style={{
+                    position: 'absolute',
+                    right: '8px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#52627A',
+                    cursor: 'pointer',
+                    padding: '2px'
+                  }}
+                >
+                  <i className="fa-solid fa-xmark" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '10px', top: '10px', color: '#64748B', fontSize: '12px' }} />
-          <input
-            type="text"
-            aria-label="Tìm kiếm cán bộ theo tên, email, đơn vị"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Tìm theo tên, email, đơn vị..."
-            style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
-          />
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <div style={{ background: '#FFF', border: '1px solid #E2E7EE', borderRadius: '0 0 12px 12px', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-          <thead>
-            <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E7EE', color: '#475569', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase' }}>
-              <th style={{ padding: '12px 10px', width: '42px' }}>STT</th>
-              <th style={{ padding: '12px 10px' }}>Cán Bộ &amp; Học Vị</th>
-              <th style={{ padding: '12px 10px' }}>Email Công Vụ</th>
-              <th style={{ padding: '12px 10px' }}>Đơn Vị</th>
-              <th style={{ padding: '12px 10px' }}>Vai Trò</th>
-              <th style={{ padding: '12px 10px' }}>Trạng Thái</th>
-              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Tác Vụ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan="7" style={{ padding: '36px', textAlign: 'center', color: '#94A3B8' }}>
-                  <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px' }} /> Đang tải danh sách cán bộ...
-                </td>
+        {/* Users Table */}
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ background: '#F8FAFC', borderBottom: '1.5px solid #E2E7EE', color: '#52627A', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+                <th style={{ padding: '12px 12px', width: '52px', whiteSpace: 'nowrap', textAlign: 'center' }}>STT</th>
+                <th style={{ padding: '12px 12px', minWidth: '210px', whiteSpace: 'nowrap' }}>Cán bộ &amp; chức vụ</th>
+                <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>Email công vụ</th>
+                <th style={{ padding: '12px 12px', minWidth: '150px', whiteSpace: 'nowrap' }}>Đơn vị / Tổ CĐ</th>
+                <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>Vai trò</th>
+                <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>Trạng thái</th>
+                <th style={{ padding: '12px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
-            ) : filteredUsers.length === 0 ? (
-              <tr>
-                <td colSpan="7" style={{ padding: '36px', textAlign: 'center', color: '#94A3B8' }}>
-                  Không tìm thấy cán bộ nào phù hợp điều kiện.
-                </td>
-              </tr>
-            ) : (
-              filteredUsers.map((u, idx) => {
-                const stt = String(idx + 1).padStart(2, '0');
-                const roleLower = (u.role || 'Editor').toLowerCase();
-                const isActive = u.isActiveBool;
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="7" style={{ padding: '40px 20px', textAlign: 'center', color: '#52627A', fontSize: '13px' }}>
+                    <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: '#0B4F9C' }} aria-hidden="true" />
+                    Đang tải danh sách cán bộ...
+                  </td>
+                </tr>
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan="7" style={{ padding: '40px 20px', textAlign: 'center', color: '#52627A', fontSize: '13px' }}>
+                    Không tìm thấy cán bộ nào phù hợp điều kiện lọc.
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((u, idx) => {
+                  const stt = String(idx + 1).padStart(2, '0');
+                  const roleLower = (u.role || 'Editor').toLowerCase();
+                  const isActive = u.isActiveBool;
+                  const roleStyle = getRoleSelectStyle(roleLower);
 
-                return (
-                  <tr key={u.id || idx} style={{ borderBottom: '1px solid #F1F5F9', background: !isActive ? '#F8FAFC' : '#FFF', opacity: !isActive ? 0.75 : 1 }}>
-                    <td style={{ padding: '10px', fontWeight: '700', color: '#475569' }}>{stt}</td>
-                    <td style={{ padding: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '50%',
-                          background: roleLower === 'admin' ? '#0B4F9C' : (roleLower === 'editor' ? '#0B4F9C' : '#B45309'),
-                          color: '#FFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '12px',
-                          fontWeight: '600',
-                          overflow: 'hidden',
-                          flexShrink: 0
-                        }}>
-                          {u.avatar ? (
-                            <img src={u.avatar} alt="" width="36" height="36" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.onerror = null; e.target.src = '/images/default-avatar.svg'; }} />
-                          ) : (
-                            (u.ho_ten || u.name || 'CB').split(' ').slice(-1)[0].slice(0, 2).toUpperCase()
-                          )}
+                  return (
+                    <tr key={u.id || idx} style={{ borderBottom: '1px solid #E2E7EE', background: !isActive ? '#F8FAFC' : '#FFFFFF', opacity: !isActive ? 0.78 : 1 }}>
+                      <td style={{ padding: '12px', fontWeight: '600', color: '#52627A', textAlign: 'center', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        {stt}
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '50%',
+                            background: getAvatarBg(roleLower),
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            overflow: 'hidden',
+                            flexShrink: 0
+                          }}>
+                            {u.avatar ? (
+                              <img src={u.avatar} alt="" width="36" height="36" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.onerror = null; e.target.src = '/images/default-avatar.svg'; }} />
+                            ) : (
+                              (u.ho_ten || u.name || 'CB').split(' ').slice(-1)[0].slice(0, 2).toUpperCase()
+                            )}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: '600', color: '#182230', fontSize: '13.5px', lineHeight: 1.35 }}>
+                              {u.ho_ten || u.name}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#52627A', marginTop: '2px' }}>
+                              {u.position || 'Cán bộ Công đoàn'}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <div style={{ fontWeight: '600', color: '#182230' }}>{u.ho_ten || u.name}</div>
-                          <div style={{ fontSize: '11.5px', color: '#475569' }}>{u.position || 'Cán bộ Công đoàn'}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td style={{ padding: '10px', color: '#334155' }}>
-                      <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>{u.email}</span>
-                    </td>
-                    <td style={{ padding: '10px', color: '#475569', fontSize: '12.5px' }}>
-                      {u.unit || u.department || 'ĐH Thủ Dầu Một'}
-                    </td>
-                    
-                    <td style={{ padding: '10px' }}>
-                      <select
-                        aria-label={`Phân quyền vai trò cho ${u.ho_ten || u.name || 'cán bộ'}`}
-                        value={roleLower}
-                        onChange={(e) => handleUpdateRole(u.id, e.target.value)}
-                        style={{
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          border: roleLower === 'admin' ? '1px solid #FECACA' : (roleLower === 'editor' ? '1px solid #CBD3DE' : (roleLower === 'contributor' ? '1px solid #FDE68A' : '1px solid #DDD6FE')),
-                          background: roleLower === 'admin' ? '#FEF2F2' : (roleLower === 'editor' ? '#F7F8FA' : (roleLower === 'contributor' ? '#FFFBEB' : '#F7F8FA')),
-                          color: roleLower === 'admin' ? '#B91C1C' : (roleLower === 'editor' ? '#0B4F9C' : (roleLower === 'contributor' ? '#B45309' : '#334155')),
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <option value="admin">Quản trị viên</option>
-                        <option value="editor">Biên tập viên</option>
-                        <option value="contributor">Cộng tác viên</option>
-                        <option value="member">Đoàn viên</option>
-                      </select>
-                    </td>
+                      </td>
+                      <td style={{ padding: '12px', color: '#334155', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '12.5px' }}>{u.email}</span>
+                      </td>
+                      <td style={{ padding: '12px', color: '#475569', fontSize: '13px' }}>
+                        {u.unit || u.department || 'ĐH Thủ Dầu Một'}
+                      </td>
 
-                    {/* Trạng thái Bật / Tắt */}
-                    <td style={{ padding: '10px' }}>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        padding: '3px 9px',
-                        borderRadius: '4px',
-                        fontSize: '11.5px',
-                        fontWeight: '700',
-                        whiteSpace: 'nowrap',
-                        background: isActive ? '#DCFCE7' : '#FEE2E2',
-                        color: isActive ? '#166534' : '#991B1B',
-                        border: `1px solid ${isActive ? '#86EFAC' : '#FCA5A5'}`
-                      }}>
-                        {isActive ? 'Hoạt động' : 'Đã khóa'}
-                      </span>
-                    </td>
+                      <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
+                        <select
+                          aria-label={`Phân quyền vai trò cho ${u.ho_ten || u.name || 'cán bộ'}`}
+                          value={roleLower}
+                          onChange={(e) => handleUpdateRole(u.id, e.target.value)}
+                          style={{
+                            padding: '5px 10px',
+                            minHeight: '32px',
+                            borderRadius: '5px',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            border: roleStyle.border,
+                            background: roleStyle.background,
+                            color: roleStyle.color,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <option value="admin">Quản trị viên</option>
+                          <option value="editor">Biên tập viên</option>
+                          <option value="contributor">Cộng tác viên</option>
+                          <option value="member">Đoàn viên</option>
+                        </select>
+                      </td>
 
-                    {/* Thao tác: Bật / Tắt (Khóa / Kích hoạt) - KHÔNG XÓA */}
-                    <td style={{ padding: '10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(u)}
-                        title={isActive ? 'Khóa tài khoản này' : 'Mở lại kích hoạt tài khoản'}
-                        style={{
-                          background: isActive ? '#FFF1F2' : '#F0FDF4',
-                          color: isActive ? '#B91C1C' : '#15803D',
-                          border: `1px solid ${isActive ? '#FECDD3' : '#BBF7D0'}`,
-                          borderRadius: '6px',
-                          padding: '5px 10px',
-                          minHeight: '32px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          cursor: 'pointer',
+                      {/* Trạng thái Bật / Tắt */}
+                      <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
+                        <span style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        <i className={`fa-solid ${isActive ? 'fa-lock' : 'fa-lock-open'}`} aria-hidden="true" />
-                        <span>{isActive ? 'Khóa' : 'Mở khóa'}</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                          padding: '4px 10px',
+                          borderRadius: '4px',
+                          fontSize: '12px',
+                          fontWeight: '600',
+                          whiteSpace: 'nowrap',
+                          background: isActive ? '#F0FDF4' : '#FEF2F2',
+                          color: isActive ? '#166534' : '#991B1B',
+                          border: `1px solid ${isActive ? '#BBF7D0' : '#FECACA'}`
+                        }}>
+                          {isActive ? 'Hoạt động' : 'Đã khóa'}
+                        </span>
+                      </td>
+
+                      {/* Thao tác: Bật / Tắt (Khóa / Kích hoạt) - KHÔNG XÓA */}
+                      <td style={{ padding: '12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(u)}
+                          title={isActive ? 'Khóa tài khoản này' : 'Mở lại kích hoạt tài khoản'}
+                          style={{
+                            background: isActive ? '#FEF2F2' : '#F0FDF4',
+                            color: isActive ? '#B91C1C' : '#15803D',
+                            border: `1px solid ${isActive ? '#FECACA' : '#BBF7D0'}`,
+                            borderRadius: '5px',
+                            padding: '5px 11px',
+                            minHeight: '32px',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <i className={`fa-solid ${isActive ? 'fa-lock' : 'fa-lock-open'}`} aria-hidden="true" />
+                          <span>{isActive ? 'Khóa' : 'Mở khóa'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
       </>
       )}
+      </div>
 
       {/* MODAL THÊM CÁN BỘ & CẤP QUYỀN MỚI */}
       {isModalOpen && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(15, 23, 42, 0.55)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px'
-        }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.52)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
           <div style={{
-            background: '#FFF',
-            borderRadius: '12px',
+            background: '#FFFFFF',
+            borderRadius: '8px',
             width: '100%',
             maxWidth: '540px',
             overflow: 'hidden',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
+            boxShadow: '0 20px 25px -5px rgba(15, 23, 42, 0.18)',
             border: '1px solid #E2E7EE'
           }}>
-            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: '#FFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '15px 20px', background: '#0B4F9C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-user-shield" style={{ color: '#CBD3DE' }} aria-hidden="true" />
-                <span>Thêm Cán Bộ &amp; Cấp Quyền Hệ Thống Mới</span>
+                <i className="fa-solid fa-user-shield" style={{ color: '#A5C9F2' }} aria-hidden="true" />
+                <span>Thêm cán bộ &amp; cấp quyền hệ thống</span>
               </div>
               <button
                 type="button"
                 aria-label="Đóng hộp thoại"
                 onClick={() => setIsModalOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: '#FFF', fontSize: '18px', cursor: 'pointer' }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  fontSize: '18px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '4px'
+                }}
               >
-                
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={handleCreateUser} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                  Họ và Tên Cán Bộ (*):
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                  Họ và tên cán bộ (*)
                 </label>
                 <input
                   type="text"
@@ -581,13 +660,13 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   value={newUserForm.name}
                   onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
                   placeholder="Nhập họ và tên cán bộ"
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', color: '#182230', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                  Email Công Vụ (*):
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                  Email công vụ (*)
                 </label>
                 <input
                   type="email"
@@ -595,46 +674,46 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   value={newUserForm.email}
                   onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
                   placeholder="email@tdmu.edu.vn"
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', color: '#182230', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    Đơn Vị Công Tác:
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                    Đơn vị công tác
                   </label>
                   <input
                     type="text"
                     value={newUserForm.unit}
                     onChange={e => setNewUserForm({ ...newUserForm, unit: e.target.value })}
                     placeholder="Nhập tên đơn vị công tác"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', color: '#182230', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    Chức Danh / Vị Trí:
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                    Chức danh / vị trí
                   </label>
                   <input
                     type="text"
                     value={newUserForm.position}
                     onChange={e => setNewUserForm({ ...newUserForm, position: e.target.value })}
                     placeholder="Nhập chức vụ"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', color: '#182230', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    Cấp Quyền Ban Đầu (*):
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                    Cấp quyền ban đầu (*)
                   </label>
                   <select
                     value={newUserForm.role}
                     onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '700', color: '#0B4F9C' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '600', color: '#0B4F9C', background: '#FFFFFF' }}
                   >
                     <option value="Admin">Quản trị viên (toàn quyền)</option>
                     <option value="Editor">Biên tập viên (viết &amp; duyệt bài)</option>
@@ -642,39 +721,40 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    Số Điện Thoại:
+                  <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                    Số điện thoại
                   </label>
                   <input
                     type="text"
                     value={newUserForm.phone}
                     onChange={e => setNewUserForm({ ...newUserForm, phone: e.target.value })}
                     placeholder="0274.3815.184"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '13px', color: '#182230', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               {/* Tải ảnh đại diện từ máy tính */}
               <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                  Ảnh Đại Diện Cán Bộ:
+                <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', display: 'block', marginBottom: '4px' }}>
+                  Ảnh đại diện cán bộ
                 </label>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <label style={{
-                    background: '#F1F5F9',
+                    background: '#F8FAFC',
                     border: '1px solid #CBD3DE',
                     padding: '8px 14px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: '700',
+                    borderRadius: '5px',
+                    fontSize: '12.5px',
+                    fontWeight: '600',
                     color: '#334155',
                     cursor: uploadingAvatar ? 'wait' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px'
+                    gap: '6px',
+                    whiteSpace: 'nowrap'
                   }}>
-                    <i className={uploadingAvatar ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-cloud-arrow-up"} />
+                    <i className={uploadingAvatar ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-cloud-arrow-up"} aria-hidden="true" />
                     <span>{uploadingAvatar ? 'Đang tải...' : 'Chọn ảnh từ máy'}</span>
                     <input type="file" accept="image/*" onChange={handleAvatarUpload} disabled={uploadingAvatar} style={{ display: 'none' }} />
                   </label>
@@ -683,25 +763,25 @@ export default function QuanLyCanBo({ currentUser: _currentUser, initialTab = 'u
                     value={newUserForm.avatar}
                     onChange={e => setNewUserForm({ ...newUserForm, avatar: e.target.value })}
                     placeholder="Đường dẫn ảnh hoặc chọn từ máy..."
-                    style={{ flex: 1, padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12px' }}
+                    style={{ flex: 1, padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '5px', fontSize: '12.5px', color: '#182230', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #F1F5F9', paddingTop: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', borderTop: '1px solid #E2E7EE', paddingTop: '14px' }}>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  style={{ background: '#F1F5F9', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 18px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: '#F8FAFC', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 18px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  style={{ background: '#0B4F9C', color: '#FFF', border: 'none', padding: '8px 22px', borderRadius: '6px', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: '#0B4F9C', color: '#FFFFFF', border: 'none', padding: '8px 20px', borderRadius: '5px', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}
                 >
-                  {creating ? 'Đang lưu CSDL...' : 'Tạo Tài Khoản & Cấp Quyền'}
+                  {creating ? 'Đang lưu...' : 'Tạo tài khoản & cấp quyền'}
                 </button>
               </div>
             </form>
