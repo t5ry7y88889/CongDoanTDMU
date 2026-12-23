@@ -21,14 +21,15 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
           a.NoiDungZalo AS noi_dung_zalo,
           a.NoiDungZalo AS zaloText,`;
 
-      let whereSql = ' WHERE a.DeletedAt IS NULL';
+      const isTrashQuery = String(status || '').toLowerCase() === 'trash';
+      let whereSql = isTrashQuery ? ' WHERE a.DeletedAt IS NOT NULL' : ' WHERE a.DeletedAt IS NULL';
       const request = getMssqlPool().request();
 
       if (category && category !== 'all' && typeof category === 'string') {
         whereSql += " AND (c.TenChuyenMuc = @category OR c.Slug = @category OR a.CategoryId = TRY_CAST(@category AS INT))";
         request.input('category', sql.NVarChar, String(category));
       }
-      if (status && status !== 'all') {
+      if (!isTrashQuery && status && status !== 'all') {
         if (status === 'drafts_drawer' || status === 'drafts') {
           whereSql += " AND a.TrangThai IN ('draft', 'pending_review', 'requires_revision', 'approved')";
         } else {
@@ -50,10 +51,11 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
         request.input('limit', sql.Int, limit);
       }
 
-      // SARGable ORDER BY for published feed so SQL Server uses IX_ARTICLES_Published_Feed directly (avoids Sort + reduces logical reads)
-      const orderBySql = status === 'published'
-        ? 'ORDER BY a.NgayXuatBan DESC, a.ArticleId DESC'
-        : 'ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC';
+      const orderBySql = isTrashQuery
+        ? 'ORDER BY a.DeletedAt DESC, a.ArticleId DESC'
+        : (status === 'published'
+          ? 'ORDER BY COALESCE(a.IsPinned, 0) DESC, a.NgayXuatBan DESC, a.ArticleId DESC'
+          : 'ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC');
 
       const query = `
         SELECT 
@@ -76,6 +78,7 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
             ELSE a.TrangThai
           END AS statusName,
           a.IsAiGenerated AS isAiGenerated,
+          COALESCE(a.IsPinned, 0) AS isPinned,
           a.FbPostId AS fbPostId,
           a.ZaloMsgId AS zaloMsgId,
           a.GhiChuKiemDuyet AS reviewNotes,
@@ -85,7 +88,8 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
           COALESCE(a.LuotVoTay, 0) AS clapsCount,
           CONVERT(VARCHAR(19), a.NgayXuatBan, 120) AS publishedAt,
           CONVERT(VARCHAR(19), a.NgayTao, 120) AS createdAt,
-          CONVERT(VARCHAR(19), COALESCE(a.NgayCapNhat, a.NgayTao), 120) AS updatedAt
+          CONVERT(VARCHAR(19), COALESCE(a.NgayCapNhat, a.NgayTao), 120) AS updatedAt,
+          CONVERT(VARCHAR(19), a.DeletedAt, 120) AS deletedAt
         FROM dbo.ARTICLES a
         LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
         LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
@@ -101,21 +105,24 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
   }
 
   const db = loadDB();
-  let list = (db.articles || db.tin_tuc || []).filter(a => !a.deletedAt && !a.DeletedAt);
+  const statusLower = String(status || '').toLowerCase();
+  const isTrashFallback = statusLower === 'trash';
+  let list = (db.articles || db.tin_tuc || []).filter(a => (
+    isTrashFallback ? Boolean(a.deletedAt || a.DeletedAt) : (!a.deletedAt && !a.DeletedAt)
+  ));
   if (category && category !== 'all') list = list.filter(a => (a.categoryName === category || a.categoryId == category || a.ChuyenMuc === category));
-  if (status && status !== 'all') {
-    const sLower = status.toLowerCase();
-    if (sLower === 'drafts_drawer' || sLower === 'drafts') {
+  if (!isTrashFallback && status && status !== 'all') {
+    if (statusLower === 'drafts_drawer' || statusLower === 'drafts') {
       list = list.filter(a => ['draft', 'pending_review', 'requires_revision', 'approved'].includes((a.status || a.TrangThai || '').toLowerCase()));
     } else {
       list = list.filter(a => {
         const artStatus = (a.status || a.TrangThai || '').toLowerCase();
-        if (sLower === 'pending' || sLower === 'pending_review') return artStatus.includes('pending') || artStatus.includes('cho');
-        if (sLower === 'requires_revision') return artStatus.includes('revision') || artStatus.includes('sua');
-        if (sLower === 'published') return artStatus.includes('publish') || artStatus.includes('xuat');
-        if (sLower === 'draft') return artStatus.includes('draft') || artStatus.includes('nhap');
-        if (sLower === 'approved') return artStatus.includes('approved') || artStatus.includes('duyet');
-        return artStatus === sLower;
+        if (statusLower === 'pending' || statusLower === 'pending_review') return artStatus.includes('pending') || artStatus.includes('cho');
+        if (statusLower === 'requires_revision') return artStatus.includes('revision') || artStatus.includes('sua');
+        if (statusLower === 'published') return artStatus.includes('publish') || artStatus.includes('xuat');
+        if (statusLower === 'draft') return artStatus.includes('draft') || artStatus.includes('nhap');
+        if (statusLower === 'approved') return artStatus.includes('approved') || artStatus.includes('duyet');
+        return artStatus === statusLower;
       });
     }
   }
@@ -125,6 +132,24 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
       const titleText = (a.title || a.TieuDe || '').toLowerCase();
       const summaryText = (a.summary || a.TomTat || '').toLowerCase();
       return titleText.includes(q) || summaryText.includes(q);
+    });
+  }
+  if (isTrashFallback) {
+    list.sort((a, b) => {
+      const delA = new Date(a.deletedAt || a.DeletedAt || 0).getTime();
+      const delB = new Date(b.deletedAt || b.DeletedAt || 0).getTime();
+      if (delB !== delA) return delB - delA;
+      return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
+    });
+  } else if (statusLower === 'published') {
+    list.sort((a, b) => {
+      const pinA = a.isPinned ? 1 : 0;
+      const pinB = b.isPinned ? 1 : 0;
+      if (pinB !== pinA) return pinB - pinA;
+      const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
+      const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
+      if (timeB !== timeA) return timeB - timeA;
+      return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
     });
   }
   if (page || limit) {
@@ -172,6 +197,7 @@ async function getArticleByIdFromDb(id) {
             ELSE a.TrangThai
           END AS statusName,
           a.IsAiGenerated AS isAiGenerated,
+          COALESCE(a.IsPinned, 0) AS isPinned,
           a.FbPostId AS fbPostId,
           a.ZaloMsgId AS zaloMsgId,
           a.GhiChuKiemDuyet AS reviewNotes,
@@ -322,6 +348,7 @@ async function updateArticleInDb(id, data) {
       req.input('noiDungFb', sql.NVarChar, data.noi_dung_fb || data.noiDungFb || data.fbCaption || null);
       req.input('noiDungZalo', sql.NVarChar, data.noi_dung_zalo || data.noiDungZalo || data.zaloText || null);
       req.input('reviewNotes', sql.NVarChar, data.reviewNotes !== undefined ? data.reviewNotes : (data.ghi_chu_kiem_duyet !== undefined ? data.ghi_chu_kiem_duyet : null));
+      req.input('isPinned', sql.Bit, data.isPinned !== undefined ? (data.isPinned ? 1 : 0) : null);
 
       const updateRes = await req.query(`
         UPDATE dbo.ARTICLES
@@ -330,6 +357,7 @@ async function updateArticleInDb(id, data) {
             NoiDung = COALESCE(@content, NoiDung),
             HinhAnhDaiDien = COALESCE(@image, HinhAnhDaiDien),
             TrangThai = COALESCE(@status, TrangThai),
+            IsPinned = COALESCE(@isPinned, IsPinned),
             FbPostId = COALESCE(@fbPostId, FbPostId),
             ZaloMsgId = COALESCE(@zaloMsgId, ZaloMsgId),
             NoiDungFB = COALESCE(@noiDungFb, NoiDungFB),
@@ -442,7 +470,133 @@ async function deleteArticleFromDb(id) {
   }
 
   const db = loadDB();
-  db.articles = db.articles.filter(a => a.id != id);
+  const target = (db.articles || []).find(a => a.id == id);
+  if (target) {
+    target.deletedAt = new Date().toISOString();
+    target.status = 'archived';
+    saveDB(db);
+  }
+  return true;
+}
+
+async function restoreArticleInDb(id, targetStatus = 'draft') {
+  const numericId = parseInt(id, 10);
+  const allowedStatuses = new Set(['draft', 'pending_review', 'requires_revision', 'approved', 'published']);
+  const safeStatus = allowedStatuses.has(String(targetStatus || '').toLowerCase())
+    ? String(targetStatus).toLowerCase()
+    : 'draft';
+
+  if (isMssqlConnected() && getMssqlPool()) {
+    if (!numericId || Number.isNaN(numericId)) return false;
+    const transaction = new sql.Transaction(getMssqlPool());
+    try {
+      await transaction.begin();
+      const reqR = new sql.Request(transaction);
+      reqR.input('id', sql.Int, numericId);
+      reqR.input('status', sql.VarChar(30), safeStatus);
+      const restoreRes = await reqR.query(`
+        UPDATE dbo.ARTICLES
+        SET DeletedAt = NULL, TrangThai = @status, NgayCapNhat = SYSDATETIME()
+        WHERE ArticleId = @id AND DeletedAt IS NOT NULL
+      `);
+
+      if (!restoreRes.rowsAffected || restoreRes.rowsAffected[0] === 0) {
+        await transaction.rollback();
+        return false;
+      }
+
+      const reqLog = new sql.Request(transaction);
+      reqLog.input('entityId', sql.VarChar(64), String(numericId));
+      reqLog.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({
+        note: `Khôi phục bài viết ID #${numericId} về trạng thái ${safeStatus}`,
+        status: safeStatus
+      }));
+      await reqLog.query(`
+        INSERT INTO dbo.AUDIT_LOGS (EntityType, EntityId, Action, AfterJson, CreatedAt)
+        VALUES ('article', @entityId, 'restored', @afterJson, SYSUTCDATETIME())
+      `);
+
+      await transaction.commit();
+      return true;
+    } catch (err) {
+      try { await transaction.rollback(); } catch {}
+      console.error('MSSQL Restore Article Failed:', err.message);
+      return false;
+    }
+  }
+
+  const db = loadDB();
+  const item = (db.articles || []).find(a => a.id == id && (a.deletedAt || a.DeletedAt));
+  if (!item) return false;
+  delete item.deletedAt;
+  delete item.DeletedAt;
+  item.status = safeStatus;
+  item.updatedAt = new Date().toISOString();
+  saveDB(db);
+  return true;
+}
+
+async function purgeArticleFromDb(id) {
+  const numericId = parseInt(id, 10);
+
+  if (isMssqlConnected() && getMssqlPool()) {
+    if (!numericId || Number.isNaN(numericId)) return false;
+    const transaction = new sql.Transaction(getMssqlPool());
+    try {
+      await transaction.begin();
+
+      const reqCheck = new sql.Request(transaction);
+      reqCheck.input('id', sql.Int, numericId);
+      const existing = await reqCheck.query(`
+        SELECT ArticleId FROM dbo.ARTICLES WHERE ArticleId = @id AND DeletedAt IS NOT NULL
+      `);
+      if (!existing.recordset || existing.recordset.length === 0) {
+        await transaction.rollback();
+        return false;
+      }
+
+      const reqDeps = new sql.Request(transaction);
+      reqDeps.input('id', sql.Int, numericId);
+      await reqDeps.query(`
+        DELETE FROM dbo.COMMENTS WHERE ArticleId = @id;
+        DELETE FROM dbo.BOOKMARKS WHERE ArticleId = @id;
+      `);
+
+      const reqDel = new sql.Request(transaction);
+      reqDel.input('id', sql.Int, numericId);
+      const delRes = await reqDel.query(`
+        DELETE FROM dbo.ARTICLES WHERE ArticleId = @id AND DeletedAt IS NOT NULL
+      `);
+
+      if (!delRes.rowsAffected || delRes.rowsAffected[0] === 0) {
+        await transaction.rollback();
+        return false;
+      }
+
+      const reqLog = new sql.Request(transaction);
+      reqLog.input('entityId', sql.VarChar(64), String(numericId));
+      reqLog.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({
+        note: `Xóa vĩnh viễn bài viết ID #${numericId}`
+      }));
+      await reqLog.query(`
+        INSERT INTO dbo.AUDIT_LOGS (EntityType, EntityId, Action, AfterJson, CreatedAt)
+        VALUES ('article', @entityId, 'purged', @afterJson, SYSUTCDATETIME())
+      `);
+
+      await transaction.commit();
+      return true;
+    } catch (err) {
+      try { await transaction.rollback(); } catch {}
+      console.error('MSSQL Purge Article Failed:', err.message);
+      return false;
+    }
+  }
+
+  const db = loadDB();
+  const list = db.articles || [];
+  const target = list.find(a => a.id == id && (a.deletedAt || a.DeletedAt));
+  if (!target) return false;
+  db.articles = list.filter(a => a.id != id);
   saveDB(db);
   return true;
 }
@@ -648,6 +802,8 @@ module.exports = {
   insertArticleToDb,
   updateArticleInDb,
   deleteArticleFromDb,
+  restoreArticleInDb,
+  purgeArticleFromDb,
   incrementArticleReactionInDb,
   getCommentsFromDb,
   insertCommentToDb,

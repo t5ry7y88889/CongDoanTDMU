@@ -31,9 +31,9 @@ const {
   getArticlesFromDb
 } = require('../mssql_db');
 const { resolveThumbUrl } = require('../utils/thumbResolver.util');
-const { getJwtSecret, requireStaff, requireAdmin } = require('../middleware/auth.middleware');
+const { getJwtSecret, requireStaff, requireAdmin, requireRole } = require('../middleware/auth.middleware');
 const { writeAuditLog, getRecentAuditLogs } = require('../services/auditLog.service');
-const { registerMediaAsset, listMediaAssets } = require('../services/mediaAssets.service');
+const { registerMediaAsset, listMediaAssets, deleteMediaAsset } = require('../services/mediaAssets.service');
 const { getMssqlPool } = require('../mssql_db');
 
 function resolveOptionalUserId(req) {
@@ -151,8 +151,38 @@ router.get('/audit-logs', requireAdmin, async (req, res) => {
 
 router.get('/media-assets', requireStaff, async (req, res) => {
   try {
-    const assets = await listMediaAssets(req.query.limit || 60);
+    const assets = await listMediaAssets(req.query.limit || 120, req.query.q || '');
     res.json({ success: true, count: assets.length, data: assets });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/media-assets/:id', requireRole('admin', 'editor'), async (req, res) => {
+  try {
+    const result = await deleteMediaAsset(req.params.id);
+    if (result.inUse) {
+      return res.status(409).json({
+        success: false,
+        inUse: true,
+        message: result.message || 'Ảnh đang được sử dụng trên cổng thông tin, không thể xóa.'
+      });
+    }
+    if (!result.deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Không tìm thấy tài nguyên ảnh để xóa.'
+      });
+    }
+    writeAuditLog({
+      entityType: 'media_asset',
+      entityId: req.params.id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      beforeData: result.asset
+    }).catch(() => {});
+    res.json({ success: true, message: 'Đã xóa tài nguyên ảnh thành công', data: result.asset });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

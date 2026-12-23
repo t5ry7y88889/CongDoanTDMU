@@ -18,8 +18,10 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
 
   const [settings, setSettings] = useState({
     brandTitle: 'Công đoàn Trường Đại học Thủ Dầu Một',
-    brandSub: 'Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 – 2028',
-    hotline: '(0274) 3.815.184'
+    brandSub: 'Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 - 2028',
+    hotline: '(0274) 3.815.184',
+    logoUnion: '/images/logo_cong_doan.png',
+    logoUniversity: '/images/tdmu_mark.png'
   });
 
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
@@ -38,22 +40,41 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   }, []);
 
   useEffect(() => {
-    getSiteSettings()
-      .then((res) => {
-        if (res.success && res.data) {
-          const rawTitle = (res.data.siteName || res.data.brandTitle || '').trim();
-          const normalizedTitle =
-            rawTitle && rawTitle === rawTitle.toUpperCase()
-              ? 'Công đoàn Trường Đại học Thủ Dầu Một'
-              : (rawTitle || 'Công đoàn Trường Đại học Thủ Dầu Một');
-          setSettings((prev) => ({
-            ...prev,
-            brandTitle: normalizedTitle,
-            hotline: res.data.hotline || prev.hotline
-          }));
-        }
-      })
-      .catch(() => {});
+    let active = true;
+    const loadSettings = () => {
+      getSiteSettings()
+        .then((res) => {
+          if (!active) return;
+          if (res && res.success && res.data) {
+            const d = res.data;
+            const rawTitle = (d.siteName || d.brandTitle || '').trim();
+            const normalizedTitle =
+              rawTitle === 'CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT'
+                ? 'Công đoàn Trường Đại học Thủ Dầu Một'
+                : (rawTitle || 'Công đoàn Trường Đại học Thủ Dầu Một');
+            const rawSub = (d.brandSub || '').trim() || 'Thu Dau Mot University Trade Union';
+            const rawTenure = (d.tenure || '').trim() || 'Nhiệm kỳ 2023 - 2028';
+            const combinedSub = rawSub.includes(rawTenure)
+              ? rawSub
+              : `${rawSub} · ${rawTenure}`;
+            setSettings({
+              brandTitle: normalizedTitle,
+              brandSub: combinedSub,
+              hotline: (d.hotline || '').trim() || '(0274) 3.815.184',
+              logoUnion: (d.logoUnion || '').trim() || '/images/logo_cong_doan.png',
+              logoUniversity: (d.logoUniversity || '').trim() || '/images/tdmu_mark.png'
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadSettings();
+    window.addEventListener('tdmu_settings_updated', loadSettings);
+    return () => {
+      active = false;
+      window.removeEventListener('tdmu_settings_updated', loadSettings);
+    };
   }, []);
 
   useEffect(() => {
@@ -124,21 +145,29 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
       <header className="top-brand-header tdmu-masthead">
         <div className="container d-flex justify-content-between align-items-center gap-3">
           <div className="d-flex align-items-center gap-3 min-w-0">
-            <Link to="/" className="brand-dual-logos text-decoration-none flex-shrink-0" aria-label="Trang chủ Công đoàn Trường Đại học Thủ Dầu Một">
+            <Link to="/" className="brand-dual-logos text-decoration-none flex-shrink-0" aria-label={`Trang chủ ${settings.brandTitle}`}>
               <img
-                src="/images/logo_cong_doan.png"
+                src={settings.logoUnion || '/images/logo_cong_doan.png'}
                 alt="Logo Công đoàn Việt Nam"
                 width="44"
                 height="44"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/images/logo_cong_doan.png';
+                }}
                 style={{ height: '44px', width: '44px', objectFit: 'contain' }}
               />
               <span className="brand-logo-divider d-none d-sm-inline-block" aria-hidden="true" />
               <img
-                src="/images/tdmu_mark.png"
+                src={settings.logoUniversity || '/images/tdmu_mark.png'}
                 alt="Biểu trưng Trường Đại học Thủ Dầu Một"
                 width="48"
                 height="40"
                 className="d-none d-sm-inline-block"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/images/tdmu_mark.png';
+                }}
                 style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
               />
             </Link>

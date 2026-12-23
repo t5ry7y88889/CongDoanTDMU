@@ -3,43 +3,80 @@ import { Link } from 'react-router-dom';
 import { getSiteSettings } from '../utils/siteSettingsCache';
 
 const SYSTEM_EXTERNAL_LINKS = [
-  { title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
-  { title: 'Đảng bộ TDMU', url: 'https://danguy.tdmu.edu.vn/' },
-  { title: 'Trung tâm Học liệu', url: 'https://btvhl.tdmu.edu.vn/' },
-  { title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn/' },
-  { title: 'LĐLĐ tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
-  { title: 'PM Quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
+  { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
+  { id: 2, title: 'Đảng bộ TDMU', url: 'https://danguy.tdmu.edu.vn/' },
+  { id: 3, title: 'Trung tâm Học liệu', url: 'https://lib.tdmu.edu.vn/' },
+  { id: 4, title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn/' },
+  { id: 5, title: 'LĐLĐ tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
+  { id: 6, title: 'PM Quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];
 
+const DEFAULT_FOOTER_SETTINGS = {
+  brandTitle: 'Công đoàn Trường Đại học Thủ Dầu Một',
+  brandSub: 'Thu Dau Mot University Trade Union',
+  tenure: 'Nhiệm kỳ 2023 - 2028',
+  address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh',
+  hotline: '(0274) 3.815.184',
+  email: 'congdoan@tdmu.edu.vn',
+  websiteUrl: 'congdoan.tdmu.edu.vn',
+  footerNote: 'Đồ án Cơ sở ngành, Viện Công nghệ số, ĐH Thủ Dầu Một · Nhóm thực hiện: Nguyễn Bình Dương, Trần Hồng Thanh, Phạm Anh Tuấn.'
+};
+
 const Footer = () => {
-  const [settings, setSettings] = useState({
-    brandTitle: 'Công đoàn Trường Đại học Thủ Dầu Một',
-    address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh',
-    hotline: '(0274) 3.815.184',
-    email: 'congdoan@tdmu.edu.vn',
-    websiteUrl: 'congdoan.tdmu.edu.vn'
-  });
+  const [settings, setSettings] = useState(DEFAULT_FOOTER_SETTINGS);
+  const [externalLinks, setExternalLinks] = useState([]);
 
   useEffect(() => {
-    getSiteSettings()
-      .then((res) => {
-        if (res.success && res.data) {
-          const rawTitle = (res.data.siteName || res.data.brandTitle || '').trim();
-          const normalizedTitle =
-            rawTitle && rawTitle === rawTitle.toUpperCase()
-              ? 'Công đoàn Trường Đại học Thủ Dầu Một'
-              : (rawTitle || 'Công đoàn Trường Đại học Thủ Dầu Một');
-          setSettings((prev) => ({
-            ...prev,
-            brandTitle: normalizedTitle,
-            address: res.data.address || prev.address,
-            hotline: res.data.hotline || prev.hotline,
-            email: res.data.email || prev.email
-          }));
-        }
-      })
-      .catch(() => {});
+    let active = true;
+
+    const loadSettings = () => {
+      getSiteSettings()
+        .then((res) => {
+          if (!active) return;
+          if (res && res.success && res.data) {
+            const d = res.data;
+            const rawTitle = (d.siteName || d.brandTitle || '').trim();
+            const normalizedTitle =
+              rawTitle === 'CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT'
+                ? 'Công đoàn Trường Đại học Thủ Dầu Một'
+                : (rawTitle || DEFAULT_FOOTER_SETTINGS.brandTitle);
+            setSettings({
+              brandTitle: normalizedTitle,
+              brandSub: (d.brandSub || '').trim() || DEFAULT_FOOTER_SETTINGS.brandSub,
+              tenure: (d.tenure || '').trim() || DEFAULT_FOOTER_SETTINGS.tenure,
+              address: (d.address || '').trim() || DEFAULT_FOOTER_SETTINGS.address,
+              hotline: (d.hotline || '').trim() || DEFAULT_FOOTER_SETTINGS.hotline,
+              email: (d.email || '').trim() || DEFAULT_FOOTER_SETTINGS.email,
+              websiteUrl: (d.websiteUrl || '').trim() || DEFAULT_FOOTER_SETTINGS.websiteUrl,
+              footerNote: (d.footerNote || '').trim() || DEFAULT_FOOTER_SETTINGS.footerNote
+            });
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/external-links')
+        .then((r) => r.json())
+        .then((res) => {
+          if (!active) return;
+          if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+            setExternalLinks(res.data);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadSettings();
+    window.addEventListener('tdmu_settings_updated', loadSettings);
+    return () => {
+      active = false;
+      window.removeEventListener('tdmu_settings_updated', loadSettings);
+    };
   }, []);
+
+  const linksToRender = externalLinks.length > 0 ? externalLinks : SYSTEM_EXTERNAL_LINKS;
+  const subLine = settings.brandSub.includes(settings.tenure)
+    ? settings.brandSub
+    : `${settings.brandSub} · ${settings.tenure}`;
 
   return (
     <footer className="portal-footer">
@@ -47,12 +84,12 @@ const Footer = () => {
         <div className="row gy-4 align-items-start">
           <div className="col-lg-6 text-start">
             <h2 className="footer-heading">{settings.brandTitle}</h2>
-            <div className="footer-mono-sub">Thu Dau Mot University Trade Union · Nhiệm kỳ 2023 - 2028</div>
+            <div className="footer-mono-sub">{subLine}</div>
             <p className="footer-address mb-2">
               {settings.address}
             </p>
             <p className="footer-note-muted mb-0">
-              Đồ án Cơ sở ngành, Viện Công nghệ số, ĐH Thủ Dầu Một · Nhóm thực hiện: Nguyễn Bình Dương, Trần Hồng Thanh, Phạm Anh Tuấn.
+              {settings.footerNote}
             </p>
           </div>
 
@@ -83,8 +120,8 @@ const Footer = () => {
         <div className="footer-links-strip" aria-label="Liên kết hệ thống">
           <span className="footer-links-label">Liên kết hệ thống</span>
           <ul className="footer-links-list">
-            {SYSTEM_EXTERNAL_LINKS.map((item) => (
-              <li key={item.url}>
+            {linksToRender.map((item) => (
+              <li key={item.id || item.url}>
                 <a
                   href={item.url}
                   target="_blank"

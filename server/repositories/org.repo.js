@@ -108,30 +108,154 @@ async function getOrgDataFromDb() {
   };
 }
 
+const DEFAULT_TENURE = '2023 - 2028';
+
+function normalizeBoardIds(raw) {
+  if (raw === undefined) return null;
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set();
+  const result = [];
+  for (const val of raw) {
+    const n = parseInt(val, 10);
+    if (Number.isInteger(n) && n > 0 && !seen.has(n)) {
+      seen.add(n);
+      result.push(n);
+    }
+  }
+  return result;
+}
+
+async function syncMemberBoardsInMssql(pool, memberId, boardIds, boardRole = null, primaryBoardId = null) {
+  if (!pool || !memberId || !Array.isArray(boardIds)) return;
+  const sql = require('mssql');
+
+  if (boardIds.length === 0) {
+    const delReq = pool.request();
+    delReq.input('memberId', sql.Int, memberId);
+    await delReq.query('DELETE FROM dbo.MEMBER_BOARDS WHERE MaNhanSu = @memberId');
+    return;
+  }
+
+  const delReq = pool.request();
+  delReq.input('memberId', sql.Int, memberId);
+  const placeholders = boardIds.map((bId, i) => {
+    delReq.input(`b${i}`, sql.Int, bId);
+    return `@b${i}`;
+  });
+  await delReq.query(`
+    DELETE FROM dbo.MEMBER_BOARDS
+    WHERE MaNhanSu = @memberId AND MaToChuc NOT IN (${placeholders.join(', ')})
+  `);
+
+  for (let idx = 0; idx < boardIds.length; idx += 1) {
+    const boardId = boardIds[idx];
+    const isPrimary = (primaryBoardId ? boardId === primaryBoardId : idx === 0) ? 1 : 0;
+    const thuTu = idx + 1;
+    const insReq = pool.request();
+    insReq.input('memberId', sql.Int, memberId);
+    insReq.input('boardId', sql.Int, boardId);
+    insReq.input('boardRole', sql.NVarChar(120), boardRole || null);
+    insReq.input('tenure', sql.NVarChar(50), DEFAULT_TENURE);
+    insReq.input('thuTu', sql.Int, thuTu);
+    insReq.input('isPrimary', sql.Bit, isPrimary);
+    await insReq.query(`
+      IF NOT EXISTS (
+        SELECT 1 FROM dbo.MEMBER_BOARDS
+        WHERE MaNhanSu = @memberId AND MaToChuc = @boardId AND NhiemKy = @tenure
+      )
+      BEGIN
+        INSERT INTO dbo.MEMBER_BOARDS (MaNhanSu, MaToChuc, ChucVuTrongBan, NhiemKy, ThuTu, IsPrimary)
+        VALUES (@memberId, @boardId, @boardRole, @tenure, @thuTu, @isPrimary);
+      END
+      ELSE
+      BEGIN
+        UPDATE dbo.MEMBER_BOARDS
+        SET ChucVuTrongBan = COALESCE(@boardRole, ChucVuTrongBan),
+            ThuTu = @thuTu,
+            IsPrimary = @isPrimary
+        WHERE MaNhanSu = @memberId AND MaToChuc = @boardId AND NhiemKy = @tenure;
+      END
+    `);
+  }
+}
+
+function normalizeLoaiTo(raw, fallback = null) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const val = String(raw).trim();
+  if (val === 'CĐBP' || val.toUpperCase() === 'CDBP') return 'CĐBP';
+  if (val.toUpperCase() === 'TCD') return 'TCD';
+  return fallback || 'TCD';
+}
+
+function normalizeBanChapHanh(raw) {
+  if (raw === undefined) return { provided: false, sqlValue: null, parsedValue: null };
+  if (raw === null) return { provided: true, sqlValue: null, parsedValue: null };
+  if (Array.isArray(raw)) {
+    if (raw.length === 0) return { provided: true, sqlValue: null, parsedValue: null };
+    return { provided: true, sqlValue: JSON.stringify(raw), parsedValue: raw };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return { provided: true, sqlValue: null, parsedValue: null };
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.length === 0) {
+        return { provided: true, sqlValue: null, parsedValue: null };
+      }
+      return { provided: true, sqlValue: JSON.stringify(parsed), parsedValue: parsed };
+    } catch {
+      return { provided: true, sqlValue: trimmed, parsedValue: null };
+    }
+  }
+  return { provided: true, sqlValue: null, parsedValue: null };
+}
+
 async function insertCadreToDb(data) {
+  const boardIds = normalizeBoardIds(data.board_ids);
+  const hasExplicitBoardId = data.board_id !== undefined && data.board_id !== null && data.board_id !== '';
+  const effectiveBoardId = hasExplicitBoardId
+    ? (parseInt(data.board_id, 10) || 1)
+    : ((boardIds && boardIds.length > 0) ? boardIds[0] : 1);
+  const avatar = data.photo || data.AvatarUrl || data.HinhAnh || null;
+  const duties = data.duties || data.NhiemVuPhanCong || null;
+  const roleLabel = data.role || data.chuc_vu || 'Ủy viên';
+
   if (isMssqlConnected() && getMssqlPool()) {
     try {
       const sql = require('mssql');
-      const req = getMssqlPool().request();
+      const pool = getMssqlPool();
+      const req = pool.request();
       const code = data.code || ('CB_' + Date.now().toString().slice(-4));
       req.input('code', sql.VarChar, code);
       req.input('name', sql.NVarChar, data.name || data.ho_ten || 'Cán bộ mới');
       req.input('email', sql.VarChar, data.email || '');
       req.input('phone', sql.VarChar, data.phone || data.so_dien_thoai || '');
       req.input('degree', sql.NVarChar, data.degree || data.hoc_vi || 'Cử nhân');
-      req.input('role', sql.NVarChar, data.role || data.chuc_vu || 'Ủy viên');
+      req.input('role', sql.NVarChar, roleLabel);
       req.input('unit', sql.NVarChar, data.unit || data.don_vi || 'Công đoàn TDMU');
-      req.input('unitId', sql.Int, parseInt(data.unit_id) || 1);
-      req.input('boardId', sql.Int, parseInt(data.board_id) || 1);
+      req.input('unitId', sql.Int, parseInt(data.unit_id, 10) || 1);
+      req.input('boardId', sql.Int, effectiveBoardId);
+      req.input('avatar', sql.NVarChar(500), avatar);
+      req.input('duties', sql.NVarChar(1000), duties);
 
       const query = `
-        INSERT INTO dbo.MEMBERS (MaCanBo, HoVaTen, Email, SoDienThoai, HocHamHocVi, ChucVuCongDoan, ChucVuChuyenMon, MaToCongDoan, MaToChuc, TrangThai, NgayTao)
+        INSERT INTO dbo.MEMBERS (MaCanBo, HoVaTen, Email, SoDienThoai, HocHamHocVi, ChucVuCongDoan, ChucVuChuyenMon, MaToCongDoan, MaToChuc, AvatarUrl, NhiemVuPhanCong, TrangThai, NgayTao)
         OUTPUT INSERTED.MaNhanSu AS id
-        VALUES (@code, @name, @email, @phone, @degree, @role, @unit, @unitId, @boardId, 1, SYSDATETIME())
+        VALUES (@code, @name, @email, @phone, @degree, @role, @unit, @unitId, @boardId, @avatar, @duties, 1, SYSDATETIME())
       `;
       const res = await req.query(query);
-      data.id = res.recordset[0].id;
+      const newId = res.recordset[0].id;
+      if (boardIds !== null) {
+        await syncMemberBoardsInMssql(pool, newId, boardIds, roleLabel, effectiveBoardId);
+      } else if (effectiveBoardId) {
+        await syncMemberBoardsInMssql(pool, newId, [effectiveBoardId], roleLabel, effectiveBoardId);
+      }
+      data.id = newId;
       data.code = code;
+      data.board_id = effectiveBoardId;
+      if (avatar) data.photo = avatar;
+      if (duties) data.duties = duties;
+      if (boardIds !== null) data.board_ids = boardIds;
       return data;
     } catch (err) {
       console.error("MSSQL Insert Cadre Error:", err.message);
@@ -141,28 +265,48 @@ async function insertCadreToDb(data) {
   db.members = db.members || [];
   data.id = data.id || (db.members.length ? Math.max(...db.members.map(m => m.id || 0)) + 1 : 1);
   data.code = data.code || ('CB_' + String(data.id).padStart(3, '0'));
+  data.board_id = effectiveBoardId;
+  if (avatar) {
+    data.photo = avatar;
+    data.AvatarUrl = avatar;
+  }
+  if (duties) {
+    data.duties = duties;
+    data.NhiemVuPhanCong = duties;
+  }
+  if (boardIds !== null) data.board_ids = boardIds;
   db.members.push(data);
   saveDB(db);
   return data;
 }
 
 async function updateCadreInDb(id, data) {
-  const numericId = parseInt(id);
+  const numericId = parseInt(id, 10);
+  const boardIds = normalizeBoardIds(data.board_ids);
+  const hasExplicitBoardId = data.board_id !== undefined && data.board_id !== null && data.board_id !== '';
+  const effectiveBoardId = hasExplicitBoardId
+    ? (parseInt(data.board_id, 10) || null)
+    : ((boardIds && boardIds.length > 0) ? boardIds[0] : null);
+  const avatar = data.photo || data.AvatarUrl || data.HinhAnh || null;
+  const duties = data.duties || data.NhiemVuPhanCong || null;
+  const roleLabel = data.role || data.chuc_vu || null;
+
   if (isMssqlConnected() && getMssqlPool()) {
     try {
       const sql = require('mssql');
-      const req = getMssqlPool().request();
+      const pool = getMssqlPool();
+      const req = pool.request();
       req.input('id', sql.Int, numericId);
       req.input('name', sql.NVarChar, data.name || data.ho_ten || null);
       req.input('email', sql.VarChar, data.email || null);
       req.input('phone', sql.VarChar, data.phone || data.so_dien_thoai || null);
       req.input('degree', sql.NVarChar, data.degree || data.hoc_vi || null);
-      req.input('role', sql.NVarChar, data.role || data.chuc_vu || null);
+      req.input('role', sql.NVarChar, roleLabel);
       req.input('unit', sql.NVarChar, data.unit || data.don_vi || null);
-      req.input('unitId', sql.Int, data.unit_id ? parseInt(data.unit_id) : null);
-      req.input('boardId', sql.Int, data.board_id ? parseInt(data.board_id) : null);
-      req.input('avatar', sql.NVarChar(500), data.photo || data.AvatarUrl || data.HinhAnh || null);
-      req.input('duties', sql.NVarChar(1000), data.duties || data.NhiemVuPhanCong || null);
+      req.input('unitId', sql.Int, data.unit_id ? parseInt(data.unit_id, 10) : null);
+      req.input('boardId', sql.Int, effectiveBoardId);
+      req.input('avatar', sql.NVarChar(500), avatar);
+      req.input('duties', sql.NVarChar(1000), duties);
 
       await req.query(`
         UPDATE dbo.MEMBERS
@@ -178,19 +322,30 @@ async function updateCadreInDb(id, data) {
             NhiemVuPhanCong = COALESCE(@duties, NhiemVuPhanCong)
         WHERE MaNhanSu = @id
       `);
+
+      if (boardIds !== null) {
+        await syncMemberBoardsInMssql(pool, numericId, boardIds, roleLabel, effectiveBoardId);
+      }
     } catch (err) {
       console.error("MSSQL Update Cadre Error:", err.message);
     }
   }
   const db = loadDB();
   db.members = db.members || [];
+  const patch = {
+    ...data,
+    ...(effectiveBoardId ? { board_id: effectiveBoardId } : {}),
+    ...(avatar ? { photo: avatar, AvatarUrl: avatar } : {}),
+    ...(duties ? { duties, NhiemVuPhanCong: duties } : {}),
+    ...(boardIds !== null ? { board_ids: boardIds } : {})
+  };
   const idx = db.members.findIndex(m => m.id == numericId || m.MaNhanSu == numericId);
   if (idx !== -1) {
-    db.members[idx] = { ...db.members[idx], ...data, id: numericId };
+    db.members[idx] = { ...db.members[idx], ...patch, id: numericId };
     saveDB(db);
     return db.members[idx];
   }
-  return { id: numericId, ...data };
+  return { id: numericId, ...patch };
 }
 
 async function insertUnionBranchToDb(data) {
@@ -200,6 +355,11 @@ async function insertUnionBranchToDb(data) {
   const email = (data.email || data.EmailLienHe || '').trim();
   const phone = (data.phone || data.SoDienThoai || '').trim();
   const office = (data.office || data.DiaChiVanPhong || '').trim();
+  const loaiTo = normalizeLoaiTo(data.LoaiTo || data.loaiTo || data.type, 'TCD');
+  const khoiTrucThuoc = String(data.KhoiTrucThuoc ?? data.khoiTrucThuoc ?? '').trim() || null;
+  const donViThanhPhan = String(data.DonViThanhPhan ?? data.units ?? data.donViThanhPhan ?? '').trim() || null;
+  const toPho = String(data.ToPho ?? data.deputy ?? data.toPho ?? '').trim() || null;
+  const bch = normalizeBanChapHanh(data.BanChapHanhBoPhan !== undefined ? data.BanChapHanhBoPhan : data.banChapHanhBoPhan);
 
   let insertedId = null;
   if (isMssqlConnected() && getMssqlPool()) {
@@ -212,11 +372,22 @@ async function insertUnionBranchToDb(data) {
       req.input('email', sql.VarChar(100), email || null);
       req.input('phone', sql.VarChar(20), phone || null);
       req.input('office', sql.NVarChar(150), office || null);
+      req.input('loaiTo', sql.NVarChar(20), loaiTo);
+      req.input('khoiTrucThuoc', sql.NVarChar(200), khoiTrucThuoc);
+      req.input('donViThanhPhan', sql.NVarChar(500), donViThanhPhan);
+      req.input('toPho', sql.NVarChar(200), toPho);
+      req.input('banChapHanhBoPhan', sql.NVarChar(sql.MAX), bch.sqlValue);
 
       const res = await req.query(`
-        INSERT INTO dbo.UNION_BRANCHES (MaDinhDanh, TenToCongDoan, ToTruong, EmailLienHe, SoDienThoai, DiaChiVanPhong, TrangThai, NgayTao)
+        INSERT INTO dbo.UNION_BRANCHES (
+          MaDinhDanh, TenToCongDoan, ToTruong, EmailLienHe, SoDienThoai, DiaChiVanPhong,
+          LoaiTo, KhoiTrucThuoc, DonViThanhPhan, ToPho, BanChapHanhBoPhan, TrangThai, NgayTao
+        )
         OUTPUT INSERTED.MaToCongDoan
-        VALUES (@code, @name, @leader, @email, @phone, @office, 1, SYSDATETIME())
+        VALUES (
+          @code, @name, @leader, @email, @phone, @office,
+          @loaiTo, @khoiTrucThuoc, @donViThanhPhan, @toPho, @banChapHanhBoPhan, 1, SYSDATETIME()
+        )
       `);
       if (res.recordset && res.recordset.length > 0) {
         insertedId = res.recordset[0].MaToCongDoan;
@@ -246,6 +417,13 @@ async function insertUnionBranchToDb(data) {
     SoDienThoai: phone,
     office,
     DiaChiVanPhong: office,
+    LoaiTo: loaiTo,
+    KhoiTrucThuoc: khoiTrucThuoc,
+    DonViThanhPhan: donViThanhPhan,
+    units: donViThanhPhan,
+    ToPho: toPho,
+    deputy: toPho,
+    BanChapHanhBoPhan: bch.parsedValue,
     TrangThai: true
   };
   db.union_branches.push(newItem);
@@ -445,7 +623,17 @@ async function deleteCadreFromDb(id) {
 }
 
 async function updateUnionBranchInDb(id, data) {
-  const numericId = parseInt(id);
+  const numericId = parseInt(id, 10);
+  const loaiTo = normalizeLoaiTo(data.LoaiTo !== undefined ? data.LoaiTo : (data.loaiTo !== undefined ? data.loaiTo : data.type), null);
+  const hasKhoi = data.KhoiTrucThuoc !== undefined || data.khoiTrucThuoc !== undefined;
+  const khoiTrucThuoc = hasKhoi ? (String(data.KhoiTrucThuoc ?? data.khoiTrucThuoc ?? '').trim() || null) : null;
+  const hasDonVi = data.DonViThanhPhan !== undefined || data.units !== undefined || data.donViThanhPhan !== undefined;
+  const donViThanhPhan = hasDonVi ? (String(data.DonViThanhPhan ?? data.units ?? data.donViThanhPhan ?? '').trim() || null) : null;
+  const hasToPho = data.ToPho !== undefined || data.deputy !== undefined || data.toPho !== undefined;
+  const toPho = hasToPho ? (String(data.ToPho ?? data.deputy ?? data.toPho ?? '').trim() || null) : null;
+  const bchRaw = data.BanChapHanhBoPhan !== undefined ? data.BanChapHanhBoPhan : data.banChapHanhBoPhan;
+  const bch = normalizeBanChapHanh(bchRaw);
+
   if (isMssqlConnected() && getMssqlPool()) {
     try {
       const sql = require('mssql');
@@ -455,9 +643,15 @@ async function updateUnionBranchInDb(id, data) {
       req.input('leader', sql.NVarChar, data.leader || data.ToTruong || null);
       req.input('email', sql.VarChar, data.email || data.EmailLienHe || null);
       req.input('phone', sql.VarChar, data.phone || data.SoDienThoai || null);
-      req.input('loaiTo', sql.NVarChar(20), data.LoaiTo || null);
-      req.input('donVi', sql.NVarChar(500), data.units || data.DonViThanhPhan || null);
-      req.input('toPho', sql.NVarChar(200), data.ToPho !== undefined ? (data.ToPho || null) : null);
+      req.input('loaiTo', sql.NVarChar(20), loaiTo);
+      req.input('hasKhoi', sql.Bit, hasKhoi ? 1 : 0);
+      req.input('khoiTrucThuoc', sql.NVarChar(200), khoiTrucThuoc);
+      req.input('hasDonVi', sql.Bit, hasDonVi ? 1 : 0);
+      req.input('donVi', sql.NVarChar(500), donViThanhPhan);
+      req.input('hasToPho', sql.Bit, hasToPho ? 1 : 0);
+      req.input('toPho', sql.NVarChar(200), toPho);
+      req.input('hasBch', sql.Bit, bch.provided ? 1 : 0);
+      req.input('banChapHanhBoPhan', sql.NVarChar(sql.MAX), bch.sqlValue);
 
       await req.query(`
         UPDATE dbo.UNION_BRANCHES
@@ -466,23 +660,41 @@ async function updateUnionBranchInDb(id, data) {
             EmailLienHe = COALESCE(@email, EmailLienHe),
             SoDienThoai = COALESCE(@phone, SoDienThoai),
             LoaiTo = COALESCE(@loaiTo, LoaiTo),
-            DonViThanhPhan = COALESCE(@donVi, DonViThanhPhan),
-            ToPho = COALESCE(@toPho, ToPho)
+            KhoiTrucThuoc = CASE WHEN @hasKhoi = 1 THEN @khoiTrucThuoc ELSE KhoiTrucThuoc END,
+            DonViThanhPhan = CASE WHEN @hasDonVi = 1 THEN @donVi ELSE DonViThanhPhan END,
+            ToPho = CASE WHEN @hasToPho = 1 THEN @toPho ELSE ToPho END,
+            BanChapHanhBoPhan = CASE WHEN @hasBch = 1 THEN @banChapHanhBoPhan ELSE BanChapHanhBoPhan END
         WHERE MaToCongDoan = @id
       `);
     } catch (err) {
       console.error("MSSQL Update Union Branch Error:", err.message);
     }
   }
+
+  const patch = {
+    ...data,
+    ...(loaiTo ? { LoaiTo: loaiTo } : {}),
+    ...(hasKhoi ? { KhoiTrucThuoc: khoiTrucThuoc } : {}),
+    ...(hasDonVi ? { DonViThanhPhan: donViThanhPhan, units: donViThanhPhan } : {}),
+    ...(hasToPho ? { ToPho: toPho, deputy: toPho } : {}),
+    ...(bch.provided ? { BanChapHanhBoPhan: bch.parsedValue } : {})
+  };
+
   const db = loadDB();
   db.union_branches = db.union_branches || [];
   const idx = db.union_branches.findIndex(u => u.id == numericId || u.MaToCongDoan == numericId);
   if (idx !== -1) {
-    db.union_branches[idx] = { ...db.union_branches[idx], ...data, id: numericId };
+    db.union_branches[idx] = { ...db.union_branches[idx], ...patch, id: numericId };
+    if (db.to_cong_doan) {
+      const legacyIdx = db.to_cong_doan.findIndex(u => u.id == numericId || u.MaToCongDoan == numericId);
+      if (legacyIdx !== -1) {
+        db.to_cong_doan[legacyIdx] = { ...db.to_cong_doan[legacyIdx], ...patch, id: numericId };
+      }
+    }
     saveDB(db);
     return db.union_branches[idx];
   }
-  return { id: numericId, ...data };
+  return { id: numericId, ...patch };
 }
 
 // =========================================================================

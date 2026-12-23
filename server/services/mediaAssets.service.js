@@ -6,8 +6,12 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const sql = require('mssql');
 const { getMssqlPool } = require('../mssql_db');
+
+const UPLOADS_ROOT = path.resolve(__dirname, '../../public/uploads');
 
 function computeSha256(buffer) {
   if (!buffer) return null;
@@ -147,21 +151,127 @@ async function saveMediaAssetAiCaption({
   }
 }
 
-async function listMediaAssets(limit = 60) {
+async function listMediaAssets(limit = 60, search = '') {
   const pool = getMssqlPool ? getMssqlPool() : null;
   if (!pool || !pool.connected) return [];
 
   const safeLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 60));
-  const res = await pool.request()
-    .input('limit', sql.Int, safeLimit)
+  const trimmedSearch = typeof search === 'string' ? search.trim() : '';
+  const req = pool.request().input('limit', sql.Int, safeLimit);
+
+  let whereSql = '';
+  if (trimmedSearch) {
+    req.input('q', sql.NVarChar(500), `%${trimmedSearch}%`);
+    whereSql = 'WHERE FileName LIKE @q OR AiCaption LIKE @q OR AltText LIKE @q OR ObjectKey LIKE @q';
+  }
+
+  const res = await req.query(`
+    SELECT TOP (@limit)
+      AssetId, StorageProvider, FileName, ObjectKey, ThumbKey,
+      MimeType, SizeBytes, Sha256Hash, AltText, AiCaption, UploadedBy, CreatedAt
+    FROM dbo.MEDIA_ASSETS
+    ${whereSql}
+    ORDER BY CreatedAt DESC, AssetId DESC
+  `);
+  return res.recordset || [];
+}
+
+function safeUnlinkLocalUpload(objectKey) {
+  if (!objectKey || typeof objectKey !== 'string') return false;
+  const normalized = objectKey.replace(/\\/g, '/').trim();
+  let rel = null;
+  if (normalized.startsWith('/uploads/')) {
+    rel = normalized.slice('/uploads/'.length);
+  } else if (normalized.startsWith('uploads/')) {
+    rel = normalized.slice('uploads/'.length);
+  } else {
+    return false;
+  }
+  if (!rel || rel.includes('\0')) return false;
+
+  const resolvedPath = path.resolve(UPLOADS_ROOT, rel);
+  const uploadsPrefix = UPLOADS_ROOT.endsWith(path.sep) ? UPLOADS_ROOT : UPLOADS_ROOT + path.sep;
+  if (!resolvedPath.startsWith(uploadsPrefix)) {
+    return false;
+  }
+
+  try {
+    if (fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()) {
+      fs.unlinkSync(resolvedPath);
+      return true;
+    }
+  } catch (err) {
+    console.warn('[MediaAssets] Không thể xóa tệp cục bộ:', err.message);
+  }
+  return false;
+}
+
+async function deleteMediaAsset(assetId) {
+  const numericId = parseInt(assetId, 10);
+  if (!numericId || Number.isNaN(numericId)) {
+    return { deleted: false, reason: 'not_found' };
+  }
+
+  const pool = getMssqlPool ? getMssqlPool() : null;
+  if (!pool || !pool.connected) {
+    return { deleted: false, reason: 'not_found' };
+  }
+
+  const fetchRes = await pool.request()
+    .input('id', sql.Int, numericId)
     .query(`
-      SELECT TOP (@limit)
+      SELECT TOP 1
         AssetId, StorageProvider, FileName, ObjectKey, ThumbKey,
         MimeType, SizeBytes, Sha256Hash, AltText, AiCaption, UploadedBy, CreatedAt
       FROM dbo.MEDIA_ASSETS
-      ORDER BY CreatedAt DESC, AssetId DESC
+      WHERE AssetId = @id
     `);
-  return res.recordset || [];
+
+  const asset = fetchRes.recordset?.[0];
+  if (!asset) {
+    return { deleted: false, reason: 'not_found' };
+  }
+
+  const objectKey = String(asset.ObjectKey || '').trim();
+  if (objectKey) {
+    const usageRes = await pool.request()
+      .input('objectKey', sql.NVarChar(500), objectKey)
+      .query(`
+        SELECT
+          CASE WHEN EXISTS (
+            SELECT 1 FROM dbo.ARTICLES
+            WHERE DeletedAt IS NULL
+              AND (CHARINDEX(@objectKey, COALESCE(HinhAnhDaiDien, '')) > 0 OR CHARINDEX(@objectKey, COALESCE(NoiDung, N'')) > 0)
+          ) THEN 1 ELSE 0 END AS inArticles,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM dbo.MEMBERS
+            WHERE CHARINDEX(@objectKey, COALESCE(AvatarUrl, N'')) > 0
+          ) THEN 1 ELSE 0 END AS inMembers,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM dbo.BANNERS
+            WHERE CHARINDEX(@objectKey, COALESCE(HinhAnhUrl, N'')) > 0
+          ) THEN 1 ELSE 0 END AS inBanners,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM dbo.SITE_SETTINGS
+            WHERE CHARINDEX(@objectKey, COALESCE(SettingValue, N'')) > 0
+          ) THEN 1 ELSE 0 END AS inSettings
+      `);
+    const u = usageRes.recordset?.[0] || {};
+    if (u.inArticles || u.inMembers || u.inBanners || u.inSettings) {
+      return {
+        deleted: false,
+        inUse: true,
+        message: 'Ảnh đang được sử dụng trên cổng thông tin, không thể xóa.'
+      };
+    }
+  }
+
+  await pool.request()
+    .input('id', sql.Int, numericId)
+    .query('DELETE FROM dbo.MEDIA_ASSETS WHERE AssetId = @id');
+
+  safeUnlinkLocalUpload(objectKey);
+  return { deleted: true, asset };
 }
 
 module.exports = {
@@ -169,5 +279,6 @@ module.exports = {
   getMediaAssetByHash,
   registerMediaAsset,
   saveMediaAssetAiCaption,
-  listMediaAssets
+  listMediaAssets,
+  deleteMediaAsset
 };

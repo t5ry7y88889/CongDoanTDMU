@@ -15,8 +15,9 @@ export function getSiteSettings() {
     .then((r) => r.json())
     .then((res) => {
       if (res && res.success && res.data) {
-        cachedData = res.data;
+        cachedData = { success: true, data: res.data };
         cachedAt = Date.now();
+        return cachedData;
       }
       return res;
     })
@@ -28,5 +29,9 @@ export function getSiteSettings() {
 
 export function invalidateSiteSettingsCache() {
   cachedData = null;
+  cachedPromise = null;
   cachedAt = 0;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('tdmu_settings_updated'));
+  }
 }

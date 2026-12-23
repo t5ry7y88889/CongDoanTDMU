@@ -21,6 +21,7 @@ router.post('/export/pdf', requireStaff, docExportCtrl.exportArticleToPdf);
 router.get('/:id', optionalAuth, baiVietController.getArticleById);
 router.post('/', requireStaff, baiVietController.createArticle);
 router.put('/:id', requireStaff, baiVietController.updateArticle);
+router.post('/:id/restore', requireRole('admin', 'editor'), baiVietController.restoreArticle);
 router.delete('/:id', requireRole('admin', 'editor'), baiVietController.deleteArticle);
 
 // Thẩm định & Phê duyệt bài viết (Admin / Editor / Moderator)

@@ -11,6 +11,8 @@ const {
   insertArticleToDb,
   updateArticleInDb,
   deleteArticleFromDb,
+  restoreArticleInDb,
+  purgeArticleFromDb,
   incrementArticleReactionInDb
 } = require('../mssql_db');
 
@@ -19,7 +21,7 @@ const RESTRICTED_AUTHOR_ROLES = new Set(['contributor', 'branch_leader']);
 const ARTICLE_UPDATE_ALLOWLIST = [
   'title', 'summary', 'sapo', 'content', 'noi_dung', 'image', 'featuredImage',
   'categoryId', 'category', 'status', 'scheduledAt', 'noi_dung_fb', 'noi_dung_zalo',
-  'reviewNotes', 'packageData', 'photos', 'author'
+  'reviewNotes', 'packageData', 'photos', 'author', 'isPinned'
 ];
 
 function isStaffRequest(req) {
@@ -44,12 +46,24 @@ async function getAllArticles(req, res) {
     });
 
     if (!parsedLimit) {
-      list.sort((a, b) => {
-        const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
-        const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
-        if (timeB !== timeA) return timeB - timeA;
-        return (parseInt(b.id) || 0) - (parseInt(a.id) || 0);
-      });
+      if (effectiveStatus === 'trash') {
+        list.sort((a, b) => {
+          const delA = new Date(a.deletedAt || a.DeletedAt || 0).getTime();
+          const delB = new Date(b.deletedAt || b.DeletedAt || 0).getTime();
+          if (delB !== delA) return delB - delA;
+          return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
+        });
+      } else {
+        list.sort((a, b) => {
+          const pinA = a.isPinned ? 1 : 0;
+          const pinB = b.isPinned ? 1 : 0;
+          if (pinB !== pinA) return pinB - pinA;
+          const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
+          const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
+          if (timeB !== timeA) return timeB - timeA;
+          return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
+        });
+      }
     }
 
     const enriched = list.map((item) => {
@@ -185,6 +199,11 @@ async function updateArticle(req, res) {
       }
     }
 
+    if (Object.prototype.hasOwnProperty.call(filteredData, 'isPinned')) {
+      const rawPin = filteredData.isPinned;
+      filteredData.isPinned = rawPin === true || rawPin === 1 || rawPin === '1' || rawPin === 'true';
+    }
+
     const userRole = String(req.user?.role || '').toLowerCase();
     if (RESTRICTED_AUTHOR_ROLES.has(userRole) && ['published', 'approved'].includes(filteredData.status)) {
       return res.status(403).json({
@@ -239,10 +258,42 @@ async function reviewArticle(req, res) {
 }
 
 /**
- * Xóa một bài viết
+ * Khôi phục bài viết từ thùng rác
+ */
+async function restoreArticle(req, res) {
+  try {
+    const targetStatus = req.body?.status || 'draft';
+    const ok = await restoreArticleInDb(req.params.id, targetStatus);
+    if (!ok) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết trong thùng rác để khôi phục' });
+    }
+    res.json({ success: true, message: 'Đã khôi phục bài viết thành công', status: targetStatus });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+/**
+ * Xóa mềm bài viết (chuyển vào thùng rác) hoặc xóa vĩnh viễn (?permanent=1, chỉ Admin)
  */
 async function deleteArticle(req, res) {
   try {
+    const isPermanent = req.query.permanent === '1' || req.query.permanent === 'true';
+    if (isPermanent) {
+      const userRole = String(req.user?.role || '').toLowerCase();
+      if (userRole !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          error: 'Chỉ Quản trị viên (Admin) mới có quyền xóa vĩnh viễn bài viết.'
+        });
+      }
+      const purged = await purgeArticleFromDb(req.params.id);
+      if (!purged) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết trong thùng rác để xóa vĩnh viễn' });
+      }
+      return res.json({ success: true, purged: true, message: 'Đã xóa vĩnh viễn bài viết thành công' });
+    }
+
     const ok = await deleteArticleFromDb(req.params.id);
     if (!ok) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết để xóa' });
     res.json({ success: true, message: 'Đã xóa bài viết thành công' });
@@ -281,6 +332,7 @@ module.exports = {
   getArticleById,
   createArticle,
   updateArticle,
+  restoreArticle,
   deleteArticle,
   reactArticle,
   reviewArticle

@@ -395,7 +395,7 @@ test('Feedback CRUD & Admin Dashboard RBAC (after homThuGopY split)', async (t) 
   assert.equal(deadDossiers.status, 404);
 });
 
-test('mssql_db barrel export contract (78 required exports intact)', () => {
+test('mssql_db barrel export contract (80 required exports intact)', () => {
   const dbBarrel = require('../mssql_db');
   const expected = [
     'createUserInDb', 'deleteArticleFromDb', 'deleteBannerFromDb', 'deleteBoardFromDb',
@@ -413,6 +413,7 @@ test('mssql_db barrel export contract (78 required exports intact)', () => {
     'insertCadreToDb', 'insertCategoryToDb', 'insertCommentToDb', 'insertDocumentToDb',
     'insertExternalLinkToDb', 'insertFeedbackToDb', 'insertNavigationMenuToDb', 'insertQuickNoticeToDb',
     'insertTemplateToDb', 'insertUnionBranchToDb', 'insertWelfarePostToDb', 'isMssqlConnected',
+    'purgeArticleFromDb', 'restoreArticleInDb',
     'sqlConfig', 'updateArticleInDb', 'updateBannerInDb', 'updateBoardInDb',
     'updateCadreInDb', 'updateCategoryInDb', 'updateDocumentInDb', 'updateExternalLinkInDb',
     'updateFeedbackInDb', 'updateNavigationMenuInDb', 'updateQuickNoticeInDb', 'updateSiteSettingsInDb',

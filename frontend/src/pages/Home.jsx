@@ -2,6 +2,13 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PortalSmartSearch from '../components/PortalSmartSearch';
 import { formatViDate } from '../utils/formatDate';
+import { getSiteSettings } from '../utils/siteSettingsCache';
+
+function resolveBannerImage(banner) {
+  const raw = banner?.image || banner?.HinhAnhUrl || '';
+  if (!raw) return '/uploads/thumbs/art_3_cover.jpg';
+  return raw.startsWith('http') || raw.startsWith('/') ? raw : '/' + raw;
+}
 
 function resolveArticleImage(art) {
   const raw = art?.thumbImage || art?.image;
@@ -22,51 +29,92 @@ const Home = () => {
   const [templates, setTemplates] = useState([]);
   const [welfareList, setWelfareList] = useState([]);
   const [quickNotices, setQuickNotices] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const [siteSettings, setSiteSettings] = useState({
+    showHomeBanner: 'true',
+    tenure: '2023 - 2028'
+  });
   const [orgCounts, setOrgCounts] = useState({ cadres: 15, units: 16 });
   const [loading, setLoading] = useState(true);
   const [stageIndex, setStageIndex] = useState(0);
 
   useEffect(() => {
+    let active = true;
+
+    const loadDynamicConfig = () => {
+      getSiteSettings()
+        .then((res) => {
+          if (!active) return;
+          if (res && res.success && res.data) {
+            setSiteSettings((prev) => ({
+              ...prev,
+              showHomeBanner: res.data.showHomeBanner !== undefined ? String(res.data.showHomeBanner) : prev.showHomeBanner,
+              tenure: (res.data.tenure || '').trim() || prev.tenure
+            }));
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/banners')
+        .then((r) => r.json())
+        .then((res) => {
+          if (!active) return;
+          if (res && res.success && Array.isArray(res.data)) {
+            const activeList = res.data
+              .filter((b) => b.isActive !== false && b.IsActive !== false && b.IsActive !== 0)
+              .sort((a, b) => (Number(a.orderIndex || a.ThuTu || 0) - Number(b.orderIndex || b.ThuTu || 0)));
+            setBanners(activeList);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadDynamicConfig();
+    window.addEventListener('tdmu_settings_updated', loadDynamicConfig);
+
     fetch('/api/articles?status=published&summaryOnly=1')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setArticles(data.data);
+        if (active && data && Array.isArray(data.data)) setArticles(data.data);
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     fetch('/api/documents')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setDocuments(data.data);
+        if (active && data && Array.isArray(data.data)) setDocuments(data.data);
       })
       .catch(() => {});
 
     fetch('/api/templates')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setTemplates(data.data);
+        if (active && data && Array.isArray(data.data)) setTemplates(data.data);
       })
       .catch(() => {});
 
     fetch('/api/welfare')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setWelfareList(data.data);
+        if (active && data && Array.isArray(data.data)) setWelfareList(data.data);
       })
       .catch(() => {});
 
     fetch('/api/quick-notices')
       .then((r) => r.json())
       .then((data) => {
-        if (data && Array.isArray(data.data)) setQuickNotices(data.data);
+        if (active && data && Array.isArray(data.data)) setQuickNotices(data.data);
       })
       .catch(() => {});
 
     fetch('/api/org-full-tree')
       .then((r) => r.json())
       .then((res) => {
-        if (res?.success && res.data) {
+        if (active && res?.success && res.data) {
           const units = Array.isArray(res.data.units) ? res.data.units.length : 16;
           const cadres = Array.isArray(res.data.cadres) ? res.data.cadres.length : 15;
           if (units > 0 || cadres > 0) {
@@ -75,12 +123,19 @@ const Home = () => {
         }
       })
       .catch(() => {});
+
+    return () => {
+      active = false;
+      window.removeEventListener('tdmu_settings_updated', loadDynamicConfig);
+    };
   }, []);
 
-  // Curate editorial lead stories: real university event photography first, poster graphics last
+  // Curate editorial lead stories: pinned articles first, then real event photography ahead of poster graphics
   const leadSlides = useMemo(() => {
     if (!articles.length) return [];
     const sorted = [...articles].sort((a, b) => {
+      const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+      if (pinDiff !== 0) return pinDiff;
       const aPoster = isAllCapsPoster(a.title) ? 1 : 0;
       const bPoster = isAllCapsPoster(b.title) ? 1 : 0;
       if (aPoster !== bPoster) return aPoster - bPoster;
@@ -93,11 +148,25 @@ const Home = () => {
       image: resolveArticleImage(art),
       category: art.categoryName || 'Hoạt Động & Phong Trào',
       date: formatViDate(art.publishedAt || art.createdAt),
+      isPinned: Boolean(art.isPinned),
       href: `/bai-viet?id=${art.id}`
     }));
   }, [articles]);
 
   const activeLead = leadSlides[stageIndex % Math.max(leadSlides.length, 1)] || null;
+  const showCampaignBanner = siteSettings.showHomeBanner !== 'false' && banners.length > 0;
+  const activeBanner = showCampaignBanner ? banners[bannerIndex % banners.length] : null;
+  const tenureDisplay = String(siteSettings.tenure || '2023 - 2028').replace(/^nhiệm\s*kỳ\s*/i, '').trim() || '2023 - 2028';
+
+  const handlePrevBanner = () => {
+    if (banners.length <= 1) return;
+    setBannerIndex((prev) => (prev - 1 + banners.length) % banners.length);
+  };
+
+  const handleNextBanner = () => {
+    if (banners.length <= 1) return;
+    setBannerIndex((prev) => (prev + 1) % banners.length);
+  };
 
   // Dispatch rail: 2–3 newest dispatches excluding the currently active lead
   const railDispatches = useMemo(() => {
@@ -183,6 +252,86 @@ const Home = () => {
         </div>
       </section>
 
+      {/* CAMPAIGN BANNER STRIP (Admin-controlled via QuanLyBanners & showHomeBanner) */}
+      {activeBanner && (() => {
+        const bannerTitle = activeBanner.title || activeBanner.TieuDe || 'Thông điệp Công đoàn Trường Đại học Thủ Dầu Một';
+        const bannerSub = activeBanner.subtitle || activeBanner.PhuDe || '';
+        const bannerLink = (activeBanner.linkUrl || activeBanner.DuongDanLienKet || '').trim();
+        const isExternal = /^https?:\/\//i.test(bannerLink);
+        const hasLink = Boolean(bannerLink && bannerLink !== '#');
+
+        return (
+          <section className="home-campaign-band" aria-label="Thông điệp tuyên truyền nổi bật">
+            <div className="container">
+              <div className="home-campaign-card">
+                <div className="home-campaign-thumb">
+                  <img
+                    src={resolveBannerImage(activeBanner)}
+                    alt={bannerTitle}
+                    loading="eager"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/uploads/thumbs/art_3_cover.jpg';
+                    }}
+                  />
+                </div>
+
+                <div className="home-campaign-body">
+                  <span className="home-campaign-kicker">Thông điệp &amp; Chiến dịch</span>
+                  <h2 className="home-campaign-title">{bannerTitle}</h2>
+                  {bannerSub && <p className="home-campaign-subtitle">{bannerSub}</p>}
+                </div>
+
+                <div className="home-campaign-actions">
+                  {hasLink && (
+                    isExternal ? (
+                      <a
+                        href={bannerLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="home-campaign-cta"
+                      >
+                        <span>Xem chi tiết</span>
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <Link to={bannerLink} className="home-campaign-cta">
+                        <span>Xem chi tiết</span>
+                        <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                      </Link>
+                    )
+                  )}
+
+                  {banners.length > 1 && (
+                    <div className="home-campaign-pager" aria-label="Chuyển banner tuyên truyền">
+                      <span className="home-campaign-counter">
+                        {String((bannerIndex % banners.length) + 1).padStart(2, '0')}/{String(banners.length).padStart(2, '0')}
+                      </span>
+                      <button
+                        type="button"
+                        className="home-campaign-nav-btn"
+                        onClick={handlePrevBanner}
+                        aria-label="Banner trước"
+                      >
+                        <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="home-campaign-nav-btn"
+                        onClick={handleNextBanner}
+                        aria-label="Banner tiếp theo"
+                      >
+                        <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* BAND 2: Broadsheet Asymmetric Hero (8:4 with vertical hairline rule) */}
       <section className="broadsheet-hero-band" aria-label="Tin tiêu điểm và bản tin mới nhất">
         <div className="container">
@@ -197,7 +346,16 @@ const Home = () => {
                 {activeLead ? (
                   <>
                     <div className="broadsheet-meta-bar">
-                      <div>
+                      <div className="d-flex align-items-center flex-wrap gap-1">
+                        {activeLead.isPinned && (
+                          <>
+                            <span className="editorial-pinned-kicker">
+                              <i className="fa-solid fa-thumbtack me-1" aria-hidden="true" />
+                              Tiêu điểm ghim
+                            </span>
+                            <span className="editorial-meta-dot">·</span>
+                          </>
+                        )}
                         <span className="editorial-kicker">{activeLead.category}</span>
                         {activeLead.date && (
                           <>
@@ -307,7 +465,7 @@ const Home = () => {
                   <div>
                     <div className="institutional-fact-row">
                       <span className="institutional-fact-key">Nhiệm kỳ đại hội</span>
-                      <span className="institutional-fact-val font-mono-code">2023 – 2028</span>
+                      <span className="institutional-fact-val font-mono-code">{tenureDisplay}</span>
                     </div>
                     <div className="institutional-fact-row">
                       <span className="institutional-fact-key">Ban Chấp hành</span>

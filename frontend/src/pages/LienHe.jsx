@@ -7,7 +7,7 @@ const FALLBACK_EXTERNAL_LINKS = [
   { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
   { id: 3, title: 'Tổng Liên đoàn Lao động Việt Nam', url: 'https://congdoanvietnam.vn/' },
   { id: 4, title: 'Liên đoàn Lao động tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
-  { id: 5, title: 'Trung tâm Học liệu ĐH Thủ Dầu Một', url: 'https://btvhl.tdmu.edu.vn/' },
+  { id: 5, title: 'Trung tâm Học liệu ĐH Thủ Dầu Một', url: 'https://lib.tdmu.edu.vn/' },
   { id: 6, title: 'Phần mềm quản lý công đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];
 
@@ -85,28 +85,42 @@ const LienHe = () => {
   };
 
   useEffect(() => {
+    let active = true;
+
+    const loadDynamicSettings = () => {
+      fetch('/api/external-links')
+        .then((r) => r.json())
+        .then((res) => {
+          if (active && res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+            setExternalLinks(res.data);
+          }
+        })
+        .catch(() => {});
+
+      getSiteSettings()
+        .then((res) => {
+          if (active && res && res.success && res.data) {
+            const d = res.data;
+            setSiteSettings((prev) => ({
+              ...prev,
+              hotline: (d.hotline || '').trim() || prev.hotline,
+              email: (d.email || '').trim() || prev.email,
+              officeEmail: (d.officeEmail || '').trim() || 'vpcongdoan@tdmu.edu.vn',
+              address: (d.address || '').trim() || prev.address
+            }));
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadDynamicSettings();
+    window.addEventListener('tdmu_settings_updated', loadDynamicSettings);
+
     fetch('/api/to-cong-doan')
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        if (active && res && res.success && Array.isArray(res.data) && res.data.length > 0) {
           setUnionBranches(res.data);
-        }
-      })
-      .catch(() => {});
-
-    fetch('/api/external-links')
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-          setExternalLinks(res.data);
-        }
-      })
-      .catch(() => {});
-
-    getSiteSettings()
-      .then((res) => {
-        if (res.success && res.data) {
-          setSiteSettings((prev) => ({ ...prev, ...res.data }));
         }
       })
       .catch(() => {});
@@ -114,7 +128,11 @@ const LienHe = () => {
     const t = setTimeout(() => {
       loadPublicFeedbacks();
     }, 0);
-    return () => clearTimeout(t);
+    return () => {
+      active = false;
+      clearTimeout(t);
+      window.removeEventListener('tdmu_settings_updated', loadDynamicSettings);
+    };
   }, []);
 
   const handleChange = (e) => {
