@@ -896,7 +896,7 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
 /**
  * Hybrid Search: Lexical BM25/Exact + Cosine Vector + RRF + Lifecycle Penalty
  */
-async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includeInactive = false, apiKey = '' } = {}) {
+async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includeInactive = false, apiKey = '', useVector = true } = {}) {
   if (!memoryChunksCache.length || Date.now() - cacheLoadedAt > 5 * 60 * 1000) {
     const loaded = await loadChunksFromMssql();
     if (!loaded || loaded.length === 0) {
@@ -979,7 +979,7 @@ async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includ
   let vectorRanked = [];
   let retrievalMode = 'lexical_hybrid';
 
-  if (hasAnyVectors && getValidGeminiKey(apiKey)) {
+  if (useVector && hasAnyVectors && getValidGeminiKey(apiKey)) {
     let qEmb = getCachedQueryEmbedding(qNorm);
     if (!qEmb) {
       qEmb = await embedSingleText(qRaw, apiKey);

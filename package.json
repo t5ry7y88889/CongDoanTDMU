@@ -14,7 +14,9 @@
     "dev:client": "npm --prefix frontend run dev",
     "lint": "node frontend/node_modules/oxlint/bin/oxlint server frontend/src",
     "migrate": "node server/db/migrator.js",
-    "test": "node --test server/tests/*.test.js"
+    "db:audit": "node tools/db-audit.js",
+    "test": "node --test server/tests/*.test.js",
+    "verify": "npm run lint && npm run build && npm test"
   },
   "keywords": [
     "tdmu",

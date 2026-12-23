@@ -60,17 +60,11 @@ async function getOrgDataFromDb() {
             tb.TenToCongDoan AS unit_name,
             m.MaToChuc AS board_id,
             o.TenToChuc AS board_name,
-            COALESCE(m.AvatarUrl, u.AvatarUrl, '/images/default-avatar.svg') AS photo,
+            COALESCE(m.AvatarUrl, '/images/default-avatar.svg') AS photo,
             COALESCE(m.NhiemVuPhanCong, N'Tham gia công tác phong trào và thực hiện các nhiệm vụ do Ban Thường vụ phân công.') AS duties
           FROM dbo.MEMBERS m
           LEFT JOIN dbo.UNION_BRANCHES tb ON m.MaToCongDoan = tb.MaToCongDoan
           LEFT JOIN dbo.ORGANIZATIONS o ON m.MaToChuc = o.MaToChuc
-          OUTER APPLY (
-            SELECT TOP 1 AvatarUrl
-            FROM dbo.USERS u
-            WHERE u.MaNhanSu = m.MaNhanSu
-            ORDER BY u.UserId ASC
-          ) u
           WHERE COALESCE(m.TrangThai, 1) = 1
           ORDER BY m.MaNhanSu ASC
         `)

@@ -50,6 +50,11 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
         request.input('limit', sql.Int, limit);
       }
 
+      // SARGable ORDER BY for published feed so SQL Server uses IX_ARTICLES_Published_Feed directly (avoids Sort + reduces logical reads)
+      const orderBySql = status === 'published'
+        ? 'ORDER BY a.NgayXuatBan DESC, a.ArticleId DESC'
+        : 'ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC';
+
       const query = `
         SELECT 
           a.ArticleId AS id,
@@ -58,7 +63,7 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
           a.CategoryId AS categoryId,
           COALESCE(c.TenChuyenMuc, N'Chung') AS categoryName,
           a.MaTacGia AS authorId,
-          COALESCE(ns.HoVaTen, u.HoTen, N'Ban Thường Vụ') AS author,
+          COALESCE(ns.HoVaTen, N'Ban Thường Vụ') AS author,
           a.TomTat AS summary,${bodyColumns}
           COALESCE(a.HinhAnhDaiDien, '/uploads/thumbs/art_3_cover.jpg') AS image,
           a.TrangThai AS status,
@@ -84,14 +89,8 @@ async function getArticlesFromDb(category = 'all', status = 'all', search = '', 
         FROM dbo.ARTICLES a
         LEFT JOIN dbo.CATEGORIES c ON a.CategoryId = c.CategoryId
         LEFT JOIN dbo.MEMBERS ns ON a.MaTacGia = ns.MaNhanSu
-        OUTER APPLY (
-          SELECT TOP 1 HoTen
-          FROM dbo.USERS u
-          WHERE u.MaNhanSu = ns.MaNhanSu
-          ORDER BY u.UserId ASC
-        ) u
         ${whereSql}
-        ORDER BY COALESCE(a.NgayXuatBan, a.NgayTao) DESC, a.ArticleId DESC
+        ${orderBySql}
         ${pagingSql}
       `;
       const result = await request.query(query);

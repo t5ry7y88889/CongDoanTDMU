@@ -80,10 +80,14 @@ router.get('/search', searchLimiter, async (req, res) => {
         : ALLOWED_PUBLIC_SOURCES;
 
     const topK = Math.max(1, Math.min(8, Number(req.query.limit) || 6));
+    // Public search bar defaults to instant in-memory Lexical BM25 (<15ms even on cold queries).
+    // Semantic vector embedding can be opted in explicitly via ?mode=semantic when needed.
+    const useVector = String(req.query.mode || '').toLowerCase() === 'semantic';
     const searchRes = await searchKnowledgeBase(q, {
       topK,
       sourceTypes,
-      includeInactive: false
+      includeInactive: false,
+      useVector
     });
 
     const sanitizedResults = (searchRes.results || []).map((r) => ({
