@@ -139,7 +139,7 @@ export default function HopThoaiDangNhap({
               <h2 id="auth-switch-modal-title" style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#FFFFFF' }}>
                 Chuyển đổi phiên cán bộ
               </h2>
-              <div style={{ fontSize: '11.5px', color: '#CBD3DE', marginTop: '2px' }}>
+              <div style={{ fontSize: '12px', color: '#CBD3DE', marginTop: '2px' }}>
                 Công đoàn Trường Đại học Thủ Dầu Một
               </div>
             </div>
@@ -168,7 +168,7 @@ export default function HopThoaiDangNhap({
 
         <div style={{ padding: '20px', maxHeight: '72vh', overflowY: 'auto' }}>
           <div style={{ marginBottom: '16px', background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '12px' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
+            <div style={{ fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
               Chuyển nhanh tài khoản kiểm thử phân quyền:
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -193,7 +193,7 @@ export default function HopThoaiDangNhap({
                 >
                   <div>
                     <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#0B4F9C' }}>{acc.name}</div>
-                    <div style={{ fontSize: '11px', color: '#475569' }}>{acc.email}</div>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>{acc.email}</div>
                   </div>
                   <span
                     style={{
@@ -201,7 +201,7 @@ export default function HopThoaiDangNhap({
                       color: acc.badgeColor,
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       whiteSpace: 'nowrap'
                     }}
@@ -305,7 +305,7 @@ export default function HopThoaiDangNhap({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            fontSize: '11.5px',
+            fontSize: '12px',
             color: '#475569'
           }}
         >

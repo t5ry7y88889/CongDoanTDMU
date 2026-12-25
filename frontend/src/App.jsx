@@ -49,7 +49,7 @@ class ErrorBoundary extends React.Component {
             {import.meta.env.DEV && this.state.error && (
               <div className="text-start bg-white p-3 rounded border mb-3 overflow-auto" style={{ maxHeight: '200px', fontSize: '12px' }}>
                 <strong style={{ color: '#B91C1C' }}>{this.state.error.toString()}</strong>
-                <pre className="mt-2 mb-0" style={{ fontSize: '11px', whiteSpace: 'pre-wrap', color: '#475569' }}>
+                <pre className="mt-2 mb-0" style={{ fontSize: '12px', whiteSpace: 'pre-wrap', color: '#475569' }}>
                   {this.state.error.stack}
                 </pre>
               </div>

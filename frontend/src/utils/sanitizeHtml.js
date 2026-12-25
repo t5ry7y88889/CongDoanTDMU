@@ -15,7 +15,7 @@ export function sanitizeHtml(dirtyHtml) {
 function normalizeText(str) {
   return String(str || '')
     .toLowerCase()
-    .replace(/[\u2018\u2019\u201C\u201D"'.,:;!?()[\]\-–—]/g, ' ')
+    .replace(/[\u2018\u2019\u201C\u201D"'.,:;!?()[\]\-\u2013\u2014]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

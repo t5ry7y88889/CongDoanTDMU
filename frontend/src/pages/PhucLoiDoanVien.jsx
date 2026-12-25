@@ -195,7 +195,7 @@ const PhucLoiDoanVien = () => {
                       </div>
 
                       <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
-                        <span className="badge bg-light text-dark border" style={{ fontSize: '11.5px', fontWeight: 600 }}>
+                        <span className="badge bg-light text-dark border" style={{ fontSize: '12px', fontWeight: 600 }}>
                           {n.category_name || 'Phúc lợi đoàn viên'}
                         </span>
                         <div className="d-flex gap-2">

@@ -2257,7 +2257,7 @@ export default function AdminStudio() {
                   <button key={tab.id} type="button" onClick={() => setActiveChannel(tab.id)} className={`tab-btn ${activeChannel === tab.id ? tab.cls : ''}`}>{tab.label}</button>
                 ))}
               </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11.5px', color: '#475569' }}>
+              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
                 <span>{wordCount} từ</span><span>·</span><span>~{readTime} phút đọc</span>
               </div>
             </div>

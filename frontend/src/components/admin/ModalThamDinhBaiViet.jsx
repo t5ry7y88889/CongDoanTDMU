@@ -280,7 +280,7 @@ export default function ModalThamDinhBaiViet({
               padding: '3px 8px',
               borderRadius: '4px',
               fontWeight: '700',
-              fontSize: '11px',
+              fontSize: '12px',
               letterSpacing: '0.4px'
             }}>
               TÒA SOẠN &amp; THẨM ĐỊNH
@@ -297,7 +297,7 @@ export default function ModalThamDinhBaiViet({
                 border: '1px solid #CBD3DE',
                 padding: '3px 9px',
                 borderRadius: '4px',
-                fontSize: '11px',
+                fontSize: '12px',
                 fontWeight: '700',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -615,7 +615,7 @@ export default function ModalThamDinhBaiViet({
                         Công Đoàn Trường Đại học Thủ Dầu Một
                         <i className="fa-solid fa-circle-check" style={{ fontSize: '12px', color: '#1877F2' }} />
                       </div>
-                      <div style={{ fontSize: '11.5px', color: '#65676B' }}>Vừa xong · <i className="fa-solid fa-earth-americas" /></div>
+                      <div style={{ fontSize: '12px', color: '#65676B' }}>Vừa xong · <i className="fa-solid fa-earth-americas" /></div>
                     </div>
                   </div>
 
@@ -657,7 +657,7 @@ export default function ModalThamDinhBaiViet({
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Công Đoàn TDMU
-                        <span style={{ background: '#0068FF', color: '#FFF', fontSize: '9px', padding: '1px 6px', borderRadius: '10px', fontWeight: '600' }}>OA XÁC THỰC</span>
+                        <span style={{ background: '#0068FF', color: '#FFF', fontSize: '12px', padding: '1px 6px', borderRadius: '10px', fontWeight: '600' }}>OA XÁC THỰC</span>
                       </div>
                       <div style={{ background: '#FFF', borderRadius: '0 14px 14px 14px', padding: '16px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' }}>
                         {imageUrl && (
@@ -744,7 +744,7 @@ export default function ModalThamDinhBaiViet({
                       color: '#0B4F9C',
                       borderRadius: '5px',
                       padding: '4px 9px',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       cursor: checkingFacts ? 'wait' : 'pointer'
                     }}
@@ -754,7 +754,7 @@ export default function ModalThamDinhBaiViet({
                 </div>
 
                 {!factReport ? (
-                  <div style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.45 }}>
+                  <div style={{ fontSize: '12px', color: '#475569', lineHeight: 1.45 }}>
                     Đối chiếu tự động tên &amp; chức danh BCH, địa chỉ, hotline và số hiệu văn bản với cơ sở dữ liệu trường.
                   </div>
                 ) : (
@@ -763,7 +763,7 @@ export default function ModalThamDinhBaiViet({
                       <strong style={{ color: factReport.counts?.contradicted ? '#991B1B' : '#166534' }}>
                         Độ tin cậy: {factReport.trustScore}/100
                       </strong>
-                      <span style={{ fontSize: '11px', color: '#334155' }}>
+                      <span style={{ fontSize: '12px', color: '#334155' }}>
                         {factReport.counts?.contradicted || 0} sai · {factReport.counts?.unsupported || 0} thiếu nguồn · {factReport.counts?.verified || 0} khớp
                       </span>
                     </div>
@@ -771,7 +771,7 @@ export default function ModalThamDinhBaiViet({
                       const isErr = f.status === 'CONTRADICTED' || f.status === 'OUTDATED';
                       const isWarn = f.status === 'UNSUPPORTED';
                       return (
-                        <div key={f.id} style={{ fontSize: '11.5px', padding: '6px 8px', borderRadius: '5px', background: isErr ? '#FEF2F2' : (isWarn ? '#FFFBEB' : '#F8FAFC'), border: `1px solid ${isErr ? '#FECACA' : (isWarn ? '#FDE68A' : '#E2E7EE')}` }}>
+                        <div key={f.id} style={{ fontSize: '12px', padding: '6px 8px', borderRadius: '5px', background: isErr ? '#FEF2F2' : (isWarn ? '#FFFBEB' : '#F8FAFC'), border: `1px solid ${isErr ? '#FECACA' : (isWarn ? '#FDE68A' : '#E2E7EE')}` }}>
                           <div style={{ fontWeight: '700', color: isErr ? '#991B1B' : (isWarn ? '#92400E' : '#166534') }}>
                             {isErr ? 'Sai lệch' : (isWarn ? 'Cần xác nhận' : 'Đã xác thực')}: {f.claim}
                           </div>
@@ -780,7 +780,7 @@ export default function ModalThamDinhBaiViet({
                             <button
                               type="button"
                               onClick={() => applyQuickPreset(`Sửa lại thông tin: ${f.claim} (${f.evidence})`)}
-                              style={{ marginTop: '4px', background: 'none', border: 'none', padding: 0, color: '#0B4F9C', fontSize: '11px', fontWeight: '700', textDecoration: 'underline', cursor: 'pointer' }}
+                              style={{ marginTop: '4px', background: 'none', border: 'none', padding: 0, color: '#0B4F9C', fontSize: '12px', fontWeight: '700', textDecoration: 'underline', cursor: 'pointer' }}
                             >
                               + Chèn vào lời phê yêu cầu sửa
                             </button>
@@ -797,7 +797,7 @@ export default function ModalThamDinhBaiViet({
                 <div style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <i className="fa-solid fa-pen-nib" style={{ color: '#0B4F9C' }} /> Lời phê & yêu cầu chỉnh sửa
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748B', marginBottom: '8px' }}>
+                <div style={{ fontSize: '12px', color: '#64748B', marginBottom: '8px' }}>
                   Góp ý chỉ đạo cán bộ viết bài (hoặc chọn mẫu nhanh):
                 </div>
 

@@ -259,7 +259,7 @@ const VanBan = () => {
                             className="btn-tdmu-outline btn-tdmu-outline-accent"
                             style={{ fontSize: '12.5px', padding: '5px 10px', minHeight: '34px' }}
                           >
-                            <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '11px' }} />
+                            <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12px' }} />
                             <span>{downloadingId === id ? 'Đang tải' : 'Tải PDF'}</span>
                           </button>
                         </div>

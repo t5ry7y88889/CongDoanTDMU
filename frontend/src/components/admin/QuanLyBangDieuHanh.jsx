@@ -152,7 +152,7 @@ export default function QuanLyBangDieuHanh() {
           </div>
         )}
 
-        {/* Priority Decision Queue — Unified Hairline Bar */}
+        {/* Priority Decision Queue - Unified Hairline Bar */}
         <section aria-label="Đầu việc cần xử lý" className="admin-priority-grid">
           <div className="admin-priority-cell">
             <div>
@@ -169,7 +169,7 @@ export default function QuanLyBangDieuHanh() {
             <div>
               <button type="button" onClick={() => openSection('articles')} className="action-btn studio-btn-secondary">
                 <span>Mở hàng đợi kiểm duyệt</span>
-                <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} aria-hidden="true" />
+                <i className="fa-solid fa-arrow-right" style={{ fontSize: '12px' }} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -189,7 +189,7 @@ export default function QuanLyBangDieuHanh() {
             <div>
               <button type="button" onClick={() => openSection('feedback')} className="action-btn studio-btn-secondary">
                 <span>Phản hồi đoàn viên</span>
-                <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} aria-hidden="true" />
+                <i className="fa-solid fa-arrow-right" style={{ fontSize: '12px' }} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -206,7 +206,7 @@ export default function QuanLyBangDieuHanh() {
             </div>
             <div>
               <button type="button" onClick={() => openSection('ai-creator')} className="action-btn studio-btn-primary">
-                <i className="fa-solid fa-pen-nib" style={{ fontSize: '11px' }} aria-hidden="true" />
+                <i className="fa-solid fa-pen-nib" style={{ fontSize: '12px' }} aria-hidden="true" />
                 <span>Soạn tin bài mới</span>
               </button>
             </div>
@@ -265,11 +265,11 @@ export default function QuanLyBangDieuHanh() {
                         >
                           {art.title}
                         </a>
-                        <div style={{ fontSize: '11.5px', color: '#5C6370', marginTop: '3px' }}>
+                        <div style={{ fontSize: '12px', color: '#5C6370', marginTop: '3px' }}>
                           {art.categoryName || 'Tin hoạt động'} · <span className="admin-mono-code">{(art.createdAt || '').slice(0, 10)}</span>
                         </div>
                       </div>
-                      <span style={{ background: meta.bg, color: meta.color, fontSize: '11px', fontWeight: '600', padding: '3px 8px', borderRadius: '2px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      <span style={{ background: meta.bg, color: meta.color, fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '2px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                         {meta.label}
                       </span>
                     </div>
@@ -292,17 +292,17 @@ export default function QuanLyBangDieuHanh() {
                 <div style={{ padding: '14px 18px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: recentAiRuns.length ? '12px' : 0 }}>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Lượt chạy</div>
+                      <div style={{ fontSize: '12px', color: '#5C6370' }}>Lượt chạy</div>
                       <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#0B4F9C' }}>{aiTelemetry.summary.totalRuns || 0}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Tỉ lệ thành công</div>
+                      <div style={{ fontSize: '12px', color: '#5C6370' }}>Tỉ lệ thành công</div>
                       <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#15803D' }}>
                         {aiTelemetry.summary.totalRuns ? Math.round((aiTelemetry.summary.successRuns / aiTelemetry.summary.totalRuns) * 100) : 100}%
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11.5px', color: '#5C6370' }}>Độ trễ TB</div>
+                      <div style={{ fontSize: '12px', color: '#5C6370' }}>Độ trễ TB</div>
                       <div className="admin-mono-code" style={{ fontSize: '20px', fontWeight: '600', color: '#16191D' }}>{Math.round(aiTelemetry.summary.avgLatencyMs || 0)}ms</div>
                     </div>
                   </div>
@@ -345,7 +345,7 @@ export default function QuanLyBangDieuHanh() {
                     return (
                       <div key={log.id || i} style={{ padding: '10px 18px', borderBottom: '1px solid #EDF2F7', fontSize: '12.5px', color: '#16191D' }}>
                         <div style={{ fontWeight: '600' }}>{actionLabel}</div>
-                        <div style={{ fontSize: '11.5px', color: '#5C6370', marginTop: '2px' }}>
+                        <div style={{ fontSize: '12px', color: '#5C6370', marginTop: '2px' }}>
                           {log.actorName || log.ActorName || 'Hệ thống'} · <span className="admin-mono-code">{formatAuditTime(log.createdAt || log.CreatedAt)}</span>
                         </div>
                       </div>

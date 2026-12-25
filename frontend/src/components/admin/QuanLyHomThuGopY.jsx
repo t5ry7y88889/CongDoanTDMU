@@ -260,7 +260,7 @@ export default function QuanLyHomThuGopY() {
           <div style={{ padding: '60px', textAlign: 'center', color: '#64748B' }}>
             <i className="fa-regular fa-envelope" style={{ fontSize: '40px', color: '#CBD3DE', marginBottom: '12px' }} />
             <div style={{ fontWeight: '700', fontSize: '15px', color: '#334155' }}>Không có thư góp ý nào phù hợp</div>
-            <div style={{ fontSize: '13px', color: '#94A3B8', marginTop: '4px' }}>Hãy thử chọn bộ lọc khác hoặc làm mới danh sách</div>
+            <div style={{ fontSize: '13px', color: '#52627A', marginTop: '4px' }}>Hãy thử chọn bộ lọc khác hoặc làm mới danh sách</div>
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
@@ -293,7 +293,7 @@ export default function QuanLyHomThuGopY() {
                     
                     {/* Mã */}
                     <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: '600', color: '#0B4F9C' }}>
-                      <span style={{ background: '#F1F5F9', padding: '3px 8px', borderRadius: '6px', fontSize: '11.5px' }}>
+                      <span style={{ background: '#F1F5F9', padding: '3px 8px', borderRadius: '6px', fontSize: '12px' }}>
                         #{id}
                       </span>
                     </td>
@@ -306,10 +306,10 @@ export default function QuanLyHomThuGopY() {
                         </div>
                         <div>
                           <div style={{ fontWeight: '700', color: '#182230', fontSize: '13.5px' }}>{sender}</div>
-                          <div style={{ fontSize: '11.5px', color: '#64748B' }}>{unit}</div>
+                          <div style={{ fontSize: '12px', color: '#64748B' }}>{unit}</div>
                         </div>
                       </div>
-                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                      <div style={{ marginTop: '6px', fontSize: '12px', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                         {email ? (
                           <span><i className="fa-regular fa-envelope me-1" aria-hidden="true" />{email}</span>
                         ) : (
@@ -321,12 +321,12 @@ export default function QuanLyHomThuGopY() {
 
                     {/* Chủ đề & Tiêu đề */}
                     <td style={{ padding: '14px 14px' }}>
-                      <div style={{ display: 'inline-block', background: '#F1F5F9', color: '#334155', fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                      <div style={{ display: 'inline-block', background: '#F1F5F9', color: '#334155', fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
                         {category}
                       </div>
                       <div style={{ fontWeight: '700', color: '#1E293B', lineHeight: '1.4' }}>{title}</div>
                       {submitDate && (
-                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '4px' }}>
+                        <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
                           <i className="fa-regular fa-clock me-1" aria-hidden="true" />
                           {new Date(submitDate).toLocaleString('vi-VN')}
                         </div>
@@ -357,7 +357,7 @@ export default function QuanLyHomThuGopY() {
                           border: '1px solid #86EFAC',
                           padding: '4px 10px',
                           borderRadius: '4px',
-                          fontSize: '11px',
+                          fontSize: '12px',
                           fontWeight: '700',
                           whiteSpace: 'nowrap',
                           display: 'inline-flex',
@@ -373,7 +373,7 @@ export default function QuanLyHomThuGopY() {
                           border: '1px solid #A5C9F2',
                           padding: '4px 10px',
                           borderRadius: '4px',
-                          fontSize: '11px',
+                          fontSize: '12px',
                           fontWeight: '700',
                           whiteSpace: 'nowrap',
                           display: 'inline-flex',
@@ -644,7 +644,7 @@ export default function QuanLyHomThuGopY() {
                         <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#1E293B' }}>
                           Nội dung trả lời &amp; kết quả giải quyết chính thức (*):
                         </label>
-                        <span style={{ fontSize: '11px', color: '#64748B' }}>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>
                           {replyText.length} ký tự
                         </span>
                       </div>

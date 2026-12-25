@@ -2099,7 +2099,8 @@ blockquote {
   align-items: center;
   gap: 18px;
   padding: 10px 16px 10px 10px;
-  max-height: 120px;
+  height: 118px;
+  max-height: 118px;
   overflow: hidden;
 }
 
@@ -2902,6 +2903,7 @@ blockquote {
 @media (max-width: 991.98px) {
   .home-campaign-card {
     grid-template-columns: 156px minmax(0, 1fr);
+    height: auto;
     max-height: none;
     gap: 12px 14px;
   }

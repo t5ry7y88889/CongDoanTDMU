@@ -197,7 +197,7 @@ export default function StudioTopHeader({
             <span className="studio-user-name">{currentUser?.ho_ten || 'Cán bộ TDMU'}</span>
             <span className="studio-user-role">{roleLabel}</span>
           </span>
-          <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', color: '#64748B' }} aria-hidden="true" />
+          <i className="fa-solid fa-chevron-down" style={{ fontSize: '12px', color: '#52627A' }} aria-hidden="true" />
         </button>
       </div>
     </header>

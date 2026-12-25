@@ -10,7 +10,7 @@ const QuanLyHomThuGopY = lazy(() => import('../QuanLyHomThuGopY'));
 const QuanLyKhoVanBan = lazy(() => import('../QuanLyKhoVanBan'));
 
 const ModuleFallback = () => (
-  <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', fontSize: '13px', gap: '8px' }}>
+  <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#52627A', fontSize: '13px', gap: '8px' }}>
     <i className="fa-solid fa-circle-notch fa-spin " /> Đang tải phân hệ quản trị...
   </div>
 );

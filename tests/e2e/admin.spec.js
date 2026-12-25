@@ -49,7 +49,7 @@ test.describe('Admin No-Code CMS E2E', () => {
     expect(pinCount).toBeGreaterThan(0);
 
     await page.getByRole('button', { name: /Thùng rác/i }).click();
-    await expect(page.locator('body')).toContainText('Khôi phục');
+    await expect(page.locator('body')).toContainText(/khôi phục/i);
     expect(errors).toEqual([]);
   });
 

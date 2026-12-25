@@ -62,7 +62,7 @@ export default function StudioRestrictedAccess({
           style={{
             display: 'inline-block',
             background: '#F1F5F9',
-            color: '#334155',
+            color: '#475569',
             padding: '4px 12px',
             borderRadius: '4px',
             fontSize: '12px',

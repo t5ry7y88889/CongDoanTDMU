@@ -20,7 +20,7 @@ export default function StudioAiSettingsModal({
       <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '520px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2), 0 10px 10px -5px rgba(0,0,0,0.1)', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
         <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: '600' }}>
-            <i className="fa-solid fa-sliders" style={{ color: '#38BDF8' }} />
+            <i className="fa-solid fa-sliders" style={{ color: '#A5C9F2' }} />
             <span>Cấu Hình API Key AI Vision &amp; Biên Tập Tin Bài</span>
           </div>
           <button type="button" aria-label="Đóng hộp thoại" onClick={onClose} style={{ background: 'none', border: 'none', color: '#CBD3DE', fontSize: '18px', cursor: 'pointer', lineHeight: '1' }}>
@@ -40,7 +40,7 @@ export default function StudioAiSettingsModal({
               <button
                 type="button"
                 onClick={() => setShowKeys(!showKeys)}
-                style={{ background: 'none', border: 'none', color: '#0B4F9C', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}
+                style={{ background: 'none', border: 'none', color: '#0B4F9C', fontSize: '12px', cursor: 'pointer', fontWeight: '700' }}
               >
                 {showKeys ? 'Ẩn Khóa' : 'Hiện Khóa'}
               </button>
@@ -85,7 +85,7 @@ export default function StudioAiSettingsModal({
                 setGroqKey('');
                 notify('Đã khôi phục! Hệ thống sẽ dùng khóa AI mặc định từ máy chủ (.env).');
               }}
-              style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
             >
               <i className="fa-solid fa-rotate-left" /> Dùng Khóa Mặc Định
             </button>

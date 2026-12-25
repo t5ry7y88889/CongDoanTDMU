@@ -90,7 +90,7 @@ export default function StudioWebEditorCanvas({
                   padding: '6px 12px',
                   borderRadius: '6px',
                   fontWeight: '700',
-                  fontSize: '11.5px',
+                  fontSize: '12px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -146,7 +146,7 @@ export default function StudioWebEditorCanvas({
         <label
           htmlFor="article-title"
           style={{
-            fontSize: '11.5px',
+            fontSize: '12px',
             fontWeight: '700',
             color: '#475569',
             marginBottom: '6px',
@@ -203,7 +203,7 @@ export default function StudioWebEditorCanvas({
           <label
             htmlFor="article-sapo"
             style={{
-              fontSize: '11.5px',
+              fontSize: '12px',
               fontWeight: '700',
               color: '#475569',
               marginBottom: '6px',
@@ -234,7 +234,7 @@ export default function StudioWebEditorCanvas({
               fontSize: 'clamp(13.5px, 1.1vw, 15px)',
               fontStyle: 'italic',
               lineHeight: '1.65',
-              color: '#334155', 
+              color: '#475569', 
               resize: 'none',
               overflowY: 'hidden',
               fontFamily: 'inherit',

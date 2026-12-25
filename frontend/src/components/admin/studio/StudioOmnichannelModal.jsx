@@ -33,7 +33,7 @@ export default function StudioOmnichannelModal({
 
         <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '70vh', overflowY: 'auto' }}>
           <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: '8px', border: '1px solid #E2E7EE' }}>
-            <div style={{ fontSize: '11px', color: '#64748B', fontWeight: '700', textTransform: 'uppercase', marginBottom: '4px' }}>BÀI VIẾT PHÁT HÀNH:</div>
+            <div style={{ fontSize: '12px', color: '#52627A', fontWeight: '700', textTransform: 'uppercase', marginBottom: '4px' }}>BÀI VIẾT PHÁT HÀNH:</div>
             <div style={{ fontSize: '13.5px', fontWeight: '600', color: '#182230', lineHeight: '1.4' }}>{title || 'Bản tin Công Đoàn TDMU'}</div>
             {sapo && <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{sapo}</div>}
           </div>
@@ -50,7 +50,7 @@ export default function StudioOmnichannelModal({
                     <span>Cổng Website Công Đoàn (Website Gốc)</span>
                     <span style={{ fontSize: '12px', background: '#DCFCE7', color: '#166534', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>hệ thống Live</span>
                   </div>
-                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Cập nhật trạng thái 'Đã Xuất Bản' trong CSDL và hiển thị ra trang chủ tin tức.</div>
+                  <div style={{ fontSize: '12px', color: '#52627A', marginTop: '2px' }}>Cập nhật trạng thái 'Đã Xuất Bản' trong CSDL và hiển thị ra trang chủ tin tức.</div>
                 </div>
               </label>
 
@@ -61,18 +61,18 @@ export default function StudioOmnichannelModal({
                     <div style={{ fontSize: '13px', fontWeight: '600', color: '#1877F2', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <i className="fa-brands fa-facebook" />
                       <span>Fanpage Facebook Công Đoàn TDMU</span>
-                      <span style={{ fontSize: '12px', background: '#E2E7EE', color: '#1E40AF', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Meta Graph API v20.0</span>
+                      <span style={{ fontSize: '12px', background: '#E2E7EE', color: '#0B4F9C', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Meta Graph API v20.0</span>
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Tự động đăng kèm caption tối ưu, ảnh bìa và link bài viết.</div>
+                    <div style={{ fontSize: '12px', color: '#52627A', marginTop: '2px' }}>Tự động đăng kèm caption tối ưu, ảnh bìa và link bài viết.</div>
                   </div>
                 </label>
                 {omniChannels.fb && (
                   <div style={{ marginTop: '8px', paddingLeft: '28px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#1E40AF' }}>Tài khoản:</span>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C' }}>Tài khoản:</span>
                     <select
                       value={selectedFbAccId}
                       onChange={e => setSelectedFbAccId(e.target.value)}
-                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid #CBD3DE', fontSize: '11.5px', fontWeight: '600', color: '#1E293B', background: '#FFF' }}
+                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid #CBD3DE', fontSize: '12px', fontWeight: '600', color: '#182230', background: '#FFF' }}
                     >
                       {(channelAccounts.facebook || []).map(acc => (
                         <option key={acc.id} value={acc.id}>{acc.name} {acc.isDefault ? '(Mặc định)' : ''}</option>
@@ -91,16 +91,16 @@ export default function StudioOmnichannelModal({
                       <span>Zalo Official Account (OA) TDMU</span>
                       <span style={{ fontSize: '12px', background: '#E0F2FE', color: '#0B4F9C', padding: '1px 6px', borderRadius: '10px', fontWeight: '700' }}>Open API v3.0</span>
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>Gửi bản tin thông báo trực tiếp đến cán bộ, đoàn viên theo dõi OA hoặc Tester.</div>
+                    <div style={{ fontSize: '12px', color: '#52627A', marginTop: '2px' }}>Gửi bản tin thông báo trực tiếp đến cán bộ, đoàn viên theo dõi OA hoặc Tester.</div>
                   </div>
                 </label>
                 {omniChannels.zalo && (
                   <div style={{ marginTop: '8px', paddingLeft: '28px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#0B4F9C' }}>Tài khoản:</span>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C' }}>Tài khoản:</span>
                     <select
                       value={selectedZaloAccId}
                       onChange={e => setSelectedZaloAccId(e.target.value)}
-                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1.5px solid #7DD3FC', fontSize: '11.5px', fontWeight: '700', color: '#182230', background: '#FFF' }}
+                      style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1.5px solid #A5C9F2', fontSize: '12px', fontWeight: '700', color: '#182230', background: '#FFF' }}
                     >
                       {(channelAccounts.zalo || []).map(acc => (
                         <option key={acc.id} value={acc.id}>{acc.name} {acc.recipientPhone ? `(${acc.recipientPhone})` : ''}</option>

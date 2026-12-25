@@ -177,7 +177,7 @@ const BieuMau = () => {
                   disabled={downloadingId === t.id}
                   className="btn-tdmu-outline btn-tdmu-outline-accent flex-shrink-0"
                 >
-                  <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '11px' }} />
+                  <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12px' }} />
                   <span>{downloadingId === t.id ? 'Đang tải...' : 'Tải biểu mẫu'}</span>
                 </button>
               </article>

@@ -18,7 +18,7 @@ export default function StudioZaloQrModal({
             <i className="fa-solid fa-comment-dots" style={{ fontSize: '18px', color: '#A5C9F2' }} aria-hidden="true" />
             <div>
               <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: '700' }}>Kết nối phiên Zalo</h3>
-              <div style={{ fontSize: '11.5px', color: '#CBD3DE' }}>Quét mã QR để gửi bản tin tới nhóm đã cấu hình</div>
+              <div style={{ fontSize: '12px', color: '#CBD3DE' }}>Quét mã QR để gửi bản tin tới nhóm đã cấu hình</div>
             </div>
           </div>
           <button
@@ -49,7 +49,7 @@ export default function StudioZaloQrModal({
             </div>
           </div>
 
-          <div style={{ textAlign: 'left', width: '100%', background: '#F8FAFC', padding: '12px 14px', borderRadius: '8px', border: '1px solid #E2E7EE', fontSize: '12px', color: '#334155', lineHeight: '1.6' }}>
+          <div style={{ textAlign: 'left', width: '100%', background: '#F8FAFC', padding: '12px 14px', borderRadius: '8px', border: '1px solid #E2E7EE', fontSize: '12px', color: '#475569', lineHeight: '1.6' }}>
             <strong style={{ color: '#0B4F9C' }}>3 BƯỚC KÍCH HOẠT NHANH:</strong>
             <div style={{ marginTop: '4px' }}>1. Mở ứng dụng <strong>Zalo trên điện thoại</strong> (tài khoản đã tham gia nhóm Zalo).</div>
             <div>2. Chọn biểu tượng <strong>Quét mã QR</strong> ở góc trên bên phải Zalo.</div>
@@ -66,7 +66,7 @@ export default function StudioZaloQrModal({
           </button>
           <button
             onClick={onClose}
-            style={{ padding: '7px 18px', borderRadius: '6px', border: 'none', background: '#64748B', color: 'white', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+            style={{ padding: '7px 18px', borderRadius: '6px', border: 'none', background: '#52627A', color: 'white', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
           >
             Đóng
           </button>

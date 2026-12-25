@@ -163,11 +163,11 @@ const PortalSmartSearch = ({ compact = false }) => {
                 className="smart-search-item"
               >
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                  <span className="welfare-code-tag" style={{ fontSize: '11px' }}>
+                  <span className="welfare-code-tag" style={{ fontSize: '12px' }}>
                     {item.sourceLabel}
                   </span>
                   {item.effectiveStatus === 'expired' && (
-                    <span className="badge bg-light text-dark border" style={{ fontSize: '11px' }}>
+                    <span className="badge bg-light text-dark border" style={{ fontSize: '12px' }}>
                       Hết hiệu lực
                     </span>
                   )}

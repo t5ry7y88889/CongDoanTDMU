@@ -103,7 +103,7 @@ export default function StudioChannelConfigModal({
                   />
                 </div>
 
-                <div style={{ fontSize: '11.5px', color: '#0B4F9C', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
+                <div style={{ fontSize: '12px', color: '#0B4F9C', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
                   <strong>Kênh phát hành nội bộ:</strong> Tin bài duyệt xuất bản sẽ được Bot Công Đoàn tự động phát tới các Cán bộ, Giảng viên trong Nhóm Zalo Công đoàn đã chọn.
                 </div>
               </div>
@@ -179,7 +179,7 @@ export default function StudioChannelConfigModal({
                   placeholder="EAA..."
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontFamily: 'monospace' }}
                 />
-                <div style={{ fontSize: '11px', color: '#0B4F9C', marginTop: '4px', lineHeight: '1.4' }}>
+                <div style={{ fontSize: '12px', color: '#0B4F9C', marginTop: '4px', lineHeight: '1.4' }}>
                   <strong>Tự động quy đổi:</strong> Bạn có thể dán User Token hoặc Page Token từ Graph API Explorer. Máy chủ sẽ tự động gọi Meta Graph API v20.0 để trích xuất Page Access Token vĩnh viễn tương ứng.
                 </div>
               </div>
@@ -193,7 +193,7 @@ export default function StudioChannelConfigModal({
               onChange={e => setEditingAccountData(p => ({ ...p, isDefault: e.target.checked }))}
               style={{ width: '16px', height: '16px' }}
             />
-            <span style={{ fontSize: '12.5px', fontWeight: '700', color: '#1E293B' }}>Đặt làm tài khoản mặc định cho kênh này</span>
+            <span style={{ fontSize: '12.5px', fontWeight: '700', color: '#182230' }}>Đặt làm tài khoản mặc định cho kênh này</span>
           </label>
         </div>
 

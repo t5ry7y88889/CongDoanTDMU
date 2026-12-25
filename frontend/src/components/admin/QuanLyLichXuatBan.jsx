@@ -124,7 +124,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                     <span style={{
                       padding: '4px 10px',
                       borderRadius: '9999px',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       background: isPast ? '#FEF3C7' : '#DCFCE7',
                       color: isPast ? '#92400E' : '#166534',
@@ -146,7 +146,7 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                       <span
                         key={ch}
                         style={{
-                          fontSize: '11px',
+                          fontSize: '12px',
                           padding: '3px 8px',
                           borderRadius: '4px',
                           background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#0B4F9C15',

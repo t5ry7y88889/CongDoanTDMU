@@ -45,7 +45,7 @@ export default function StudioZaloChannel({
             <div style={{ fontSize: '13px', fontWeight: '600', color: '#0B4F9C' }}>
               KÊNH PHÁT HÀNH: NHÓM ZALO CÔNG ĐOÀN TDMU
             </div>
-            <div style={{ fontSize: '11px', color: '#64748B' }}>
+            <div style={{ fontSize: '12px', color: '#52627A' }}>
               Ban Truyền Thông Công Đoàn Cơ Sở Trường Đại Học Thủ Dầu Một
             </div>
           </div>
@@ -55,12 +55,12 @@ export default function StudioZaloChannel({
           {zaloBotStatus.isConnected ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '5px 12px', borderRadius: '20px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#15803D', display: 'inline-block' }} />
-              <span style={{ fontSize: '11.5px', fontWeight: '600', color: '#065F46' }}>
+              <span style={{ fontSize: '12px', fontWeight: '600', color: '#065F46' }}>
                 Bot Tự Động: <strong>{zaloBotStatus.botInfo?.name || 'Đã kết nối'}</strong>
               </span>
               <button
                 onClick={logoutZaloBot}
-                style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: '12px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
                 title="Đăng xuất bot"
               >
                 [Ngắt]
@@ -68,12 +68,12 @@ export default function StudioZaloChannel({
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '11px', color: '#9A4A12', fontWeight: '700', background: '#FEF3C7', padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A' }}>
+              <span style={{ fontSize: '12px', color: '#9A4A12', fontWeight: '700', background: '#FEF3C7', padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A' }}>
                 Bot ngầm chưa kích hoạt
               </span>
               <button
                 onClick={startBotQrLogin}
-                style={{ padding: '6px 12px', background: '#0068FF', color: 'white', border: 'none', borderRadius: '6px', fontSize: '11.5px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 2px 6px rgba(0,104,255,0.25)' }}
+                style={{ padding: '6px 12px', background: '#0068FF', color: 'white', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 2px 6px rgba(0,104,255,0.25)' }}
                 title="Quét mã QR để kích hoạt bot tự động bắn tin vào nhóm"
               >
                 <i className="fa-solid fa-qrcode" /> Quét QR Kết Nối Bot Zalo
@@ -93,7 +93,7 @@ export default function StudioZaloChannel({
               <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C' }}>
                 Liên kết nhóm Zalo tiếp nhận bản tin
               </span>
-              <span style={{ fontSize: '11px', color: '#475569', fontWeight: '600' }}>
+              <span style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>
                 Đích đến: Nhóm Công đoàn TDMU
               </span>
             </div>
@@ -130,12 +130,12 @@ export default function StudioZaloChannel({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ padding: '8px 12px', background: '#F8FAFC', border: '1px solid #E2E7EE', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-              <span style={{ background: '#0068FF', color: 'white', fontSize: '9px', fontWeight: '600', padding: '2px 6px', borderRadius: '4px' }}>BÀI BÁO GỐC</span>
+              <span style={{ background: '#0068FF', color: 'white', fontSize: '12px', fontWeight: '600', padding: '2px 6px', borderRadius: '4px' }}>BÀI BÁO GỐC</span>
               <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {title || 'Chưa đặt tiêu đề bài báo'}
               </span>
             </div>
-            <span style={{ fontSize: '11px', color: '#64748B', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '12px', color: '#52627A', whiteSpace: 'nowrap' }}>
               {activeArticleId ? `ID: #${activeArticleId}` : 'Bản nháp Canvas'}
             </span>
           </div>
@@ -147,18 +147,18 @@ export default function StudioZaloChannel({
             <button onClick={syncZaloFromWeb} className="action-btn" style={{ background: '#F7F8FA', color: '#0068FF', border: '1px solid #E2E7EE', fontWeight: '700' }} title="Đồng bộ tiêu đề, tóm tắt và đường dẫn bài viết vào tin nhắn Zalo">
               Đồng Bộ Nhanh
             </button>
-            <button onClick={() => insertArticleLinkToChannel('zalo')} className="action-btn" style={{ background: '#FFF', color: '#0B4F9C', border: '1px solid #E2E7EE', fontWeight: '700', fontSize: '11.5px' }} title="Chèn nhanh link bài báo trên web vào tin nhắn">
+            <button onClick={() => insertArticleLinkToChannel('zalo')} className="action-btn" style={{ background: '#FFF', color: '#0B4F9C', border: '1px solid #E2E7EE', fontWeight: '700', fontSize: '12px' }} title="Chèn nhanh link bài báo trên web vào tin nhắn">
               Chèn Link Bài
             </button>
-            <button onClick={() => insertDocLinksToChannel('zalo')} className="action-btn" style={{ background: '#FFF', color: '#15803D', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '11.5px' }} title="Chèn link tải file đính kèm">
+            <button onClick={() => insertDocLinksToChannel('zalo')} className="action-btn" style={{ background: '#FFF', color: '#15803D', border: '1px solid #A7F3D0', fontWeight: '700', fontSize: '12px' }} title="Chèn link tải file đính kèm">
               Chèn Link File ({attachedFiles.filter(f => f.type !== 'image').length})
             </button>
           </div>
 
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: '11.5px', fontWeight: '600', color: '#0B4F9C' }}>Mẫu nhanh:</span>
+            <span style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C' }}>Mẫu nhanh:</span>
             {ZALO_TEMPLATES.map(tpl => (
-              <button key={tpl.label} onClick={() => setZaloText(tpl.text)} className="fbpill" style={{ background: '#E0F2FE', color: '#0B4F9C', borderColor: '#E2E7EE', padding: '3px 8px', fontSize: '11px' }}>{tpl.label}</button>
+              <button key={tpl.label} onClick={() => setZaloText(tpl.text)} className="fbpill" style={{ background: '#E0F2FE', color: '#0B4F9C', borderColor: '#E2E7EE', padding: '3px 8px', fontSize: '12px' }}>{tpl.label}</button>
             ))}
           </div>
 
@@ -169,7 +169,7 @@ export default function StudioZaloChannel({
                 NỘI DUNG TIN NHẮN ZALO GỬI ĐI:
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ fontSize: '11.5px', fontWeight: '700', color: zaloText.length > 1000 ? '#DC2626' : '#64748B' }}>
+                <div style={{ fontSize: '12px', fontWeight: '700', color: zaloText.length > 1000 ? '#DC2626' : '#52627A' }}>
                   {zaloText.length} / 1000 ký tự
                 </div>
                 <button
@@ -207,7 +207,7 @@ export default function StudioZaloChannel({
                   />
                   <button
                     onClick={() => zaloFileInputRef.current?.click()}
-                    style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #0068FF', background: '#F7F8FA', color: '#0068FF', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
+                    style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #0068FF', background: '#F7F8FA', color: '#0068FF', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
                     title="Tải ảnh đính kèm từ máy tính của bạn"
                   >
                     <i className="fa-solid fa-cloud-arrow-up" /> Tải ảnh từ máy tính
@@ -218,7 +218,7 @@ export default function StudioZaloChannel({
                         setZaloPhoto(eventPhotos[0]?.url);
                         showRollbackToast('Đã chọn ảnh đại diện từ hồ sơ sự kiện');
                       }}
-                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #E2E7EE', background: '#FFF', color: '#0B4F9C', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
+                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #E2E7EE', background: '#FFF', color: '#0B4F9C', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
                     >
                       Lấy ảnh từ bài
                     </button>
@@ -226,7 +226,7 @@ export default function StudioZaloChannel({
                   {zaloPhoto && (
                     <button
                       onClick={() => setZaloPhoto(null)}
-                      style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FFF', color: '#DC2626', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                      style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #FECACA', background: '#FFF', color: '#DC2626', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
                     >
                       Xóa ảnh
                     </button>
@@ -237,7 +237,7 @@ export default function StudioZaloChannel({
               {zaloPhoto ? (
                 <div style={{ position: 'relative', width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', border: '1.5px solid #E2E7EE', boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }}>
                   <img width="400" height="240" src={zaloPhoto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <div style={{ position: 'absolute', bottom: '6px', left: '8px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
+                  <div style={{ position: 'absolute', bottom: '6px', left: '8px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700' }}>
                     Ảnh đính kèm
                   </div>
                 </div>
@@ -280,7 +280,7 @@ export default function StudioZaloChannel({
                   showRollbackToast('Đã copy toàn bộ nội dung tin nhắn và liên kết!');
                 }}
                 className="action-btn"
-                style={{ background: '#FFF', border: '1.5px solid #CBD3DE', color: '#334155', fontWeight: '700', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                style={{ background: '#FFF', border: '1.5px solid #CBD3DE', color: '#475569', fontWeight: '700', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
               >
                 Sao Chép Tin Nhắn &amp; Link
               </button>
@@ -323,7 +323,7 @@ export default function StudioZaloChannel({
           </div>
 
           <div style={{ background: '#E5EBF5', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.12)', border: '2px solid #CBD3DE' }}>
-            <div style={{ background: '#0068FF', padding: '6px 14px 2px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'white', fontSize: '11px', fontWeight: '700' }}>
+            <div style={{ background: '#0068FF', padding: '6px 14px 2px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'white', fontSize: '12px', fontWeight: '700' }}>
               <span>09:41</span>
               <div style={{ display: 'flex', gap: '6px', fontSize: '12px' }}>
                 <i className="fa-solid fa-signal" />
@@ -340,7 +340,7 @@ export default function StudioZaloChannel({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '13.5px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '5px', letterSpacing: '-0.2px' }}>
                   Công Đoàn Trường ĐH Thủ Dầu Một
-                  <span style={{ background: '#38BDF8', color: '#0B4F9C', fontSize: '9px', fontWeight: '600', padding: '1px 5px', borderRadius: '10px' }}>OA</span>
+                  <span style={{ background: '#E0F2FE', color: '#0B4F9C', fontSize: '12px', fontWeight: '600', padding: '1px 5px', borderRadius: '10px' }}>OA</span>
                 </div>
                 <div style={{ fontSize: '12px', opacity: 0.95, display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4ADE80', display: 'inline-block' }}></span>
@@ -366,14 +366,14 @@ export default function StudioZaloChannel({
                   </div>
                 )}
 
-                <div style={{ fontSize: '11px', fontWeight: '600', color: '#0068FF', textTransform: 'uppercase', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <div style={{ fontSize: '12px', fontWeight: '600', color: '#0068FF', textTransform: 'uppercase', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <i className="fa-solid fa-bullhorn" /> CÔNG ĐOÀN TDMU THÔNG BÁO
                 </div>
                 <div style={{ fontSize: '13.5px', fontWeight: '600', color: '#0B4F9C', marginBottom: '6px' }}>
                   {title || 'THÔNG BÁO HOẠT ĐỘNG CÔNG ĐOÀN'}
                 </div>
 
-                <div style={{ fontSize: '12.5px', lineHeight: '1.6', color: '#1E293B', whiteSpace: 'pre-wrap', maxHeight: '200px', overflowY: 'auto' }}>
+                <div style={{ fontSize: '12.5px', lineHeight: '1.6', color: '#182230', whiteSpace: 'pre-wrap', maxHeight: '200px', overflowY: 'auto' }}>
                   {zaloText || <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>Nội dung tin nhắn sẽ hiển thị trực quan tại đây...</span>}
                 </div>
 
@@ -388,7 +388,7 @@ export default function StudioZaloChannel({
               </div>
             </div>
 
-            <div style={{ background: '#F8FAFC', padding: '8px 12px', borderTop: '1px solid #CBD3DE', fontSize: '11px', color: '#475569' }}>
+            <div style={{ background: '#F8FAFC', padding: '8px 12px', borderTop: '1px solid #CBD3DE', fontSize: '12px', color: '#475569' }}>
               <strong>Kênh phát hành:</strong> <strong>Công Đoàn Trường ĐH Thủ Dầu Một</strong> Gửi tới: <strong>Toàn thể Đoàn viên &amp; Cán bộ GV</strong>.
             </div>
           </div>

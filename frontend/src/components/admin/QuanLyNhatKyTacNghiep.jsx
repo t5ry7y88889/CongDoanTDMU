@@ -156,7 +156,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
                       <div style={{ fontWeight: '600', color: '#334155' }}>
                         {log.created_at ? new Date(log.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
                       </div>
-                      <div style={{ fontSize: '11.5px' }}>
+                      <div style={{ fontSize: '12px' }}>
                         {log.created_at ? new Date(log.created_at).toLocaleDateString('vi-VN') : '-'}
                       </div>
                     </td>
@@ -173,7 +173,7 @@ export default function QuanLyNhatKyTacNghiep({ embedded = false }) {
                         display: 'inline-block',
                         padding: '4px 10px',
                         borderRadius: '9999px',
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: '700',
                         background: badge.bg,
                         color: badge.color,

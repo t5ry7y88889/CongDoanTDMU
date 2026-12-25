@@ -17,7 +17,7 @@ export default function StudioScheduleChannel({
           <div style={{ fontSize: '14px', fontWeight: '600', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <i className="fa-solid fa-calendar-plus" style={{ color: '#0B4F9C' }} /> Hẹn Lịch Xuất Bản Tự Động
           </div>
-          <div style={{ fontSize: '12px', color: '#64748B' }}>Hệ thống Dispatcher sẽ tự động quét và phát hành đúng thời gian đã chọn:</div>
+          <div style={{ fontSize: '12px', color: '#52627A' }}>Hệ thống Dispatcher sẽ tự động quét và phát hành đúng thời gian đã chọn:</div>
 
           <div>
             <label style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C', display: 'block', marginBottom: '6px' }}>Chọn các kênh đăng:</label>
@@ -62,7 +62,7 @@ export default function StudioScheduleChannel({
                 <div key={sch.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E7EE', fontSize: '12.5px' }}>
                   <div>
                     <div style={{ fontWeight: '700', color: '#182230', marginBottom: '3px' }}>{sch.title || ('Bài viết ID #' + sch.articleId)}</div>
-                    <div style={{ color: '#64748B', fontSize: '11px', display: 'flex', gap: '12px' }}>
+                    <div style={{ color: '#52627A', fontSize: '12px', display: 'flex', gap: '12px' }}>
                       <span>⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}</span>
                       <span>Kênh: {(sch.channels || [sch.channel]).join(', ').toUpperCase()}</span>
                     </div>
@@ -72,7 +72,7 @@ export default function StudioScheduleChannel({
                       {sch.status === 'done' ? 'ĐÃ PHÁT HÀNH' : sch.status === 'failed' ? 'LỖI' : '⏳ CHỜ ĐẾN GIỜ'}
                     </span>
                     {sch.status === 'pending' && (
-                      <button onClick={() => onCancelSchedule(sch.id)} style={{ background: '#FEE2E2', border: 'none', color: '#DC2626', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '11px', fontWeight: '700' }} title="Hủy lịch hẹn">Hủy</button>
+                      <button onClick={() => onCancelSchedule(sch.id)} style={{ background: '#FEE2E2', border: 'none', color: '#DC2626', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }} title="Hủy lịch hẹn">Hủy</button>
                     )}
                   </div>
                 </div>

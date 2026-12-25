@@ -217,10 +217,10 @@ export default function QuanLyKhoTriThucAI() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                       <strong style={{ fontSize: '13px', color: '#0B4F9C' }}>{item.citation}</strong>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
+                        <span style={{ fontSize: '12px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
                           {badge.label}
                         </span>
-                        <span style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>
+                        <span style={{ fontSize: '12px', color: '#475569', fontFamily: 'monospace' }}>
                           RRF {item.score}
                         </span>
                       </div>
