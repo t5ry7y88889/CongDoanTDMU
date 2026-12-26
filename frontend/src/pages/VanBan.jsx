@@ -14,6 +14,17 @@ const catLabels = {
   thongbao: 'Thông báo'
 };
 
+function resolveDocumentIssuer(doc) {
+  if (!doc) return '';
+  const raw = String(doc.co_quan_ban_hanh || doc.CoQuanBanHanh || '').trim();
+  if (raw && raw.toLowerCase() !== 'theo văn bản gốc') return raw;
+  const code = String(doc.so_hieu || doc.SoHieuVanBan || '').toUpperCase();
+  if (code.includes('CĐCS') || code.includes('CDCS') || /(?:^|\/|-)C[ĐD](?:\b|-)/.test(code)) {
+    return 'Công đoàn Trường ĐH Thủ Dầu Một';
+  }
+  return '';
+}
+
 const VanBan = () => {
   const location = useLocation();
   const initialCat = location.hash.replace('#', '').replace('-', '') || 'all';
@@ -172,11 +183,11 @@ const VanBan = () => {
           ) : filteredDocs.length === 0 ? (
             <div className="text-center py-5 rounded-3 bg-white p-4" style={{ color: 'var(--ink-secondary)', boxShadow: 'var(--shadow-card)' }}>
               <div className="fw-bold mb-1" style={{ color: 'var(--ink-primary)' }}>Không tìm thấy văn bản nào phù hợp</div>
-              <small>Thử tìm kiếm với từ khóa khác hoặc chọn nhóm văn bản khác.</small>
+              <div style={{ fontSize: '13px' }}>Thử tìm kiếm với từ khóa khác hoặc chọn nhóm văn bản khác.</div>
             </div>
           ) : (
             <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0" style={{ fontSize: '13.5px' }}>
+              <table className="table table-hover align-middle mb-0 doc-list-table" style={{ fontSize: '13.5px' }}>
                 <thead>
                   <tr>
                     <th className="d-none d-md-table-cell" style={{ width: '150px' }}>Số hiệu</th>
@@ -191,48 +202,57 @@ const VanBan = () => {
                   {filteredDocs.map((d) => {
                     const id = d.id || d.MaVanBan;
                     const typeKey = d.loai_van_ban || d.LoaiVanBan;
+                    const issuer = resolveDocumentIssuer(d);
+                    const signer = String(d.nguoi_ky || d.NguoiKy || '').trim();
+                    const issueDateLabel = formatViDate(d.ngay_ban_hanh || d.NgayBanHanh);
+                    const fileSizeLabel = d.dung_luong || 'PDF';
                     return (
                       <tr key={id}>
                         <td className="d-none d-md-table-cell">
                           <span className="doc-code-plain">{d.so_hieu || d.SoHieuVanBan || '-'}</span>
                         </td>
-                        <td>
-                          <div className="d-md-none small fw-bold mb-1" style={{ color: 'var(--tdmu-blue)', fontVariantNumeric: 'tabular-nums' }}>
+                        <td className="doc-list-main-cell">
+                          <div className="d-md-none fw-bold mb-1" style={{ fontSize: '13px', color: 'var(--tdmu-blue)', fontVariantNumeric: 'tabular-nums' }}>
                             {d.so_hieu || d.SoHieuVanBan || 'Văn bản'}
                           </div>
                           <button
                             type="button"
                             onClick={() => setPreviewDoc(d)}
                             className="p-0 border-0 bg-transparent text-start fw-semibold mb-1"
-                            style={{ color: 'var(--ink-primary)', lineHeight: 1.45 }}
+                            style={{ color: 'var(--ink-primary)', lineHeight: 1.45, fontSize: '14px' }}
                           >
                             {d.tieu_de || d.TenVanBan || ''}
                           </button>
-                          <div className="small d-flex flex-wrap gap-3" style={{ color: 'var(--ink-muted)' }}>
-                            <span>{d.co_quan_ban_hanh || d.CoQuanBanHanh || 'Theo văn bản gốc'}</span>
-                            {(d.nguoi_ky || d.NguoiKy) && (
-                              <span>Người ký: {d.nguoi_ky || d.NguoiKy}</span>
-                            )}
+                          {(issuer || signer) && (
+                            <div className="d-flex flex-wrap gap-3" style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>
+                              {issuer && <span>{issuer}</span>}
+                              {signer && <span>Người ký: {signer}</span>}
+                            </div>
+                          )}
+                          <div className="d-md-none d-flex flex-wrap align-items-center gap-2 mt-1" style={{ fontSize: '12.5px', color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                            {issueDateLabel && <span>{issueDateLabel}</span>}
+                            {issueDateLabel && fileSizeLabel && <span aria-hidden="true">·</span>}
+                            <span>{fileSizeLabel}</span>
                           </div>
                         </td>
                         <td className="d-none d-lg-table-cell" style={{ color: 'var(--ink-secondary)' }}>
                           {catLabels[typeKey] || 'Văn bản'}
                         </td>
                         <td className="d-none d-md-table-cell" style={{ color: 'var(--ink-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatViDate(d.ngay_ban_hanh || d.NgayBanHanh)}
+                          {issueDateLabel}
                         </td>
                         <td className="d-none d-lg-table-cell" style={{ color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                          {d.dung_luong || 'PDF'}
+                          {fileSizeLabel}
                         </td>
-                        <td className="text-end">
+                        <td className="text-end doc-list-action-cell">
                           <div className="d-inline-flex gap-2 justify-content-end">
                             <button
                               type="button"
                               onClick={() => setPreviewDoc(d)}
                               className="btn-tdmu-outline btn-tdmu-outline-accent"
-                              style={{ fontSize: '12.5px', padding: '5px 10px', minHeight: '34px' }}
+                              style={{ fontSize: '13px', padding: '5px 10px', minHeight: '34px' }}
                             >
-                              <i className="fa-regular fa-eye" aria-hidden="true" style={{ fontSize: '12px' }} />
+                              <i className="fa-regular fa-eye" aria-hidden="true" style={{ fontSize: '12.5px' }} />
                               <span>Xem</span>
                             </button>
                             <button
@@ -240,9 +260,9 @@ const VanBan = () => {
                               onClick={() => handleDownload(d)}
                               disabled={downloadingId === id}
                               className="btn-tdmu-outline"
-                              style={{ fontSize: '12.5px', padding: '5px 10px', minHeight: '34px' }}
+                              style={{ fontSize: '13px', padding: '5px 10px', minHeight: '34px' }}
                             >
-                              <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12px' }} />
+                              <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12.5px' }} />
                               <span>{downloadingId === id ? 'Đang tải' : 'Tải PDF'}</span>
                             </button>
                           </div>
@@ -263,7 +283,7 @@ const VanBan = () => {
         code={previewDoc?.so_hieu || previewDoc?.SoHieuVanBan || ''}
         categoryLabel={catLabels[previewDoc?.loai_van_ban || previewDoc?.LoaiVanBan] || 'Văn bản'}
         title={previewDoc?.tieu_de || previewDoc?.TenVanBan || ''}
-        issuer={previewDoc?.co_quan_ban_hanh || previewDoc?.CoQuanBanHanh || ''}
+        issuer={resolveDocumentIssuer(previewDoc)}
         signer={previewDoc?.nguoi_ky || previewDoc?.NguoiKy || ''}
         dateLabel={formatViDate(previewDoc?.ngay_ban_hanh || previewDoc?.NgayBanHanh)}
         fileSize={previewDoc?.dung_luong || ''}

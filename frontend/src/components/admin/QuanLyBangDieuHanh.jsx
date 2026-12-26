@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 const STATUS_META = {
   published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
   approved: { label: 'Đã duyệt', color: '#0B4F9C', bg: '#F7F8FA' },
-  pending_review: { label: 'Chờ duyệt', color: '#92400E', bg: '#FEF3C7' },
+  pending_review: { label: 'Chờ duyệt', color: '#0B4F9C', bg: '#EDF4FC' },
   requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
   draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
 };
@@ -127,7 +127,6 @@ export default function QuanLyBangDieuHanh() {
       <div style={{ maxWidth: '1260px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <header className="admin-gazette-header" style={{ marginBottom: 0 }}>
           <div>
-            <span className="admin-domain-kicker">Điều hành tổng quan · Nhiệm kỳ 2023 – 2028</span>
             <h1 style={{ fontSize: '26px', fontWeight: '600', color: '#182230', margin: '0 0 4px 0' }}>
               Bảng điều hành Công đoàn TDMU
             </h1>

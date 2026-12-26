@@ -9,6 +9,21 @@ function formatTelHref(phone) {
   return String(phone || '').replace(/[^0-9+]/g, '');
 }
 
+function parseQuickNotice(notice) {
+  const rawTitle = String(notice?.title || '')
+    .trim()
+    .replace(/[:：]+$/, '')
+    .trim();
+  const rawContent = String(notice?.content || '').trim();
+  if (rawTitle && rawContent) {
+    if (rawContent.toLowerCase().startsWith(rawTitle.toLowerCase())) {
+      return { title: '', content: rawContent };
+    }
+    return { title: rawTitle, content: rawContent };
+  }
+  return { title: '', content: rawContent || rawTitle };
+}
+
 const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -159,35 +174,56 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
           ? 'Cộng tác viên'
           : 'Đoàn viên';
 
-  const noticeText = topNotice?.content || topNotice?.title || 'Cổng thông tin chính thức Công đoàn Trường Đại học Thủ Dầu Một';
+  const parsedNotice = parseQuickNotice(topNotice);
+  const fallbackNotice = 'Cổng thông tin chính thức Công đoàn Trường Đại học Thủ Dầu Một';
+  const noticeFullText = parsedNotice.title
+    ? `${parsedNotice.title}: ${parsedNotice.content}`
+    : (parsedNotice.content || fallbackNotice);
   const noticeLink = (topNotice?.linkUrl || '/tin-tuc').trim() || '/tin-tuc';
   const isNoticeExternal = /^https?:\/\//i.test(noticeLink);
   const telHref = formatTelHref(settings.hotline);
+
+  const renderNoticeContent = () => {
+    if (parsedNotice.title && parsedNotice.content) {
+      return (
+        <>
+          <strong style={{ fontWeight: 600 }}>{parsedNotice.title}:</strong> {parsedNotice.content}
+        </>
+      );
+    }
+    return parsedNotice.content || fallbackNotice;
+  };
 
   return (
     <>
       {/* Tier 1: Topbar (light slate --tdmu-topbar-bg) */}
       <div className="portal-topbar">
-        <div className="container portal-topbar-inner">
-          <div className="portal-topbar-notice">
-            <span className="portal-topbar-notice-tag">Thông báo</span>
+        <div className="container portal-topbar-inner flex-nowrap">
+          <div className="portal-topbar-notice" style={{ flex: '1 1 0%', minWidth: 0 }}>
+            <span className="portal-topbar-notice-tag d-none d-sm-inline-flex">Thông báo</span>
+            <i
+              className="fa-solid fa-bullhorn d-inline-flex d-sm-none flex-shrink-0"
+              style={{ color: 'var(--tdmu-blue)', fontSize: '12px' }}
+              aria-hidden="true"
+            />
             {isNoticeExternal ? (
               <a
                 href={noticeLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="portal-topbar-notice-link"
+                title={noticeFullText}
               >
-                {noticeText}
+                {renderNoticeContent()}
               </a>
             ) : (
-              <Link className="portal-topbar-notice-link" to={noticeLink}>
-                {noticeText}
+              <Link className="portal-topbar-notice-link" to={noticeLink} title={noticeFullText}>
+                {renderNoticeContent()}
               </Link>
             )}
           </div>
 
-          <div className="portal-topbar-utils">
+          <div className="portal-topbar-utils w-auto">
             <a
               href={telHref ? `tel:${telHref}` : '#'}
               className="portal-topbar-link d-none d-md-inline-flex align-items-center gap-1"
@@ -355,7 +391,12 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
               <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
               <span>Danh mục</span>
             </button>
-            <span className="nav-mono-tag">3 CĐBP · 13 Tổ CĐ</span>
+            <span
+              className="nav-mono-tag"
+              style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}
+            >
+              3 CĐBP · 13 Tổ CĐ
+            </span>
           </div>
 
           <div className={`collapse navbar-collapse ${mobileMenuOpen ? 'show' : ''}`} id="tdmuNavbar">

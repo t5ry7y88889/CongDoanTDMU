@@ -191,11 +191,36 @@ export default function StudioTopHeader({
           onClick={onOpenAuthModal}
           className="studio-user-trigger"
           title="Thông tin tài khoản / Đăng xuất"
+          style={{ height: 'auto', minHeight: '42px', padding: '5px 10px 5px 6px' }}
         >
-          <span className="studio-user-avatar" aria-hidden="true">{avatarInitials}</span>
-          <span className="studio-user-meta">
-            <span className="studio-user-name">{currentUser?.ho_ten || 'Cán bộ TDMU'}</span>
-            <span className="studio-user-role">{roleLabel}</span>
+          <span
+            className="studio-user-avatar"
+            aria-hidden="true"
+            style={{ fontFamily: 'var(--font-sans)', fontSize: '12px', lineHeight: 1.2 }}
+          >
+            {avatarInitials}
+          </span>
+          <span
+            className="studio-user-meta"
+            style={{ lineHeight: 1.38, gap: '1px', overflow: 'visible' }}
+          >
+            <span
+              className="studio-user-name"
+              style={{
+                fontSize: '12.5px',
+                lineHeight: 1.45,
+                paddingTop: '2px',
+                maxWidth: '190px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {currentUser?.ho_ten || 'Cán bộ TDMU'}
+            </span>
+            <span className="studio-user-role" style={{ fontSize: '12px', lineHeight: 1.3 }}>
+              {roleLabel}
+            </span>
           </span>
           <i className="fa-solid fa-chevron-down" style={{ fontSize: '12px', color: '#52627A' }} aria-hidden="true" />
         </button>

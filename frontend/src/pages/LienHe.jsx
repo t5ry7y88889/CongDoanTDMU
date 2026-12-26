@@ -8,7 +8,7 @@ const FALLBACK_EXTERNAL_LINKS = [
   { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
   { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
   { id: 3, title: 'Tổng Liên đoàn Lao động Việt Nam', url: 'https://congdoanvietnam.vn/' },
-  { id: 4, title: 'Liên đoàn Lao động TP. Hồ Chí Minh', url: 'https://binhduong.congdoan.vn/' },
+  { id: 4, title: 'Liên đoàn Lao động TP. Hồ Chí Minh', url: 'https://congdoantphochiminh.org.vn/' },
   { id: 5, title: 'Trung tâm Học liệu ĐH Thủ Dầu Một', url: 'https://lib.tdmu.edu.vn/' },
   { id: 6, title: 'Phần mềm quản lý công đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];
@@ -57,6 +57,10 @@ const LienHe = () => {
   const [publicFeedbacks, setPublicFeedbacks] = useState([]);
   const [loadingFeedbacks, setLoadingFeedbacks] = useState(true);
   const [filterFeedbackTab, setFilterFeedbackTab] = useState('all');
+  const [activeJumpSection, setActiveJumpSection] = useState(() => {
+    const hash = location.hash.replace('#', '');
+    return ['hop-thu-gop-y', 'phan-hoi-cong-khai', 'danh-ba-to-cong-doan'].includes(hash) ? hash : 'hop-thu-gop-y';
+  });
 
   const loadPublicFeedbacks = () => {
     setLoadingFeedbacks(true);
@@ -134,6 +138,9 @@ const LienHe = () => {
     if (!location.hash) return;
     const targetId = location.hash.replace('#', '');
     const t = setTimeout(() => {
+      if (['hop-thu-gop-y', 'phan-hoi-cong-khai', 'danh-ba-to-cong-doan'].includes(targetId)) {
+        setActiveJumpSection(targetId);
+      }
       const el = document.getElementById(targetId);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
@@ -196,22 +203,32 @@ const LienHe = () => {
 
       <div className="subpage-content">
         <div className="container">
+          <nav className="doc-filter-bar contact-jump-bar mb-4" aria-label="Điều hướng nhanh trong trang liên hệ">
+            <a
+              href="#hop-thu-gop-y"
+              className={`doc-tab-btn ${activeJumpSection === 'hop-thu-gop-y' ? 'active' : ''}`}
+              onClick={() => setActiveJumpSection('hop-thu-gop-y')}
+            >
+              Gửi góp ý
+            </a>
+            <a
+              href="#phan-hoi-cong-khai"
+              className={`doc-tab-btn ${activeJumpSection === 'phan-hoi-cong-khai' ? 'active' : ''}`}
+              onClick={() => setActiveJumpSection('phan-hoi-cong-khai')}
+            >
+              Phản hồi công khai ({publicFeedbacks.length})
+            </a>
+            <a
+              href="#danh-ba-to-cong-doan"
+              className={`doc-tab-btn ${activeJumpSection === 'danh-ba-to-cong-doan' ? 'active' : ''}`}
+              onClick={() => setActiveJumpSection('danh-ba-to-cong-doan')}
+            >
+              Danh bạ CĐBP &amp; Tổ CĐ
+            </a>
+          </nav>
+
           <div className="row g-4 align-items-start">
             <div className="col-lg-8">
-              <nav className="contact-jump-bar mb-4" aria-label="Điều hướng nhanh trong trang liên hệ">
-                <a href="#hop-thu-gop-y" className="btn-tdmu-outline btn-tdmu-outline-accent">
-                  <i className="fa-regular fa-paper-plane" aria-hidden="true" />
-                  <span>Gửi góp ý</span>
-                </a>
-                <a href="#phan-hoi-cong-khai" className="btn-tdmu-outline">
-                  <i className="fa-regular fa-comments" aria-hidden="true" />
-                  <span>Phản hồi công khai ({publicFeedbacks.length})</span>
-                </a>
-                <a href="#danh-ba-to-cong-doan" className="btn-tdmu-outline">
-                  <i className="fa-regular fa-address-book" aria-hidden="true" />
-                  <span>Danh bạ CĐBP &amp; Tổ CĐ</span>
-                </a>
-              </nav>
 
               <section id="hop-thu-gop-y" className="portal-surface p-3 p-md-4 mb-4">
                 <h2 className="section-header-clean mb-2">Hộp thư góp ý và phản ánh nguyện vọng đoàn viên</h2>
@@ -235,8 +252,8 @@ const LienHe = () => {
 
                 {!authUser ? (
                   <div
-                    className="portal-callout p-4 rounded border"
-                    style={{ background: 'var(--tdmu-tint)', borderColor: 'var(--line-subtle)' }}
+                    className="portal-callout p-3 p-md-4"
+                    style={{ background: 'var(--tdmu-tint)', boxShadow: 'none' }}
                   >
                     <div className="d-flex align-items-start gap-3">
                       <i className="fa-solid fa-user-shield mt-1" style={{ color: 'var(--tdmu-blue)', fontSize: '20px' }} aria-hidden="true" />
@@ -245,7 +262,7 @@ const LienHe = () => {
                           Đăng nhập tài khoản để gửi góp ý
                         </h3>
                         <p className="small mb-3" style={{ color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-                          Để phòng chống spam tự động (DDoS) và giúp Ban Thường vụ theo dõi xử lý từng kiến nghị, hệ thống yêu cầu đăng nhập tài khoản trước khi gửi thư. Sau khi đăng nhập, bạn vẫn có thể chọn <strong>ẩn danh hiển thị công khai</strong>.
+                          Để hạn chế thư rác tự động và giúp Ban Thường vụ theo dõi xử lý từng kiến nghị, hệ thống yêu cầu đăng nhập tài khoản trước khi gửi thư. Sau khi đăng nhập, bạn vẫn có thể chọn <strong>ẩn danh hiển thị công khai</strong>.
                         </p>
                         <Link to="/dang-nhap?redirect=/lien-he" className="btn-portal-access text-decoration-none d-inline-flex align-items-center gap-2">
                           <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />
@@ -446,14 +463,14 @@ const LienHe = () => {
                               <article key={item.id || item.MaGopY || idx} className="p-3 border rounded bg-white" style={{ borderColor: 'var(--line-subtle)' }}>
                                 <div className="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
                                   <div className="d-flex gap-2 align-items-center flex-wrap">
-                                    <span className="badge border" style={{ background: 'var(--tdmu-tint)', color: 'var(--ink-primary)', borderColor: 'var(--line-subtle)', fontSize: '12px', fontWeight: 600 }}>
+                                    <span style={{ color: 'var(--ink-secondary)', fontSize: '12.5px', fontWeight: 600 }}>
                                       {item.category || item.ChuDe || 'Góp ý chung'}
                                     </span>
                                     <span
                                       className={`feedback-status-badge ${hasReply ? 'feedback-status-badge--resolved' : 'feedback-status-badge--pending'}`}
                                       style={{
-                                        fontSize: '12px',
-                                        fontWeight: 700,
+                                        fontSize: '12.5px',
+                                        fontWeight: 600,
                                         padding: '2px 8px',
                                         borderRadius: '4px',
                                         display: 'inline-flex',
@@ -469,9 +486,9 @@ const LienHe = () => {
                                     </span>
                                   </div>
                                   {date && (
-                                    <small style={{ color: 'var(--ink-muted)', fontSize: '12px' }}>
+                                    <span style={{ color: 'var(--ink-muted)', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
                                       {new Date(date).toLocaleString('vi-VN')}
-                                    </small>
+                                    </span>
                                   )}
                                 </div>
 
@@ -531,7 +548,7 @@ const LienHe = () => {
                 </div>
 
                 <div className="table-responsive mt-2">
-                  <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13px' }}>
+                  <table className="table table-bordered table-hover align-middle mb-0" style={{ fontSize: '13.5px' }}>
                     <thead className="table-light">
                       <tr>
                         <th className="d-none d-md-table-cell" style={{ width: '50px', textAlign: 'center' }}>STT</th>
@@ -564,24 +581,17 @@ const LienHe = () => {
 
                             return (
                               <tr key={b.id || b.MaToCongDoan || idx}>
-                                <td className="text-center fw-semibold d-none d-md-table-cell" style={{ color: 'var(--ink-secondary)' }}>
+                                <td className="text-center fw-semibold d-none d-md-table-cell" style={{ color: 'var(--ink-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                                   {idx + 1}
                                 </td>
                                 <td>
-                                  <div className="d-flex flex-column gap-1">
-                                    <div className="d-flex flex-wrap align-items-center gap-2">
-                                      <span className={`union-tier-badge ${cdbp ? 'union-tier-badge--cdbp' : ''}`}>
-                                        {cdbp ? 'CĐBP' : 'Tổ CĐ'}
-                                      </span>
-                                      <strong style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
-                                        {b.name || b.TenToCongDoan}
-                                      </strong>
-                                    </div>
-                                    {(b.code || b.MaDinhDanh) && (
-                                      <span className="font-mono-code" style={{ fontSize: '12px', color: 'var(--ink-muted)', width: 'fit-content' }}>
-                                        {b.code || b.MaDinhDanh}
-                                      </span>
-                                    )}
+                                  <div className="d-flex flex-wrap align-items-center gap-2">
+                                    <span className={`union-tier-badge ${cdbp ? 'union-tier-badge--cdbp' : ''}`}>
+                                      {cdbp ? 'CĐBP' : 'Tổ CĐ'}
+                                    </span>
+                                    <strong style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
+                                      {b.name || b.TenToCongDoan}
+                                    </strong>
                                   </div>
                                 </td>
                                 <td className="d-none d-lg-table-cell">
@@ -593,8 +603,8 @@ const LienHe = () => {
                                   <strong style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
                                     {b.leader || b.ToTruong || 'Đang kiện toàn'}
                                   </strong>
-                                  {b.ChucVu && <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>{b.ChucVu}</div>}
-                                  {deputy && <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Phó / Tổ phó: {deputy}</div>}
+                                  {b.ChucVu && <div style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>{b.ChucVu}</div>}
+                                  {deputy && <div style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>Phó / Tổ phó: {deputy}</div>}
                                 </td>
                                 <td>
                                   {email && (
@@ -609,15 +619,15 @@ const LienHe = () => {
                                     </div>
                                   )}
                                   {phone && (
-                                    <div style={{ fontSize: '12.5px', marginTop: email ? '3px' : '0' }}>
-                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link font-mono-code">
+                                    <div style={{ fontSize: '13px', marginTop: email ? '3px' : '0' }}>
+                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
                                         <i className="fa-solid fa-phone me-1" aria-hidden="true" />
                                         {phone}
                                       </a>
                                     </div>
                                   )}
                                   {!email && !phone && (
-                                    <span className="small" style={{ color: 'var(--ink-muted)' }}>Liên hệ Văn phòng CĐ</span>
+                                    <span style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>Liên hệ Văn phòng CĐ</span>
                                   )}
                                 </td>
                               </tr>
@@ -643,7 +653,7 @@ const LienHe = () => {
                 <div className="portal-sidebar-body" style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
                   <p className="mb-2">
                     <strong style={{ color: 'var(--ink-primary)' }}>Điện thoại:</strong>{' '}
-                    <span className="font-mono-code">
+                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {String(siteSettings.hotline || '(0274) 3.815.184 / 0918.154.609')
                         .split('/')
                         .map((seg, idx, arr) => {

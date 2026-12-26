@@ -7,7 +7,7 @@ const FALLBACK_EXTERNAL_LINKS = [
   { id: 1, title: 'Đại học Thủ Dầu Một', url: 'https://tdmu.edu.vn/' },
   { id: 2, title: 'Đảng Bộ ĐH Thủ Dầu Một', url: 'https://danguy.tdmu.edu.vn/' },
   { id: 3, title: 'Tổng Liên đoàn Lao động Việt Nam', url: 'https://congdoanvietnam.vn/' },
-  { id: 4, title: 'Liên đoàn Lao động TP. Hồ Chí Minh', url: 'https://binhduong.congdoan.vn/' },
+  { id: 4, title: 'Liên đoàn Lao động TP. Hồ Chí Minh', url: 'https://congdoantphochiminh.org.vn/' },
   { id: 5, title: 'Trung tâm Học liệu ĐH Thủ Dầu Một', url: 'https://lib.tdmu.edu.vn/' },
   { id: 6, title: 'Phần mềm quản lý công đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];

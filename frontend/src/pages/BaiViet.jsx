@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBookmarks } from '../context/useBookmarks';
 import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
@@ -16,6 +16,54 @@ function formatCatLabel(name) {
   return map[raw.toLowerCase()] || raw;
 }
 
+function resolveCoverImage(article) {
+  const raw = String(article?.thumbImage || article?.image || '').trim();
+  if (!raw || raw.includes('/images/banner.jpg')) return '';
+  return raw.startsWith('http') || raw.startsWith('/') ? raw : `/${raw}`;
+}
+
+function normalizeImageBasename(src) {
+  const clean = String(src || '').trim().split('?')[0].split('#')[0].toLowerCase();
+  if (!clean) return '';
+  const parts = clean.split('/');
+  return parts[parts.length - 1] || '';
+}
+
+function bodyStartsWithExactImage(html, coverUrl) {
+  if (!html || !coverUrl) return false;
+  const coverClean = coverUrl.trim().split('?')[0].split('#')[0].toLowerCase();
+  const coverBase = normalizeImageBasename(coverUrl);
+
+  if (typeof document !== 'undefined') {
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html;
+
+    let firstMeaningful = wrapper.firstElementChild;
+    while (firstMeaningful) {
+      const hasMedia = Boolean(firstMeaningful.querySelector('img, figure'));
+      const text = (firstMeaningful.textContent || '').trim();
+      if (hasMedia || text.length > 0) break;
+      firstMeaningful = firstMeaningful.nextElementSibling;
+    }
+
+    if (!firstMeaningful) return false;
+    const leadingImg =
+      firstMeaningful.tagName.toUpperCase() === 'IMG'
+        ? firstMeaningful
+        : firstMeaningful.querySelector('img');
+    if (!leadingImg) return false;
+
+    const leadingText = (firstMeaningful.textContent || '').trim();
+    if (leadingText.length > 80) return false;
+
+    const imgSrc = String(leadingImg.getAttribute('src') || '').trim().split('?')[0].split('#')[0].toLowerCase();
+    if (!imgSrc) return false;
+    return imgSrc === coverClean || (Boolean(coverBase) && normalizeImageBasename(imgSrc) === coverBase);
+  }
+
+  return false;
+}
+
 const BaiViet = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -23,7 +71,6 @@ const BaiViet = () => {
 
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [relatedArticles, setRelatedArticles] = useState([]);
   const [likes, setLikes] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
@@ -109,54 +156,27 @@ const BaiViet = () => {
     }
   };
 
-  const handleToggleSpeech = () => {
-    if (!('speechSynthesis' in window)) {
-      notify('Trình duyệt của bạn không hỗ trợ tính năng phát thanh giọng nói tự động.');
-      return;
-    }
-
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      window._activeUtterance = null;
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const rawText = `${article?.title || ''}. ${article?.summary || ''}. ${(article?.content_web || article?.content || article?.noi_dung || '').replace(/<[^>]*>?/gm, ' ')}`;
-    const cleanText = rawText.replace(/\s+/g, ' ').trim();
-    if (!cleanText) {
-      notify('Nội dung bài viết chưa có văn bản để phát thanh.');
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(cleanText.slice(0, 2500));
-    utterance.lang = 'vi-VN';
-    utterance.rate = 0.95;
-
-    const voices = window.speechSynthesis.getVoices() || [];
-    const viVoice = voices.find((v) => (v.lang && v.lang.toLowerCase().startsWith('vi')) || (v.name && v.name.toLowerCase().includes('vietnam')));
-    if (viVoice) utterance.voice = viVoice;
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      window._activeUtterance = null;
-    };
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      window._activeUtterance = null;
-    };
-
-    window._activeUtterance = utterance;
-    window.speechSynthesis.speak(utterance);
-    setIsSpeaking(true);
-  };
-
   const copyArticleLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       notify('Đã sao chép liên kết bài viết vào bộ nhớ tạm.');
     }
   };
+
+  const sanitizedBodyHtml = useMemo(() => {
+    if (!article) return '';
+    return stripDuplicateLeadAndTitle(
+      article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
+      article.title,
+      article.summary
+    );
+  }, [article]);
+
+  const leadCoverUrl = useMemo(() => resolveCoverImage(article), [article]);
+  const showLeadCover = useMemo(
+    () => Boolean(leadCoverUrl) && !bodyStartsWithExactImage(sanitizedBodyHtml, leadCoverUrl),
+    [leadCoverUrl, sanitizedBodyHtml]
+  );
 
   if (loading) {
     return (
@@ -223,83 +243,99 @@ const BaiViet = () => {
                   {article.title}
                 </h1>
 
-                <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid var(--line-subtle)' }}>
-                  <span>Tác giả: <strong style={{ color: 'var(--ink-primary)' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
-                </div>
-
                 <div
-                  className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-4"
-                  style={{ background: 'var(--tdmu-tint)', borderLeft: '3px solid var(--tdmu-blue)', borderRadius: '0 6px 6px 0' }}
+                  className="meta-quiet d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-4"
+                  style={{ borderBottom: '1px solid var(--line-subtle)' }}
                 >
-                  <div className="d-flex align-items-center gap-3">
+                  <span>
+                    Tác giả:{' '}
+                    <strong style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
+                      {article.author || article.TacGia || 'Ban Thường vụ'}
+                    </strong>
+                  </span>
+
+                  <div className="d-flex align-items-center flex-wrap gap-3">
                     <button
                       type="button"
-                      onClick={handleToggleSpeech}
-                      className="btn-portal-access border-0 justify-content-center"
-                      style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? 'var(--sem-pdf)' : 'var(--tdmu-navy)' }}
-                      aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
+                      onClick={copyArticleLink}
+                      className="d-inline-flex align-items-center gap-1 border-0 bg-transparent p-0"
+                      style={{
+                        color: 'var(--tdmu-blue)',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        transition: 'color 0.14s ease'
+                      }}
                     >
-                      <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
+                      <i className="fa-regular fa-copy" aria-hidden="true" />
+                      <span>Sao chép liên kết</span>
                     </button>
-                    <div>
-                      <div className="fw-semibold" style={{ color: 'var(--ink-primary)', fontSize: '14px' }}>Nghe bản tin</div>
-                      <div style={{ color: 'var(--ink-secondary)', fontSize: '12.5px' }}>
-                        {isSpeaking ? 'Đang phát nội dung bằng giọng đọc trình duyệt' : 'Đọc tự động nội dung bài viết bằng giọng nói'}
-                      </div>
-                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark(article)}
+                      className="d-inline-flex align-items-center gap-1 border-0 bg-transparent p-0"
+                      style={{
+                        color: isBookmarked(article.id) ? 'var(--sem-pdf)' : 'var(--tdmu-blue)',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        transition: 'color 0.14s ease'
+                      }}
+                    >
+                      <i
+                        className={`${isBookmarked(article.id) ? 'fa-solid' : 'fa-regular'} fa-bookmark`}
+                        aria-hidden="true"
+                      />
+                      <span>{isBookmarked(article.id) ? 'Đã lưu đọc sau' : 'Lưu đọc sau'}</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={copyArticleLink}
-                    style={{
-                      background: '#FFFFFF',
-                      color: 'var(--tdmu-blue)',
-                      border: '1px solid var(--line-control)',
-                      borderRadius: '6px',
-                      padding: '6px 12px',
-                      fontSize: '13px',
-                      fontWeight: 600
-                    }}
-                  >
-                    Sao chép liên kết
-                  </button>
                 </div>
 
                 <div className="article-reading-measure">
                   {article.summary && (
                     <p
-                      className="fw-semibold mb-4"
-                      style={{ color: 'var(--ink-secondary)', fontSize: '16px', lineHeight: 1.65 }}
+                      className="mb-4"
+                      style={{
+                        color: 'var(--ink-secondary)',
+                        fontSize: '16px',
+                        fontWeight: 600,
+                        lineHeight: 1.65
+                      }}
                     >
                       {article.summary}
                     </p>
                   )}
 
-                  {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
-                    <figure className="mb-4">
+                  {showLeadCover && (
+                    <figure className="mb-4" style={{ margin: '0 0 24px 0' }}>
                       <img
-                        src={article.thumbImage || article.image}
+                        src={leadCoverUrl}
                         alt={article.title}
                         width="800"
-                        height="450"
-                        className="img-fluid w-100"
-                        style={{ maxHeight: '460px', objectFit: 'cover', borderRadius: '6px' }}
+                        height="480"
+                        loading="eager"
+                        fetchPriority="high"
+                        className="w-100"
+                        style={{
+                          width: '100%',
+                          aspectRatio: '16 / 10',
+                          maxHeight: '460px',
+                          objectFit: 'cover',
+                          objectPosition: 'center 25%',
+                          borderRadius: '8px',
+                          display: 'block',
+                          background: 'var(--bg-well)'
+                        }}
+                        onError={(e) => {
+                          const fig = e.currentTarget.closest('figure');
+                          if (fig) fig.style.display = 'none';
+                        }}
                       />
-                      <figcaption className="mt-2" style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-                        Ảnh minh họa: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một
-                      </figcaption>
                     </figure>
                   )}
 
                   <div
                     className="article-content"
-                    dangerouslySetInnerHTML={{
-                      __html: stripDuplicateLeadAndTitle(
-                        article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
-                        article.title,
-                        article.summary
-                      )
-                    }}
+                    dangerouslySetInnerHTML={{ __html: sanitizedBodyHtml }}
                   />
                 </div>
 
@@ -318,7 +354,9 @@ const BaiViet = () => {
                         borderRadius: '6px',
                         padding: '6px 12px',
                         fontSize: '13.5px',
-                        fontWeight: 600
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        transition: 'background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease'
                       }}
                     >
                       Thích ({likes})
@@ -333,25 +371,12 @@ const BaiViet = () => {
                         borderRadius: '6px',
                         padding: '6px 12px',
                         fontSize: '13.5px',
-                        fontWeight: 600
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        transition: 'background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease'
                       }}
                     >
                       Vỗ tay ({claps})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleBookmark(article)}
-                      style={{
-                        background: isBookmarked(article.id) ? 'var(--sem-pdf-bg)' : '#FFFFFF',
-                        color: isBookmarked(article.id) ? 'var(--sem-pdf)' : 'var(--tdmu-blue)',
-                        border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : 'var(--line-control)'}`,
-                        borderRadius: '6px',
-                        padding: '6px 12px',
-                        fontSize: '13.5px',
-                        fontWeight: 600
-                      }}
-                    >
-                      {isBookmarked(article.id) ? 'Đã lưu đọc sau' : 'Lưu đọc sau'}
                     </button>
                   </div>
                 </div>

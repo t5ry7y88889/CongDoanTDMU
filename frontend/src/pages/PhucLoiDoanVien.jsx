@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import SubpageHeader from '../components/SubpageHeader';
 import DocumentViewerModal from '../components/DocumentViewerModal';
 import { getSiteSettings } from '../utils/siteSettingsCache';
@@ -11,12 +11,30 @@ function extractSourceUrl(item) {
   return m ? m[0] : '';
 }
 
+function getNoticeYear(item) {
+  const raw = String(item?.date || '');
+  const isoMatch = raw.match(/\b(20\d{2})\b/);
+  if (isoMatch) return Number(isoMatch[1]);
+  const fallbackMatch = `${item?.code || ''} ${item?.title || ''}`.match(/\b(20\d{2})\b/);
+  return fallbackMatch ? Number(fallbackMatch[1]) : 0;
+}
+
+function formatYearSpan(items, fallback) {
+  const years = items.map(getNoticeYear).filter((y) => y > 0);
+  if (years.length === 0) return fallback;
+  const minY = Math.min(...years);
+  const maxY = Math.max(...years);
+  return minY === maxY ? String(maxY) : `${minY}-${maxY}`;
+}
+
 const PhucLoiDoanVien = () => {
+  const location = useLocation();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentCategory, setCurrentCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNotice, setSelectedNotice] = useState(null);
+  const lastAutoOpenedIdRef = useRef('');
   const [officeInfo, setOfficeInfo] = useState({
     address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh',
     hotline: '(0274) 3.815.184',
@@ -54,6 +72,19 @@ const PhucLoiDoanVien = () => {
     };
   }, []);
 
+  // Support deep-linking directly to a welfare PDF modal via ?open=<id>
+  useEffect(() => {
+    const openParam = new URLSearchParams(location.search).get('open');
+    if (!openParam || notices.length === 0) return;
+    if (lastAutoOpenedIdRef.current === openParam) return;
+    const match = notices.find((item) => String(item.id) === String(openParam));
+    if (match) {
+      lastAutoOpenedIdRef.current = openParam;
+      const t = setTimeout(() => setSelectedNotice(match), 0);
+      return () => clearTimeout(t);
+    }
+  }, [location.search, notices]);
+
   // Build real category tabs dynamically from API data (eliminating dead hardcoded tabs)
   const categoryTabs = useMemo(() => {
     const map = new Map();
@@ -79,6 +110,78 @@ const PhucLoiDoanVien = () => {
       (n.issuer && n.issuer.toLowerCase().includes(q));
     return matchesCategory && matchesQuery;
   });
+
+  const recentNotices = filteredNotices.filter((n) => getNoticeYear(n) >= 2021);
+  const archiveNotices = filteredNotices.filter((n) => getNoticeYear(n) < 2021);
+  const recentYearLabel = formatYearSpan(recentNotices, '2023');
+  const archiveYearLabel = formatYearSpan(archiveNotices, '2018-2020');
+
+  const renderNoticeCard = (n) => (
+    <article className="welfare-policy-card">
+      <div className="d-flex justify-content-between align-items-baseline mb-2 flex-wrap gap-2">
+        <div className="d-flex flex-wrap align-items-baseline gap-2" style={{ fontSize: '13px' }}>
+          <span className="welfare-code-tag is-plain">{n.code}</span>
+          <span aria-hidden="true" style={{ color: 'var(--line-control)' }}>·</span>
+          <span style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>
+            {n.category_name || 'Phúc lợi đoàn viên'}
+          </span>
+        </div>
+        <span style={{ fontSize: '12.5px', color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
+          {formatViDate(n.date) || n.date}
+        </span>
+      </div>
+
+      <h3 className="mb-3" style={{ fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: '15.5px', fontWeight: 600, lineHeight: 1.44 }}>
+        <button
+          type="button"
+          onClick={() => setSelectedNotice(n)}
+          className="p-0 border-0 bg-transparent text-start"
+          style={{ color: 'var(--ink-primary)', fontWeight: 600 }}
+        >
+          {n.title}
+        </button>
+      </h3>
+
+      <div className="welfare-meta-box mt-auto">
+        <div className="welfare-meta-row">
+          <span className="welfare-meta-label">Đối tượng</span>
+          <span style={{ color: 'var(--ink-primary)' }}>{n.target_audience || n.target || 'Đoàn viên công đoàn, người lao động'}</span>
+        </div>
+        {n.issuer && (
+          <div className="welfare-meta-row">
+            <span className="welfare-meta-label">Ban hành</span>
+            <span style={{ color: 'var(--ink-secondary)' }}>{n.issuer}</span>
+          </div>
+        )}
+        {n.file_size && (
+          <div className="welfare-meta-row">
+            <span className="welfare-meta-label">Tệp đính kèm</span>
+            <span style={{ color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>PDF · {n.file_size}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 pt-2 border-top" style={{ borderColor: 'var(--line-subtle)' }}>
+        <button
+          type="button"
+          className="btn-tdmu-outline btn-tdmu-outline-accent"
+          onClick={() => setSelectedNotice(n)}
+        >
+          <i className="fa-regular fa-eye" aria-hidden="true" style={{ fontSize: '12.5px' }} />
+          <span>Xem PDF</span>
+        </button>
+        {n.file_url ? (
+          <a
+            href={`/api/welfare/download/${n.id}`}
+            className="welfare-action-link"
+          >
+            <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12.5px' }} />
+            <span>Tải về</span>
+          </a>
+        ) : null}
+      </div>
+    </article>
+  );
 
   return (
     <>
@@ -134,74 +237,46 @@ const PhucLoiDoanVien = () => {
                   <p className="small mb-0">Vui lòng chọn chuyên mục khác hoặc xóa từ khóa tìm kiếm.</p>
                 </div>
               ) : (
-                <div className="row g-3">
-                  {filteredNotices.map((n) => (
-                    <div key={n.id} className="col-md-6">
-                      <article className="welfare-policy-card">
-                        <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                          <span className="welfare-code-tag">{n.code}</span>
-                          <span className="small" style={{ fontSize: '12.5px', color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                            {formatViDate(n.date) || n.date}
-                          </span>
-                        </div>
-
-                        <h2 className="mb-3" style={{ fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: '15.5px', fontWeight: 600, lineHeight: 1.44 }}>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedNotice(n)}
-                            className="p-0 border-0 bg-transparent text-start"
-                            style={{ color: 'var(--ink-primary)', fontWeight: 600 }}
-                          >
-                            {n.title}
-                          </button>
+                <div className="d-flex flex-column gap-4">
+                  {recentNotices.length > 0 && (
+                    <section aria-label="Tài liệu phúc lợi mới nhất">
+                      <div className="welfare-section-head">
+                        <h2 className="welfare-section-title">
+                          Tài liệu mới nhất ({recentYearLabel})
                         </h2>
-
-                        <div className="welfare-meta-box mt-auto">
-                          <div className="welfare-meta-row">
-                            <span className="welfare-meta-label">Đối tượng</span>
-                            <span style={{ color: 'var(--ink-primary)' }}>{n.target_audience || n.target || 'Đoàn viên công đoàn, người lao động'}</span>
+                        <p className="welfare-section-sub">
+                          Báo cáo và thông báo phúc lợi cập nhật gần nhất từ Công đoàn Trường.
+                        </p>
+                      </div>
+                      <div className="row g-3">
+                        {recentNotices.map((n) => (
+                          <div key={n.id} className={recentNotices.length === 1 ? 'col-12' : 'col-md-6'}>
+                            {renderNoticeCard(n)}
                           </div>
-                          {n.issuer && (
-                            <div className="welfare-meta-row">
-                              <span className="welfare-meta-label">Ban hành</span>
-                              <span style={{ color: 'var(--ink-secondary)' }}>{n.issuer}</span>
-                            </div>
-                          )}
-                          {n.file_size && (
-                            <div className="welfare-meta-row">
-                              <span className="welfare-meta-label">Tệp đính kèm</span>
-                              <span style={{ color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums' }}>PDF · {n.file_size}</span>
-                            </div>
-                          )}
-                        </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
 
-                        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top" style={{ borderColor: 'var(--line-subtle)' }}>
-                          <span className="badge" style={{ background: 'var(--tdmu-tint)', color: 'var(--ink-primary)', border: '1px solid var(--line-subtle)', fontSize: '12px', fontWeight: 600 }}>
-                            {n.category_name || 'Phúc lợi đoàn viên'}
-                          </span>
-                          <div className="d-flex gap-2">
-                            <button
-                              type="button"
-                              className="btn-tdmu-outline btn-tdmu-outline-accent"
-                              onClick={() => setSelectedNotice(n)}
-                            >
-                              <i className="fa-regular fa-eye" aria-hidden="true" style={{ fontSize: '12px' }} />
-                              <span>Xem PDF</span>
-                            </button>
-                            {n.file_url ? (
-                              <a
-                                href={`/api/welfare/download/${n.id}`}
-                                className="btn-tdmu-outline"
-                              >
-                                <i className="fa-solid fa-download" aria-hidden="true" style={{ fontSize: '12px' }} />
-                                <span>Tải về</span>
-                              </a>
-                            ) : null}
+                  {archiveNotices.length > 0 && (
+                    <section aria-label="Văn bản phúc lợi lưu trữ">
+                      <div className="welfare-section-head">
+                        <h2 className="welfare-section-title">
+                          Văn bản phúc lợi lưu trữ ({archiveYearLabel})
+                        </h2>
+                        <p className="welfare-section-sub">
+                          Các công văn, chương trình ưu đãi và thỏa thuận phúc lợi giai đoạn trước để tra cứu, đối chiếu.
+                        </p>
+                      </div>
+                      <div className="row g-3">
+                        {archiveNotices.map((n) => (
+                          <div key={n.id} className="col-md-6">
+                            {renderNoticeCard(n)}
                           </div>
-                        </div>
-                      </article>
-                    </div>
-                  ))}
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </div>
               )}
             </div>
@@ -243,8 +318,8 @@ const PhucLoiDoanVien = () => {
                     <li><Link to="/bieu-mau">Kho biểu mẫu nghiệp vụ</Link></li>
                     <li><Link to="/van-ban">Văn bản chỉ đạo &amp; điều hành</Link></li>
                     <li>
-                      <a href="https://binhduong.congdoan.vn/" target="_blank" rel="noopener noreferrer">
-                        Liên đoàn Lao động
+                      <a href="https://congdoantphochiminh.org.vn/" target="_blank" rel="noopener noreferrer">
+                        Liên đoàn Lao động TP. Hồ Chí Minh
                       </a>
                     </li>
                   </ul>

@@ -48,6 +48,25 @@ function isPureUbktOnly(cadre) {
   return hasBoardMembership(cadre, 3) || t.includes('ubkt') || t.includes('kiểm tra');
 }
 
+function getBoardAffiliation(cadre) {
+  if (isPureUbktOnly(cadre)) {
+    return 'Ủy ban Kiểm tra khóa X · Nhiệm kỳ 2023 - 2028';
+  }
+  const t = (cadre.title || '').toLowerCase();
+  if (hasBoardMembership(cadre, 1) || t.includes('chủ tịch') || t.includes('thường vụ')) {
+    return 'Ban Thường vụ khóa X · Nhiệm kỳ 2023 - 2028';
+  }
+  return 'Ban Chấp hành Công đoàn khóa X · Nhiệm kỳ 2023 - 2028';
+}
+
+function summarizeDuty(duties) {
+  const clean = String(duties || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Ban Chấp hành khóa X';
+  const firstClause = clean.split(/[;.\n]/)[0].trim();
+  if (!firstClause) return 'Ban Chấp hành khóa X';
+  return firstClause.length > 72 ? `${firstClause.slice(0, 71).trim()}...` : firstClause;
+}
+
 const CoCauToChuc = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -105,19 +124,22 @@ const CoCauToChuc = () => {
                   tag = 'tag-vice-president';
                 }
 
-                return {
+                const baseCadre = {
                   id: c.id || c.MaNhanSu,
                   name: c.name || c.HoVaTen || c.HoTen || 'Cán bộ Công đoàn',
                   photo: c.photo || c.AvatarUrl || c.HinhAnh || '/images/default-avatar.svg',
                   title: roleName,
-                  degree: c.degree || c.HocHamHocVi || c.HocVi || 'Cử nhân',
-                  unit: c.unit_name || c.unit || c.ChucVuChuyenMon || c.ChucVuChinhQuyen || 'Công đoàn Trường ĐH Thủ Dầu Một',
-                  email: c.email || c.Email || 'congdoan@tdmu.edu.vn',
                   duties: c.duties || c.NhiemVuPhanCong || 'Tham gia công tác phong trào và thực hiện các nhiệm vụ do Ban Thường vụ phân công.',
                   board_id: c.board_id || c.MaToChuc,
                   boards: Array.isArray(c.boards) ? c.boards : [],
                   tag,
                   tagText
+                };
+
+                return {
+                  ...baseCadre,
+                  boardLabel: getBoardAffiliation(baseCadre),
+                  officialEmail: 'congdoan@tdmu.edu.vn'
                 };
               });
 
@@ -205,18 +227,17 @@ const CoCauToChuc = () => {
           <h3 className="fw-bold mb-1" style={{ fontSize: '15.5px', color: 'var(--ink-primary)', lineHeight: 1.35 }}>
             {c.name}
           </h3>
-          <div className="small text-truncate" style={{ color: 'var(--ink-secondary)' }}>
-            {c.unit}
+          <div style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
+            {c.boardLabel}
           </div>
         </div>
       </div>
 
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top w-100" style={{ fontSize: '12.5px', borderColor: 'var(--line-subtle)' }}>
-        <span style={{ color: 'var(--ink-secondary)' }} className="text-truncate">
-          <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
-          {c.email}
+      <div className="d-flex justify-content-between align-items-center gap-2 pt-2 border-top w-100" style={{ fontSize: '13px', borderColor: 'var(--line-subtle)' }}>
+        <span style={{ color: 'var(--ink-secondary)', minWidth: 0 }} className="text-truncate" title={c.duties}>
+          {summarizeDuty(c.duties)}
         </span>
-        <span className="fw-semibold" style={{ color: 'var(--tdmu-blue)', whiteSpace: 'nowrap' }}>
+        <span className="fw-semibold flex-shrink-0" style={{ color: 'var(--tdmu-blue)', whiteSpace: 'nowrap' }}>
           Xem phân công
         </span>
       </div>
@@ -287,17 +308,17 @@ const CoCauToChuc = () => {
                       <h3 className="fw-bold mb-1" style={{ fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: '19px', color: 'var(--ink-primary)' }}>
                         {president.name}
                       </h3>
-                      <div className="small mb-1" style={{ color: 'var(--ink-secondary)' }}>
-                        {president.degree} | {president.unit}
+                      <div className="mb-1" style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
+                        {president.boardLabel}
                       </div>
-                      <div className="small" style={{ color: 'var(--tdmu-blue)' }}>
+                      <div style={{ fontSize: '13px', color: 'var(--tdmu-blue)' }}>
                         <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
-                        {president.email}
+                        {president.officialEmail}
                       </div>
                     </div>
                   </div>
                   <div className="cadre-president-duties d-flex flex-column gap-2">
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-muted)' }}>
                       Phân công nhiệm vụ
                     </span>
                     <p className="mb-0" style={{ fontSize: '13.5px', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
@@ -383,7 +404,6 @@ const CoCauToChuc = () => {
                         <h3 className="mb-0" style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--ink-primary)' }}>
                           I. Công đoàn bộ phận ({filteredCdbpUnits.length})
                         </h3>
-                        <span className="union-tier-badge union-tier-badge--cdbp">Cấp Công đoàn bộ phận</span>
                       </div>
 
                       <div className="cdbp-grid">
@@ -400,12 +420,6 @@ const CoCauToChuc = () => {
                             <article key={u.id || u.MaToCongDoan || code} className="cdbp-card">
                               <div className="cdbp-card-head">
                                 <div className="min-w-0">
-                                  <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                    <span className="union-tier-badge union-tier-badge--cdbp">CĐBP</span>
-                                    <span className="font-mono-code" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                                      {code}
-                                    </span>
-                                  </div>
                                   <h4 className="mb-1" style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--ink-primary)' }}>
                                     {name}
                                   </h4>
@@ -444,7 +458,7 @@ const CoCauToChuc = () => {
                                             <td style={{ color: 'var(--ink-secondary)' }}>{memberRole}</td>
                                             <td>
                                               {memberPhone ? (
-                                                <a href={`tel:${formatTelHref(memberPhone)}`} className="union-phone-link font-mono-code">
+                                                <a href={`tel:${formatTelHref(memberPhone)}`} className="union-phone-link">
                                                   <i className="fa-solid fa-phone me-1" aria-hidden="true" />
                                                   {memberPhone}
                                                 </a>
@@ -461,7 +475,7 @@ const CoCauToChuc = () => {
                               ) : (
                                 <div className="cdbp-summary-row">
                                   <div>
-                                    <span style={{ color: 'var(--ink-muted)', fontSize: '12.5px' }}>Đại diện / Chủ tịch CĐBP: </span>
+                                    <span style={{ color: 'var(--ink-muted)', fontSize: '13px' }}>Đại diện / Chủ tịch CĐBP: </span>
                                     <strong style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
                                       {u.leader || u.ToTruong || 'Ban Chấp hành CĐBP'}
                                     </strong>
@@ -470,7 +484,7 @@ const CoCauToChuc = () => {
                                     )}
                                   </div>
                                   {phone && (
-                                    <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link font-mono-code">
+                                    <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
                                       <i className="fa-solid fa-phone me-1" aria-hidden="true" />
                                       {phone}
                                     </a>
@@ -490,14 +504,13 @@ const CoCauToChuc = () => {
                         <h3 className="mb-0" style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--ink-primary)' }}>
                           II. Các Tổ Công đoàn trực thuộc ({filteredToCdUnits.length})
                         </h3>
-                        <span className="union-tier-badge">Tổ Công đoàn trực thuộc</span>
                       </div>
 
                       <div className="table-responsive">
                         <table className="table table-hover align-middle mb-0">
                           <thead>
                             <tr style={{ fontSize: '13px' }}>
-                              <th style={{ width: '96px' }}>Mã tổ</th>
+                              <th style={{ width: '56px', textAlign: 'center' }}>STT</th>
                               <th>Tên Tổ Công đoàn</th>
                               <th style={{ width: '230px' }}>Tổ trưởng / Tổ phó</th>
                               <th style={{ width: '160px' }}>Điện thoại</th>
@@ -506,7 +519,6 @@ const CoCauToChuc = () => {
                           </thead>
                           <tbody style={{ fontSize: '13.5px' }}>
                             {filteredToCdUnits.map((u, i) => {
-                              const code = u.code || u.MaDinhDanh || `TCD${String(i + 1).padStart(2, '0')}`;
                               const name = u.name || u.TenToCongDoan;
                               const subUnits = u.units || u.DonViThanhPhan;
                               const leader = u.leader || u.ToTruong || 'Ban Chấp hành Tổ';
@@ -516,8 +528,8 @@ const CoCauToChuc = () => {
 
                               return (
                                 <tr key={u.id || u.MaToCongDoan || i}>
-                                  <td className="font-mono-code" style={{ color: 'var(--ink-muted)', fontSize: '12.5px', fontWeight: 500 }}>
-                                    {code}
+                                  <td className="text-center" style={{ color: 'var(--ink-muted)', fontSize: '13px', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                                    {i + 1}
                                   </td>
                                   <td>
                                     <div className="fw-semibold" style={{ color: 'var(--ink-primary)' }}>{name}</div>
@@ -537,7 +549,7 @@ const CoCauToChuc = () => {
                                   </td>
                                   <td>
                                     {phone ? (
-                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link font-mono-code">
+                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
                                         {phone}
                                       </a>
                                     ) : (
@@ -601,16 +613,16 @@ const CoCauToChuc = () => {
 
               <div className="bg-white p-3 rounded" style={{ border: '1px solid var(--line-subtle)' }}>
                 <div className="profile-info-row">
-                  <span className="profile-info-label">Học hàm / Học vị</span>
-                  <span className="profile-info-val">{selectedCadre.degree}</span>
+                  <span className="profile-info-label">Ban trực thuộc</span>
+                  <span className="profile-info-val">{selectedCadre.boardLabel}</span>
                 </div>
                 <div className="profile-info-row">
-                  <span className="profile-info-label">Đơn vị công tác</span>
-                  <span className="profile-info-val">{selectedCadre.unit}</span>
+                  <span className="profile-info-label">Tổ chức Công đoàn</span>
+                  <span className="profile-info-val">Công đoàn Trường ĐH Thủ Dầu Một</span>
                 </div>
                 <div className="profile-info-row">
-                  <span className="profile-info-label">Email công vụ</span>
-                  <span className="profile-info-val fw-semibold" style={{ color: 'var(--tdmu-blue)' }}>{selectedCadre.email}</span>
+                  <span className="profile-info-label">Email Văn phòng</span>
+                  <span className="profile-info-val fw-semibold" style={{ color: 'var(--tdmu-blue)' }}>{selectedCadre.officialEmail}</span>
                 </div>
                 <div className="profile-info-row border-bottom-0">
                   <span className="profile-info-label">Phân công nhiệm vụ</span>

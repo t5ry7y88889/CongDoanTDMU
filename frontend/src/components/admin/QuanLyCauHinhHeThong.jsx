@@ -32,15 +32,15 @@ const DEFAULT_ABOUT_PAGE = {
     { value: '3 CĐBP & Tổ CĐ', label: 'Mạng lưới trực thuộc' }
   ],
   introParagraph:
-    'Công đoàn cơ sở Trường Đại học Thủ Dầu Một tiền thân là Công đoàn Trường Cao đẳng Sư phạm tỉnh Bình Dương, chính thức được thành lập vào ngày 24/06/2009 cùng dấu mốc thành lập Trường Đại học Thủ Dầu Một. Công đoàn Trường là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động nhà trường, hoạt động dưới sự lãnh đạo của Đảng ủy Trường và sự chỉ đạo trực tiếp của Liên đoàn Lao động tỉnh Bình Dương.',
+    'Công đoàn cơ sở Trường Đại học Thủ Dầu Một tiền thân là Công đoàn Trường Cao đẳng Sư phạm tỉnh Bình Dương, chính thức được thành lập vào ngày 24/06/2009 cùng dấu mốc thành lập Trường Đại học Thủ Dầu Một (giai đoạn trước năm 2025 trực thuộc Liên đoàn Lao động tỉnh Bình Dương). Công đoàn Trường là tổ chức chính trị - xã hội của cán bộ, giảng viên, nhân viên và người lao động nhà trường, hoạt động dưới sự lãnh đạo của Đảng ủy Trường và sự chỉ đạo trực tiếp của Liên đoàn Lao động TP. Hồ Chí Minh.',
   scaleParagraph:
     'Trải qua quá trình xây dựng và trưởng thành, Công đoàn cơ sở Trường Đại học Thủ Dầu Một hiện quy tụ hơn 700 công đoàn viên là giảng viên, viên chức và người lao động. Bộ máy tổ chức gồm Ban Chấp hành 13 thành viên (1 Chủ tịch, 2 Phó Chủ tịch, 10 Ủy viên), Ủy ban Kiểm tra 3 thành viên, cùng 3 Công đoàn bộ phận và hệ thống các Tổ Công đoàn trực thuộc tại các khoa, viện, trung tâm và phòng ban chức năng.',
   missionParagraph:
     'Đại diện, chăm lo và bảo vệ quyền, lợi ích hợp pháp, chính đáng của đoàn viên và người lao động; tham gia quản lý, kiểm tra, giám sát hoạt động tại cơ sở; tuyên truyền, vận động cán bộ, viên chức học tập nâng cao trình độ chuyên môn, kỹ năng nghề nghiệp, chấp hành pháp luật, đồng hành xây dựng Trường Đại học Thủ Dầu Một phát triển bền vững.',
   highlights: [
-    'Cờ thi đua xuất sắc của Tổng Liên đoàn Lao động Việt Nam trao tặng cho Công đoàn cơ sở vững mạnh.',
-    'Bằng khen của Chủ tịch UBND tỉnh Bình Dương trong phong trào thi đua lao động giỏi, lao động sáng tạo.',
-    'Hệ thống 3 Công đoàn bộ phận và các Tổ Công đoàn trực thuộc phối hợp chăm lo thiết thực đời sống vật chất, tinh thần cho hơn 700 công đoàn viên toàn trường.'
+    'Hoạt động dưới sự lãnh đạo của Đảng ủy Trường và chỉ đạo của Liên đoàn Lao động TP. Hồ Chí Minh (trước năm 2025 trực thuộc Liên đoàn Lao động tỉnh Bình Dương).',
+    'Công đoàn cơ sở hoàn thành xuất sắc nhiệm vụ năm học 2022 - 2023 theo Quyết định số 16 ngày 25/10/2023.',
+    'Hệ thống 3 Công đoàn bộ phận và 13 Tổ Công đoàn trực thuộc phối hợp chăm lo thiết thực đời sống vật chất, tinh thần cho hơn 700 công đoàn viên toàn trường.'
   ],
   mottoLabel: 'Phương châm hành động nhiệm kỳ 2023 - 2028',
   mottoQuote: 'Đổi mới - Dân chủ - Đoàn kết - Phát triển',
@@ -490,7 +490,6 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
       <div style={{ maxWidth: '1260px', margin: '0 auto' }}>
       <header className="admin-gazette-header">
         <div>
-          <span className="admin-domain-kicker">Quản trị hệ thống · Cổng thông tin</span>
           <h1 style={{ fontSize: '25px', fontWeight: 600, color: '#182230', margin: '0 0 4px 0' }}>
             Trang chủ &amp; cấu hình hệ thống
           </h1>
@@ -1508,7 +1507,7 @@ export default function QuanLyCauHinhHeThong({ initialTab = 'notices' }) {
               </div>
               <div>
                 <label style={labelStyle}>Địa chỉ URL (*)</label>
-                <input type="url" required value={formLink.url} onChange={e => setFormLink({ ...formLink, url: e.target.value })} style={inputStyle} placeholder="https://ldld.binhduong.gov.vn" />
+                <input type="url" required value={formLink.url} onChange={e => setFormLink({ ...formLink, url: e.target.value })} style={inputStyle} placeholder="https://congdoantphochiminh.org.vn/" />
               </div>
               <div>
                 <label style={labelStyle}>Thứ tự hiển thị</label>

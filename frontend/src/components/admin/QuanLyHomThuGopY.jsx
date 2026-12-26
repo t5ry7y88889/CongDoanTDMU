@@ -68,7 +68,7 @@ export default function QuanLyHomThuGopY() {
         setReplyText(`Kính gửi Thầy/Cô ${sender},\n\nBan Thường Vụ Công Đoàn xin ghi nhận kiến nghị rất xác đáng của Thầy/Cô về việc nâng cấp cơ sở vật chất, điều kiện làm việc và giảng dạy. Công đoàn Trường đã có văn bản đề xuất chính thức gửi Ban Giám hiệu và Phòng Quản trị để sớm tiến hành kiểm tra thực tế và có phương án khắc phục, cải thiện trong thời gian tới.\n\nTrân trọng cảm ơn tinh thần trách nhiệm của Thầy/Cô!`);
         break;
       case 'resolved':
-        setReplyText(`Kính gửi Thầy/Cô ${sender},\n\nBan Thường Vụ Công Đoàn Trường xin trân trọng thông báo: Nội dung kiến nghị, nguyện vọng của Thầy/Cô đã được các bộ phận chức năng xử lý hoàn tất.\n\nNếu Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn (Phòng B102) hoặc hotline để được hỗ trợ kịp thời.\n\nKính chúc Thầy/Cô luôn nhiều sức khỏe và công tác tốt!`);
+        setReplyText(`Kính gửi Thầy/Cô ${sender},\n\nBan Thường Vụ Công Đoàn Trường xin trân trọng thông báo: Nội dung kiến nghị, nguyện vọng của Thầy/Cô đã được các bộ phận chức năng xử lý hoàn tất.\n\nNếu Thầy/Cô cần trao đổi thêm thông tin, xin vui lòng liên hệ trực tiếp Văn phòng Công đoàn (Lầu 1, Dãy A, Cổng 1) hoặc hotline để được hỗ trợ kịp thời.\n\nKính chúc Thầy/Cô luôn nhiều sức khỏe và công tác tốt!`);
         break;
       default:
         break;
@@ -155,14 +155,13 @@ export default function QuanLyHomThuGopY() {
   const totalCount = feedbacks.length;
   const pendingCount = feedbacks.filter(f => !f.response && !f.reply && !f.TraLoi).length;
   const resolvedCount = totalCount - pendingCount;
-  const resolveRate = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 100;
+  const resolveRateLabel = totalCount > 0 ? `${Math.round((resolvedCount / totalCount) * 100)}%` : 'Chưa có';
 
   return (
     <div className="admin-page">
       <div style={{ maxWidth: '1260px', margin: '0 auto' }}>
       <header className="admin-gazette-header">
         <div>
-          <span className="admin-domain-kicker">Nghiệp vụ đoàn viên · Phản hồi trực tuyến</span>
           <h1 style={{ fontSize: '25px', fontWeight: '600', color: '#182230', margin: '0 0 4px 0' }}>
             Hòm thư góp ý &amp; nguyện vọng đoàn viên
           </h1>
@@ -221,7 +220,7 @@ export default function QuanLyHomThuGopY() {
           className={`admin-ledger-cell ${filterStatus === 'all' ? 'is-active' : ''}`}
         >
           <span className="admin-ledger-label">Tất cả thư tiếp nhận</span>
-          <span className="admin-ledger-value">{totalCount}</span>
+          <span className="admin-ledger-value" style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}>{totalCount}</span>
         </button>
         <button
           type="button"
@@ -231,7 +230,7 @@ export default function QuanLyHomThuGopY() {
           className={`admin-ledger-cell ${filterStatus === 'pending' ? 'is-active' : ''}`}
         >
           <span className="admin-ledger-label">Chờ phản hồi</span>
-          <span className="admin-ledger-value" style={{ color: pendingCount > 0 ? '#9A4A12' : '#0B4F9C' }}>{pendingCount}</span>
+          <span className="admin-ledger-value" style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', color: pendingCount > 0 ? '#0B4F9C' : '#475569' }}>{pendingCount}</span>
         </button>
         <button
           type="button"
@@ -241,11 +240,11 @@ export default function QuanLyHomThuGopY() {
           className={`admin-ledger-cell ${filterStatus === 'resolved' ? 'is-active' : ''}`}
         >
           <span className="admin-ledger-label">Đã phản hồi &amp; gửi mail</span>
-          <span className="admin-ledger-value" style={{ color: '#15803D' }}>{resolvedCount}</span>
+          <span className="admin-ledger-value" style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', color: '#15803D' }}>{resolvedCount}</span>
         </button>
         <div className="admin-ledger-cell">
           <span className="admin-ledger-label">Tỷ lệ giải quyết</span>
-          <span className="admin-ledger-value">{resolveRate}%</span>
+          <span className="admin-ledger-value" style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}>{resolveRateLabel}</span>
         </div>
       </div>
 
@@ -375,9 +374,9 @@ export default function QuanLyHomThuGopY() {
                         </span>
                       ) : (
                         <span style={{
-                          background: '#FEF3C7',
-                          color: '#92400E',
-                          border: '1px solid #A5C9F2',
+                          background: '#EDF4FC',
+                          color: '#0B4F9C',
+                          border: '1px solid #BFDBFE',
                           padding: '4px 10px',
                           borderRadius: '4px',
                           fontSize: '12px',
@@ -576,9 +575,9 @@ export default function QuanLyHomThuGopY() {
                   
                   {/* Quick Response Templates */}
                   <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '14px 18px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#334155', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className="fa-solid fa-pen-nib" style={{ color: '#B45309' }} />
-                      MẪU PHẢN HỒI NHANH CHUẨN MỰC CÔNG ĐOÀN (Bấm để điền mẫu):
+                    <div style={{ fontSize: '12.5px', fontWeight: '600', color: '#334155', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <i className="fa-solid fa-pen-nib" style={{ color: '#0B4F9C' }} />
+                      Mẫu phản hồi nhanh chuẩn mực Công đoàn (bấm để điền mẫu):
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       <button
@@ -674,7 +673,7 @@ export default function QuanLyHomThuGopY() {
                           fontSize: '13.5px',
                           lineHeight: '1.6',
                           resize: 'vertical',
-                          fontFamily: "system-ui, -apple-system, sans-serif",
+                          fontFamily: 'var(--font-sans)',
                           boxSizing: 'border-box'
                         }}
                       />
@@ -783,7 +782,7 @@ export default function QuanLyHomThuGopY() {
                     <div style={{ padding: '30px', background: '#FFFFFF', maxWidth: '640px', margin: '0 auto', fontFamily: 'Arial, sans-serif' }}>
                       <div style={{ background: '#0B4F9C', color: '#FFFFFF', padding: '24px', textAlign: 'center', borderRadius: '8px 8px 0 0' }}>
                         <h2 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 'bold', letterSpacing: '0.5px' }}>CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT</h2>
-                        <div style={{ fontSize: '12px', color: '#FEF08A', fontWeight: '700' }}>HỆ THỐNG TRUYỀN THÔNG &amp; TIẾP NHẬN Ý KIẾN ĐOÀN VIÊN</div>
+                        <div style={{ fontSize: '12px', color: '#BFDBFE', fontWeight: '700' }}>HỆ THỐNG TRUYỀN THÔNG &amp; TIẾP NHẬN Ý KIẾN ĐOÀN VIÊN</div>
                       </div>
                       
                       <div style={{ padding: '24px 20px', border: '1px solid #E2E7EE', borderTop: 'none', borderRadius: '0 0 8px 8px', color: '#1E293B', fontSize: '14px', lineHeight: '1.6' }}>

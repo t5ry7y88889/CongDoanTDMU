@@ -47,10 +47,10 @@
   --border-control: #CBD5E1;
   --border-strong: #94A3B8;
 
-  /* Typography */
+  /* Typography: Single versatile sans family with tabular-nums for all numerals/codes */
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-editorial: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: var(--font-sans);
 
   /* Radii */
   --radius-tag: 4px;
@@ -89,6 +89,12 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
 }
 
 /* Interactive cursor hygiene */
@@ -145,6 +151,12 @@ textarea:focus-visible,
   flex-direction: column;
 }
 
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
+}
+
 .portal-main {
   flex: 1 0 auto;
   background: var(--bg-white);
@@ -159,7 +171,7 @@ textarea:focus-visible,
 }
 
 .font-mono-code {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,7 +200,7 @@ textarea:focus-visible,
   background: var(--tdmu-topbar-bg);
   color: var(--ink-secondary);
   min-height: 34px;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.3;
   border-bottom: 1px solid var(--line-subtle);
 }
@@ -218,7 +230,7 @@ textarea:focus-visible,
   border-radius: var(--radius-tag);
   background: var(--tdmu-navy);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -252,7 +264,7 @@ textarea:focus-visible,
 .portal-topbar-link {
   color: var(--ink-primary) !important;
   text-decoration: none;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -270,7 +282,7 @@ textarea:focus-visible,
   color: var(--ink-muted);
   opacity: 0.6;
   user-select: none;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .btn-topbar-login,
@@ -283,7 +295,7 @@ textarea:focus-visible,
   min-height: 26px;
   padding: 2px 10px;
   border-radius: var(--radius-tag);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -404,7 +416,7 @@ textarea:focus-visible,
 .brand-sub-main {
   font-family: var(--font-sans);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   display: block;
   margin-bottom: 0;
@@ -525,13 +537,13 @@ textarea:focus-visible,
 
 /* Legacy utility button aliases upgraded to V7 tokens */
 .badge-hotline {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   background: var(--tdmu-tint);
   color: var(--ink-secondary);
   border: 1px solid var(--line-header);
   padding: 6px 12px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   border-radius: var(--radius-control);
   display: inline-flex;
@@ -592,8 +604,8 @@ textarea:focus-visible,
 
 .nav-mono-tag,
 .nav-count-tag {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
@@ -816,17 +828,15 @@ textarea:focus-visible,
 }
 
 .home-hero-kicker {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--tdmu-blue);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .home-hero-pinned {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   background: var(--tdmu-accent-soft);
   color: var(--tdmu-blue);
@@ -835,8 +845,8 @@ textarea:focus-visible,
 }
 
 .home-hero-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -848,8 +858,8 @@ textarea:focus-visible,
 }
 
 .home-hero-pager-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
@@ -1042,8 +1052,8 @@ textarea:focus-visible,
 }
 
 .home-latest-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -1176,8 +1186,8 @@ textarea:focus-visible,
 }
 
 .home-campaign-counter {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: #E2E8F0;
   font-variant-numeric: tabular-nums;
   padding: 0 4px;
@@ -1394,8 +1404,8 @@ textarea:focus-visible,
 }
 
 .home-welfare-code {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
   background: var(--tdmu-accent-soft);
   color: var(--tdmu-blue);
@@ -1405,8 +1415,8 @@ textarea:focus-visible,
 }
 
 .home-welfare-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1534,8 +1544,8 @@ textarea:focus-visible,
 }
 
 .home-doc-code {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
   background: transparent;
   color: var(--tdmu-blue);
@@ -1566,8 +1576,8 @@ textarea:focus-visible,
 }
 
 .home-doc-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: var(--ink-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1599,8 +1609,8 @@ textarea:focus-visible,
 }
 
 .home-forms-range {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--tdmu-blue);
   font-variant-numeric: tabular-nums;
@@ -1609,6 +1619,12 @@ textarea:focus-visible,
 .home-forms-list {
   display: flex;
   flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
 }
 
 .home-form-row {
@@ -1660,12 +1676,13 @@ textarea:focus-visible,
 }
 
 .home-form-code {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--tdmu-blue);
   margin-right: 8px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .home-form-label {
@@ -1693,8 +1710,8 @@ textarea:focus-visible,
 }
 
 .home-form-meta {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 400;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
@@ -1808,10 +1825,11 @@ textarea:focus-visible,
 }
 
 .footer-mono-sub {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: #BFDBFE;
   margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .footer-address {
@@ -1830,7 +1848,7 @@ textarea:focus-visible,
 }
 
 .footer-mono-phone {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 500;
   color: #FFFFFF;
@@ -1882,11 +1900,9 @@ textarea:focus-visible,
 }
 
 .footer-links-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: #BFDBFE;
   white-space: nowrap;
 }
@@ -2094,7 +2110,7 @@ textarea:focus-visible,
 .subpage-content .table thead th {
   background: var(--tdmu-tint);
   color: var(--ink-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   border-bottom: 1px solid var(--line-subtle);
   padding: 12px 14px;
@@ -2435,8 +2451,8 @@ blockquote {
 }
 
 .editorial-mono-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2639,6 +2655,12 @@ blockquote {
   flex-direction: column;
 }
 
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
+}
+
 .quiet-link-list {
   list-style: none;
   margin: 0;
@@ -2768,10 +2790,11 @@ blockquote {
 }
 
 .hero-slide-counter {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   color: #E2E8F0;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   padding: 0 6px;
 }
 
@@ -2797,22 +2820,25 @@ blockquote {
   box-shadow: var(--shadow-card-hover);
 }
 
-.welfare-policy-card h2 button {
+.welfare-policy-card h2 button,
+.welfare-policy-card h3 button {
   color: var(--ink-primary) !important;
+  transition: color 0.14s ease;
 }
 
-.welfare-policy-card h2 button:hover {
+.welfare-policy-card h2 button:hover,
+.welfare-policy-card h3 button:hover {
   color: var(--tdmu-blue) !important;
 }
 
 .welfare-code-tag {
   display: inline-block;
-  font-family: var(--font-mono);
-  background: var(--tdmu-accent-soft);
+  font-family: var(--font-sans);
+  background: transparent;
   color: var(--tdmu-blue);
-  border-radius: var(--radius-tag);
-  padding: 3px 8px;
-  font-size: 12px;
+  border-radius: 0;
+  padding: 0;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2823,11 +2849,51 @@ blockquote {
   background: transparent;
   padding: 0;
   border-radius: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   color: var(--tdmu-blue);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.welfare-section-head {
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.welfare-section-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--tdmu-navy);
+  margin: 0 0 3px 0;
+  line-height: 1.35;
+}
+
+.welfare-section-sub {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.welfare-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tdmu-blue) !important;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.14s ease;
+}
+
+.welfare-action-link:hover {
+  color: var(--tdmu-blue-hover) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .welfare-meta-box {
@@ -2868,29 +2934,25 @@ blockquote {
 }
 
 .cadre-role-tag {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 3px 9px;
-  border-radius: var(--radius-tag);
+  padding: 0;
+  border-radius: 0;
   display: inline-block;
+  background: transparent;
+  border: none;
 }
 
 .tag-president {
-  background: #FEF2F2;
   color: #B91C1C;
-  border: 1px solid #FECACA;
 }
 
 .tag-vice-president {
-  background: var(--tdmu-accent-soft);
-  color: var(--tdmu-navy);
-  border: 1px solid #BFDBFE;
+  color: var(--tdmu-blue);
 }
 
 .tag-executive {
-  background: #F0FDF4;
   color: #15803D;
-  border: 1px solid #BBF7D0;
 }
 
 .cadre-monogram {
@@ -2989,6 +3051,12 @@ blockquote {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
 }
 
 .repo-row {
@@ -3138,19 +3206,20 @@ blockquote {
   font-variant-numeric: tabular-nums;
 }
 
-/* Contact & Feedback Upgrades (LienHe) */
+/* Contact & Feedback Upgrades (LienHe): flat underline tab navigation */
 .contact-jump-bar {
-  background: var(--bg-white);
+  background: transparent;
   border: none;
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 8px 22px;
+  margin-bottom: 20px;
 }
 
 .contact-email-link {
@@ -3170,7 +3239,7 @@ blockquote {
 }
 
 .feedback-status-badge {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: var(--radius-tag);
@@ -3284,7 +3353,7 @@ blockquote {
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--radius-tag);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   background: var(--tdmu-tint);
   color: var(--ink-secondary);
@@ -3336,7 +3405,7 @@ blockquote {
 .cdbp-bch-table thead th {
   background: var(--bg-white);
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   padding: 9px 18px;
   border-bottom: 1px solid var(--line-subtle);
@@ -3364,8 +3433,10 @@ blockquote {
 .union-phone-link {
   color: var(--tdmu-blue) !important;
   text-decoration: none;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -3469,9 +3540,10 @@ blockquote {
 
 .doc-viewer-code {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   padding: 2px 7px;
   border-radius: 4px;
@@ -3594,6 +3666,12 @@ blockquote {
   background: #334155;
   display: flex;
   flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
 }
 
 .doc-viewer-loading {
@@ -4198,7 +4276,69 @@ blockquote {
     width: auto;
   }
   .brand-sub-main {
-    font-size: 12px;
+    font-size: 12.5px;
+  }
+  .home-doc-tabs,
+  .doc-filter-bar,
+  .contact-jump-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-control) transparent;
+    gap: 18px;
+    padding-right: 32px;
+    padding-bottom: 2px;
+    max-width: 100%;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  }
+  .home-doc-tabs::-webkit-scrollbar,
+  .doc-filter-bar::-webkit-scrollbar,
+  .contact-jump-bar::-webkit-scrollbar {
+    height: 3px;
+  }
+  .home-doc-tabs::-webkit-scrollbar-thumb,
+  .doc-filter-bar::-webkit-scrollbar-thumb,
+  .contact-jump-bar::-webkit-scrollbar-thumb {
+    background: var(--line-control);
+    border-radius: 3px;
+  }
+  .doc-tab-btn,
+  .home-doc-tab {
+    scroll-snap-align: start;
+  }
+  /* Mobile responsive document list: stack full-width title + metadata above actions */
+  .doc-list-table thead {
+    display: none;
+  }
+  .doc-list-table,
+  .doc-list-table tbody,
+  .doc-list-table tr {
+    display: block;
+    width: 100%;
+  }
+  .doc-list-table tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .doc-list-table tr:last-child {
+    border-bottom: none;
+  }
+  .doc-list-table td.doc-list-main-cell,
+  .doc-list-table td.doc-list-action-cell {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+  }
+  .doc-list-table td.doc-list-action-cell {
+    margin-top: 10px;
+    text-align: left !important;
+  }
+  .doc-list-table td.doc-list-action-cell .d-inline-flex {
+    justify-content: flex-start !important;
   }
 }
 
@@ -4224,16 +4364,9 @@ blockquote {
     gap: 18px;
   }
   .home-doc-tabs,
-  .doc-filter-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 18px;
-    max-width: 100%;
-  }
-  .home-doc-tabs::-webkit-scrollbar,
-  .doc-filter-bar::-webkit-scrollbar {
-    display: none;
+  .doc-filter-bar,
+  .contact-jump-bar {
+    gap: 16px;
   }
   .home-doc-row {
     grid-template-columns: 1fr;

@@ -7,7 +7,7 @@ const SYSTEM_EXTERNAL_LINKS = [
   { id: 2, title: 'Đảng bộ TDMU', url: 'https://danguy.tdmu.edu.vn/' },
   { id: 3, title: 'Trung tâm Học liệu', url: 'https://lib.tdmu.edu.vn/' },
   { id: 4, title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn/' },
-  { id: 5, title: 'LĐLĐ TP. Hồ Chí Minh', url: 'https://binhduong.congdoan.vn/' },
+  { id: 5, title: 'LĐLĐ TP. Hồ Chí Minh', url: 'https://congdoantphochiminh.org.vn/' },
   { id: 6, title: 'PM Quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];
 

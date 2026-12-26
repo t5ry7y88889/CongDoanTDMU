@@ -38,37 +38,37 @@ function isAllCapsPoster(title) {
   return letters.length > 10 && letters === letters.toUpperCase();
 }
 
-function isCdbpUnit(u) {
-  const loai = String(u.LoaiTo || u.loaiTo || u.type || '').toUpperCase();
-  const name = String(u.name || u.TenToCongDoan || '').toUpperCase();
-  const code = String(u.code || u.MaDinhDanh || '').toUpperCase();
-  return (
-    loai === 'CĐBP' ||
-    loai === 'CDBP' ||
-    name.includes('CĐBP') ||
-    name.includes('CÔNG ĐOÀN BỘ PHẬN') ||
-    code.startsWith('CDBP')
-  );
-}
-
-function hasBoardMembership(cadre, targetBoardId) {
-  if (Number(cadre.board_id || cadre.MaToChuc) === targetBoardId) return true;
-  if (Array.isArray(cadre.boards)) {
-    return cadre.boards.some((b) => Number(b.boardId || b.MaToChuc) === targetBoardId);
+function parseQuickNotice(notice) {
+  const rawTitle = String(notice?.title || '')
+    .trim()
+    .replace(/[:：]+$/, '')
+    .trim();
+  const rawContent = String(notice?.content || '').trim();
+  if (rawTitle && rawContent) {
+    if (rawContent.toLowerCase().startsWith(rawTitle.toLowerCase())) {
+      return { title: '', content: rawContent };
+    }
+    return { title: rawTitle, content: rawContent };
   }
-  return false;
+  return { title: '', content: rawContent || rawTitle };
 }
 
-function isPureUbktOnly(cadre) {
-  const t = String(cadre.role || cadre.ChucVuCongDoan || cadre.title || '').toLowerCase();
-  const hasExecutiveRole =
-    t.includes('chủ tịch') ||
-    t.includes('thường vụ') ||
-    t.includes('ban chấp hành') ||
-    t.includes('bch');
-  if (hasExecutiveRole) return false;
-  if (hasBoardMembership(cadre, 1) || hasBoardMembership(cadre, 2)) return false;
-  return hasBoardMembership(cadre, 3) || t.includes('ubkt') || t.includes('kiểm tra');
+function extractArticleIdFromLink(url) {
+  const match = String(url || '').match(/[?&]id=(\d+)/i);
+  return match ? Number(match[1]) : null;
+}
+
+function parseItemYear(dateVal) {
+  const raw = String(dateVal || '').trim();
+  const isoMatch = raw.match(/\b(20\d{2}|19\d{2})\b/);
+  return isoMatch ? Number(isoMatch[1]) : null;
+}
+
+function parseTimestamp(dateVal) {
+  const raw = String(dateVal || '').trim();
+  if (!raw) return 0;
+  const ts = Date.parse(raw);
+  return Number.isNaN(ts) ? 0 : ts;
 }
 
 function matchesDocTab(doc, tabKey) {
@@ -93,10 +93,8 @@ const Home = () => {
   const [banners, setBanners] = useState([]);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [siteSettings, setSiteSettings] = useState({
-    showHomeBanner: 'true',
-    tenure: '2023 - 2028'
+    showHomeBanner: 'true'
   });
-  const [orgCounts, setOrgCounts] = useState({ bch: 13, ubkt: 3, cdbp: 3, toCd: 13 });
   const [loading, setLoading] = useState(true);
   const [stageIndex, setStageIndex] = useState(0);
 
@@ -110,8 +108,7 @@ const Home = () => {
           if (res && res.success && res.data) {
             setSiteSettings((prev) => ({
               ...prev,
-              showHomeBanner: res.data.showHomeBanner !== undefined ? String(res.data.showHomeBanner) : prev.showHomeBanner,
-              tenure: (res.data.tenure || '').trim() || prev.tenure
+              showHomeBanner: res.data.showHomeBanner !== undefined ? String(res.data.showHomeBanner) : prev.showHomeBanner
             }));
           }
         })
@@ -172,55 +169,35 @@ const Home = () => {
       })
       .catch(() => {});
 
-    fetch('/api/org-full-tree')
-      .then((r) => r.json())
-      .then((res) => {
-        if (!active || !res?.success || !res.data) return;
-        const rawCadres = Array.isArray(res.data.cadres) ? res.data.cadres : [];
-        const rawUnits = Array.isArray(res.data.units) ? res.data.units : [];
-
-        const executiveOnly = rawCadres.filter((c) => {
-          const email = String(c.email || c.Email || '').toLowerCase();
-          if (email === 'cb9701@tdmu.edu.vn') return false;
-          const roleName = String(c.role || c.ChucVuCongDoan || c.title || '');
-          return !roleName.startsWith('Đoàn viên');
-        });
-
-        const bchCount = executiveOnly.filter((c) => !isPureUbktOnly(c)).length;
-        const ubktCount = executiveOnly.filter((c) => {
-          const roleLower = String(c.role || c.ChucVuCongDoan || c.title || '').toLowerCase();
-          return hasBoardMembership(c, 3) || roleLower.includes('ubkt') || roleLower.includes('kiểm tra');
-        }).length;
-
-        const cdbpCount = rawUnits.filter(isCdbpUnit).length;
-        const toCdCount = Math.max(0, rawUnits.length - cdbpCount);
-
-        setOrgCounts({
-          bch: bchCount > 0 ? bchCount : 13,
-          ubkt: ubktCount > 0 ? ubktCount : 3,
-          cdbp: rawUnits.length > 0 ? cdbpCount : 3,
-          toCd: rawUnits.length > 0 ? toCdCount : 13
-        });
-      })
-      .catch(() => {});
-
     return () => {
       active = false;
       window.removeEventListener('tdmu_settings_updated', loadDynamicConfig);
     };
   }, []);
 
+  const showCampaignBanner = siteSettings.showHomeBanner !== 'false' && banners.length > 0;
+  const activeBanner = showCampaignBanner ? banners[bannerIndex % banners.length] : null;
+  const bannerArticleId = extractArticleIdFromLink(activeBanner?.linkUrl || activeBanner?.DuongDanLienKet);
+
   const leadSlides = useMemo(() => {
     if (!articles.length) return [];
-    const sorted = [...articles].sort((a, b) => {
-      const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
-      if (pinDiff !== 0) return pinDiff;
-      const aPoster = isAllCapsPoster(a.title) ? 1 : 0;
-      const bPoster = isAllCapsPoster(b.title) ? 1 : 0;
-      if (aPoster !== bPoster) return aPoster - bPoster;
-      return 0;
-    });
-    return sorted.slice(0, 4).map((art) => ({
+    const eligible = bannerArticleId
+      ? articles.filter((a) => Number(a.id) !== Number(bannerArticleId))
+      : articles;
+    const pool = eligible.length > 0 ? eligible : articles;
+    const sorted = [...pool]
+      .sort((a, b) => {
+        const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+        if (pinDiff !== 0) return pinDiff;
+        const tsDiff =
+          parseTimestamp(b.publishedAt || b.createdAt) -
+          parseTimestamp(a.publishedAt || a.createdAt);
+        if (tsDiff !== 0) return tsDiff;
+        return Number(b.id || 0) - Number(a.id || 0);
+      })
+      .slice(0, 4);
+
+    return sorted.map((art) => ({
       id: art.id,
       title: art.title,
       summary: art.summary || '',
@@ -230,28 +207,53 @@ const Home = () => {
       isPinned: Boolean(art.isPinned),
       href: `/bai-viet?id=${art.id}`
     }));
-  }, [articles]);
+  }, [articles, bannerArticleId]);
 
   const activeLead = leadSlides[stageIndex % Math.max(leadSlides.length, 1)] || null;
-  const showCampaignBanner = siteSettings.showHomeBanner !== 'false' && banners.length > 0;
-  const activeBanner = showCampaignBanner ? banners[bannerIndex % banners.length] : null;
 
   const latestDispatches = useMemo(() => {
     return articles
-      .filter((a) => !activeLead || a.id !== activeLead.id)
+      .filter((a) => {
+        if (activeLead && Number(a.id) === Number(activeLead.id)) return false;
+        if (bannerArticleId && Number(a.id) === Number(bannerArticleId)) return false;
+        return true;
+      })
       .slice(0, 4);
-  }, [articles, activeLead]);
+  }, [articles, activeLead, bannerArticleId]);
 
   const highlightArticles = useMemo(() => {
-    const excludeIds = new Set([activeLead?.id, ...latestDispatches.map((a) => a.id)].filter(Boolean));
-    const fresh = articles.filter((a) => !excludeIds.has(a.id) && !isAllCapsPoster(a.title));
+    const excludeIds = new Set(
+      [activeLead?.id, bannerArticleId, ...latestDispatches.map((a) => a.id)]
+        .filter(Boolean)
+        .map(Number)
+    );
+    const fresh = articles.filter((a) => !excludeIds.has(Number(a.id)) && !isAllCapsPoster(a.title));
     if (fresh.length >= 4) return fresh.slice(0, 4);
-    const nonPoster = articles.filter((a) => a.id !== activeLead?.id && !isAllCapsPoster(a.title));
+    const nonPoster = articles.filter(
+      (a) =>
+        Number(a.id) !== Number(activeLead?.id) &&
+        (!bannerArticleId || Number(a.id) !== Number(bannerArticleId)) &&
+        !isAllCapsPoster(a.title)
+    );
     if (nonPoster.length >= 4) return nonPoster.slice(0, 4);
-    return articles.filter((a) => a.id !== activeLead?.id).slice(0, 4);
-  }, [articles, activeLead, latestDispatches]);
+    return articles
+      .filter(
+        (a) =>
+          Number(a.id) !== Number(activeLead?.id) &&
+          (!bannerArticleId || Number(a.id) !== Number(bannerArticleId))
+      )
+      .slice(0, 4);
+  }, [articles, activeLead, bannerArticleId, latestDispatches]);
 
-  const featuredWelfare = welfareList.slice(0, 3);
+  const featuredWelfare = useMemo(() => {
+    return [...welfareList]
+      .sort((a, b) => {
+        const tsDiff = parseTimestamp(b.date || b.publish_date || b.created_at) - parseTimestamp(a.date || a.publish_date || a.created_at);
+        if (tsDiff !== 0) return tsDiff;
+        return Number(b.id || 0) - Number(a.id || 0);
+      })
+      .slice(0, 3);
+  }, [welfareList]);
   const filteredDocs = useMemo(() => {
     return documents.filter((doc) => matchesDocTab(doc, docTab)).slice(0, 5);
   }, [documents, docTab]);
@@ -308,6 +310,7 @@ const Home = () => {
                         height="456"
                         loading="eager"
                         fetchPriority="high"
+                        style={{ objectPosition: 'center 35%' }}
                         onError={(e) => {
                           e.target.onerror = null;
                           e.target.src = '/uploads/thumbs/art_5_cover.jpg';
@@ -318,20 +321,41 @@ const Home = () => {
                     <div className="home-hero-meta">
                       <div className="d-flex align-items-center flex-wrap gap-2">
                         {activeLead.isPinned && (
-                          <span className="home-hero-pinned">
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: 'var(--tdmu-navy)'
+                            }}
+                          >
                             <i className="fa-solid fa-thumbtack me-1" aria-hidden="true" />
                             Tiêu điểm ghim
                           </span>
                         )}
-                        <span className="home-hero-kicker">{activeLead.category}</span>
+                        <span
+                          className="home-hero-kicker"
+                          style={{ textTransform: 'none', letterSpacing: 0, fontSize: '13px' }}
+                        >
+                          {activeLead.category}
+                        </span>
                         {activeLead.date && (
-                          <time className="home-hero-date">{activeLead.date}</time>
+                          <time
+                            className="home-hero-date"
+                            style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}
+                          >
+                            {activeLead.date}
+                          </time>
                         )}
                       </div>
 
                       {leadSlides.length > 1 && (
                         <div className="home-hero-pager" aria-label="Chuyển tin tiêu điểm">
-                          <span className="home-hero-pager-label">
+                          <span
+                            className="home-hero-pager-label"
+                            style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}
+                          >
                             {String(stageIndex + 1).padStart(2, '0')}/{String(leadSlides.length).padStart(2, '0')}
                           </span>
                           <button
@@ -374,37 +398,52 @@ const Home = () => {
 
               <aside className="home-hero-rail" aria-label="Thông báo Văn phòng và tin mới nhất">
                 <div className="home-notice-box">
-                  <div className="home-notice-head">
-                    <h2 className="home-rail-title">Thông báo Văn phòng</h2>
+                  <div className="home-notice-head" style={{ textTransform: 'none', letterSpacing: 0 }}>
+                    <h2
+                      className="home-rail-title"
+                      style={{ textTransform: 'none', letterSpacing: 0, fontSize: '15px' }}
+                    >
+                      Thông báo Văn phòng
+                    </h2>
                     <i className="fa-solid fa-bullhorn" style={{ color: 'var(--tdmu-blue)', fontSize: '13px' }} aria-hidden="true" />
                   </div>
                   {quickNotices.length > 0 ? (
                     <ul className="home-notice-list list-unstyled mb-0">
                       {quickNotices.slice(0, 3).map((notice, idx) => {
-                        const text = notice.content || notice.title;
+                        const parsed = parseQuickNotice(notice);
                         const link = (notice.linkUrl || '').trim();
                         const isExt = /^https?:\/\//i.test(link);
+                        const noticeNode =
+                          parsed.title && parsed.content ? (
+                            <>
+                              <strong style={{ fontWeight: 700, color: 'var(--tdmu-navy)' }}>{parsed.title}:</strong>{' '}
+                              {parsed.content}
+                            </>
+                          ) : (
+                            parsed.content
+                          );
+
                         return (
                           <li key={notice.id || idx} className="home-notice-item">
                             {link ? (
                               isExt ? (
                                 <a href={link} target="_blank" rel="noopener noreferrer" className="home-notice-link">
-                                  {text}
+                                  {noticeNode}
                                 </a>
                               ) : (
                                 <Link to={link} className="home-notice-link">
-                                  {text}
+                                  {noticeNode}
                                 </Link>
                               )
                             ) : (
-                              <span>{text}</span>
+                              <span>{noticeNode}</span>
                             )}
                           </li>
                         );
                       })}
                     </ul>
                   ) : (
-                    <p className="small mb-0" style={{ color: 'var(--ink-secondary)' }}>
+                    <p className="mb-0" style={{ color: 'var(--ink-secondary)', fontSize: '13.5px' }}>
                       Cập nhật thông báo mới từ Văn phòng Công đoàn Trường Đại học Thủ Dầu Một.
                     </p>
                   )}
@@ -412,7 +451,12 @@ const Home = () => {
 
                 <div className="home-latest-box">
                   <div className="home-latest-head">
-                    <h2 className="home-rail-title">Tin mới nhất</h2>
+                    <h2
+                      className="home-rail-title"
+                      style={{ textTransform: 'none', letterSpacing: 0, fontSize: '15px' }}
+                    >
+                      Tin mới nhất
+                    </h2>
                     <Link to="/tin-tuc" className="home-section-more">
                       Tất cả tin →
                     </Link>
@@ -420,7 +464,10 @@ const Home = () => {
                   <ul className="home-latest-list list-unstyled mb-0">
                     {latestDispatches.map((art) => (
                       <li key={art.id} className="home-latest-item">
-                        <time className="home-latest-date">
+                        <time
+                          className="home-latest-date"
+                          style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}
+                        >
                           {formatViDate(art.publishedAt || art.createdAt)}
                         </time>
                         <Link to={`/bai-viet?id=${art.id}`} className="home-latest-title">
@@ -449,7 +496,6 @@ const Home = () => {
             <div className="container">
               <div className="home-campaign-card">
                 <div className="home-campaign-copy">
-                  <span className="home-campaign-kicker">Chuyên đề nổi bật</span>
                   <h2 className="home-campaign-title">{bannerTitle}</h2>
                   {bannerSub && <p className="home-campaign-subtitle">{bannerSub}</p>}
 
@@ -475,7 +521,10 @@ const Home = () => {
 
                     {banners.length > 1 && (
                       <div className="home-campaign-pager" aria-label="Chuyển chuyên đề nổi bật">
-                        <span className="home-campaign-counter">
+                        <span
+                          className="home-campaign-counter"
+                          style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}
+                        >
                           {String((bannerIndex % banners.length) + 1).padStart(2, '0')}/{String(banners.length).padStart(2, '0')}
                         </span>
                         <button
@@ -557,8 +606,18 @@ const Home = () => {
                       />
                     </Link>
                     <div className="home-highlight-meta">
-                      <span className="home-hero-kicker">{art.categoryName || 'Hoạt động'}</span>
-                      <time className="home-hero-date">{formatViDate(art.publishedAt || art.createdAt)}</time>
+                      <span
+                        className="home-hero-kicker"
+                        style={{ textTransform: 'none', letterSpacing: 0, fontSize: '12.5px' }}
+                      >
+                        {art.categoryName || 'Hoạt động'}
+                      </span>
+                      <time
+                        className="home-hero-date"
+                        style={{ fontFamily: 'var(--font-sans)', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}
+                      >
+                        {formatViDate(art.publishedAt || art.createdAt)}
+                      </time>
                     </div>
                     <h3 className="home-highlight-title">
                       <Link to={`/bai-viet?id=${art.id}`}>{art.title}</Link>
@@ -575,43 +634,84 @@ const Home = () => {
       <section className="home-welfare-band" aria-label="Chăm lo và phúc lợi đoàn viên">
         <div className="container">
           <div className="home-section-head">
-            <h2 className="home-section-h2">Chăm lo &amp; Phúc lợi đoàn viên</h2>
+            <div>
+              <h2 className="home-section-h2">Chăm lo &amp; Phúc lợi đoàn viên</h2>
+              <p className="mb-0 mt-1" style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
+                Báo cáo tổng hợp và các thông báo chương trình phúc lợi lưu trữ từ Công đoàn Trường và Liên đoàn Lao động.
+              </p>
+            </div>
             <Link to="/phuc-loi-doan-vien" className="home-section-more">
               Xem tất cả chương trình →
             </Link>
           </div>
 
           <div className="home-welfare-grid">
-            {featuredWelfare.map((item) => (
-              <article key={item.id} className="home-welfare-card">
-                <div>
-                  <div className="home-welfare-top">
-                    <span className="home-welfare-code">{item.code || 'CHÍNH SÁCH'}</span>
-                    <time className="home-hero-date">
-                      {formatViDate(item.date || item.publish_date || item.created_at)}
-                    </time>
-                  </div>
-                  <h3 className="home-welfare-title">{item.title}</h3>
-                  <p className="home-welfare-meta">
-                    {(item.target || item.target_audience) && (
-                      <span className="d-block text-truncate mb-1" title={item.target || item.target_audience}>
-                        <strong>Đối tượng:</strong> {item.target || item.target_audience}
-                      </span>
-                    )}
-                    {(item.benefit_amount || item.issuer) && (
-                      <span className="d-block text-truncate" title={item.benefit_amount || item.issuer}>
-                        <strong>{item.benefit_amount ? 'Hỗ trợ:' : 'Ban hành:'}</strong> {item.benefit_amount || item.issuer}
-                      </span>
-                    )}
-                  </p>
-                </div>
+            {featuredWelfare.map((item) => {
+              const rawDate = item.date || item.publish_date || item.created_at;
+              const itemYear = parseItemYear(rawDate);
+              const isArchive = Boolean(itemYear && itemYear < 2023);
 
-                <Link to="/phuc-loi-doan-vien" className="home-welfare-link">
-                  <span>Xem hướng dẫn &amp; thủ tục</span>
-                  <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-                </Link>
-              </article>
-            ))}
+              return (
+                <article key={item.id} className="home-welfare-card">
+                  <div>
+                    <div className="home-welfare-top">
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-sans)',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          color: 'var(--tdmu-blue)',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
+                        {item.code || 'Thông báo'}
+                      </span>
+                      {isArchive ? (
+                        <span
+                          style={{
+                            fontFamily: 'var(--font-sans)',
+                            fontSize: '12.5px',
+                            color: 'var(--ink-muted)',
+                            fontVariantNumeric: 'tabular-nums'
+                          }}
+                        >
+                          Lưu trữ tham khảo · {itemYear}
+                        </span>
+                      ) : (
+                        <time
+                          style={{
+                            fontFamily: 'var(--font-sans)',
+                            fontSize: '12.5px',
+                            color: 'var(--ink-muted)',
+                            fontVariantNumeric: 'tabular-nums'
+                          }}
+                        >
+                          {formatViDate(rawDate)}
+                        </time>
+                      )}
+                    </div>
+                    <h3 className="home-welfare-title">{item.title}</h3>
+                    <p className="home-welfare-meta">
+                      {(item.target || item.target_audience) && (
+                        <span className="d-block text-truncate mb-1" title={item.target || item.target_audience}>
+                          <strong>Đối tượng:</strong> {item.target || item.target_audience}
+                        </span>
+                      )}
+                      {(item.benefit_amount || item.issuer) && (
+                        <span className="d-block text-truncate" title={item.benefit_amount || item.issuer}>
+                          <strong>{item.benefit_amount ? 'Hỗ trợ:' : 'Ban hành:'}</strong> {item.benefit_amount || item.issuer}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <Link to={`/phuc-loi-doan-vien?open=${item.id}`} className="home-welfare-link">
+                    <span>{isArchive ? 'Xem tài liệu lưu trữ' : 'Xem báo cáo & chi tiết'}</span>
+                    <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                  </Link>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -646,18 +746,28 @@ const Home = () => {
               <div className="home-doc-list">
                 {filteredDocs.length > 0 ? (
                   filteredDocs.map((doc) => {
-                    const docCode = doc.so_hieu || doc.SoHieuVanBan || doc.code || 'VĂN BẢN';
+                    const docCode = doc.so_hieu || doc.SoHieuVanBan || doc.code || 'Văn bản';
                     const docTitle = doc.tieu_de || doc.TenVanBan || doc.title || '';
                     const docIssuer = doc.co_quan_ban_hanh || doc.CoQuanBanHanh || doc.issuer || '';
                     const docDate = formatViDate(doc.ngay_ban_hanh || doc.NgayBanHanh || doc.date || doc.created_at || doc.createdAt);
                     return (
                       <Link key={doc.id || doc.MaVanBan} to="/van-ban" className="home-doc-row">
-                        <span className="home-doc-code">{docCode}</span>
+                        <span
+                          className="home-doc-code"
+                          style={{ fontFamily: 'var(--font-sans)', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}
+                        >
+                          {docCode}
+                        </span>
                         <div className="home-doc-body">
                           <div className="home-doc-title">{docTitle}</div>
                           {docIssuer && <div className="home-doc-issuer">{docIssuer}</div>}
                         </div>
-                        <time className="home-doc-date">{docDate}</time>
+                        <time
+                          className="home-doc-date"
+                          style={{ fontFamily: 'var(--font-sans)', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}
+                        >
+                          {docDate}
+                        </time>
                       </Link>
                     );
                   })
@@ -675,7 +785,12 @@ const Home = () => {
             <aside className="home-forms-box" aria-label="Biểu mẫu nghiệp vụ tải nhanh">
               <div className="home-forms-head">
                 <h2 className="home-forms-title">Biểu mẫu nghiệp vụ</h2>
-                <span className="home-forms-range">{templates.length > 0 ? `${templates.length} tệp gốc` : 'Biểu mẫu'}</span>
+                <span
+                  className="home-forms-range"
+                  style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {templates.length > 0 ? `${templates.length} tệp gốc` : 'Biểu mẫu'}
+                </span>
               </div>
 
               <div className="home-forms-list">
@@ -696,14 +811,19 @@ const Home = () => {
                         </span>
                         <span className="home-form-label">
                           <span className="home-form-title">{tpl.title}</span>
-                          <span className="home-form-meta">{metaText}</span>
+                          <span
+                            className="home-form-meta"
+                            style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}
+                          >
+                            {metaText}
+                          </span>
                         </span>
                         <i className="fa-solid fa-download home-form-icon" aria-hidden="true" />
                       </a>
                     );
                   })
                 ) : (
-                  <p className="small mb-2" style={{ color: 'var(--ink-secondary)' }}>
+                  <p className="mb-2" style={{ color: 'var(--ink-secondary)', fontSize: '13.5px' }}>
                     Đang tải danh sách biểu mẫu nghiệp vụ chính thức...
                   </p>
                 )}
@@ -715,41 +835,6 @@ const Home = () => {
                 </Link>
               </div>
             </aside>
-          </div>
-        </div>
-      </section>
-
-      {/* Band 5: Organization Overview Strip before Footer */}
-      <section className="home-org-strip" aria-label="Tổng quan tổ chức Công đoàn Khóa X">
-        <div className="container">
-          <div className="home-org-strip-inner">
-            <div className="home-org-facts">
-              <div className="home-org-fact">
-                <span className="home-org-val">24/06/2009</span>
-                <span className="home-org-key">Ngày thành lập</span>
-              </div>
-              <div className="home-org-fact">
-                <span className="home-org-val">700+</span>
-                <span className="home-org-key">Công đoàn viên</span>
-              </div>
-              <div className="home-org-fact">
-                <span className="home-org-val">{orgCounts.bch} BCH · {orgCounts.ubkt} UBKT</span>
-                <span className="home-org-key">Ban Chấp hành Khóa X</span>
-              </div>
-              <div className="home-org-fact">
-                <span className="home-org-val">{orgCounts.cdbp} CĐBP · {orgCounts.toCd} Tổ CĐ</span>
-                <span className="home-org-key">Mạng lưới trực thuộc</span>
-              </div>
-            </div>
-
-            <div className="home-org-actions">
-              <Link to="/co-cau-to-chuc" className="btn-tdmu-outline">
-                Cơ cấu tổ chức
-              </Link>
-              <Link to="/lien-he#hop-thu-gop-y" className="btn-tdmu-primary">
-                Gửi góp ý tới BTV
-              </Link>
-            </div>
           </div>
         </div>
       </section>
