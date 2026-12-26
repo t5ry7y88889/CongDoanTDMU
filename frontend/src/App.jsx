@@ -22,7 +22,7 @@ const HoSoCaNhan = lazy(() => import('./pages/HoSoCaNhan'));
 
 const PageLoader = () => (
   <div className="container py-5 my-4 text-center text-muted">
-    <i className="fa-solid fa-circle-notch fa-spin fa-2x mb-2" style={{ color: '#0B4F9C' }}></i>
+    <i className="fa-solid fa-circle-notch fa-spin fa-2x mb-2" style={{ color: '#154E8A' }}></i>
     <div className="small">Đang tải nội dung...</div>
   </div>
 );
@@ -42,9 +42,9 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="container my-5 py-5 text-center">
-          <div className="p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', background: '#FFFBEB', border: '1px solid #FDE68A' }}>
-            <i className="fa-solid fa-triangle-exclamation fa-3x mb-3" style={{ color: '#B45309' }} aria-hidden="true" />
-            <h1 className="fw-bold" style={{ fontSize: '20px', color: '#182230' }}>Đã có lỗi xảy ra khi tải nội dung</h1>
+          <div className="p-4 mx-auto" style={{ maxWidth: '600px', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA' }}>
+            <i className="fa-solid fa-triangle-exclamation fa-3x mb-3" style={{ color: '#B91C1C' }} aria-hidden="true" />
+            <h1 className="fw-bold" style={{ fontSize: '20px', color: '#1E293B' }}>Đã có lỗi xảy ra khi tải nội dung</h1>
             <p className="small mb-3" style={{ color: '#475569' }}>Hệ thống đã tự động ghi nhận nhật ký lỗi. Vui lòng bấm làm mới hoặc quay lại trang chủ.</p>
             {import.meta.env.DEV && this.state.error && (
               <div className="text-start bg-white p-3 rounded border mb-3 overflow-auto" style={{ maxHeight: '200px', fontSize: '12px' }}>
@@ -62,8 +62,8 @@ class ErrorBoundary extends React.Component {
                 href="/"
                 style={{
                   background: '#FFFFFF',
-                  color: '#334155',
-                  border: '1px solid #CBD3DE',
+                  color: '#475569',
+                  border: '1px solid #CBD5E1',
                   borderRadius: '6px',
                   padding: '8px 16px',
                   fontSize: '13px',
@@ -178,7 +178,7 @@ function AppContent() {
         style={{
           position: 'absolute',
           zIndex: 9999,
-          background: '#0B4F9C',
+          background: '#154E8A',
           color: '#FFFFFF',
           padding: '10px 16px',
           fontWeight: 700,

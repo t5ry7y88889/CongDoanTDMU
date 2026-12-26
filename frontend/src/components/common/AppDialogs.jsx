@@ -4,8 +4,8 @@ import { subscribeConfirms, subscribeToasts } from '../../utils/dialog';
 const TOAST_STYLES = {
   success: { accent: '#15803D', bg: '#F0FDF4', border: '#BBF7D0', icon: 'fa-circle-check', label: 'Thành công' },
   error: { accent: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', icon: 'fa-circle-exclamation', label: 'Thông báo lỗi' },
-  warning: { accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A', icon: 'fa-triangle-exclamation', label: 'Lưu ý' },
-  info: { accent: '#0B4F9C', bg: '#F7F8FA', border: '#CBD3DE', icon: 'fa-circle-info', label: 'Thông tin' }
+  warning: { accent: '#154E8A', bg: '#EAF2FB', border: '#BFDBFE', icon: 'fa-circle-info', label: 'Lưu ý' },
+  info: { accent: '#154E8A', bg: '#F4F7FB', border: '#CBD5E1', icon: 'fa-circle-info', label: 'Thông tin' }
 };
 
 export default function AppDialogs() {
@@ -209,8 +209,8 @@ export default function AppDialogs() {
                   width: '32px',
                   height: '32px',
                   borderRadius: '6px',
-                  background: activeConfirm.danger ? '#FEF2F2' : '#F7F8FA',
-                  color: activeConfirm.danger ? '#B91C1C' : '#0B4F9C',
+                  background: activeConfirm.danger ? '#FEF2F2' : '#F4F7FB',
+                  color: activeConfirm.danger ? '#B91C1C' : '#154E8A',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -261,7 +261,7 @@ export default function AppDialogs() {
                 style={{
                   padding: '8px 16px',
                   borderRadius: '6px',
-                  border: '1px solid #CBD3DE',
+                  border: '1px solid #CBD5E1',
                   background: '#FFFFFF',
                   color: '#334155',
                   fontSize: '13.5px',
@@ -279,7 +279,7 @@ export default function AppDialogs() {
                   padding: '8px 18px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: activeConfirm.danger ? '#B91C1C' : '#0B4F9C',
+                  background: activeConfirm.danger ? '#B91C1C' : '#154E8A',
                   color: '#FFFFFF',
                   fontSize: '13.5px',
                   fontWeight: 700,

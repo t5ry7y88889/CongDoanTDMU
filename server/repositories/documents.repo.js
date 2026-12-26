@@ -26,6 +26,7 @@ async function getDocumentsFromDb(category = 'all', search = '', hieu_luc = 'all
           TepDinhKem AS file_url,
           DungLuong AS dung_luong,
           LuotTai AS luot_tai,
+          GhiChu AS ghi_chu,
           COALESCE(HieuLuc, 'con_hieu_luc') AS hieu_luc
         FROM dbo.DOCUMENTS
         WHERE 1=1
@@ -43,7 +44,7 @@ async function getDocumentsFromDb(category = 'all', search = '', hieu_luc = 'all
         query += " AND HieuLuc = @hieu_luc";
         req.input('hieu_luc', sql.VarChar, hieu_luc);
       }
-      query += " ORDER BY DocumentId DESC";
+      query += " ORDER BY NgayBanHanh DESC, DocumentId DESC";
       const result = await req.query(query);
       return result.recordset;
     } catch (err) {
@@ -52,12 +53,26 @@ async function getDocumentsFromDb(category = 'all', search = '', hieu_luc = 'all
   }
 
   const db = loadDB();
-  let list = db.documents || [];
-  if (category && category !== 'all') list = list.filter(d => d.loai_van_ban === category);
+  let list = [...(db.documents || [])];
+  if (category && category !== 'all') {
+    list = list.filter(d => (d.loai_van_ban || d.LoaiVanBan) === category);
+  }
   if (search) {
     const q = search.toLowerCase();
-    list = list.filter(d => (d.so_hieu || '').toLowerCase().includes(q) || (d.tieu_de || '').toLowerCase().includes(q));
+    list = list.filter(d =>
+      (d.so_hieu || d.SoHieuVanBan || '').toLowerCase().includes(q) ||
+      (d.tieu_de || d.TenVanBan || '').toLowerCase().includes(q) ||
+      (d.co_quan_ban_hanh || d.CoQuanBanHanh || '').toLowerCase().includes(q)
+    );
   }
+  if (hieu_luc && hieu_luc !== 'all') {
+    list = list.filter(d => (d.hieu_luc || 'con_hieu_luc') === hieu_luc);
+  }
+  list.sort((a, b) => {
+    const dateCmp = String(b.ngay_ban_hanh || b.NgayBanHanh || '').localeCompare(String(a.ngay_ban_hanh || a.NgayBanHanh || ''));
+    if (dateCmp !== 0) return dateCmp;
+    return (Number(b.id || b.MaVanBan) || 0) - (Number(a.id || a.MaVanBan) || 0);
+  });
   return list;
 }
 
@@ -87,6 +102,7 @@ async function getDocumentByIdFromDb(id) {
           TepDinhKem AS file_url,
           DungLuong AS dung_luong,
           LuotTai AS luot_tai,
+          GhiChu AS ghi_chu,
           COALESCE(HieuLuc, 'con_hieu_luc') AS hieu_luc
         FROM dbo.DOCUMENTS
         WHERE DocumentId = @id
@@ -105,9 +121,9 @@ async function insertDocumentToDb(data) {
   req.input('soHieu', sql.NVarChar(100), data.so_hieu);
   req.input('tenVanBan', sql.NVarChar(500), data.tieu_de);
   req.input('loaiVanBan', sql.VarChar(50), data.loai_van_ban || 'tuyentruyen');
-  req.input('coQuan', sql.NVarChar(255), data.co_quan_ban_hanh || 'Ban Thường Vụ Công Đoàn TDMU');
+  req.input('coQuan', sql.NVarChar(255), data.co_quan_ban_hanh || 'Công đoàn Trường ĐH Thủ Dầu Một');
   req.input('ngayBanHanh', sql.Date, data.ngay_ban_hanh || new Date().toISOString().split('T')[0]);
-  req.input('nguoiKy', sql.NVarChar(200), data.nguoi_ky || 'Đại Diện Ban Chấp Hành Công Đoàn');
+  req.input('nguoiKy', sql.NVarChar(200), data.nguoi_ky || null);
   req.input('tepDinhKem', sql.NVarChar(500), data.file_url || '');
   req.input('dungLuong', sql.VarChar(50), data.dung_luong || '1.5 MB');
   req.input('hieuLuc', sql.VarChar(50), data.hieu_luc || 'con_hieu_luc');
@@ -187,6 +203,16 @@ async function incrementDocumentDownloadInDb(id) {
 
 // 6. WELFARE (dbo.WELFARE_PROGRAMS) - QUẢN LÝ BÀI ĐĂNG THÔNG BÁO & VĂN BẢN PDF
 // =========================================================================
+const WELFARE_CATEGORY_LABELS = {
+  thong_bao: 'Thông Báo Phúc Lợi',
+  uu_dai: 'Ưu Đãi & Hợp Tác',
+  le_tet: 'Chăm Lo Lễ Tết',
+  nu_cong: 'Chính Sách Nữ Công',
+  tro_cap: 'Trợ Cấp Khó Khăn',
+  vay_von: 'Vay Vốn CEP',
+  y_te: 'Khám Sức Khỏe & Y Tế'
+};
+
 async function getWelfareFromDb(category = 'all', search = '') {
   if (isMssqlConnected() && getMssqlPool()) {
     try {
@@ -203,7 +229,8 @@ async function getWelfareFromDb(category = 'all', search = '') {
             WHEN ChuyenMuc = 'tro_cap' THEN N'Trợ Cấp Khó Khăn'
             WHEN ChuyenMuc = 'vay_von' THEN N'Vay Vốn CEP'
             WHEN ChuyenMuc = 'y_te' THEN N'Khám Sức Khỏe & Y Tế'
-            WHEN ChuyenMuc = 'uu_dai' THEN N'Chính Sách Ưu Đãi'
+            WHEN ChuyenMuc = 'uu_dai' THEN N'Ưu Đãi & Hợp Tác'
+            WHEN ChuyenMuc = 'thong_bao' THEN N'Thông Báo Phúc Lợi'
             ELSE N'Chính Sách Chăm Lo'
           END AS category_name,
           DoiTuongHuong AS target,
@@ -214,10 +241,10 @@ async function getWelfareFromDb(category = 'all', search = '') {
           MucHoTro AS MucHoTro,
           MoTa AS description,
           COALESCE(NoiDung, MoTa) AS content,
-          COALESCE(FilePdfUrl, '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf') AS file_url,
-          COALESCE(DungLuongPdf, '1.8 MB') AS file_size,
+          COALESCE(FilePdfUrl, '') AS file_url,
+          COALESCE(DungLuongPdf, '') AS file_size,
           COALESCE(HinhAnh, '/images/banner.jpg') AS image,
-          COALESCE(DonViBanHanh, N'Ban Thường Vụ Công Đoàn TDMU') AS issuer,
+          COALESCE(DonViBanHanh, N'Công đoàn Trường ĐH Thủ Dầu Một') AS issuer,
           COALESCE(NgayBanHanh, CONVERT(VARCHAR(10), NgayTao, 120)) AS date,
           COALESCE(LuotTai, 0) AS downloads_count,
           COALESCE(LuotXem, 0) AS views_count,
@@ -244,7 +271,7 @@ async function getWelfareFromDb(category = 'all', search = '') {
         query += " AND (TieuDe LIKE @q OR MaPhucLoi LIKE @q OR MoTa LIKE @q OR DonViBanHanh LIKE @q)";
         req.input('q', sql.NVarChar, `%${search.trim()}%`);
       }
-      query += " ORDER BY PhucLoiId DESC";
+      query += " ORDER BY NgayBanHanh DESC, PhucLoiId DESC";
       const result = await req.query(query);
       return result.recordset;
     } catch (err) {
@@ -252,7 +279,31 @@ async function getWelfareFromDb(category = 'all', search = '') {
     }
   }
   const db = loadDB();
-  return db.welfare_programs || db.phuc_loi || [];
+  let list = (db.welfare_programs || db.phuc_loi || []).map((w) => ({
+    ...w,
+    category_name: w.category_name || WELFARE_CATEGORY_LABELS[w.category] || 'Chính Sách Chăm Lo',
+    target_audience: w.target_audience || w.target || w.DoiTuongHuong || '',
+    issuer: w.issuer || w.DonViBanHanh || 'Công đoàn Trường ĐH Thủ Dầu Một'
+  }));
+  if (category && category !== 'all') {
+    list = list.filter(w => w.category === category);
+  }
+  if (search && search.trim()) {
+    const q = search.trim().toLowerCase();
+    list = list.filter(w =>
+      (w.title || '').toLowerCase().includes(q) ||
+      (w.code || '').toLowerCase().includes(q) ||
+      (w.description || '').toLowerCase().includes(q) ||
+      (w.issuer || '').toLowerCase().includes(q) ||
+      (w.target_audience || '').toLowerCase().includes(q)
+    );
+  }
+  list.sort((a, b) => {
+    const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
+    if (dateCmp !== 0) return dateCmp;
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  });
+  return list;
 }
 
 async function insertWelfarePostToDb(data) {
@@ -268,10 +319,10 @@ async function insertWelfarePostToDb(data) {
       req.input('budget', sql.NVarChar, data.budget_range || data.amount || '');
       req.input('desc', sql.NVarChar, data.description || '');
       req.input('content', sql.NVarChar, data.content || data.description || '');
-      req.input('fileUrl', sql.VarChar, data.file_url || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf');
-      req.input('fileSize', sql.VarChar, data.file_size || '1.8 MB');
+      req.input('fileUrl', sql.VarChar, data.file_url || '');
+      req.input('fileSize', sql.VarChar, data.file_size || '');
       req.input('image', sql.VarChar, data.image || '/images/banner.jpg');
-      req.input('issuer', sql.NVarChar, data.issuer || 'Ban Thường Vụ Công Đoàn TDMU');
+      req.input('issuer', sql.NVarChar, data.issuer || 'Công đoàn Trường ĐH Thủ Dầu Một');
       req.input('date', sql.VarChar, data.date || new Date().toISOString().substring(0, 10));
       req.input('icon', sql.VarChar, data.icon || 'fa-file-pdf');
       req.input('status', sql.VarChar, data.status || 'published');
@@ -306,10 +357,10 @@ async function insertWelfarePostToDb(data) {
     target: data.target || 'Toàn thể cán bộ, giảng viên, đoàn viên',
     description: data.description || '',
     content: data.content || '',
-    file_url: data.file_url || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf',
-    file_size: data.file_size || '1.8 MB',
+    file_url: data.file_url || '',
+    file_size: data.file_size || '',
     image: data.image || '/images/banner.jpg',
-    issuer: data.issuer || 'Ban Thường Vụ Công Đoàn TDMU',
+    issuer: data.issuer || 'Công đoàn Trường ĐH Thủ Dầu Một',
     date: data.date || new Date().toISOString().substring(0, 10),
     downloads_count: 0,
     views_count: 0,

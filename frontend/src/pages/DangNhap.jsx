@@ -200,7 +200,7 @@ const DangNhap = () => {
                 <li>
                   <i className="fa-solid fa-id-card" aria-hidden="true" />
                   <div>
-                    <strong>Hồ sơ đoàn viên &amp; sinh hoạt 16 Tổ Công đoàn</strong>
+                    <strong>Hồ sơ đoàn viên &amp; sinh hoạt 3 CĐBP · 13 Tổ CĐ</strong>
                     <span>Tra cứu mã thẻ đoàn viên, đơn vị trực thuộc và lịch sử bài viết đã lưu.</span>
                   </div>
                 </li>
@@ -215,7 +215,7 @@ const DangNhap = () => {
                   <i className="fa-solid fa-newspaper" aria-hidden="true" />
                   <div>
                     <strong>Phòng Biên tập &amp; Xuất bản truyền thông</strong>
-                    <span>Dành cho Cán bộ, Biên tập viên và Cộng tác viên các Tổ Công đoàn bộ phận.</span>
+                    <span>Dành cho Cán bộ, Biên tập viên và Cộng tác viên các CĐBP &amp; Tổ Công đoàn.</span>
                   </div>
                 </li>
               </ul>

@@ -83,8 +83,8 @@ async function createWelfarePost(req, res) {
       return res.status(400).json({ success: false, error: 'Tiêu đề thông báo phúc lợi là bắt buộc!' });
     }
 
-    let savedFileUrl = file_url ? file_url.trim() : '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf';
-    let calculatedSize = file_size ? file_size.trim() : '1.8 MB';
+    let savedFileUrl = file_url ? file_url.trim() : '';
+    let calculatedSize = file_size ? file_size.trim() : '';
 
     if (fileBase64 && fileName) {
       const result = validateAndDecodeDocumentBase64(fileBase64, fileName);
@@ -209,11 +209,14 @@ async function downloadWelfareFile(req, res) {
     const list = await getWelfareFromDb();
     const item = list.find(w => w.id === id);
 
-    const rawFile = (item && item.file_url) || '/uploads/welfare/Quy_Che_Phuc_Loi_Le_Tet_2026.pdf';
-    const filePath = resolveSafePublicFile(rawFile, 'uploads');
+    const rawFile = item && item.file_url ? String(item.file_url).trim() : '';
+    const filePath = rawFile ? resolveSafePublicFile(rawFile, 'uploads') : null;
 
     if (filePath && fs.existsSync(filePath)) {
-      await incrementWelfarePdfDownloadInDb(id).catch(() => {});
+      const isInline = String(req.query.inline || '') === '1';
+      if (!isInline) {
+        await incrementWelfarePdfDownloadInDb(id).catch(() => {});
+      }
       const downloadName = path.basename(filePath);
       const ext = path.extname(filePath).toLowerCase();
       const mimeMap = {
@@ -223,8 +226,9 @@ async function downloadWelfareFile(req, res) {
         '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         '.xls': 'application/vnd.ms-excel'
       };
+      const dispositionType = isInline && ext === '.pdf' ? 'inline' : 'attachment';
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(downloadName)}"`);
+      res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(downloadName)}"`);
       res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
       const stream = fs.createReadStream(filePath);
       return stream.pipe(res);

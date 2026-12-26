@@ -305,7 +305,14 @@ export default function QuanLyHomThuGopY() {
                           {sender.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div style={{ fontWeight: '700', color: '#182230', fontSize: '13.5px' }}>{sender}</div>
+                          <div style={{ fontWeight: '700', color: '#182230', fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span>{sender}</span>
+                            {Boolean(item.is_anonymous || item.IsAnonymous) && (
+                              <span style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', fontSize: '12px', fontWeight: '600', padding: '1px 6px', borderRadius: '4px' }}>
+                                Ẩn danh công khai
+                              </span>
+                            )}
+                          </div>
                           <div style={{ fontSize: '12px', color: '#64748B' }}>{unit}</div>
                         </div>
                       </div>
@@ -503,8 +510,13 @@ export default function QuanLyHomThuGopY() {
               
               {/* THÔNG TIN CHI TIẾT ĐẦY ĐỦ CỦA NGƯỜI GỬI (100% ĐẦY ĐỦ THÔNG TIN) */}
               <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', padding: '18px 20px', marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                <div style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', textTransform: 'uppercase', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fa-solid fa-address-card" style={{ color: '#0B4F9C' }} /> Thông tin ý kiến đoàn viên gửi về
+                <div style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', textTransform: 'uppercase', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                  <span><i className="fa-solid fa-address-card" style={{ color: '#0B4F9C', marginRight: '6px' }} /> Thông tin tài khoản gửi ý kiến</span>
+                  {Boolean(selectedItem.is_anonymous || selectedItem.IsAnonymous) && (
+                    <span style={{ textTransform: 'none', background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '4px' }}>
+                      Ẩn danh ở trang công khai (giữ tài khoản để theo dõi)
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '14px', fontSize: '13px' }}>
@@ -523,7 +535,7 @@ export default function QuanLyHomThuGopY() {
                   <div>
                     <span style={{ color: '#64748B', fontSize: '12px' }}>Email nhận phản hồi:</span>
                     <div style={{ fontWeight: '700', color: '#0B4F9C', marginTop: '2px' }}>
-                      {selectedItem.email || selectedItem.Email || <span style={{ color: '#DC2626' }}>Chưa cung cấp email</span>}
+                      {selectedItem.email || selectedItem.Email || <span style={{ color: '#475569', fontWeight: '500', fontStyle: 'italic' }}>Ẩn danh / không cung cấp email</span>}
                     </div>
                   </div>
                   <div>
@@ -687,7 +699,7 @@ export default function QuanLyHomThuGopY() {
                             {selectedItem.email || selectedItem.Email ? (
                               <span>Địa chỉ nhận: <strong>{selectedItem.email || selectedItem.Email}</strong> (Kèm bản ghi lưu trữ Outbox)</span>
                             ) : (
-                              <span style={{ color: '#DC2626' }}>Người gửi không cung cấp email, phản hồi sẽ được lưu trữ trong hệ thống và hiển thị công khai/nội bộ.</span>
+                              <span style={{ color: '#475569' }}>Người gửi chọn ẩn danh hoặc không để lại email; phản hồi sẽ được lưu và hiển thị tại mục Phản hồi công khai.</span>
                             )}
                           </div>
                         </div>

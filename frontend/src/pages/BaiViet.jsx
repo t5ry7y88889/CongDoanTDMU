@@ -5,6 +5,17 @@ import { stripDuplicateLeadAndTitle } from '../utils/sanitizeHtml';
 import { notify } from '../utils/dialog';
 import { formatViDate } from '../utils/formatDate';
 
+function formatCatLabel(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return 'Bài viết';
+  const map = {
+    'hoạt động & phong trào': 'Hoạt động & Phong trào',
+    'chăm lo & phúc lợi': 'Chăm lo & Phúc lợi',
+    'thi đua & tuyên giáo': 'Thi đua & Tuyên giáo'
+  };
+  return map[raw.toLowerCase()] || raw;
+}
+
 const BaiViet = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -149,242 +160,261 @@ const BaiViet = () => {
 
   if (loading) {
     return (
-      <div className="container my-5 text-center py-5" style={{ color: '#475569' }}>
-        Đang tải toàn văn bài viết từ hệ thống...
+      <div className="subpage-content">
+        <div className="container py-5 text-center" style={{ color: 'var(--ink-secondary)' }}>
+          Đang tải toàn văn bài viết từ hệ thống...
+        </div>
       </div>
     );
   }
 
   if (!article) {
     return (
-      <div className="container my-5">
-        <div className="portal-surface p-5 text-center">
-          <h1 className="page-header-clean d-inline-block">Không tìm thấy bài viết</h1>
-          <p style={{ color: '#475569' }}>Bài viết có thể đã bị gỡ hoặc chưa được xuất bản.</p>
-          <Link to="/tin-tuc" className="btn-portal-access mt-2">Quay lại trang tin tức</Link>
+      <div className="subpage-content">
+        <div className="container py-4">
+          <div className="portal-surface p-5 text-center">
+            <h1 className="page-header-clean d-inline-block">Không tìm thấy bài viết</h1>
+            <p style={{ color: 'var(--ink-secondary)' }}>Bài viết có thể đã bị gỡ hoặc chưa được xuất bản.</p>
+            <Link to="/tin-tuc" className="btn-portal-access mt-2">Quay lại trang tin tức</Link>
+          </div>
         </div>
       </div>
     );
   }
 
   const publishedDate = formatViDate(article.publishedAt || article.createdAt);
-  const viewsCount = article.viewsCount ?? article.views ?? article.LuotXem ?? 0;
+  const categoryLabel = formatCatLabel(article.categoryName || article.category || 'Hoạt động công đoàn');
 
   return (
-    <div className="container my-4">
-      <div className="breadcrumb-box mb-3">
-        <Link to="/">Trang chủ</Link> / <Link to="/tin-tuc">Tin tức và hoạt động</Link> / <span>{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
-      </div>
-
-      <div className="row g-4 align-items-start">
-        <div className="col-lg-8">
-          <article className="portal-surface p-3 p-md-5">
-            <div className="meta-quiet mb-2">
-              <span className="meta-quiet-category">{article.categoryName || article.category || 'Hoạt động công đoàn'}</span>
-              {publishedDate && <span>{publishedDate}</span>}
-              <span>{viewsCount.toLocaleString('vi-VN')} lượt xem</span>
-            </div>
-
-            <h1
-              className="mb-3"
-              style={{
-                fontFamily: "'Be Vietnam Pro', sans-serif",
-                fontSize: 'clamp(24px, 2.6vw, 32px)',
-                fontWeight: 700,
-                lineHeight: 1.32,
-                color: '#182230',
-                textAlign: 'left'
-              }}
-            >
-              {article.title}
-            </h1>
-
-            <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid #E2E7EE' }}>
-              <span>Tác giả: <strong style={{ color: '#182230' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
-            </div>
-
-            <div
-              className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-4"
-              style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '6px' }}
-            >
-              <div className="d-flex align-items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleToggleSpeech}
-                  className="btn-portal-access border-0 justify-content-center"
-                  style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? '#B91C1C' : '#0B4F9C' }}
-                  aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
-                >
-                  <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
-                </button>
-                <div>
-                  <div className="fw-semibold" style={{ color: '#182230', fontSize: '14px' }}>Nghe bản tin</div>
-                  <div style={{ color: '#475569', fontSize: '12.5px' }}>
-                    {isSpeaking ? 'Đang phát nội dung bằng giọng đọc trình duyệt' : 'Đọc tự động nội dung bài viết bằng giọng nói'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={copyArticleLink}
-                style={{
-                  background: '#FFFFFF',
-                  color: '#0B4F9C',
-                  border: '1px solid #CBD3DE',
-                  borderRadius: '6px',
-                  padding: '6px 12px',
-                  fontSize: '13px',
-                  fontWeight: 600
-                }}
-              >
-                Sao chép liên kết
-              </button>
-            </div>
-
-            <div className="article-reading-measure">
-              {article.summary && (
-                <p
-                  className="fw-semibold mb-4"
-                  style={{ color: '#334155', fontSize: '16px', lineHeight: 1.65 }}
-                >
-                  {article.summary}
-                </p>
-              )}
-
-              {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
-                <figure className="mb-4">
-                  <img
-                    src={article.thumbImage || article.image}
-                    alt={article.title}
-                    width="800"
-                    height="450"
-                    className="img-fluid w-100"
-                    style={{ maxHeight: '460px', objectFit: 'cover', borderRadius: '6px' }}
-                  />
-                  <figcaption className="mt-2" style={{ fontSize: '13px', color: '#475569' }}>
-                    Ảnh minh họa: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một
-                  </figcaption>
-                </figure>
-              )}
-
-              <div
-                className="article-content"
-                dangerouslySetInnerHTML={{
-                  __html: stripDuplicateLeadAndTitle(
-                    article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
-                    article.title,
-                    article.summary
-                  )
-                }}
-              />
-            </div>
-
-            <div
-              className="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 my-4"
-              style={{ borderTop: '1px solid #E2E7EE', borderBottom: '1px solid #E2E7EE' }}
-            >
-              <div className="d-flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleLike}
-                  style={{
-                    background: isLiked ? '#F0FDF4' : '#FFFFFF',
-                    color: isLiked ? '#15803D' : '#182230',
-                    border: `1px solid ${isLiked ? '#BBF7D0' : '#CBD3DE'}`,
-                    borderRadius: '6px',
-                    padding: '6px 12px',
-                    fontSize: '13.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  Thích ({likes})
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClap}
-                  style={{
-                    background: isClapped ? '#FFFBEB' : '#FFFFFF',
-                    color: isClapped ? '#1D4ED8' : '#182230',
-                    border: `1px solid ${isClapped ? '#FDE68A' : '#CBD3DE'}`,
-                    borderRadius: '6px',
-                    padding: '6px 12px',
-                    fontSize: '13.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  Vỗ tay ({claps})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleBookmark(article)}
-                  style={{
-                    background: isBookmarked(article.id) ? '#FEF2F2' : '#FFFFFF',
-                    color: isBookmarked(article.id) ? '#B91C1C' : '#0B4F9C',
-                    border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : '#CBD3DE'}`,
-                    borderRadius: '6px',
-                    padding: '6px 12px',
-                    fontSize: '13.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  {isBookmarked(article.id) ? 'Đã lưu đọc sau' : 'Lưu đọc sau'}
-                </button>
-              </div>
-            </div>
-
-            <div
-              className="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
-              style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '6px' }}
-            >
-              <div>
-                <div className="fw-semibold" style={{ color: '#0B4F9C', fontSize: '14.5px' }}>
-                  Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
-                </div>
-                <div style={{ color: '#475569', fontSize: '13px', marginTop: '2px' }}>
-                  Gửi trực tiếp tới Ban Thường vụ Công đoàn và theo dõi phản hồi công khai tại Hộp thư góp ý.
-                </div>
-              </div>
-              <Link to="/lien-he#hop-thu-gop-y" className="btn-portal-access text-decoration-none">
-                Gửi góp ý &amp; xem phản hồi
-              </Link>
-            </div>
-          </article>
+    <>
+      <section className="subpage-banner subpage-banner--slim">
+        <div className="container">
+          <nav className="subpage-breadcrumb mb-0" aria-label="Đường dẫn trang">
+            <Link to="/">Trang chủ</Link>
+            <span className="subpage-breadcrumb-sep" aria-hidden="true">/</span>
+            <Link to="/tin-tuc">Tin tức</Link>
+            <span className="subpage-breadcrumb-sep" aria-hidden="true">/</span>
+            <span aria-current="page">{categoryLabel}</span>
+          </nav>
         </div>
+      </section>
 
-        <aside className="col-lg-4 d-flex flex-column gap-4">
-          <div className="portal-surface p-3 p-md-4">
-            <h2 className="section-header-clean">Tin tức liên quan</h2>
-            <div className="ledger-list">
-              {relatedArticles.map((r) => (
-                <Link
-                  key={r.id}
-                  to={`/bai-viet?id=${r.id}`}
-                  className="py-2 text-decoration-none d-block"
-                  style={{ borderBottom: '1px solid #E2E7EE' }}
+      <div className="subpage-content">
+        <div className="container">
+          <div className="row g-4 align-items-start">
+            <div className="col-lg-8">
+              <article className="portal-surface p-3 p-md-5">
+                <div className="meta-quiet mb-2">
+                  <span className="meta-quiet-category">{categoryLabel}</span>
+                  {publishedDate && <span>{publishedDate}</span>}
+                </div>
+
+                <h1
+                  className="mb-3"
+                  style={{
+                    fontFamily: "'Be Vietnam Pro', sans-serif",
+                    fontSize: 'clamp(24px, 2.6vw, 32px)',
+                    fontWeight: 700,
+                    lineHeight: 1.32,
+                    color: 'var(--ink-primary)',
+                    textAlign: 'left'
+                  }}
                 >
-                  <div className="fw-semibold mb-1" style={{ color: '#182230', fontSize: '14px', lineHeight: 1.45 }}>
-                    {r.title}
-                  </div>
-                  <div style={{ color: '#475569', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
-                    {formatViDate(r.publishedAt || r.createdAt)}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
+                  {article.title}
+                </h1>
 
-          <div className="portal-surface p-3 p-md-4">
-            <h2 className="section-header-clean">Đường dẫn nhanh</h2>
-            <ul className="quiet-link-list">
-              <li><Link to="/van-ban">Kho văn bản chỉ đạo</Link></li>
-              <li><Link to="/bieu-mau">Kho biểu mẫu nghiệp vụ</Link></li>
-              <li><Link to="/phuc-loi-doan-vien">Chính sách phúc lợi</Link></li>
-              <li><Link to="/lien-he">Hòm thư góp ý</Link></li>
-            </ul>
+                <div className="meta-quiet pb-3 mb-4" style={{ borderBottom: '1px solid var(--line-subtle)' }}>
+                  <span>Tác giả: <strong style={{ color: 'var(--ink-primary)' }}>{article.author || article.TacGia || 'Ban Thường vụ'}</strong></span>
+                </div>
+
+                <div
+                  className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-4"
+                  style={{ background: 'var(--tdmu-tint)', borderLeft: '3px solid var(--tdmu-blue)', borderRadius: '0 6px 6px 0' }}
+                >
+                  <div className="d-flex align-items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleToggleSpeech}
+                      className="btn-portal-access border-0 justify-content-center"
+                      style={{ width: '40px', height: '40px', padding: 0, background: isSpeaking ? 'var(--sem-pdf)' : 'var(--tdmu-navy)' }}
+                      aria-label={isSpeaking ? 'Dừng phát thanh' : 'Nghe phát thanh bản tin'}
+                    >
+                      <i className={`fa-solid ${isSpeaking ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
+                    </button>
+                    <div>
+                      <div className="fw-semibold" style={{ color: 'var(--ink-primary)', fontSize: '14px' }}>Nghe bản tin</div>
+                      <div style={{ color: 'var(--ink-secondary)', fontSize: '12.5px' }}>
+                        {isSpeaking ? 'Đang phát nội dung bằng giọng đọc trình duyệt' : 'Đọc tự động nội dung bài viết bằng giọng nói'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyArticleLink}
+                    style={{
+                      background: '#FFFFFF',
+                      color: 'var(--tdmu-blue)',
+                      border: '1px solid var(--line-control)',
+                      borderRadius: '6px',
+                      padding: '6px 12px',
+                      fontSize: '13px',
+                      fontWeight: 600
+                    }}
+                  >
+                    Sao chép liên kết
+                  </button>
+                </div>
+
+                <div className="article-reading-measure">
+                  {article.summary && (
+                    <p
+                      className="fw-semibold mb-4"
+                      style={{ color: 'var(--ink-secondary)', fontSize: '16px', lineHeight: 1.65 }}
+                    >
+                      {article.summary}
+                    </p>
+                  )}
+
+                  {(article.thumbImage || article.image) && !(article.content_web || article.noi_dung_web || article.content || '').includes('<img') && (
+                    <figure className="mb-4">
+                      <img
+                        src={article.thumbImage || article.image}
+                        alt={article.title}
+                        width="800"
+                        height="450"
+                        className="img-fluid w-100"
+                        style={{ maxHeight: '460px', objectFit: 'cover', borderRadius: '6px' }}
+                      />
+                      <figcaption className="mt-2" style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
+                        Ảnh minh họa: Cổng thông tin Công đoàn Trường Đại học Thủ Dầu Một
+                      </figcaption>
+                    </figure>
+                  )}
+
+                  <div
+                    className="article-content"
+                    dangerouslySetInnerHTML={{
+                      __html: stripDuplicateLeadAndTitle(
+                        article.content_web || article.noi_dung_web || article.content || `<p>${article.summary || 'Nội dung đang được cập nhật...'}</p>`,
+                        article.title,
+                        article.summary
+                      )
+                    }}
+                  />
+                </div>
+
+                <div
+                  className="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 my-4"
+                  style={{ borderTop: '1px solid var(--line-subtle)', borderBottom: '1px solid var(--line-subtle)' }}
+                >
+                  <div className="d-flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleLike}
+                      style={{
+                        background: isLiked ? '#F0FDF4' : '#FFFFFF',
+                        color: isLiked ? '#15803D' : 'var(--ink-primary)',
+                        border: `1px solid ${isLiked ? '#BBF7D0' : 'var(--line-control)'}`,
+                        borderRadius: '6px',
+                        padding: '6px 12px',
+                        fontSize: '13.5px',
+                        fontWeight: 600
+                      }}
+                    >
+                      Thích ({likes})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClap}
+                      style={{
+                        background: isClapped ? 'var(--tdmu-accent-soft)' : '#FFFFFF',
+                        color: isClapped ? 'var(--tdmu-blue)' : 'var(--ink-primary)',
+                        border: `1px solid ${isClapped ? '#BFDBFE' : 'var(--line-control)'}`,
+                        borderRadius: '6px',
+                        padding: '6px 12px',
+                        fontSize: '13.5px',
+                        fontWeight: 600
+                      }}
+                    >
+                      Vỗ tay ({claps})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark(article)}
+                      style={{
+                        background: isBookmarked(article.id) ? 'var(--sem-pdf-bg)' : '#FFFFFF',
+                        color: isBookmarked(article.id) ? 'var(--sem-pdf)' : 'var(--tdmu-blue)',
+                        border: `1px solid ${isBookmarked(article.id) ? '#FECACA' : 'var(--line-control)'}`,
+                        borderRadius: '6px',
+                        padding: '6px 12px',
+                        fontSize: '13.5px',
+                        fontWeight: 600
+                      }}
+                    >
+                      {isBookmarked(article.id) ? 'Đã lưu đọc sau' : 'Lưu đọc sau'}
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
+                  style={{ background: 'var(--tdmu-tint)', borderLeft: '3px solid var(--tdmu-blue)', borderRadius: '0 6px 6px 0' }}
+                >
+                  <div>
+                    <div className="fw-semibold" style={{ color: 'var(--tdmu-navy)', fontSize: '14.5px' }}>
+                      Có ý kiến đóng góp hoặc thắc mắc về nội dung này?
+                    </div>
+                    <div style={{ color: 'var(--ink-secondary)', fontSize: '13px', marginTop: '2px' }}>
+                      Gửi trực tiếp tới Ban Thường vụ Công đoàn và theo dõi phản hồi công khai tại Hộp thư góp ý.
+                    </div>
+                  </div>
+                  <Link to="/lien-he#hop-thu-gop-y" className="btn-portal-access text-decoration-none">
+                    Gửi góp ý &amp; xem phản hồi
+                  </Link>
+                </div>
+              </article>
+            </div>
+
+            <aside className="col-lg-4 d-flex flex-column gap-4">
+              <div className="portal-sidebar-card">
+                <h2 className="portal-sidebar-head">Tin tức liên quan</h2>
+                <div className="portal-sidebar-body">
+                  <div className="ledger-list">
+                    {relatedArticles.map((r, idx) => (
+                      <Link
+                        key={r.id}
+                        to={`/bai-viet?id=${r.id}`}
+                        className="py-2 text-decoration-none d-block"
+                        style={{ borderBottom: idx < relatedArticles.length - 1 ? '1px solid var(--line-subtle)' : 'none' }}
+                      >
+                        <div className="fw-semibold mb-1" style={{ color: 'var(--ink-primary)', fontSize: '14px', lineHeight: 1.45 }}>
+                          {r.title}
+                        </div>
+                        <div style={{ color: 'var(--ink-muted)', fontSize: '12.5px', fontVariantNumeric: 'tabular-nums' }}>
+                          {formatViDate(r.publishedAt || r.createdAt)}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="portal-sidebar-card">
+                <h2 className="portal-sidebar-head">Đường dẫn nhanh</h2>
+                <div className="portal-sidebar-body">
+                  <ul className="quiet-link-list">
+                    <li><Link to="/van-ban">Kho văn bản chỉ đạo</Link></li>
+                    <li><Link to="/bieu-mau">Kho biểu mẫu nghiệp vụ</Link></li>
+                    <li><Link to="/phuc-loi-doan-vien">Chính sách phúc lợi</Link></li>
+                    <li><Link to="/lien-he">Hộp thư góp ý</Link></li>
+                  </ul>
+                </div>
+              </div>
+            </aside>
           </div>
-        </aside>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

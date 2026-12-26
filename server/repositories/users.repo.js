@@ -329,13 +329,15 @@ async function getUserActivityFromDb(email, userId) {
     const fbPromise = (async () => {
       try {
         const fbReq = pool.request();
+        fbReq.input('userId', sql.Int, idNum);
         fbReq.input('email', sql.VarChar, normEmail);
         const fbRes = await fbReq.query(`
           SELECT FeedbackId AS id, ChuDe AS topic, TieuDe AS title, NoiDung AS content,
                  CASE WHEN TrangThai = 'resolved' OR TraLoi IS NOT NULL THEN N'Đã phản hồi' ELSE N'Chờ tiếp nhận' END AS status,
+                 CAST(COALESCE(IsAnonymous, 0) AS BIT) AS is_anonymous,
                  TraLoi AS reply, TraLoi AS response, CONVERT(VARCHAR(19), NgayGui, 120) AS created_at
           FROM dbo.INBOX_FEEDBACK
-          WHERE LOWER(Email) = LOWER(@email)
+          WHERE (SubmittedByUserId = @userId OR LOWER(Email) = LOWER(@email))
           ORDER BY FeedbackId DESC
         `);
         result.feedback = fbRes.recordset || [];

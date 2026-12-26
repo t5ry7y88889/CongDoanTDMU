@@ -397,19 +397,22 @@ router.get('/download/:id', async (req, res) => {
     return res.status(404).send('Tệp văn bản gốc chưa được tải lên hoặc không tồn tại trên hệ thống lưu trữ.');
   }
 
-  if (isMssqlConnected()) {
-    try {
-      await incrementDocumentDownloadInDb(id);
-    } catch (err) {
-      console.error('MSSQL Increment Document Download Error:', err.message);
-    }
-  } else {
-    const db = loadDB();
-    const localDoc = (db.documents || []).find(d => d.id === id || d.MaVanBan === id);
-    if (localDoc) {
-      localDoc.luot_tai = (localDoc.luot_tai || 0) + 1;
-      localDoc.LuotTai = localDoc.luot_tai;
-      saveDB(db);
+  const isInline = String(req.query.inline || '') === '1';
+  if (!isInline) {
+    if (isMssqlConnected()) {
+      try {
+        await incrementDocumentDownloadInDb(id);
+      } catch (err) {
+        console.error('MSSQL Increment Document Download Error:', err.message);
+      }
+    } else {
+      const db = loadDB();
+      const localDoc = (db.documents || []).find(d => d.id === id || d.MaVanBan === id);
+      if (localDoc) {
+        localDoc.luot_tai = (localDoc.luot_tai || 0) + 1;
+        localDoc.LuotTai = localDoc.luot_tai;
+        saveDB(db);
+      }
     }
   }
 
@@ -425,8 +428,9 @@ router.get('/download/:id', async (req, res) => {
     '.ppt': 'application/vnd.ms-powerpoint',
     '.txt': 'text/plain; charset=utf-8'
   };
+  const dispositionType = isInline && ext === '.pdf' ? 'inline' : 'attachment';
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(downloadName)}"`);
+  res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(downloadName)}"`);
   res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
   const stream = fs.createReadStream(filePath);
   stream.pipe(res);

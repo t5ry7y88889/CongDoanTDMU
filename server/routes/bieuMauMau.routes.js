@@ -225,18 +225,27 @@ router.get('/download/:id', async (req, res) => {
     });
   }
 
-  if (isMssqlConnected()) {
-    await incrementTemplateDownloadInDb(id);
-  } else {
-    const db = loadDB();
-    const localTpl = (db.templates || []).find(t => t.id === id);
-    if (localTpl) {
-      localTpl.downloads_count = (localTpl.downloads_count || 0) + 1;
-      saveDB(db);
+  const isInline = String(req.query.inline || '') === '1';
+  const ext = path.extname(localPath).toLowerCase();
+  if (!isInline) {
+    if (isMssqlConnected()) {
+      await incrementTemplateDownloadInDb(id);
+    } else {
+      const db = loadDB();
+      const localTpl = (db.templates || []).find(t => t.id === id);
+      if (localTpl) {
+        localTpl.downloads_count = (localTpl.downloads_count || 0) + 1;
+        saveDB(db);
+      }
     }
   }
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (isInline && ext === '.pdf') {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(path.basename(localPath))}"`);
+    return fs.createReadStream(localPath).pipe(res);
+  }
   return res.download(localPath, path.basename(localPath));
 });
 

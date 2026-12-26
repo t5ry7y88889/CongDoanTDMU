@@ -253,7 +253,7 @@ const HoSoCaNhan = () => {
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <i className="fa-solid fa-spinner fa-spin fa-2x mb-2" style={{ color: '#0B4F9C' }} aria-hidden="true" />
+        <i className="fa-solid fa-spinner fa-spin fa-2x mb-2" style={{ color: '#154E8A' }} aria-hidden="true" />
         <p className="text-muted">Đang tải hồ sơ cán bộ và đoàn viên...</p>
       </div>
     );
@@ -289,7 +289,7 @@ const HoSoCaNhan = () => {
         {/* CỘT TRÁI: THẺ ĐOÀN VIÊN SỐ */}
         <div className="col-lg-4">
           <div className="content-box p-0 overflow-hidden mb-3">
-            <div style={{ background: '#0F253E', height: '76px', borderBottom: '2px solid #0B4F9C' }} />
+            <div style={{ background: '#0F3D6E', height: '76px', borderBottom: '2px solid #154E8A' }} />
             <div className="px-4 pb-4 text-center">
               <div style={{ marginTop: '-44px', position: 'relative', display: 'inline-block' }}>
                 <img
@@ -322,7 +322,7 @@ const HoSoCaNhan = () => {
                     width: '36px',
                     height: '36px',
                     borderRadius: '50%',
-                    background: '#0B4F9C',
+                    background: '#154E8A',
                     color: '#FFFFFF',
                     border: '2px solid #FFFFFF',
                     display: 'inline-flex',
@@ -341,9 +341,9 @@ const HoSoCaNhan = () => {
                 <span
                   style={{
                     display: 'inline-block',
-                    background: '#F7F8FA',
-                    color: '#0B4F9C',
-                    border: '1px solid #CBD3DE',
+                    background: '#EAF2FB',
+                    color: '#154E8A',
+                    border: '1px solid #BFDBFE',
                     borderRadius: '4px',
                     padding: '2px 10px',
                     fontSize: '12px',
@@ -622,7 +622,7 @@ const HoSoCaNhan = () => {
                             style={{ width: '72px', height: '50px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
                           />
                           <div className="min-w-0">
-                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none fw-bold d-block" style={{ color: '#0B4F9C', fontSize: '14.5px' }}>
+                            <Link to={`/bai-viet?id=${item.article_id || item.id}`} className="text-decoration-none fw-bold d-block" style={{ color: '#154E8A', fontSize: '14.5px' }}>
                               {item.title}
                             </Link>
                             <div className="small mt-1" style={{ color: '#475569' }}>
@@ -684,9 +684,9 @@ const HoSoCaNhan = () => {
                                   fontWeight: 700,
                                   padding: '2px 8px',
                                   borderRadius: '4px',
-                                  background: isResolved ? '#F0FDF4' : '#FFFBEB',
-                                  color: isResolved ? '#15803D' : '#B45309',
-                                  border: `1px solid ${isResolved ? '#BBF7D0' : '#FDE68A'}`
+                                  background: isResolved ? '#F0FDF4' : '#EAF2FB',
+                                  color: isResolved ? '#15803D' : '#154E8A',
+                                  border: `1px solid ${isResolved ? '#BBF7D0' : '#BFDBFE'}`
                                 }}
                               >
                                 {isResolved ? 'Đã phản hồi' : (item.status || 'Đang thụ lý')}
@@ -737,7 +737,7 @@ const HoSoCaNhan = () => {
           }}
         >
           <div style={{ background: '#FFFFFF', borderRadius: '10px', width: '100%', maxWidth: '460px', border: '1px solid #E2E7EE', overflow: 'hidden', boxShadow: '0 20px 40px rgba(15, 23, 42, 0.22)' }}>
-            <div style={{ background: '#0B4F9C', color: '#FFFFFF', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#154E8A', color: '#FFFFFF', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 id="avatarModalTitle" style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>
                 Cập nhật ảnh đại diện đoàn viên
               </h2>
@@ -785,7 +785,7 @@ const HoSoCaNhan = () => {
                   <button
                     type="button"
                     className="btn btn-sm btn-primary text-nowrap"
-                    style={{ background: '#0B4F9C', borderColor: '#0B4F9C' }}
+                    style={{ background: '#154E8A', borderColor: '#154E8A' }}
                     onClick={() => {
                       if (!customAvatarUrl.trim()) return notify('Vui lòng nhập đường dẫn hình ảnh hợp lệ.');
                       updateAvatar(customAvatarUrl.trim());

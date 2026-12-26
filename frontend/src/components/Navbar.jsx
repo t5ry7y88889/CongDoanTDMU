@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import PortalSmartSearch from './PortalSmartSearch';
 import { getSiteSettings } from '../utils/siteSettingsCache';
 import { confirmAction } from '../utils/dialog';
 import { getStoredUser, clearAuthSession } from '../utils/authFetch';
+
+function formatTelHref(phone) {
+  return String(phone || '').replace(/[^0-9+]/g, '');
+}
 
 const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const location = useLocation();
@@ -11,6 +16,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   const [orgDropdownOpen, setOrgDropdownOpen] = useState(false);
   const [docDropdownOpen, setDocDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [topNotice, setTopNotice] = useState(null);
 
   const orgDropdownRef = useRef(null);
   const docDropdownRef = useRef(null);
@@ -71,6 +77,17 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
 
     loadSettings();
     window.addEventListener('tdmu_settings_updated', loadSettings);
+
+    fetch('/api/quick-notices')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        if (data && Array.isArray(data.data) && data.data.length > 0) {
+          setTopNotice(data.data[0]);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
       window.removeEventListener('tdmu_settings_updated', loadSettings);
@@ -116,9 +133,11 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
   }, [location.pathname]);
 
   const isActive = (path) => {
-    if (path === '/' && location.pathname === '/') return true;
-    if (path !== '/' && location.pathname.startsWith(path)) return true;
-    return false;
+    const p = location.pathname.toLowerCase();
+    if (path === '/' && (p === '/' || p === '/index')) return true;
+    if (path === '/') return false;
+    const compactPath = path.replace(/-/g, '');
+    return p.startsWith(path) || p.startsWith(compactPath);
   };
 
   const handleLogout = async () => {
@@ -140,67 +159,68 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
           ? 'Cộng tác viên'
           : 'Đoàn viên';
 
+  const noticeText = topNotice?.content || topNotice?.title || 'Cổng thông tin chính thức Công đoàn Trường Đại học Thủ Dầu Một';
+  const noticeLink = (topNotice?.linkUrl || '/tin-tuc').trim() || '/tin-tuc';
+  const isNoticeExternal = /^https?:\/\//i.test(noticeLink);
+  const telHref = formatTelHref(settings.hotline);
+
   return (
     <>
-      <header className="top-brand-header tdmu-masthead">
-        <div className="container d-flex justify-content-between align-items-center gap-3">
-          <div className="d-flex align-items-center gap-3 min-w-0">
-            <Link to="/" className="brand-dual-logos text-decoration-none flex-shrink-0" aria-label={`Trang chủ ${settings.brandTitle}`}>
-              <img
-                src={settings.logoUnion || '/images/logo_cong_doan.png'}
-                alt="Logo Công đoàn Việt Nam"
-                width="44"
-                height="44"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = '/images/logo_cong_doan.png';
-                }}
-                style={{ height: '44px', width: '44px', objectFit: 'contain' }}
-              />
-              <span className="brand-logo-divider d-none d-sm-inline-block" aria-hidden="true" />
-              <img
-                src={settings.logoUniversity || '/images/tdmu_mark.png'}
-                alt="Biểu trưng Trường Đại học Thủ Dầu Một"
-                width="48"
-                height="40"
-                className="d-none d-sm-inline-block"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = '/images/tdmu_mark.png';
-                }}
-                style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
-              />
-            </Link>
-            <div className="min-w-0">
-              <span className="brand-sub-main">{settings.brandSub}</span>
-              <Link to="/" className="brand-title-main text-decoration-none d-block">
-                {settings.brandTitle}
+      {/* Tier 1: Topbar (light slate --tdmu-topbar-bg) */}
+      <div className="portal-topbar">
+        <div className="container portal-topbar-inner">
+          <div className="portal-topbar-notice">
+            <span className="portal-topbar-notice-tag">Thông báo</span>
+            {isNoticeExternal ? (
+              <a
+                href={noticeLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="portal-topbar-notice-link"
+              >
+                {noticeText}
+              </a>
+            ) : (
+              <Link className="portal-topbar-notice-link" to={noticeLink}>
+                {noticeText}
               </Link>
-            </div>
+            )}
           </div>
 
-          <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            <span className="badge-hotline d-none d-xl-inline-flex">
-              <i className="fa-solid fa-phone me-2" aria-hidden="true" />
+          <div className="portal-topbar-utils">
+            <a
+              href={telHref ? `tel:${telHref}` : '#'}
+              className="portal-topbar-link d-none d-md-inline-flex align-items-center gap-1"
+            >
+              <i className="fa-solid fa-phone" aria-hidden="true" />
               <span>{settings.hotline}</span>
-            </span>
+            </a>
+            <a
+              href="https://tdmu.edu.vn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="portal-topbar-link d-none d-sm-inline-flex align-items-center gap-1"
+            >
+              <span>tdmu.edu.vn</span>
+              <i className="fa-solid fa-arrow-up-right-from-square" style={{ fontSize: '12px' }} aria-hidden="true" />
+            </a>
 
-            {currentUser && onOpenBookmarks && (
+            {onOpenBookmarks && (
               <button
                 type="button"
-                className="btn-nav-utility"
+                className="btn-topbar-util"
                 onClick={onOpenBookmarks}
                 aria-label={`Mở tủ sách đọc sau (${bookmarkCount} bài đã lưu)`}
               >
                 <i className="fa-regular fa-bookmark" aria-hidden="true" />
-                <span className="d-none d-md-inline">Đọc sau</span>
-                <span className="nav-count-tag">({bookmarkCount})</span>
+                <span className="d-none d-lg-inline">Đọc sau ({bookmarkCount})</span>
+                <span className="d-inline d-lg-none">({bookmarkCount})</span>
               </button>
             )}
 
             {isCadre && (
-              <Link to="/admin" className="btn-portal-access d-none d-md-inline-flex">
-                <i className="fa-solid fa-pen-nib me-2" aria-hidden="true" />
+              <Link to="/admin" className="btn-topbar-admin d-none d-md-inline-flex align-items-center gap-1">
+                <i className="fa-solid fa-pen-nib" aria-hidden="true" />
                 <span>Phòng Biên Tập</span>
               </Link>
             )}
@@ -209,29 +229,32 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
               <div className="dropdown position-relative" ref={userDropdownRef}>
                 <button
                   type="button"
-                  className="btn-nav-utility dropdown-toggle"
+                  className="btn-topbar-util dropdown-toggle"
+                  aria-label={`Tài khoản: ${currentUser.ho_ten || currentUser.name || 'Đoàn viên'}`}
                   aria-expanded={userDropdownOpen}
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                 >
                   <img
                     src={currentUser.avatar || '/images/default-avatar.svg'}
                     alt=""
-                    width="22"
-                    height="22"
+                    width="18"
+                    height="18"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = '/images/default-avatar.svg';
                     }}
-                    style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }}
+                    style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover' }}
                   />
-                  <span className="d-none d-lg-inline text-truncate" style={{ maxWidth: '130px' }}>
+                  <span className="d-none d-lg-inline text-truncate" style={{ maxWidth: '120px' }}>
                     {currentUser.ho_ten || currentUser.name || 'Đoàn viên'}
                   </span>
                 </button>
                 <ul className={`dropdown-menu dropdown-menu-end py-1 ${userDropdownOpen ? 'show' : ''}`} style={{ minWidth: '224px' }}>
-                  <li className="px-3 py-2 border-bottom" style={{ background: '#F4F6F9' }}>
-                    <div className="fw-bold text-dark text-truncate">{currentUser.ho_ten || currentUser.name}</div>
-                    <div className="small" style={{ color: '#424750' }}>{roleTitle}</div>
+                  <li className="px-3 py-2 border-bottom" style={{ background: 'var(--tdmu-tint)' }}>
+                    <div className="fw-semibold text-truncate" style={{ color: 'var(--ink-primary)' }}>
+                      {currentUser.ho_ten || currentUser.name}
+                    </div>
+                    <div className="small" style={{ color: 'var(--ink-secondary)' }}>{roleTitle}</div>
                   </li>
                   <li>
                     <Link className="dropdown-item py-2" to="/ho-so" onClick={() => setUserDropdownOpen(false)}>
@@ -247,7 +270,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                         if (onOpenBookmarks) onOpenBookmarks();
                       }}
                     >
-                      Tủ sách đọc sau ({bookmarkCount})
+                      Đọc sau ({bookmarkCount})
                     </button>
                   </li>
                   {isCadre && (
@@ -259,22 +282,66 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                   )}
                   <li><hr className="dropdown-divider my-1" /></li>
                   <li>
-                    <button type="button" className="dropdown-item py-2 fw-semibold" style={{ color: '#BA1A1A' }} onClick={handleLogout}>
+                    <button type="button" className="dropdown-item py-2 fw-semibold" style={{ color: '#B91C1C' }} onClick={handleLogout}>
                       Đăng xuất
                     </button>
                   </li>
                 </ul>
               </div>
             ) : (
-              <Link to="/dang-nhap" className="btn-portal-access">
-                <i className="fa-solid fa-right-to-bracket me-2" aria-hidden="true" />
-                <span>Đăng nhập</span>
+              <Link to="/dang-nhap" className="btn-topbar-login">
+                Đăng nhập
               </Link>
             )}
           </div>
         </div>
+      </div>
+
+      {/* Tier 2: Masthead (#FFFFFF) */}
+      <header className="top-brand-header tdmu-masthead">
+        <div className="container d-flex justify-content-between align-items-center gap-3 flex-wrap flex-lg-nowrap">
+          <div className="masthead-brand d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <Link to="/" className="brand-dual-logos text-decoration-none flex-shrink-0" aria-label={`Trang chủ ${settings.brandTitle}`}>
+              <img
+                src={settings.logoUnion || '/images/logo_cong_doan.png'}
+                alt="Logo Công đoàn Việt Nam"
+                width="46"
+                height="46"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/images/logo_cong_doan.png';
+                }}
+                style={{ height: '46px', width: '46px', objectFit: 'contain' }}
+              />
+              <span className="brand-logo-divider d-none d-sm-inline-block" aria-hidden="true" />
+              <img
+                src={settings.logoUniversity || '/images/tdmu_mark.png'}
+                alt="Biểu trưng Trường Đại học Thủ Dầu Một"
+                width="50"
+                height="42"
+                className="d-none d-sm-inline-block"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/images/tdmu_mark.png';
+                }}
+                style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
+              />
+            </Link>
+            <div className="min-w-0 pe-1">
+              <Link to="/" className="brand-title-main text-decoration-none d-block">
+                {settings.brandTitle}
+              </Link>
+              <span className="brand-sub-main">{settings.brandSub}</span>
+            </div>
+          </div>
+
+          <div className="masthead-search flex-shrink-0">
+            <PortalSmartSearch variant="header" />
+          </div>
+        </div>
       </header>
 
+      {/* Tier 3: Main Navbar (--tdmu-navy, sticky, exact 8 items) */}
       <nav className="navbar navbar-expand-lg navbar-tdmu sticky-top" aria-label="Điều hướng chính">
         <div className="container">
           <div className="d-flex d-lg-none align-items-center justify-content-between w-100 py-1">
@@ -288,7 +355,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
               <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
               <span>Danh mục</span>
             </button>
-            <span className="nav-mono-tag">16 Tổ Công đoàn</span>
+            <span className="nav-mono-tag">3 CĐBP · 13 Tổ CĐ</span>
           </div>
 
           <div className={`collapse navbar-collapse ${mobileMenuOpen ? 'show' : ''}`} id="tdmuNavbar">
@@ -335,7 +402,7 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                   </li>
                   <li>
                     <Link className="dropdown-item py-2" to="/co-cau-to-chuc?tab=16-to-cong-doan" onClick={() => setOrgDropdownOpen(false)}>
-                      16 Tổ Công đoàn cơ sở
+                      3 CĐBP &amp; 13 Tổ Công đoàn
                     </Link>
                   </li>
                 </ul>
@@ -400,10 +467,6 @@ const Navbar = ({ onOpenBookmarks, bookmarkCount = 0 }) => {
                 </Link>
               </li>
             </ul>
-
-            <span className="nav-mono-tag d-none d-xl-inline-block">
-              16 Tổ Công đoàn bộ phận
-            </span>
           </div>
         </div>
       </nav>

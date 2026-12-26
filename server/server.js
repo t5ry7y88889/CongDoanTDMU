@@ -60,10 +60,10 @@ const aiLimiter = rateLimit({
 });
 const publicSubmitLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 25,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Bạn đã gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }
+  message: { success: false, error: 'Bạn đã gửi quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau ít phút.' }
 });
 
 app.use('/api/auth/login', authLimiter);

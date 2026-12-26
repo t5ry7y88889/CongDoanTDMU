@@ -40,6 +40,8 @@ async function getFeedbackFromDb(status = 'all', search = '') {
           TepDinhKem AS attachment,
           TrangThai AS status,
           TraLoi AS response,
+          COALESCE(SubmittedByUserId, 0) AS submitted_by_user_id,
+          CAST(COALESCE(IsAnonymous, 0) AS BIT) AS is_anonymous,
           CONVERT(VARCHAR(19), NgayGui, 120) AS submitted_at
         FROM dbo.INBOX_FEEDBACK
         WHERE 1=1
@@ -76,11 +78,13 @@ async function insertFeedbackToDb(data) {
       req.input('title', sql.NVarChar, data.title);
       req.input('content', sql.NVarChar, data.content);
       req.input('status', sql.VarChar, data.status || 'pending');
+      req.input('submittedByUserId', sql.Int, Number(data.submitted_by_user_id) || null);
+      req.input('isAnonymous', sql.Bit, data.is_anonymous ? 1 : 0);
 
       const query = `
-        INSERT INTO dbo.INBOX_FEEDBACK (HoTen, Email, SoDienThoai, DonVi, ChuDe, TieuDe, NoiDung, TrangThai, NgayGui)
+        INSERT INTO dbo.INBOX_FEEDBACK (HoTen, Email, SoDienThoai, DonVi, ChuDe, TieuDe, NoiDung, TrangThai, SubmittedByUserId, IsAnonymous, NgayGui)
         OUTPUT INSERTED.FeedbackId AS id
-        VALUES (@senderName, @email, @phone, @unit, @category, @title, @content, @status, SYSDATETIME())
+        VALUES (@senderName, @email, @phone, @unit, @category, @title, @content, @status, @submittedByUserId, @isAnonymous, SYSDATETIME())
       `;
       const res = await req.query(query);
       data.id = res.recordset[0].id;
@@ -115,6 +119,28 @@ async function updateFeedbackInDb(id, data) {
   return false;
 }
 
+async function getUserFeedbackThrottleInfo(userId) {
+  const uid = parseInt(userId, 10);
+  if (!uid || !(isMssqlConnected() && getMssqlPool())) {
+    return null;
+  }
+  try {
+    const req = getMssqlPool().request();
+    req.input('userId', sql.Int, uid);
+    const res = await req.query(`
+      SELECT
+        COUNT(CASE WHEN NgayGui >= DATEADD(MINUTE, -10, SYSDATETIME()) THEN 1 END) AS recentCount,
+        MAX(CASE WHEN NgayGui >= DATEADD(SECOND, -30, SYSDATETIME()) THEN 1 ELSE 0 END) AS withinCooldown
+      FROM dbo.INBOX_FEEDBACK
+      WHERE SubmittedByUserId = @userId
+    `);
+    return res.recordset?.[0] || { recentCount: 0, withinCooldown: 0 };
+  } catch (err) {
+    console.warn('MSSQL getUserFeedbackThrottleInfo warning:', err.message);
+    return null;
+  }
+}
+
 async function deleteFeedbackFromDb(id) {
   if (isMssqlConnected() && getMssqlPool()) {
     try {
@@ -128,6 +154,28 @@ async function deleteFeedbackFromDb(id) {
     }
   }
   return false;
+}
+
+async function getUserFeedbackThrottleInfo(userId) {
+  const uid = parseInt(userId, 10);
+  if (!uid || !(isMssqlConnected() && getMssqlPool())) {
+    return null;
+  }
+  try {
+    const req = getMssqlPool().request();
+    req.input('userId', sql.Int, uid);
+    const res = await req.query(`
+      SELECT
+        COUNT(CASE WHEN NgayGui >= DATEADD(MINUTE, -10, SYSDATETIME()) THEN 1 END) AS recentCount,
+        MAX(CASE WHEN NgayGui >= DATEADD(SECOND, -30, SYSDATETIME()) THEN 1 ELSE 0 END) AS withinCooldown
+      FROM dbo.INBOX_FEEDBACK
+      WHERE SubmittedByUserId = @userId
+    `);
+    return res.recordset?.[0] || { recentCount: 0, withinCooldown: 0 };
+  } catch (err) {
+    console.warn('MSSQL getUserFeedbackThrottleInfo warning:', err.message);
+    return null;
+  }
 }
 
 // =========================================================================
@@ -686,6 +734,7 @@ module.exports = {
   insertFeedbackToDb,
   updateFeedbackInDb,
   deleteFeedbackFromDb,
+  getUserFeedbackThrottleInfo,
   getBannersFromDb,
   insertBannerToDb,
   updateBannerInDb,

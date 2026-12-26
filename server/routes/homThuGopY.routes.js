@@ -3,14 +3,20 @@ const router = express.Router();
 const fs = require('fs');
 const path = require('path');
 const { loadDB, saveDB } = require('../db');
-const { sendFeedbackReplyEmail } = require('../services/dichVuEmail.service');
-const { requireStaff } = require('../middleware/auth.middleware');
+const { sendFeedbackReplyEmail, sendNewFeedbackAlertEmail } = require('../services/dichVuEmail.service');
+const { requireAuth, requireStaff } = require('../middleware/auth.middleware');
 const {
   getFeedbackFromDb,
   insertFeedbackToDb,
   updateFeedbackInDb,
-  deleteFeedbackFromDb
+  deleteFeedbackFromDb,
+  getUserFeedbackThrottleInfo
 } = require('../mssql_db');
+
+const userFeedbackSubmissions = new Map();
+const FEEDBACK_COOLDOWN_MS = 30 * 1000;
+const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
+const FEEDBACK_MAX_PER_WINDOW = 3;
 
 function stripVietnamese(str) {
   if (!str) return '';
@@ -23,19 +29,24 @@ function stripVietnamese(str) {
 router.get('/feedback/public', async (_req, res) => {
   try {
     const list = await getFeedbackFromDb('all', '');
-    const safePublic = (Array.isArray(list) ? list : []).map((f) => ({
-      id: f.id,
-      sender_name: f.sender_name || f.HoTen || 'Đoàn viên Công đoàn',
-      unit: f.unit || f.DonVi || 'Công đoàn TDMU',
-      category: f.category || f.ChuDe || 'Góp ý chung',
-      title: f.title || f.TieuDe || '',
-      content: f.content || f.NoiDung || '',
-      status: f.status || f.TrangThai || 'pending',
-      reply: f.reply || f.response || f.TraLoi || '',
-      response: f.response || f.reply || f.TraLoi || '',
-      submitted_at: f.submitted_at || f.created_at || f.NgayGui || '',
-      created_at: f.created_at || f.submitted_at || f.NgayGui || ''
-    }));
+    const safePublic = (Array.isArray(list) ? list : []).map((f) => {
+      const storedSender = f.sender_name || f.HoTen || '';
+      const isAnon = Boolean(f.is_anonymous || f.IsAnonymous || storedSender === 'Đoàn viên ẩn danh');
+      return {
+        id: f.id,
+        sender_name: isAnon ? 'Đoàn viên ẩn danh' : (storedSender || 'Đoàn viên Công đoàn'),
+        unit: isAnon ? 'Ẩn danh' : (f.unit || f.DonVi || 'Công đoàn TDMU'),
+        is_anonymous: isAnon,
+        category: f.category || f.ChuDe || 'Góp ý chung',
+        title: f.title || f.TieuDe || '',
+        content: f.content || f.NoiDung || '',
+        status: f.status || f.TrangThai || 'pending',
+        reply: f.reply || f.response || f.TraLoi || '',
+        response: f.response || f.reply || f.TraLoi || '',
+        submitted_at: f.submitted_at || f.created_at || f.NgayGui || '',
+        created_at: f.created_at || f.submitted_at || f.NgayGui || ''
+      };
+    });
     return res.json({ success: true, count: safePublic.length, data: safePublic });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -124,27 +135,73 @@ router.get('/feedback/:id', requireStaff, async (req, res) => {
   return res.json({ success: true, data: item });
 });
 
-router.post('/feedback', async (req, res) => {
-  const sender_name = req.body.sender_name || req.body.senderName || req.body.ho_ten || req.body.name || req.body.fullname;
-  const email = (req.body.email || req.body.thu_dien_tu || '').trim();
-  const phone = (req.body.phone || req.body.so_dien_thoai || '').trim();
-  const unit = (req.body.unit || req.body.department || req.body.don_vi || 'Đoàn viên TDMU').trim();
-  const category = (req.body.category || req.body.chuyen_muc || req.body.topic || 'Góp ý chung').trim();
-  const title = req.body.title || req.body.tieu_de || req.body.subject;
-  const content = req.body.content || req.body.noi_dung || req.body.message;
+router.post('/feedback', requireAuth, async (req, res) => {
+  const userId = parseInt(req.user?.id, 10) || 0;
+  const throttleKey = userId ? `user:${userId}` : `email:${String(req.user?.email || '').toLowerCase()}`;
+  const now = Date.now();
+  const recentMem = (userFeedbackSubmissions.get(throttleKey) || []).filter((ts) => now - ts < FEEDBACK_WINDOW_MS);
 
-  if (!sender_name || !title || !content) {
-    return res.status(400).json({ success: false, error: 'Họ tên, tiêu đề và nội dung là bắt buộc' });
+  if (recentMem.length > 0 && now - recentMem[recentMem.length - 1] < FEEDBACK_COOLDOWN_MS) {
+    return res.status(429).json({
+      success: false,
+      error: 'Bạn vừa gửi góp ý, vui lòng chờ 30 giây trước khi gửi tiếp.'
+    });
+  }
+  if (recentMem.length >= FEEDBACK_MAX_PER_WINDOW) {
+    return res.status(429).json({
+      success: false,
+      error: 'Tài khoản của bạn đã đạt giới hạn 3 lần gửi góp ý trong 10 phút. Vui lòng thử lại sau.'
+    });
   }
 
+  if (userId) {
+    const dbThrottle = await getUserFeedbackThrottleInfo(userId);
+    if (dbThrottle) {
+      if (Number(dbThrottle.withinCooldown) > 0) {
+        return res.status(429).json({
+          success: false,
+          error: 'Bạn vừa gửi góp ý, vui lòng chờ 30 giây trước khi gửi tiếp.'
+        });
+      }
+      if (Number(dbThrottle.recentCount) >= FEEDBACK_MAX_PER_WINDOW) {
+        return res.status(429).json({
+          success: false,
+          error: 'Tài khoản của bạn đã đạt giới hạn 3 lần gửi góp ý trong 10 phút. Vui lòng thử lại sau.'
+        });
+      }
+    }
+  }
+
+  const rawAnonymous = req.body.is_anonymous ?? req.body.isAnonymous ?? req.body.anonymous;
+  const isAnonymous = Boolean(
+    rawAnonymous === true || rawAnonymous === 'true' || rawAnonymous === 1 || rawAnonymous === '1'
+  );
+
+  const authName = String(req.user?.ho_ten || req.user?.name || req.user?.email || 'Đoàn viên TDMU').trim();
+  const authEmail = String(req.user?.email || '').trim();
+  const authUnit = String(req.user?.unit || req.body.unit || req.body.don_vi || 'Đoàn viên TDMU').trim();
+  const phone = String(req.body.phone || req.body.so_dien_thoai || '').trim();
+  const category = String(req.body.category || req.body.chuyen_muc || req.body.topic || 'Góp ý chung').trim();
+  const title = String(req.body.title || req.body.tieu_de || req.body.subject || '').trim();
+  const content = String(req.body.content || req.body.noi_dung || req.body.message || '').trim();
+
+  if (!title || !content) {
+    return res.status(400).json({ success: false, error: 'Tiêu đề và nội dung góp ý là bắt buộc' });
+  }
+
+  recentMem.push(now);
+  userFeedbackSubmissions.set(throttleKey, recentMem);
+
   const newFeedback = {
-    sender_name: sender_name.trim(),
-    email,
+    submitted_by_user_id: userId || null,
+    sender_name: authName,
+    email: authEmail,
     phone,
-    unit: unit || 'Đoàn viên TDMU',
+    unit: authUnit || 'Đoàn viên TDMU',
     category: category || 'Góp ý chung',
-    title: title.trim(),
-    content: content.trim(),
+    title,
+    content,
+    is_anonymous: isAnonymous,
     submitted_at: new Date().toISOString(),
     status: 'pending',
     response: null,
@@ -169,10 +226,20 @@ router.post('/feedback', async (req, res) => {
   db.inbox_feedback.unshift(newFeedback);
   saveDB(db);
 
+  // Thông báo qua email tới Văn phòng (nếu cấu hình SMTP trong .env) + lưu outbox, không chặn phản hồi người gửi
+  let officeNotified = false;
+  try {
+    const alertRes = await sendNewFeedbackAlertEmail(newFeedback);
+    officeNotified = Boolean(alertRes?.success);
+  } catch (eMail) {
+    console.warn('Lỗi gửi thông báo góp ý mới:', eMail.message);
+  }
+
   return res.json({
     success: true,
+    officeEmailSent: officeNotified,
     data: newFeedback,
-    message: 'Cảm ơn bạn! Ý kiến đã được chuyển trực tiếp đến Ban Chấp Hành Công đoàn.'
+    message: 'Đã tiếp nhận ý kiến và chuyển tới Hộp thư góp ý Ban Thường vụ Công đoàn.'
   });
 });
 

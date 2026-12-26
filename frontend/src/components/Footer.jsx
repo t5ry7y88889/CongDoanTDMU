@@ -7,7 +7,7 @@ const SYSTEM_EXTERNAL_LINKS = [
   { id: 2, title: 'Đảng bộ TDMU', url: 'https://danguy.tdmu.edu.vn/' },
   { id: 3, title: 'Trung tâm Học liệu', url: 'https://lib.tdmu.edu.vn/' },
   { id: 4, title: 'Tổng LĐLĐ Việt Nam', url: 'https://congdoanvietnam.vn/' },
-  { id: 5, title: 'LĐLĐ tỉnh Bình Dương', url: 'https://binhduong.congdoan.vn/' },
+  { id: 5, title: 'LĐLĐ TP. Hồ Chí Minh', url: 'https://binhduong.congdoan.vn/' },
   { id: 6, title: 'PM Quản lý đoàn viên', url: 'http://doanvien.congdoan.vn/' }
 ];
 
@@ -21,6 +21,10 @@ const DEFAULT_FOOTER_SETTINGS = {
   websiteUrl: 'congdoan.tdmu.edu.vn',
   footerNote: 'Đồ án Cơ sở ngành, Viện Công nghệ số, ĐH Thủ Dầu Một · Nhóm thực hiện: Nguyễn Bình Dương, Trần Hồng Thanh, Phạm Anh Tuấn.'
 };
+
+function formatTelHref(phone) {
+  return String(phone || '').replace(/[^0-9+]/g, '');
+}
 
 const Footer = () => {
   const [settings, setSettings] = useState(DEFAULT_FOOTER_SETTINGS);
@@ -77,6 +81,7 @@ const Footer = () => {
   const subLine = settings.brandSub.includes(settings.tenure)
     ? settings.brandSub
     : `${settings.brandSub} · ${settings.tenure}`;
+  const telHref = formatTelHref(settings.hotline);
 
   return (
     <footer className="portal-footer">
@@ -95,7 +100,11 @@ const Footer = () => {
 
           <div className="col-lg-3 col-sm-6 text-start">
             <h2 className="footer-col-label">Liên hệ văn phòng</h2>
-            <div className="footer-mono-phone mb-1">{settings.hotline}</div>
+            <div className="footer-mono-phone mb-1">
+              <a href={telHref ? `tel:${telHref}` : '#'} className="footer-link">
+                {settings.hotline}
+              </a>
+            </div>
             <div className="mb-1">
               <a href={`mailto:${settings.email}`} className="footer-link">{settings.email}</a>
             </div>
