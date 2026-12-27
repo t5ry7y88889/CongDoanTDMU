@@ -10,6 +10,7 @@ export default function StudioTopHeader({
   onToggleDrafts,
   draftsCount,
   isSaving,
+  isArticleEmpty = false,
   lastSaveTime,
   onNewArticle,
   onExportWord,
@@ -98,9 +99,9 @@ export default function StudioTopHeader({
             <button
               type="button"
               onClick={onSaveDraft}
-              disabled={isSaving}
+              disabled={isSaving || isArticleEmpty}
               className="action-btn studio-btn-secondary"
-              title="Lưu bản thảo hiện tại"
+              title={isArticleEmpty ? 'Chưa có tiêu đề hoặc nội dung bài viết để lưu nháp' : 'Lưu bản thảo hiện tại'}
             >
               <i className="fa-regular fa-floppy-disk" aria-hidden="true" />
               <span>{isSaving ? 'Đang lưu' : 'Lưu nháp'}</span>
@@ -109,9 +110,9 @@ export default function StudioTopHeader({
             <button
               type="button"
               onClick={onSubmitForReview}
-              disabled={isSaving}
+              disabled={isSaving || isArticleEmpty}
               className={`action-btn ${activeArticleStatus === 'requires_revision' ? 'studio-btn-danger' : 'studio-btn-primary'}`}
-              title="Gửi bài viết vào danh sách chờ Ban Biên Tập thẩm định"
+              title={isArticleEmpty ? 'Vui lòng soạn tiêu đề và nội dung bài viết trước khi gửi duyệt' : 'Gửi bài viết vào danh sách chờ Ban Biên Tập thẩm định'}
             >
               <i className="fa-solid fa-paper-plane" aria-hidden="true" />
               <span>{activeArticleStatus === 'requires_revision' ? 'Gửi lại duyệt' : 'Gửi chờ duyệt'}</span>

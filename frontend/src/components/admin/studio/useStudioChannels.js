@@ -10,8 +10,8 @@ const EMPTY_ACCOUNT = {
   pageId: '',
   pageName: '',
   oaName: '',
-  senderPhone: '0912345678',
-  recipientPhone: '0386543483',
+  senderPhone: '',
+  recipientPhone: '',
   recipientUserId: '',
   isDefault: false
 };
@@ -24,8 +24,8 @@ export default function useStudioChannels({ enabled, onToast }) {
   const [channelAccounts, setChannelAccounts] = useState({ zalo: [], facebook: [] });
   const [selectedZaloAccId, setSelectedZaloAccId] = useState('zalo-default');
   const [selectedFbAccId, setSelectedFbAccId] = useState('fb-default');
-  const [senderPhoneInput, setSenderPhoneInput] = useState('0912345678');
-  const [recipientPhoneInput, setRecipientPhoneInput] = useState('0386543483');
+  const [senderPhoneInput, setSenderPhoneInput] = useState('');
+  const [recipientPhoneInput, setRecipientPhoneInput] = useState('');
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [editingChannel, setEditingChannel] = useState('zalo');
   const [editingAccountData, setEditingAccountData] = useState(EMPTY_ACCOUNT);
@@ -80,12 +80,15 @@ export default function useStudioChannels({ enabled, onToast }) {
       name: found.name || (channel === 'zalo' ? 'Zalo Cá Nhân (Gửi giữa 2 SĐT)' : 'Fanpage Công đoàn (Mặc định)'),
       type: found.type || (channel === 'facebook' ? 'page' : 'personal'),
       oaId: found.oaId || '',
-      accessToken: found.accessToken || '',
-      pageId: found.pageId || (channel === 'facebook' ? '1417956021396650' : ''),
+      accessToken: '',
+      hasToken: Boolean(found.hasToken || found.accessToken),
+      tokenPreview: found.tokenPreview || '',
+      hasUserToken: Boolean(found.hasUserToken),
+      pageId: found.pageId || '',
       pageName: found.pageName || (channel === 'facebook' ? 'Công đoàn' : ''),
       oaName: found.oaName || '',
-      senderPhone: found.senderPhone || senderPhoneInput || '0912345678',
-      recipientPhone: found.recipientPhone || recipientPhoneInput || '0386543483',
+      senderPhone: found.senderPhone || senderPhoneInput || '',
+      recipientPhone: found.recipientPhone || recipientPhoneInput || '',
       recipientUserId: found.recipientUserId || '',
       isDefault: Boolean(found.isDefault !== undefined ? found.isDefault : true)
     });
@@ -144,7 +147,7 @@ export default function useStudioChannels({ enabled, onToast }) {
       const res = await fetch('/api/publish/test-connection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel: ch, accountId: accId })
+        body: JSON.stringify({ channel: ch, accountId: accId, useStoredCredentials: true })
       }).then((r) => r.json());
       notify(res.message || (res.error ? 'Lỗi: ' + res.error : 'Kết nối thành công.'));
       if (res.success) await fetchChannelAccounts();

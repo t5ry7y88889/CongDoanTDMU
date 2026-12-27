@@ -1,5 +1,7 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 const { loadDB } = require('../db');
 const {
   insertArticleToDb,
@@ -1907,7 +1909,29 @@ async function autopilotGenerateArticle(req, res) {
     });
   }
 
-  const genreName = (genre || '').trim() || 'Tin Hoạt Động';
+  const GENRE_HASHTAG_MAP = {
+    tin_hoat_dong: 'TinHoatDong',
+    tin_tong_hop: 'TinTongHop',
+    tin_nhanh: 'TinNhanh',
+    thong_bao: 'ThongBao',
+    phuc_loi: 'PhucLoiDoanVien',
+    guong_dien_hinh: 'GuongDienHinh',
+    phong_su: 'PhongSu',
+    tuyen_truyen: 'TuyenTruyen'
+  };
+  const rawGenreKey = String(genre || '').trim();
+  const genreHashtag = GENRE_HASHTAG_MAP[rawGenreKey.toLowerCase()]
+    || rawGenreKey
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join('')
+    || 'TinHoatDong';
+  const genreName = rawGenreKey || 'Tin Hoạt Động';
   const hasPhotos = Array.isArray(cleanPhotos) && cleanPhotos.length > 0;
   const fileTexts = allFiles
     .map((f, i) => `--- TÀI LIỆU ${i + 1}: ${f.name || 'Tài liệu'} ---\n${fixVietnameseFont(f.text || f.markdown || f.rawText || '')}`)
@@ -2124,7 +2148,7 @@ ${imageInstruction}`;
     const cleanPlainText = cleanWebContent.replace(/<[^>]*>/g, ' ').slice(0, 2500);
     const socialPrompt = `Dựa vào bài báo sau đây, hãy tạo nội dung cho các kênh truyền thông Công đoàn TDMU (không bịa thêm số liệu ngoài bài). Trả về đúng định dạng JSON:
 {
-  "facebook": "Bài đăng Facebook Fanpage 150-230 từ, tự nhiên, lịch sự, hashtag #CongDoanTDMU #TDMU #${genreName.replace(/\s+/g, '')}",
+  "facebook": "Bài đăng Facebook Fanpage 150-230 từ, tự nhiên, lịch sự, hashtag #CongDoanTDMU #TDMU #${genreHashtag}",
   "zalo": "Tin nhắn Zalo OA ngắn gọn dưới 90 từ, thông tin cô đọng, trang trọng"
 }
 
@@ -2245,7 +2269,281 @@ ${cleanPlainText}`;
   }
 }
 
+const MAX_MULTIPART_UPLOAD_BYTES = 60 * 1024 * 1024; // 60MB
+
+function decodeMultipartFilename(dispositionHeader) {
+  const starMatch = dispositionHeader.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)/i);
+  if (starMatch && starMatch[1]) {
+    try {
+      return decodeURIComponent(starMatch[1].trim().replace(/^"|"$/g, ''));
+    } catch {
+      return starMatch[1].trim().replace(/^"|"$/g, '');
+    }
+  }
+  const plainMatch = dispositionHeader.match(/filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\r\n]+)/i);
+  const rawName = (plainMatch && (plainMatch[1] || plainMatch[2])) ? (plainMatch[1] || plainMatch[2]).trim() : '';
+  if (!rawName) return '';
+  // Recover UTF-8 bytes if header was decoded as latin1
+  try {
+    const asUtf8 = Buffer.from(rawName, 'latin1').toString('utf8');
+    if (asUtf8 && !asUtf8.includes('\uFFFD') && asUtf8 !== rawName) {
+      return asUtf8;
+    }
+  } catch {}
+  return rawName;
+}
+
+/**
+ * Streaming multipart/form-data middleware up to 60MB (temp file storage, JSON 413 on overflow).
+ * Passes non-multipart requests through untouched so legacy Base64 JSON payloads remain 100% compatible.
+ */
+function parseMultipartDocumentUpload(req, res, next) {
+  const contentType = String(req.headers['content-type'] || '');
+  if (!/^multipart\/form-data\b/i.test(contentType)) {
+    return next();
+  }
+
+  const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;\s]+))/i);
+  const boundary = boundaryMatch ? (boundaryMatch[1] || boundaryMatch[2]) : '';
+  if (!boundary) {
+    return res.status(400).json({ success: false, error: 'Thiếu boundary trong yêu cầu multipart/form-data.' });
+  }
+
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > MAX_MULTIPART_UPLOAD_BYTES + 2 * 1024 * 1024) {
+    return res.status(413).json({
+      success: false,
+      error: 'Dung lượng tệp tải lên vượt quá giới hạn tối đa 60 MB.'
+    });
+  }
+
+  const rawBodyTempPath = path.join(os.tmpdir(), `tdmu_mp_raw_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.tmp`);
+  const writeStream = fs.createWriteStream(rawBodyTempPath);
+  let totalBytes = 0;
+  let aborted = false;
+
+  const cleanupRaw = () => {
+    try {
+      if (fs.existsSync(rawBodyTempPath)) fs.unlinkSync(rawBodyTempPath);
+    } catch {}
+  };
+
+  req.on('data', (chunk) => {
+    if (aborted) return;
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_MULTIPART_UPLOAD_BYTES + 2 * 1024 * 1024) {
+      aborted = true;
+      writeStream.destroy();
+      cleanupRaw();
+      if (!res.headersSent) {
+        res.status(413).json({
+          success: false,
+          error: 'Dung lượng tệp tải lên vượt quá giới hạn tối đa 60 MB.'
+        });
+      }
+      req.resume();
+      return;
+    }
+    writeStream.write(chunk);
+  });
+
+  req.on('error', (err) => {
+    if (aborted) return;
+    aborted = true;
+    writeStream.destroy();
+    cleanupRaw();
+    if (!res.headersSent) {
+      res.status(400).json({ success: false, error: 'Lỗi truyền tải tệp: ' + err.message });
+    }
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+    writeStream.end(() => {
+      try {
+        const rawBuf = fs.readFileSync(rawBodyTempPath);
+        cleanupRaw();
+
+        const delimiter = Buffer.from(`--${boundary}`);
+        const fields = {};
+        let uploadedFile = null;
+
+        let pos = rawBuf.indexOf(delimiter);
+        while (pos !== -1) {
+          pos += delimiter.length;
+          // Final boundary `--boundary--`
+          if (rawBuf[pos] === 0x2d && rawBuf[pos + 1] === 0x2d) break;
+          if (rawBuf[pos] === 0x0d && rawBuf[pos + 1] === 0x0a) pos += 2;
+
+          const nextPos = rawBuf.indexOf(delimiter, pos);
+          if (nextPos === -1) break;
+
+          // Strip trailing CRLF before next delimiter
+          let partEnd = nextPos;
+          if (partEnd >= 2 && rawBuf[partEnd - 2] === 0x0d && rawBuf[partEnd - 1] === 0x0a) {
+            partEnd -= 2;
+          }
+
+          const headerEnd = rawBuf.indexOf(Buffer.from('\r\n\r\n'), pos);
+          if (headerEnd !== -1 && headerEnd < partEnd) {
+            const headerStr = rawBuf.subarray(pos, headerEnd).toString('latin1');
+            const bodyBuf = rawBuf.subarray(headerEnd + 4, partEnd);
+
+            const dispMatch = headerStr.match(/content-disposition:\s*([^\r\n]+)/i);
+            const dispLine = dispMatch ? dispMatch[1] : '';
+            const nameMatch = dispLine.match(/\bname="([^"]+)"/i);
+            const fieldName = nameMatch ? nameMatch[1] : '';
+            const origFileName = decodeMultipartFilename(dispLine);
+
+            if (origFileName && !uploadedFile) {
+              if (bodyBuf.length > MAX_MULTIPART_UPLOAD_BYTES) {
+                return res.status(413).json({
+                  success: false,
+                  error: 'Dung lượng tệp tải lên vượt quá giới hạn tối đa 60 MB.'
+                });
+              }
+              const ctMatch = headerStr.match(/content-type:\s*([^\r\n]+)/i);
+              const safeExt = path.extname(origFileName).replace(/[^a-zA-Z0-9.]/g, '').slice(0, 12);
+              const fileTempPath = path.join(os.tmpdir(), `tdmu_upload_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${safeExt}`);
+              fs.writeFileSync(fileTempPath, bodyBuf);
+              uploadedFile = {
+                fieldName: fieldName || 'file',
+                originalName: path.basename(origFileName),
+                mimeType: ctMatch ? ctMatch[1].trim() : 'application/octet-stream',
+                size: bodyBuf.length,
+                tempPath: fileTempPath
+              };
+            } else if (fieldName) {
+              fields[fieldName] = bodyBuf.toString('utf8');
+            }
+          }
+
+          pos = nextPos;
+        }
+
+        req.body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), ...fields };
+        req.uploadedFile = uploadedFile;
+        return next();
+      } catch (parseErr) {
+        cleanupRaw();
+        if (!res.headersSent) {
+          return res.status(400).json({ success: false, error: 'Không thể giải mã dữ liệu tải lên: ' + parseErr.message });
+        }
+      }
+    });
+  });
+}
+
+async function uploadAndParseDocument(req, res) {
+  const uploadedFile = req.uploadedFile || null;
+  const body = req.body || {};
+  const extractFactSheet = body.extractFactSheet === true || body.extractFactSheet === 'true' || body.extractFactSheet === '1';
+  const apiKey = body.apiKey || '';
+
+  let buffer = null;
+  let safeName = 'tailieu.txt';
+
+  try {
+    if (uploadedFile && uploadedFile.tempPath) {
+      buffer = fs.readFileSync(uploadedFile.tempPath);
+      safeName = body.fileName || uploadedFile.originalName || 'tailieu.txt';
+    } else if (body.fileBase64 && typeof body.fileBase64 === 'string') {
+      const cleanBase64 = body.fileBase64.replace(/^data:.*?;base64,/, '').trim();
+      buffer = Buffer.from(cleanBase64, 'base64');
+      safeName = body.fileName || 'tailieu.txt';
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: 'Vui lòng gửi tệp qua multipart/form-data (trường "file") hoặc dữ liệu fileBase64.'
+      });
+    }
+
+    if (!buffer || buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'Tệp tải lên rỗng hoặc không giải mã được!' });
+    }
+    if (buffer.length > MAX_MULTIPART_UPLOAD_BYTES) {
+      return res.status(413).json({ success: false, error: 'Dung lượng tệp vượt quá giới hạn tối đa 60 MB.' });
+    }
+
+    const parsed = await parseDocumentBuffer(buffer, safeName);
+    const textOut = typeof parsed.text === 'string'
+      ? parsed.text
+      : (parsed.markdown || parsed.rawText || '');
+    let factSheet = null;
+
+    const activeKey = getValidGeminiKey(apiKey);
+    if (extractFactSheet && activeKey && textOut.trim().length > 0) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: activeKey });
+        const factPrompt = `BẠN LÀ CHUYÊN VIÊN TRÍCH XUẤT DỮ LIỆU CỦA CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT.
+Dựa vào tài liệu được trích xuất sau đây:
+"""
+${textOut.slice(0, 5000)}
+"""
+
+Hãy bóc tách các sự thật cốt lõi thành đối tượng JSON chuẩn:
+{
+  "eventName": "Tên hoạt động hoặc tiêu đề tài liệu chính xác",
+  "eventDate": "Ngày diễn ra hoặc ngày ban hành (dd/mm/yyyy)",
+  "eventTime": "Khung giờ (nếu có)",
+  "location": "Địa điểm tổ chức cụ thể",
+  "organizer": "Đơn vị chủ trì hoặc ban hành",
+  "attendees": "Thành phần tham gia",
+  "budget": "Kinh phí hoặc phần thưởng (nếu có)",
+  "keyHighlights": ["Điểm nhấn 1...", "Điểm nhấn 2..."],
+  "significance": "Ý nghĩa hoặc mục tiêu chính của hoạt động"
+}`;
+        const factRes = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: factPrompt,
+          config: { responseMimeType: 'application/json' }
+        });
+        factSheet = extractJsonFromText(factRes.text);
+      } catch (fe) {
+        console.warn('Fact sheet extraction warning:', fe.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      fileName: parsed.fileName || safeName,
+      fileExt: parsed.fileExt,
+      fileType: parsed.fileType,
+      fileSizeKB: parsed.fileSizeKB || Math.round(buffer.length / 1024),
+      charCount: parsed.charCount ?? textOut.length,
+      pagesCount: parsed.pagesCount,
+      sheetsCount: parsed.sheetsCount,
+      slidesCount: parsed.slidesCount,
+      isScannedDoc: !!parsed.isScannedDoc,
+      markdown: parsed.markdown || textOut,
+      text: textOut,
+      metadata: parsed.metadata || {},
+      meta: parsed.meta || {
+        format: parsed.fileType,
+        pageCount: parsed.pagesCount || parsed.slidesCount || parsed.sheetsCount || null,
+        imageCount: (parsed.images || []).length,
+        ocrUsed: false,
+        warnings: []
+      },
+      images: parsed.images || [],
+      scannedPages: parsed.scannedPages || [],
+      factSheet
+    });
+  } catch (err) {
+    console.error('Error in /api/ai/upload-and-parse:', err);
+    return res.status(500).json({ success: false, error: 'Lỗi bóc tách tài liệu: ' + err.message });
+  } finally {
+    if (uploadedFile && uploadedFile.tempPath) {
+      try {
+        if (fs.existsSync(uploadedFile.tempPath)) fs.unlinkSync(uploadedFile.tempPath);
+      } catch {}
+    }
+  }
+}
+
 module.exports = {
+  parseMultipartDocumentUpload,
+  uploadAndParseDocument,
   streamPackage,
   inlineEditSelection,
   handlePackageGenerator,

@@ -1,5 +1,29 @@
 import React from 'react';
 
+function getScheduleStatusMeta(status) {
+  const st = String(status || 'pending').toLowerCase();
+  if (st === 'published' || st === 'done') {
+    return { label: 'ĐÃ XUẤT BẢN', bg: '#DCFCE7', color: '#166534', isPending: false };
+  }
+  if (st === 'cancelled') {
+    return { label: 'ĐÃ HỦY', bg: '#F1F5F9', color: '#475569', isPending: false };
+  }
+  if (st === 'failed') {
+    return { label: 'LỖI ĐĂNG', bg: '#FEE2E2', color: '#991B1B', isPending: false };
+  }
+  if (st === 'processing') {
+    return { label: 'ĐANG XỬ LÝ', bg: '#EDF4FC', color: '#165699', isPending: false };
+  }
+  return { label: '⏳ CHỜ ĐẾN GIỜ', bg: '#FEF3C7', color: '#92400E', isPending: true };
+}
+
+function formatChannelName(ch) {
+  const s = String(ch || 'web').toLowerCase();
+  if (s === 'facebook' || s === 'fb') return 'Facebook';
+  if (s === 'zalo' || s === 'zalo_oa' || s === 'zalo_group') return 'Zalo';
+  return 'Website';
+}
+
 export default function StudioScheduleChannel({
   scheduleChannels,
   setScheduleChannels,
@@ -58,25 +82,31 @@ export default function StudioScheduleChannel({
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '420px', overflowY: 'auto' }}>
-              {schedulesList.map(sch => (
-                <div key={sch.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E7EE', fontSize: '12.5px' }}>
-                  <div>
-                    <div style={{ fontWeight: '700', color: '#182230', marginBottom: '3px' }}>{sch.title || ('Bài viết ID #' + sch.articleId)}</div>
-                    <div style={{ color: '#52627A', fontSize: '12px', display: 'flex', gap: '12px' }}>
-                      <span>⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}</span>
-                      <span>Kênh: {(sch.channels || [sch.channel]).join(', ').toUpperCase()}</span>
+              {schedulesList.map(sch => {
+                const statusMeta = getScheduleStatusMeta(sch.status);
+                const channelList = Array.isArray(sch.channels) && sch.channels.length > 0
+                  ? sch.channels
+                  : [sch.channelType || sch.channel || 'web'];
+                return (
+                  <div key={sch.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E7EE', fontSize: '12.5px', gap: '12px' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: '700', color: '#182230', marginBottom: '3px' }}>{sch.title || ('Bài viết ID #' + sch.articleId)}</div>
+                      <div style={{ color: '#52627A', fontSize: '12px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <span>⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}</span>
+                        <span>Kênh: {channelList.map(formatChannelName).join(', ')}</span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                      <span style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: '700', background: statusMeta.bg, color: statusMeta.color, whiteSpace: 'nowrap' }}>
+                        {statusMeta.label}
+                      </span>
+                      {statusMeta.isPending && (
+                        <button type="button" onClick={() => onCancelSchedule(sch.id)} style={{ background: '#FEE2E2', border: 'none', color: '#DC2626', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }} title="Hủy lịch hẹn">Hủy</button>
+                      )}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: '700', background: sch.status === 'done' ? '#DCFCE7' : sch.status === 'failed' ? '#FEE2E2' : '#FEF3C7', color: sch.status === 'done' ? '#166534' : sch.status === 'failed' ? '#991B1B' : '#92400E' }}>
-                      {sch.status === 'done' ? 'ĐÃ PHÁT HÀNH' : sch.status === 'failed' ? 'LỖI' : '⏳ CHỜ ĐẾN GIỜ'}
-                    </span>
-                    {sch.status === 'pending' && (
-                      <button onClick={() => onCancelSchedule(sch.id)} style={{ background: '#FEE2E2', border: 'none', color: '#DC2626', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }} title="Hủy lịch hẹn">Hủy</button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

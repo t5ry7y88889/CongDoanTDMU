@@ -286,7 +286,15 @@ export default function StudioZaloChannel({
               </button>
               {zaloTargetMode === 'group' ? (
                 <button
-                  onClick={() => window.open(zaloGroupLink || 'https://zalo.me/g/wdhpzaoap7wkxb074exv', '_blank')}
+                  type="button"
+                  onClick={() => {
+                    const link = (zaloGroupLink || '').trim();
+                    if (!link) {
+                      showRollbackToast('Chưa cấu hình liên kết nhóm Zalo. Vui lòng nhập liên kết nhóm ở khung phía trên.');
+                      return;
+                    }
+                    window.open(link, '_blank', 'noopener,noreferrer');
+                  }}
                   className="action-btn"
                   style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', color: '#0B4F9C', fontSize: '12px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -294,9 +302,15 @@ export default function StudioZaloChannel({
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => {
-                    const phoneClean = (recipientPhoneInput || '0386543483').replace(/^0/, '84');
-                    window.open(`https://chat.zalo.me/?phone=${phoneClean}`, '_blank');
+                    const rawPhone = (recipientPhoneInput || '').trim();
+                    if (!rawPhone) {
+                      showRollbackToast('Chưa cấu hình số điện thoại Zalo nhận tin.');
+                      return;
+                    }
+                    const phoneClean = rawPhone.replace(/^0/, '84');
+                    window.open(`https://chat.zalo.me/?phone=${encodeURIComponent(phoneClean)}`, '_blank', 'noopener,noreferrer');
                   }}
                   className="action-btn"
                   style={{ background: '#F7F8FA', border: '1px solid #E2E7EE', color: '#0B4F9C', fontSize: '12px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}

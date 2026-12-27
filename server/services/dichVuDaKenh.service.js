@@ -12,6 +12,7 @@ const { publishToFacebook } = require('./dichVuFacebook.service');
 const { publishToZaloOA } = require('./dichVuZalo.service');
 const { getChannelCredentials } = require('./dichVuCauHinhKenh.service');
 const { loadDB, saveDB } = require('../db');
+const { isMssqlConnected } = require('../mssql_db');
 const {
   createPublishJob,
   claimDuePublishJobs,
@@ -19,6 +20,12 @@ const {
   listPublishJobs,
   cancelPublishJob
 } = require('./publishJobs.service');
+
+function buildPublicArticleUrl(articleId) {
+  const rawDomain = getChannelCredentials().web?.domain || process.env.PUBLIC_DOMAIN || 'http://localhost:3000';
+  const siteUrl = String(rawDomain).trim().replace(/\/+$/, '') || 'http://localhost:3000';
+  return `${siteUrl}/bai-viet?id=${articleId || ''}`;
+}
 
 /**
  * Phát hành đồng thời bài viết lên các kênh được chọn
@@ -39,7 +46,8 @@ async function publishMultiChannel(params = {}) {
     webData,
     facebookAccountId,
     zaloAccountId,
-    scheduledAt
+    scheduledAt,
+    skipJobLog = false
   } = params;
 
   if (webData) {
@@ -81,7 +89,7 @@ async function publishMultiChannel(params = {}) {
   }
   // Nếu có hẹn giờ trong tương lai
   if (scheduledAt && new Date(scheduledAt) > new Date()) {
-    const post = createScheduledPost({
+    const post = await createScheduledPost({
       channels,
       articleId,
       title,
@@ -119,7 +127,7 @@ async function publishMultiChannel(params = {}) {
       success: true,
       channel: 'web',
       articleId,
-      articleUrl: `${getChannelCredentials().web.domain}/baiviet?id=${articleId || ''}`,
+      articleUrl: buildPublicArticleUrl(articleId),
       publishedAt: new Date().toISOString()
     };
   }
@@ -164,7 +172,7 @@ async function publishMultiChannel(params = {}) {
         try {
           const { updateArticleInDb } = require('../mssql_db');
           await updateArticleInDb(articleId, {
-            zaloMsgId: results.zalo.msgId || results.zalo.message_id,
+            zaloMsgId: results.zalo.messageId || results.zalo.msgId || results.zalo.message_id || null,
             noi_dung_zalo: zaloText
           });
         } catch {}
@@ -174,17 +182,19 @@ async function publishMultiChannel(params = {}) {
     }
   }
 
-  // Ghi nhật ký phát hành thực tế vào dbo.PUBLISH_JOBS cho từng kênh
-  for (const [chKey, chRes] of Object.entries(results)) {
-    createPublishJob({
-      articleId,
-      channelType: chKey,
-      payload: { title, channels },
-      status: chRes && chRes.success ? 'published' : 'failed',
-      externalPostId: chRes?.postId || chRes?.id || chRes?.msgId || null,
-      externalPostUrl: chRes?.articleUrl || chRes?.postUrl || null,
-      errorMessage: chRes && !chRes.success ? (chRes.error || 'Publish failed') : null
-    }).catch(() => {});
+  // Ghi nhật ký phát hành thực tế vào dbo.PUBLISH_JOBS cho từng kênh (bỏ qua khi đang cập nhật lại job hẹn giờ có sẵn)
+  if (!skipJobLog) {
+    for (const [chKey, chRes] of Object.entries(results)) {
+      createPublishJob({
+        articleId,
+        channelType: chKey,
+        payload: { title, channels },
+        status: chRes && chRes.success ? 'published' : 'failed',
+        externalPostId: chRes?.postId || chRes?.id || chRes?.messageId || chRes?.msgId || chRes?.message_id || null,
+        externalPostUrl: chRes?.articleUrl || chRes?.permalinkUrl || chRes?.postUrl || chRes?.targetUrl || null,
+        errorMessage: chRes && !chRes.success ? (chRes.error || 'Publish failed') : null
+      }).catch(() => {});
+    }
   }
 
   return {
@@ -198,14 +208,17 @@ async function publishMultiChannel(params = {}) {
  * Tạo bài đăng hẹn giờ (lưu vào SQL dbo.PUBLISH_JOBS, fallback JSON nếu offline)
  */
 async function createScheduledPost(data) {
-  const job = await createPublishJob({
-    articleId: data.articleId || null,
-    channelType: Array.isArray(data.channels) ? (data.channels[0] || 'web') : 'web',
-    payload: data,
-    scheduledAt: data.scheduledAt,
-    status: 'pending'
-  });
-  if (job) {
+  if (isMssqlConnected()) {
+    const job = await createPublishJob({
+      articleId: data.articleId || null,
+      channelType: Array.isArray(data.channels) ? (data.channels[0] || 'web') : 'web',
+      payload: data,
+      scheduledAt: data.scheduledAt,
+      status: 'pending'
+    });
+    if (!job) {
+      throw new Error('Không thể tạo lịch phát hành trong dbo.PUBLISH_JOBS');
+    }
     return {
       id: `job_${job.JobId}`,
       jobId: Number(job.JobId),
@@ -229,11 +242,13 @@ async function createScheduledPost(data) {
 }
 
 /**
- * Lấy danh sách bài đăng hẹn giờ & nhật ký phát hành từ dbo.PUBLISH_JOBS
+ * Lấy danh sách bài đăng hẹn giờ & nhật ký phát hành.
+ * Khi MSSQL đang hoạt động, chỉ đọc từ dbo.PUBLISH_JOBS (không fallback sang JSON cũ).
  */
 async function getScheduledPosts() {
-  const sqlJobs = await listPublishJobs(50);
-  if (sqlJobs && sqlJobs.length > 0) return sqlJobs;
+  if (isMssqlConnected()) {
+    return await listPublishJobs(50);
+  }
   const db = loadDB();
   return db.scheduledPosts || [];
 }
@@ -242,7 +257,7 @@ async function getScheduledPosts() {
  * Hủy một bài đăng hẹn giờ
  */
 async function cancelScheduledPost(id) {
-  if (String(id || '').startsWith('job_')) {
+  if (isMssqlConnected() || String(id || '').startsWith('job_')) {
     return cancelPublishJob(id);
   }
   const db = loadDB();
@@ -260,31 +275,44 @@ async function cancelScheduledPost(id) {
  * Worker quét và thực thi các bài hẹn giờ đã đến hạn (dùng khóa nguyên tử SQL chống đăng lặp)
  */
 async function executeScheduledPosts() {
-  try {
-    const dueJobs = await claimDuePublishJobs(10);
-    for (const job of dueJobs) {
-      try {
-        const payload = job.PayloadJson ? JSON.parse(job.PayloadJson) : {};
-        const result = await publishMultiChannel({
-          channels: payload.channels || [job.ChannelType],
-          articleId: job.ArticleId || payload.articleId,
-          title: payload.title,
-          content: payload.content,
-          fbCaption: payload.fbData?.caption,
-          fbPhotos: payload.fbData?.photos,
-          zaloText: payload.zaloData?.text,
-          zaloPhoto: payload.zaloData?.photo
-        });
-        await completePublishJob(job.JobId, {
-          status: result.success ? 'published' : 'failed',
-          errorMessage: result.success ? null : JSON.stringify(result.results).slice(0, 900)
-        });
-      } catch (err) {
-        await completePublishJob(job.JobId, { status: 'failed', errorMessage: err.message });
+  if (isMssqlConnected()) {
+    try {
+      const dueJobs = await claimDuePublishJobs(10);
+      for (const job of dueJobs) {
+        try {
+          const payload = job.PayloadJson ? JSON.parse(job.PayloadJson) : {};
+          const result = await publishMultiChannel({
+            channels: payload.channels || [job.ChannelType],
+            articleId: job.ArticleId || payload.articleId,
+            title: payload.title,
+            content: payload.content,
+            fbCaption: payload.fbData?.caption,
+            fbPhotos: payload.fbData?.photos,
+            zaloText: payload.zaloData?.text,
+            zaloPhoto: payload.zaloData?.photo,
+            skipJobLog: true
+          });
+          const primaryRes =
+            result.results?.[job.ChannelType] ||
+            result.results?.facebook ||
+            result.results?.zalo ||
+            result.results?.web ||
+            Object.values(result.results || {})[0] ||
+            null;
+          await completePublishJob(job.JobId, {
+            status: result.success ? 'published' : 'failed',
+            externalPostId: primaryRes?.postId || primaryRes?.id || primaryRes?.messageId || primaryRes?.msgId || primaryRes?.message_id || null,
+            externalPostUrl: primaryRes?.articleUrl || primaryRes?.permalinkUrl || primaryRes?.postUrl || primaryRes?.targetUrl || null,
+            errorMessage: result.success ? null : JSON.stringify(result.results).slice(0, 900)
+          });
+        } catch (err) {
+          await completePublishJob(job.JobId, { status: 'failed', errorMessage: err.message });
+        }
       }
+    } catch (sqlErr) {
+      console.warn('[Schedule Worker SQL]:', sqlErr.message);
     }
-  } catch (sqlErr) {
-    console.warn('[Schedule Worker SQL]:', sqlErr.message);
+    return;
   }
 
   const db = loadDB();
@@ -303,7 +331,8 @@ async function executeScheduledPosts() {
           fbCaption: post.fbData?.caption,
           fbPhotos: post.fbData?.photos,
           zaloText: post.zaloData?.text,
-          zaloPhoto: post.zaloData?.photo
+          zaloPhoto: post.zaloData?.photo,
+          skipJobLog: true
         });
         post.status = result.success ? 'published' : 'failed';
         post.result = result;

@@ -32,9 +32,13 @@ const { getValidGeminiKey } = require('../utils/noiDungBaoChi.util');
 
 const execFileAsync = promisify(execFile);
 
-const EMBEDDING_MODELS = ['gemini-embedding-001', 'text-embedding-004'];
+const EMBEDDING_MODELS = ['gemini-embedding-001'];
 const MAX_LOCAL_FILE_BYTES = 25 * 1024 * 1024; // 25MB
 const MAX_EXTRACTED_CHARS = 24000;
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const SOURCE_LABELS = {
   site_setting: 'Thông tin chính thức Công đoàn TDMU',
@@ -150,11 +154,64 @@ function formatBanChapHanhBoPhan(rawBch) {
 
 const EXTRACTED_DOC_MEDIA_NAME_RE = /^(scan_|pdf_|docx_|pptx_|xlsx_)/i;
 const EXTRACTED_DOC_MEDIA_PATH_RE = /\/ai_extracted\/(scan_|pdf_|docx_|pptx_|xlsx_)/i;
+const THUMB_MEDIA_PATH_RE = /(?:^|\/)thumbs\//i;
+const RAW_MEDIA_FILENAME_RE = /^(?:art_\d+_(?:cover|body_\d+)|img_\d+|dsc_?\d+|z\d{8,}|photo_[a-f0-9]+|image_?\d+|screenshot[\s_-]?\d+)(?:\.[a-z0-9]{2,5})?$/i;
 
 function isExtractedDocumentMedia(fileName = '', urlOrKey = '') {
   const cleanName = path.basename(String(fileName || urlOrKey || '').split('?')[0]).trim();
   const cleanKey = String(urlOrKey || '').replace(/\\/g, '/').trim();
   return EXTRACTED_DOC_MEDIA_NAME_RE.test(cleanName) || EXTRACTED_DOC_MEDIA_PATH_RE.test(cleanKey);
+}
+
+function isThumbnailDuplicateMedia(folder = '', urlOrKey = '') {
+  const normFolder = String(folder || '').trim().toLowerCase();
+  const normKey = String(urlOrKey || '').replace(/\\/g, '/').trim().toLowerCase();
+  return normFolder === 'thumbs' || THUMB_MEDIA_PATH_RE.test(normKey);
+}
+
+function resolvePreferredThumbUrl(objectKey = '', thumbKey = '') {
+  const explicitThumb = String(thumbKey || '').trim();
+  if (explicitThumb) return explicitThumb;
+  const cleanKey = String(objectKey || '').replace(/\\/g, '/').trim();
+  if (!cleanKey || isThumbnailDuplicateMedia('', cleanKey)) return cleanKey;
+  const baseNoExt = path.basename(cleanKey, path.extname(cleanKey));
+  if (baseNoExt) {
+    const candidateRel = `/uploads/thumbs/${baseNoExt}.jpg`;
+    const candidateDisk = path.resolve(__dirname, '..', '..', 'public', 'uploads', 'thumbs', `${baseNoExt}.jpg`);
+    try {
+      if (fs.existsSync(candidateDisk)) return candidateRel;
+    } catch {}
+  }
+  return cleanKey;
+}
+
+function isRawFilenameCaption(text = '') {
+  const t = String(text || '').trim();
+  if (!t) return true;
+  if (RAW_MEDIA_FILENAME_RE.test(t)) return true;
+  if (/^[a-z0-9_-]+\.(jpe?g|png|webp|gif|bmp)$/i.test(t)) return true;
+  return false;
+}
+
+function buildHumanMediaCaption({ aiCaption = '', altText = '', articleTitle = '', folder = '', fileName = '' } = {}) {
+  if (aiCaption && !isRawFilenameCaption(aiCaption)) return aiCaption.trim();
+  if (altText && !isRawFilenameCaption(altText)) return altText.trim();
+  if (articleTitle && articleTitle.trim()) {
+    const bodyNumMatch = String(fileName || '').match(/^art_\d+_body_(\d+)/i);
+    const isCover = /^art_\d+_cover/i.test(String(fileName || ''));
+    if (isCover) return `Ảnh bìa: ${articleTitle.trim()}`;
+    if (bodyNumMatch) return `${articleTitle.trim()} (ảnh tư liệu #${bodyNumMatch[1]})`;
+    return `Ảnh hoạt động: ${articleTitle.trim()}`;
+  }
+  const cleanFolder = String(folder || '').trim().toLowerCase();
+  const folderLabels = {
+    ai_generated: 'Ảnh minh họa biên tập Công đoàn TDMU',
+    ai_extracted: 'Ảnh trích xuất từ hồ sơ sự kiện TDMU',
+    articles: 'Ảnh hoạt động Công đoàn Trường ĐH Thủ Dầu Một',
+    events: 'Ảnh sự kiện Công đoàn Trường ĐH Thủ Dầu Một'
+  };
+  if (folderLabels[cleanFolder]) return folderLabels[cleanFolder];
+  return 'Ảnh tư liệu hoạt động Công đoàn Trường ĐH Thủ Dầu Một';
 }
 
 function extractFolderFromObjectKey(objectKey) {
@@ -863,12 +920,15 @@ async function buildAllKnowledgeChunks() {
     content: String(a.content || '')
   }));
 
+  const articleByIdMap = new Map(articleLookupList.map((art) => [String(art.id), art]));
+
   for (const m of snap.mediaAssets || []) {
     const objectKey = String(m.ObjectKey || '').trim();
     const fileName = String(m.FileName || path.basename(objectKey || 'media')).trim();
-    // Loai bo trang scan PDF / anh trich tu tai lieu van phong khoi RAG media index
-    if (isExtractedDocumentMedia(fileName, objectKey)) continue;
     const folder = extractFolderFromObjectKey(objectKey);
+    // Loai bo trang scan PDF / anh trich tu tai lieu van phong va ban sao thumbs khoi RAG media index
+    if (isExtractedDocumentMedia(fileName, objectKey)) continue;
+    if (isThumbnailDuplicateMedia(folder, objectKey)) continue;
     const aiCaption = String(m.AiCaption || '').trim();
     const altText = String(m.AltText || '').trim();
     const mimeType = String(m.MimeType || '').trim();
@@ -879,10 +939,25 @@ async function buildAllKnowledgeChunks() {
         (art) => art.image.includes(objectKey) || art.content.includes(objectKey)
       ) || null;
     }
+    if (!linkedArticle) {
+      const artIdMatch = fileName.match(/^art_(\d+)_/i);
+      if (artIdMatch && articleByIdMap.has(artIdMatch[1])) {
+        linkedArticle = articleByIdMap.get(artIdMatch[1]);
+      }
+    }
+
+    const humanCaption = buildHumanMediaCaption({
+      aiCaption,
+      altText,
+      articleTitle: linkedArticle ? linkedArticle.title : '',
+      folder,
+      fileName
+    });
+    const thumbKey = resolvePreferredThumbUrl(objectKey, m.ThumbKey || '');
 
     const readableName = fileName.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim();
     const text = [
-      `Tư liệu ảnh: ${fileName} (Thư mục: ${folder}).`,
+      `Tư liệu ảnh: ${humanCaption} (Tệp: ${fileName}, Thư mục: ${folder}).`,
       readableName ? `Tên gợi nhớ: ${readableName}.` : '',
       aiCaption ? `Mô tả AI: ${aiCaption}.` : '',
       altText ? `Chú thích ảnh: ${altText}.` : '',
@@ -894,7 +969,7 @@ async function buildAllKnowledgeChunks() {
       sourceType: 'media',
       sourceId: String(m.AssetId),
       chunkIndex: 0,
-      title: aiCaption ? aiCaption.slice(0, 140) : (altText || fileName),
+      title: humanCaption.slice(0, 160),
       sectionHeader: `Kho ảnh · ${folder}`,
       contentText: text,
       effectiveStatus: 'active',
@@ -903,11 +978,12 @@ async function buildAllKnowledgeChunks() {
         assetId: m.AssetId,
         fileName,
         objectKey,
-        thumbKey: m.ThumbKey || null,
+        thumbKey: thumbKey || null,
         folder,
         mimeType,
         aiCaption,
-        altText,
+        altText: altText || humanCaption,
+        caption: humanCaption,
         articleId: linkedArticle ? linkedArticle.id : null,
         articleTitle: linkedArticle ? linkedArticle.title : null
       }
@@ -974,42 +1050,135 @@ async function loadChunksFromMssql() {
   }
 }
 
-async function batchEmbedTexts(texts, apiKey) {
+async function batchEmbedTexts(texts, apiKey, { maxRetries = 4 } = {}) {
   const activeKey = getValidGeminiKey(apiKey);
   if (!activeKey || !Array.isArray(texts) || texts.length === 0) return null;
 
   for (const model of EMBEDDING_MODELS) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(activeKey)}`;
-      const requests = texts.map((t) => ({
-        model: `models/${model}`,
-        content: { parts: [{ text: String(t || '').slice(0, 3000) }] }
-      }));
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requests }),
-        signal: AbortSignal.timeout(20000)
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (Array.isArray(data?.embeddings) && data.embeddings.length === texts.length) {
-        return {
-          model,
-          vectors: data.embeddings.map((e) => l2Normalize(e?.values))
-        };
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(activeKey)}`;
+    const requests = texts.map((t) => ({
+      model: `models/${model}`,
+      content: { parts: [{ text: String(t || '').slice(0, 3000) }] }
+    }));
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ requests }),
+          signal: AbortSignal.timeout(25000)
+        });
+        if (res.status === 429 || res.status === 503) {
+          const waitMs = Math.min(20000, 3000 * Math.pow(2, attempt));
+          await sleepMs(waitMs);
+          continue;
+        }
+        if (!res.ok) break;
+        const data = await res.json();
+        if (Array.isArray(data?.embeddings) && data.embeddings.length === texts.length) {
+          return {
+            model,
+            vectors: data.embeddings.map((e) => l2Normalize(e?.values))
+          };
+        }
+        break;
+      } catch {
+        if (attempt < maxRetries) {
+          await sleepMs(1500 * (attempt + 1));
+          continue;
+        }
+        break;
       }
-    } catch {
-      continue;
     }
   }
   return null;
 }
 
 /**
+ * Backfill Gemini vector embeddings cho cac chunk dang NULL EmbeddingJson trong dbo.KNOWLEDGE_CHUNKS
+ */
+async function backfillMissingEmbeddings({ apiKey = '', batchSize = 20, delayMs = 350, maxChunks = 1000 } = {}) {
+  const activeKey = getValidGeminiKey(apiKey);
+  const pool = getMssqlPool();
+  if (!activeKey) {
+    return { ok: false, error: 'Chưa cấu hình GEMINI_API_KEY hợp lệ.', embedded: 0 };
+  }
+  if (!isMssqlConnected() || !pool) {
+    return { ok: false, error: 'MSSQL chưa kết nối.', embedded: 0 };
+  }
+
+  const missingRes = await pool.request().query(`
+    SELECT TOP (${Math.max(1, Math.min(2000, Number(maxChunks) || 1000))})
+      ChunkId, SourceType, Title, ContentText
+    FROM dbo.KNOWLEDGE_CHUNKS
+    WHERE EmbeddingJson IS NULL OR LEN(EmbeddingJson) < 20
+    ORDER BY
+      CASE SourceType
+        WHEN 'site_setting' THEN 1
+        WHEN 'org_leader' THEN 2
+        WHEN 'org_unit' THEN 3
+        WHEN 'org_board' THEN 4
+        WHEN 'welfare' THEN 5
+        WHEN 'document' THEN 6
+        WHEN 'template' THEN 7
+        WHEN 'article' THEN 8
+        ELSE 9
+      END,
+      ChunkId ASC
+  `);
+
+  const rows = missingRes.recordset || [];
+  let embedded = 0;
+  let failedBatches = 0;
+  const safeBatch = Math.max(1, Math.min(50, Number(batchSize) || 20));
+
+  for (let i = 0; i < rows.length; i += safeBatch) {
+    const batch = rows.slice(i, i + safeBatch);
+    const texts = batch.map((r) => `${r.Title || ''}\n${r.ContentText || ''}`.trim());
+    const batchRes = await batchEmbedTexts(texts, activeKey);
+    if (batchRes?.vectors) {
+      for (let j = 0; j < batch.length; j++) {
+        const vec = batchRes.vectors[j];
+        if (!vec) continue;
+        await pool.request()
+          .input('ChunkId', sql.Int, batch[j].ChunkId)
+          .input('EmbeddingModel', sql.NVarChar(80), batchRes.model)
+          .input('EmbeddingJson', sql.NVarChar(sql.MAX), JSON.stringify(vec))
+          .query(`
+            UPDATE dbo.KNOWLEDGE_CHUNKS
+            SET EmbeddingModel = @EmbeddingModel,
+                EmbeddingJson = @EmbeddingJson,
+                UpdatedAt = SYSUTCDATETIME()
+            WHERE ChunkId = @ChunkId
+          `);
+        embedded++;
+      }
+    } else {
+      failedBatches++;
+    }
+    if (i + safeBatch < rows.length && delayMs > 0) {
+      await sleepMs(delayMs);
+    }
+  }
+
+  await loadChunksFromMssql();
+  const status = await getKnowledgeBaseStatus();
+  return {
+    ok: true,
+    attempted: rows.length,
+    embedded,
+    failedBatches,
+    totalChunks: status.totalChunks,
+    withVector: status.withVector,
+    coverage: status.totalChunks > 0 ? Number((status.withVector / status.totalChunks).toFixed(4)) : 0
+  };
+}
+
+/**
  * Dong bo kho tri thuc vao MSSQL dbo.KNOWLEDGE_CHUNKS (chi re-embed khi doi contentHash)
  */
-async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, maxNewEmbeddings = 250 } = {}) {
+async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, maxNewEmbeddings = 1000 } = {}) {
   const startedAt = Date.now();
   const builtChunks = await buildAllKnowledgeChunks();
   const pool = getMssqlPool();
@@ -1031,10 +1200,9 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
       existingMap.set(`${row.SourceType}|${row.SourceId}|${row.ChunkIndex}`, row);
     }
 
-    // Batch-embed cac chunk moi hoac bi thay doi contentHash (lo 20 chunk/request)
+    // Batch-embed cac chunk moi hoac bi thay doi contentHash hoac chua co vector (lo 20 chunk/request)
     const pendingEmbedKeys = [];
     for (const c of builtChunks) {
-      if (c.sourceType === 'media') continue; // media chunks use fast lexical/metadata search, save embedding quota for docs/policy/org
       const key = `${c.sourceType}|${c.sourceId}|${c.chunkIndex}`;
       const prev = existingMap.get(key);
       const hashChanged = !prev || prev.ContentHash !== c.contentHash;
@@ -1058,6 +1226,9 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
             embeddedCount++;
           }
         });
+      }
+      if (i + BATCH_SIZE < pendingEmbedKeys.length) {
+        await sleepMs(300);
       }
     }
 
@@ -1402,15 +1573,39 @@ async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includ
 
 /**
  * Tim kiem thu vien anh that cua Cong doan TDMU (dbo.MEDIA_ASSETS + lien ket bai viet)
+ * - Loai bo ban sao folder='thumbs' / '/uploads/thumbs/' va trang scan tai lieu
+ * - Uu tien ThumbUrl de hien thi card nhe, gan caption/tieu de tieng Viet doc duoc tu bai viet lien ket
+ * - Xep hang uu tien cum tu chinh xac & nhieu tu khoa hon tu khoa don chung chung (VD: "hoi")
  * @param {string} query
  * @param {number} [limit=12]
  */
+const GENERIC_MEDIA_TOKENS = new Set([
+  'hoi', 'ngay', 'truong', 'dai', 'hoc', 'cong', 'doan', 'nam', 'tdmu',
+  'anh', 'hinh', 'hoat', 'dong', 'chuong', 'trinh', 'tai', 'cua', 'cho', 'tu', 'lieu'
+]);
+
 async function searchMediaAssets(query = '', limit = 12) {
   const safeLimit = Math.max(1, Math.min(50, Number(limit) || 12));
   if (!memoryChunksCache.length || Date.now() - cacheLoadedAt > 5 * 60 * 1000) {
     const loaded = await loadChunksFromMssql();
     if (!loaded || loaded.length === 0) {
       await syncKnowledgeBaseFromDb({ withEmbeddings: false });
+    }
+  }
+
+  // Build quick article title lookup by id & also collect published article photos not yet in MEDIA_ASSETS
+  const articleTitleById = new Map();
+  let publishedArticles = [];
+  try {
+    const arts = await getArticlesFromDb('all', 'published');
+    if (Array.isArray(arts)) publishedArticles = arts;
+  } catch {}
+  for (const a of publishedArticles) {
+    if (a?.id && a?.title) articleTitleById.set(String(a.id), String(a.title).trim());
+  }
+  for (const c of memoryChunksCache) {
+    if (c.sourceType === 'article' && c.sourceId && c.title && !articleTitleById.has(String(c.sourceId))) {
+      articleTitleById.set(String(c.sourceId), c.title);
     }
   }
 
@@ -1421,10 +1616,19 @@ async function searchMediaAssets(query = '', limit = 12) {
       const objectKey = String(m.ObjectKey || '').trim();
       const fileName = String(m.FileName || path.basename(objectKey || 'media')).trim();
       const folder = extractFolderFromObjectKey(objectKey);
-      const text = `${fileName} ${folder} ${m.AiCaption || ''} ${m.AltText || ''}`;
+      const artIdMatch = fileName.match(/^art_(\d+)_/i);
+      const linkedTitle = artIdMatch ? (articleTitleById.get(artIdMatch[1]) || null) : null;
+      const caption = buildHumanMediaCaption({
+        aiCaption: m.AiCaption || '',
+        altText: m.AltText || '',
+        articleTitle: linkedTitle || '',
+        folder,
+        fileName
+      });
+      const text = `${caption} ${linkedTitle || ''} ${fileName} ${folder} ${m.AiCaption || ''} ${m.AltText || ''}`;
       return {
         sourceId: String(m.AssetId),
-        title: m.AiCaption || m.AltText || fileName,
+        title: caption,
         contentText: text,
         normalizedText: normalizeVietnamese(text),
         publishedDate: m.CreatedAt ? new Date(m.CreatedAt).toISOString().slice(0, 10) : '',
@@ -1432,67 +1636,237 @@ async function searchMediaAssets(query = '', limit = 12) {
           assetId: m.AssetId,
           fileName,
           objectKey,
-          thumbKey: m.ThumbKey || null,
+          thumbKey: resolvePreferredThumbUrl(objectKey, m.ThumbKey || ''),
           folder,
           mimeType: m.MimeType || '',
           aiCaption: m.AiCaption || '',
-          altText: m.AltText || '',
-          articleId: null,
-          articleTitle: null
+          altText: m.AltText || caption,
+          caption,
+          articleId: artIdMatch ? Number(artIdMatch[1]) : null,
+          articleTitle: linkedTitle
         }
       };
     });
   }
 
-  // Only genuine event/article photographs for photo archive search (exclude scanned PDF/office pages)
-  const imageChunks = mediaChunks.filter((c) => {
-    const mime = String(c.metadata?.mimeType || '').toLowerCase();
-    const fileName = String(c.metadata?.fileName || '').trim();
-    const key = String(c.metadata?.objectKey || fileName || '').trim();
-    if (isExtractedDocumentMedia(fileName, key)) return false;
-    return mime.startsWith('image/') || /\.(jpe?g|png|webp|gif|svg)$/i.test(key.toLowerCase());
-  });
+  // Only genuine event/article photographs (exclude scanned PDF/office pages & thumbs duplicates)
+  const seenObjectKeys = new Set();
+  const imageChunks = [];
+  for (const c of mediaChunks) {
+    const meta = c.metadata || {};
+    const mime = String(meta.mimeType || '').toLowerCase();
+    const fileName = String(meta.fileName || '').trim();
+    const key = String(meta.objectKey || fileName || '').trim();
+    const folder = String(meta.folder || extractFolderFromObjectKey(key)).trim();
+
+    if (isExtractedDocumentMedia(fileName, key)) continue;
+    if (isThumbnailDuplicateMedia(folder, key)) continue;
+    if (!(mime.startsWith('image/') || /\.(jpe?g|png|webp|gif|svg)$/i.test(key.toLowerCase()))) continue;
+
+    const dedupKey = key.toLowerCase();
+    if (seenObjectKeys.has(dedupKey)) continue;
+    seenObjectKeys.add(dedupKey);
+
+    // Enrich missing articleTitle from art_<id>_... pattern
+    let articleId = meta.articleId || null;
+    let articleTitle = meta.articleTitle || null;
+    if (!articleTitle) {
+      const artIdMatch = fileName.match(/^art_(\d+)_/i);
+      if (artIdMatch && articleTitleById.has(artIdMatch[1])) {
+        articleId = articleId || Number(artIdMatch[1]);
+        articleTitle = articleTitleById.get(artIdMatch[1]);
+      }
+    }
+
+    const humanCaption = buildHumanMediaCaption({
+      aiCaption: meta.aiCaption || '',
+      altText: meta.altText || '',
+      articleTitle: articleTitle || '',
+      folder,
+      fileName
+    });
+    const resolvedThumb = resolvePreferredThumbUrl(key, meta.thumbKey || '');
+    const enrichedNorm = normalizeVietnamese(`${c.normalizedText || ''} ${articleTitle || ''} ${humanCaption}`);
+
+    imageChunks.push({
+      chunk: c,
+      enrichedNorm,
+      meta: {
+        ...meta,
+        folder,
+        articleId,
+        articleTitle,
+        caption: humanCaption,
+        thumbKey: resolvedThumb
+      }
+    });
+  }
+
+  // Augment with genuine published article cover/inline photos so conference/event covers (e.g. art_5_cover.jpg) are always searchable
+  for (const a of publishedArticles) {
+    const artTitle = String(a.title || a.TieuDe || '').trim();
+    const artSummary = stripHtmlToPlain(a.summary || a.TomTat || '');
+    const artDate = String(a.publishedAt || a.createdAt || '').slice(0, 10);
+    if (!artTitle) continue;
+
+    const imgCandidates = [];
+    const coverUrl = String(a.image || a.HinhAnhDaiDien || '').trim();
+    if (coverUrl && coverUrl.startsWith('/uploads/')) {
+      imgCandidates.push({ url: coverUrl, isCover: true, idx: 0 });
+    }
+    const contentHtml = String(a.content || a.NoiDung || '');
+    let imgMatch;
+    const inlineRe = /<img[^>]+src=["'](\/uploads\/[^"']+)["'][^>]*>/gi;
+    let bodyIdx = 0;
+    while ((imgMatch = inlineRe.exec(contentHtml)) !== null) {
+      bodyIdx++;
+      imgCandidates.push({ url: imgMatch[1].trim(), isCover: false, idx: bodyIdx });
+    }
+
+    for (const cand of imgCandidates) {
+      const key = cand.url.split('?')[0].trim();
+      const fileName = path.basename(key);
+      const folder = extractFolderFromObjectKey(key);
+      if (isExtractedDocumentMedia(fileName, key)) continue;
+      if (isThumbnailDuplicateMedia(folder, key)) continue;
+      if (!/\.(jpe?g|png|webp|gif)$/i.test(key)) continue;
+
+      const dedupKey = key.toLowerCase();
+      if (seenObjectKeys.has(dedupKey)) continue;
+      seenObjectKeys.add(dedupKey);
+
+      const humanCaption = cand.isCover
+        ? `Ảnh bìa: ${artTitle}`
+        : `${artTitle} (ảnh tư liệu #${cand.idx})`;
+      const resolvedThumb = resolvePreferredThumbUrl(key, '');
+      const enrichedNorm = normalizeVietnamese(`${artTitle} ${artSummary.slice(0, 260)} ${humanCaption} ${fileName}`);
+
+      imageChunks.push({
+        chunk: {
+          sourceId: `art_${a.id}_${cand.isCover ? 'cover' : cand.idx}`,
+          publishedDate: artDate
+        },
+        enrichedNorm,
+        meta: {
+          assetId: `art_${a.id}_${cand.isCover ? 'cover' : cand.idx}`,
+          fileName,
+          objectKey: key,
+          thumbKey: resolvedThumb,
+          folder,
+          mimeType: key.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
+          aiCaption: '',
+          altText: humanCaption,
+          caption: humanCaption,
+          articleId: a.id,
+          articleTitle: artTitle
+        }
+      });
+    }
+  }
 
   const qNorm = normalizeVietnamese(query || '');
   const qTokens = tokenizeNormalized(qNorm);
+  const qBigrams = [];
+  for (let i = 0; i < qTokens.length - 1; i++) {
+    qBigrams.push(`${qTokens[i]} ${qTokens[i + 1]}`);
+  }
 
-  const scored = imageChunks.map((c) => {
-    const meta = c.metadata || {};
+  const scored = imageChunks.map(({ chunk: c, enrichedNorm, meta }) => {
     let score = 0;
+    let matchedDistinctTokens = 0;
+    let matchedSpecificTokens = 0;
+    let exactPhraseHit = false;
+    let bigramHits = 0;
+
     if (!qNorm) {
-      score = (meta.aiCaption ? 3 : 1) + (meta.articleId ? 2 : 0);
+      score = (meta.aiCaption ? 3 : 1) + (meta.articleId ? 2 : 0) + (meta.thumbKey && meta.thumbKey !== meta.objectKey ? 1 : 0);
     } else {
-      const hay = ` ${c.normalizedText} `;
-      if (hay.includes(` ${qNorm} `)) score += 15;
+      const hay = ` ${enrichedNorm} `;
+      const captionHay = ` ${normalizeVietnamese(`${meta.aiCaption || ''} ${meta.articleTitle || ''} ${meta.caption || ''}`)} `;
+
+      if (hay.includes(` ${qNorm} `)) {
+        exactPhraseHit = true;
+        score += 36;
+        if (captionHay.includes(` ${qNorm} `)) score += 14;
+      }
+
+      for (const bg of qBigrams) {
+        if (hay.includes(` ${bg} `)) {
+          bigramHits++;
+          score += 18;
+          if (captionHay.includes(` ${bg} `)) score += 8;
+        }
+      }
+
       for (const tk of qTokens) {
-        if (hay.includes(` ${tk} `)) score += 4;
-        else if (hay.includes(tk)) score += 2;
+        const isGeneric = GENERIC_MEDIA_TOKENS.has(tk);
+        if (hay.includes(` ${tk} `)) {
+          matchedDistinctTokens++;
+          if (!isGeneric) matchedSpecificTokens++;
+          score += isGeneric ? 1.2 : 6.5;
+          if (captionHay.includes(` ${tk} `)) score += isGeneric ? 0.6 : 3;
+        }
+      }
+
+      if (qTokens.length >= 2 && matchedDistinctTokens === qTokens.length) {
+        score += 22;
       }
       if (meta.aiCaption && score > 0) score += 2;
       if (meta.articleId && score > 0) score += 1.5;
     }
-    return { chunk: c, score };
+
+    const isStrongMatch = !qNorm
+      || exactPhraseHit
+      || bigramHits > 0
+      || (qTokens.length >= 2 && matchedDistinctTokens >= Math.min(2, qTokens.length))
+      || (qTokens.length === 1 && matchedDistinctTokens === 1);
+
+    return { chunk: c, meta, score, isStrongMatch, matchedSpecificTokens };
   });
 
-  const filtered = qNorm
-    ? scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score)
-    : scored.sort((a, b) => b.score - a.score);
+  let picked;
+  if (!qNorm) {
+    picked = scored.sort((a, b) => b.score - a.score).slice(0, safeLimit);
+  } else {
+    const strongMatches = scored
+      .filter((x) => x.isStrongMatch && x.score > 0)
+      .sort((a, b) => b.score - a.score);
+    if (strongMatches.length > 0) {
+      picked = strongMatches.slice(0, safeLimit);
+    } else {
+      const specificMatches = scored
+        .filter((x) => x.matchedSpecificTokens > 0 && x.score > 0)
+        .sort((a, b) => b.score - a.score);
+      if (specificMatches.length > 0) {
+        picked = specificMatches.slice(0, safeLimit);
+      } else {
+        const weakMatches = scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+        picked = (weakMatches.length > 0 ? weakMatches : scored.sort((a, b) => b.score - a.score)).slice(0, safeLimit);
+      }
+    }
+  }
 
-  const picked = (filtered.length > 0 ? filtered : scored.sort((a, b) => b.score - a.score)).slice(0, safeLimit);
-
-  return picked.map(({ chunk, score }) => {
-    const m = chunk.metadata || {};
+  return picked.map(({ chunk, meta, score }) => {
+    const cleanCaption = meta.caption || buildHumanMediaCaption({
+      aiCaption: meta.aiCaption,
+      altText: meta.altText,
+      articleTitle: meta.articleTitle,
+      folder: meta.folder,
+      fileName: meta.fileName
+    });
     return {
-      assetId: m.assetId || Number(chunk.sourceId) || chunk.sourceId,
-      fileName: m.fileName || '',
-      url: m.objectKey || '',
-      thumbUrl: m.thumbKey || m.objectKey || '',
-      folder: m.folder || 'root',
-      mimeType: m.mimeType || 'image/jpeg',
-      aiCaption: m.aiCaption || '',
-      altText: m.altText || '',
-      articleId: m.articleId || null,
-      articleTitle: m.articleTitle || null,
+      assetId: meta.assetId || Number(chunk.sourceId) || chunk.sourceId,
+      fileName: meta.fileName || '',
+      title: cleanCaption,
+      caption: cleanCaption,
+      url: meta.objectKey || '',
+      thumbUrl: meta.thumbKey || meta.objectKey || '',
+      folder: meta.folder || 'root',
+      mimeType: meta.mimeType || 'image/jpeg',
+      aiCaption: meta.aiCaption || '',
+      altText: (!isRawFilenameCaption(meta.altText) ? meta.altText : cleanCaption),
+      articleId: meta.articleId || null,
+      articleTitle: meta.articleTitle || null,
       publishedDate: chunk.publishedDate || '',
       score: Number(score.toFixed(2))
     };
@@ -1501,8 +1875,18 @@ async function searchMediaAssets(query = '', limit = 12) {
 
 /**
  * Lay 2-3 bai bao da xuat ban that cua Cong doan TDMU lam mau van phong (Style Exemplars)
+ * Loai bo tieu de ALL-CAPS va loi mo bai sao mon ("Hoa chung trong khong khi"...)
  * @param {{ query?: string, category?: string, limit?: number }} [options]
  */
+const CLICHE_EXEMPLAR_OPENING_RE = /(?:^|[\s"“‘'(])h[oò][aà]\s+(?:chung\s+)?(?:trong\s+)?không\s+khí\b/i;
+
+function isAllCapsHeadline(title = '') {
+  const letters = String(title || '').match(/\p{L}/gu) || [];
+  if (letters.length < 12) return false;
+  const upperLetters = letters.filter((ch) => ch === ch.toUpperCase() && ch !== ch.toLowerCase());
+  return (upperLetters.length / letters.length) >= 0.8;
+}
+
 async function getStyleExemplars({ query = '', category = '', limit = 3 } = {}) {
   const safeLimit = Math.max(1, Math.min(6, Number(limit) || 3));
   let articles = [];
@@ -1534,6 +1918,12 @@ async function getStyleExemplars({ query = '', category = '', limit = 3 } = {}) 
       const publishedAt = String(a.publishedAt || a.createdAt || '').slice(0, 10);
 
       if (!title || wordCount < 45) return null;
+      // Filter out ALL-CAPS headlines, ALL-CAPS openings/sapos and cliché openings so AI never learns bad style exemplars
+      if (isAllCapsHeadline(title)) return null;
+      if (isAllCapsHeadline(summary.slice(0, 120)) || isAllCapsHeadline(plainBody.slice(0, 120))) return null;
+      if (CLICHE_EXEMPLAR_OPENING_RE.test(summary.slice(0, 140)) || CLICHE_EXEMPLAR_OPENING_RE.test(plainBody.slice(0, 220))) {
+        return null;
+      }
 
       let score = 1;
       const hay = normalizeVietnamese(`${title} ${summary} ${plainBody.slice(0, 800)}`);
@@ -1620,6 +2010,7 @@ module.exports = {
   getOfficialGroundTruthSnapshot,
   lookupOfficialEntities,
   syncKnowledgeBaseFromDb,
+  backfillMissingEmbeddings,
   searchKnowledgeBase,
   searchMediaAssets,
   getStyleExemplars,

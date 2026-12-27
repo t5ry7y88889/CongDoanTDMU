@@ -26,8 +26,36 @@ function isCdbpBranch(b) {
   );
 }
 
+const OFFICIAL_UNION_EMAIL = 'congdoan@tdmu.edu.vn';
+const OFFICIAL_UNION_EMAILS = new Set(['congdoan@tdmu.edu.vn', 'vpcongdoan@tdmu.edu.vn']);
+
 function formatTelHref(phone) {
   return String(phone || '').replace(/[^0-9+]/g, '');
+}
+
+function stripPhoneFromText(text) {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .replace(/\s*[-–—:|/(]*\s*(?:\+?84|0)(?:[\s.-]*\d){8,10}\s*\)?/g, '')
+    .replace(/[-–—:|/\s]+$/, '')
+    .trim();
+}
+
+function getOfficialBranchEmail(rawEmail) {
+  const cleaned = String(rawEmail || '').trim().toLowerCase();
+  return OFFICIAL_UNION_EMAILS.has(cleaned) ? cleaned : OFFICIAL_UNION_EMAIL;
+}
+
+function extractOfficialOfficePhones(rawHotline) {
+  const segments = String(rawHotline || '(0274) 3.815.184')
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const landlines = segments.filter((seg) => {
+    const digits = formatTelHref(seg);
+    return !/^(\+?84|0)(3|5|7|8|9)\d{8}$/.test(digits);
+  });
+  return landlines.length > 0 ? landlines : ['(0274) 3.815.184'];
 }
 
 const LienHe = () => {
@@ -36,7 +64,7 @@ const LienHe = () => {
   const [branchSearch, setBranchSearch] = useState('');
   const [externalLinks, setExternalLinks] = useState([]);
   const [siteSettings, setSiteSettings] = useState({
-    hotline: '(0274) 3.815.184 / 0918.154.609',
+    hotline: '(0274) 3.815.184',
     email: 'congdoan@tdmu.edu.vn',
     officeEmail: 'vpcongdoan@tdmu.edu.vn',
     address: 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'
@@ -178,8 +206,8 @@ const LienHe = () => {
       if (data.success) {
         setFeedbackSuccess(
           isAnonymous
-            ? `Đã tiếp nhận ý kiến (chế độ ẩn danh công khai). Mã hồ sơ: #FB-${data.data?.id || 'NEW'} - theo dõi tại Phản hồi công khai hoặc Hồ sơ cá nhân.`
-            : `Đã tiếp nhận ý kiến gửi tới Ban Thường vụ. Mã hồ sơ: #FB-${data.data?.id || 'NEW'}.`
+            ? `Đã tiếp nhận ý kiến (chế độ ẩn danh công khai). Mã hồ sơ: #FB-${data.data?.id || 'NEW'} - Ban Thường vụ sẽ kiểm duyệt và cập nhật phản hồi chính thức.`
+            : `Đã tiếp nhận ý kiến gửi tới Ban Thường vụ. Mã hồ sơ: #FB-${data.data?.id || 'NEW'} - Ban Thường vụ sẽ kiểm duyệt và phản hồi sớm nhất.`
         );
         setFormData((prev) => ({ ...prev, title: '', content: '' }));
         loadPublicFeedbacks();
@@ -338,6 +366,7 @@ const LienHe = () => {
                         name="phone"
                         value={formData.phone}
                         onChange={handleChange}
+                        maxLength={30}
                         placeholder="09xxxxxxxx"
                       />
                     </div>
@@ -352,6 +381,7 @@ const LienHe = () => {
                         name="title"
                         value={formData.title}
                         onChange={handleChange}
+                        maxLength={200}
                         placeholder="Tóm tắt ngắn gọn nội dung cần phản ánh..."
                         required
                       />
@@ -367,6 +397,7 @@ const LienHe = () => {
                         name="content"
                         value={formData.content}
                         onChange={handleChange}
+                        maxLength={4000}
                         placeholder="Trình bày cụ thể nội dung phản ánh, nguyện vọng hoặc đề xuất..."
                         required
                       />
@@ -540,7 +571,7 @@ const LienHe = () => {
                       type="search"
                       className="form-control form-control-sm"
                       style={{ minHeight: '38px', borderColor: 'var(--line-control)', borderRadius: '6px', width: '100%' }}
-                      placeholder="Tìm CĐBP, tên tổ, SĐT..."
+                      placeholder="Tìm CĐBP, tên tổ, đại diện..."
                       value={branchSearch}
                       onChange={(e) => setBranchSearch(e.target.value)}
                     />
@@ -568,16 +599,14 @@ const LienHe = () => {
                               String(b.name || b.TenToCongDoan || '').toLowerCase().includes(q) ||
                               String(b.code || b.MaDinhDanh || '').toLowerCase().includes(q) ||
                               String(b.leader || b.ToTruong || '').toLowerCase().includes(q) ||
-                              String(b.ToPho || b.deputy || '').toLowerCase().includes(q) ||
-                              String(b.phone || b.SoDienThoai || '').toLowerCase().includes(q) ||
+                              stripPhoneFromText(b.ToPho || b.deputy).toLowerCase().includes(q) ||
                               String(b.units || b.DonViThanhPhan || '').toLowerCase().includes(q)
                             );
                           })
                           .map((b, idx) => {
                             const cdbp = isCdbpBranch(b);
-                            const phone = String(b.phone || b.SoDienThoai || '').trim();
-                            const email = String(b.EmailLienHe ?? b.email ?? '').trim();
-                            const deputy = b.ToPho || b.deputy;
+                            const email = getOfficialBranchEmail(b.EmailLienHe ?? b.email);
+                            const deputy = stripPhoneFromText(b.ToPho || b.deputy);
 
                             return (
                               <tr key={b.id || b.MaToCongDoan || idx}>
@@ -607,28 +636,15 @@ const LienHe = () => {
                                   {deputy && <div style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>Phó / Tổ phó: {deputy}</div>}
                                 </td>
                                 <td>
-                                  {email && (
-                                    <div>
-                                      <a
-                                        className="contact-email-link"
-                                        href={`mailto:${email}`}
-                                      >
-                                        <i className="fa-regular fa-envelope" aria-hidden="true" />
-                                        <span>{email}</span>
-                                      </a>
-                                    </div>
-                                  )}
-                                  {phone && (
-                                    <div style={{ fontSize: '13px', marginTop: email ? '3px' : '0' }}>
-                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
-                                        <i className="fa-solid fa-phone me-1" aria-hidden="true" />
-                                        {phone}
-                                      </a>
-                                    </div>
-                                  )}
-                                  {!email && !phone && (
-                                    <span style={{ fontSize: '12.5px', color: 'var(--ink-muted)' }}>Liên hệ Văn phòng CĐ</span>
-                                  )}
+                                  <div>
+                                    <a
+                                      className="contact-email-link"
+                                      href={`mailto:${email}`}
+                                    >
+                                      <i className="fa-regular fa-envelope" aria-hidden="true" />
+                                      <span>{email}</span>
+                                    </a>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -652,21 +668,16 @@ const LienHe = () => {
                 <h2 className="portal-sidebar-head">Văn phòng Công đoàn</h2>
                 <div className="portal-sidebar-body" style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
                   <p className="mb-2">
-                    <strong style={{ color: 'var(--ink-primary)' }}>Điện thoại:</strong>{' '}
+                    <strong style={{ color: 'var(--ink-primary)' }}>Điện thoại Văn phòng:</strong>{' '}
                     <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {String(siteSettings.hotline || '(0274) 3.815.184 / 0918.154.609')
-                        .split('/')
-                        .map((seg, idx, arr) => {
-                          const clean = seg.trim();
-                          return (
-                            <React.Fragment key={clean || idx}>
-                              <a href={`tel:${formatTelHref(clean)}`} className="union-phone-link">
-                                {clean}
-                              </a>
-                              {idx < arr.length - 1 ? ' / ' : ''}
-                            </React.Fragment>
-                          );
-                        })}
+                      {extractOfficialOfficePhones(siteSettings.hotline).map((clean, idx, arr) => (
+                        <React.Fragment key={clean || idx}>
+                          <a href={`tel:${formatTelHref(clean)}`} className="union-phone-link">
+                            {clean}
+                          </a>
+                          {idx < arr.length - 1 ? ' / ' : ''}
+                        </React.Fragment>
+                      ))}
                     </span>
                   </p>
                   <p className="mb-2">

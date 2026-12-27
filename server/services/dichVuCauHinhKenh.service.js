@@ -17,9 +17,9 @@ const DEFAULT_ACCOUNTS = {
       name: 'Nhóm Zalo Công Đoàn TDMU (Chính thức)',
       type: 'group',
       groupName: 'Công đoàn Trường ĐH Thủ Dầu Một - Kênh Tin Tức & Thông Báo',
-      groupLink: 'https://zalo.me/g/wdhpzaoap7wkxb074exv',
-      groupId: 'tdmu_congdoan_official',
-      recipientPhone: '0386543483',
+      groupLink: process.env.ZALO_GROUP_LINK || '',
+      groupId: process.env.ZALO_GROUP_ID || '',
+      recipientPhone: '',
       isDefault: true
     }
   ],
@@ -27,7 +27,7 @@ const DEFAULT_ACCOUNTS = {
     {
       id: 'fb-default',
       name: 'Fanpage Công Đoàn TDMU (Mặc định)',
-      pageId: process.env.FACEBOOK_PAGE_ID || '1417956021396650',
+      pageId: process.env.FACEBOOK_PAGE_ID || '',
       accessToken: process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '',
       pageName: process.env.FACEBOOK_PAGE_NAME || 'Công Đoàn Trường Đại học Thủ Dầu Một',
       isDefault: true,
@@ -58,7 +58,7 @@ function getChannelCredentials() {
   const saved = getRawConfig();
   const defaultSettings = {
     facebook: {
-      pageId: process.env.FACEBOOK_PAGE_ID || '1417956021396650',
+      pageId: process.env.FACEBOOK_PAGE_ID || '',
       accessToken: process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '',
       pageName: process.env.FACEBOOK_PAGE_NAME || 'Công Đoàn Trường Đại học Thủ Dầu Một',
       enabled: true
@@ -70,7 +70,7 @@ function getChannelCredentials() {
       enabled: true
     },
     web: {
-      domain: process.env.PUBLIC_DOMAIN || 'http://localhost:3001',
+      domain: process.env.PUBLIC_DOMAIN || 'http://localhost:3000',
       enabled: true
     }
   };

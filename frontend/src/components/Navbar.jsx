@@ -6,7 +6,8 @@ import { confirmAction } from '../utils/dialog';
 import { getStoredUser, clearAuthSession } from '../utils/authFetch';
 
 function formatTelHref(phone) {
-  return String(phone || '').replace(/[^0-9+]/g, '');
+  const firstNumber = String(phone || '').split(/[/,;|]/)[0] || '';
+  return firstNumber.replace(/[^0-9+]/g, '');
 }
 
 function parseQuickNotice(notice) {

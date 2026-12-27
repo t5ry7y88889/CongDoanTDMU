@@ -683,7 +683,7 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
 /* ── Studio Copilot Tabs & 4-Step Editorial Brief Panel (TDMU Navy #0D3B6E / #165699) ── */
 .copilot-tab-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   background: #FFFFFF;
   border-bottom: 1px solid #E2E7EE;
   flex-shrink: 0;
@@ -693,16 +693,29 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  padding: 9px 10px;
-  font-size: 12.5px;
+  padding: 9px 6px;
+  font-size: 12px;
   font-weight: 600;
   color: #475569;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.copilot-tab-btn i {
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.copilot-tab-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .copilot-tab-btn:hover {
@@ -1195,7 +1208,12 @@ textarea, input, [contenteditable], .ck-editor__editable, .ck-editor__editable *
   background: #EFF6FF;
   border: 1px solid #BFDBFE;
   border-radius: 4px;
-  padding: 1px 7px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.35;
 }
 
 .brief-file-chip {

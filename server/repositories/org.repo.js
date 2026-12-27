@@ -1,9 +1,72 @@
 const { loadDB, saveDB } = require('../db');
 const { isMssqlConnected, getMssqlPool } = require('./connection');
 
+const OFFICIAL_UNION_EMAILS = new Set(['congdoan@tdmu.edu.vn', 'vpcongdoan@tdmu.edu.vn']);
+
+function stripPhoneFromText(text) {
+  if (!text || typeof text !== 'string') return text;
+  return text
+    .replace(/\s*[-–—:|/(]*\s*(?:\+?84|0)(?:[\s.-]*\d){8,10}\s*\)?/g, '')
+    .replace(/[-–—:|/\s]+$/, '')
+    .trim();
+}
+
+function sanitizePublicEmail(rawEmail) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email) return '';
+  return OFFICIAL_UNION_EMAILS.has(email) ? email : '';
+}
+
+function maskUnitForPublic(unit) {
+  if (!unit || typeof unit !== 'object') return unit;
+  const safeEmail = sanitizePublicEmail(unit.email || unit.EmailLienHe);
+  const safeToPho = unit.ToPho ? stripPhoneFromText(unit.ToPho) : unit.ToPho;
+  const safeDeputy = unit.deputy ? stripPhoneFromText(unit.deputy) : unit.deputy;
+  const safeBch = Array.isArray(unit.BanChapHanhBoPhan)
+    ? unit.BanChapHanhBoPhan.map((m) => {
+        if (!m || typeof m !== 'object') return m;
+        const {
+          soDienThoai: _sdt,
+          SoDienThoai: _Sdt,
+          phone: _phone,
+          email: _email,
+          Email: _Email,
+          ...rest
+        } = m;
+        return {
+          ...rest,
+          soDienThoai: ''
+        };
+      })
+    : unit.BanChapHanhBoPhan;
+
+  return {
+    ...unit,
+    email: safeEmail,
+    EmailLienHe: safeEmail,
+    phone: '',
+    SoDienThoai: '',
+    ToPho: safeToPho,
+    ...(safeDeputy !== undefined ? { deputy: safeDeputy } : {}),
+    BanChapHanhBoPhan: safeBch
+  };
+}
+
+function maskCadreForPublic(cadre) {
+  if (!cadre || typeof cadre !== 'object') return cadre;
+  return {
+    ...cadre,
+    email: '',
+    ...(cadre.Email !== undefined ? { Email: '' } : {}),
+    phone: '',
+    ...(cadre.SoDienThoai !== undefined ? { SoDienThoai: '' } : {})
+  };
+}
+
 // 4. ORG STRUCTURE & MEMBERS (dbo.ORGANIZATIONS, dbo.UNION_BRANCHES, dbo.MEMBERS)
 // =========================================================================
-async function getOrgDataFromDb() {
+async function getOrgDataFromDb(options = {}) {
+  const includePii = Boolean(options && options.includePii === true);
   if (isMssqlConnected() && getMssqlPool()) {
     try {
       const pool = getMssqlPool();
@@ -51,8 +114,8 @@ async function getOrgDataFromDb() {
             m.MaNhanSu AS id,
             m.MaCanBo AS code,
             m.HoVaTen AS name,
-            m.Email AS email,
-            CASE WHEN COALESCE(m.HidePublicPhone, 1) = 1 THEN NULL ELSE m.SoDienThoai END AS phone,
+            ${includePii ? 'm.Email' : "''"} AS email,
+            ${includePii ? 'm.SoDienThoai' : "''"} AS phone,
             COALESCE(m.HocHamHocVi, N'Cử nhân') AS degree,
             COALESCE(m.ChucVuCongDoan, N'Ủy viên') AS role,
             COALESCE(m.ChucVuChuyenMon, N'Cán bộ') AS unit,
@@ -80,10 +143,11 @@ async function getOrgDataFromDb() {
             parsedBch = null;
           }
         }
-        return {
+        const unitObj = {
           ...u,
           BanChapHanhBoPhan: parsedBch
         };
+        return includePii ? unitObj : maskUnitForPublic(unitObj);
       });
       const memberBoards = memberBoardsRes.recordset;
       const boardsByMember = new Map();
@@ -91,20 +155,25 @@ async function getOrgDataFromDb() {
         if (!boardsByMember.has(mb.memberId)) boardsByMember.set(mb.memberId, []);
         boardsByMember.get(mb.memberId).push(mb);
       }
-      const cadres = cadresRes.recordset.map((c) => ({
-        ...c,
-        boards: boardsByMember.get(c.id) || []
-      }));
+      const cadres = cadresRes.recordset.map((c) => {
+        const cadreObj = {
+          ...c,
+          boards: boardsByMember.get(c.id) || []
+        };
+        return includePii ? cadreObj : maskCadreForPublic(cadreObj);
+      });
       return { boards, units, cadres, memberBoards };
     } catch (err) {
       console.error("MSSQL Org Data Error:", err.message);
     }
   }
   const db = loadDB();
+  const rawUnits = db.union_branches || db.to_cong_doan || [];
+  const rawCadres = db.members || db.nhan_su || [];
   return { 
     boards: db.organizations || db.to_chuc || [], 
-    units: db.union_branches || db.to_cong_doan || [], 
-    cadres: db.members || db.nhan_su || [] 
+    units: includePii ? rawUnits : rawUnits.map(maskUnitForPublic),
+    cadres: includePii ? rawCadres : rawCadres.map(maskCadreForPublic)
   };
 }
 

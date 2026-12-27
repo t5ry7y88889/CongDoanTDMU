@@ -31,8 +31,8 @@ const searchLimiter = rateLimit({
 function sanitizeSnippet(text) {
   if (!text) return '';
   return String(text)
-    // Mask personal mobile numbers (keep official office landline 0274.3.815.184)
-    .replace(/\b(0[35789]\d{8})\b/g, '[ẩn SĐT]')
+    // Mask personal mobile numbers (plain or dot/dash/space formatted; keep official landline 0274.3.815.184)
+    .replace(/(?<!\d)(0[35789](?:[\s.-]?\d){8})(?!\d)/g, '[ẩn SĐT]')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 260);

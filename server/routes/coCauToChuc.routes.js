@@ -1,10 +1,17 @@
 const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
-const { requireAdmin, requireStaff, hashPassword } = require('../middleware/auth.middleware');
+const {
+  optionalAuth,
+  normalizeRole,
+  requireAdmin,
+  requireStaff,
+  hashPassword
+} = require('../middleware/auth.middleware');
 const { writeAuditLog } = require('../services/auditLog.service');
 const {
   getOrgDataFromDb,
+  getMonthlyReportsFromDb,
   getCategoriesFromDb,
   getUsersFromDb,
   insertCadreToDb,
@@ -121,18 +128,57 @@ router.get(['/navigation-menu', '/menu-tree', '/nav-menu'], async (req, res) => 
   }
 });
 
+function canViewOrgPii(req) {
+  if (!req.user) return false;
+  const role = normalizeRole(req.user.role);
+  return role === 'admin' || role === 'editor';
+}
+
+function computeTotalMembersFromReports(reports, units) {
+  if (Array.isArray(reports) && reports.length > 0) {
+    const latestByUnit = new Map();
+    for (const r of reports) {
+      const unitId = r.unit_id ?? r.MaToCongDoan;
+      if (unitId == null) continue;
+      const year = parseInt(r.year ?? r.NamBaoCao, 10) || 0;
+      const month = parseInt(r.month ?? r.ThangBaoCao, 10) || 0;
+      const id = parseInt(r.id ?? r.ReportId, 10) || 0;
+      const score = year * 1000000 + month * 10000 + id;
+      const prev = latestByUnit.get(unitId);
+      if (!prev || score > prev.score) {
+        latestByUnit.set(unitId, {
+          score,
+          members: parseInt(r.total_members ?? r.TongSoDoanVien, 10) || 0
+        });
+      }
+    }
+    let sum = 0;
+    for (const entry of latestByUnit.values()) {
+      sum += entry.members;
+    }
+    if (sum > 0) return sum;
+  }
+
+  const unitSum = (units || []).reduce((acc, u) => acc + (parseInt(u.TongDoanVien || u.members, 10) || 0), 0);
+  return unitSum > 0 ? unitSum : 700;
+}
+
 // =========================================================================
 // ORGANIZATION, CADRES, CATEGORIES & USERS API (MSSQL 3NF + FALLBACK)
 // =========================================================================
-router.get('/org-full-tree', async (req, res) => {
+router.get('/org-full-tree', optionalAuth, async (req, res) => {
   try {
-    const orgData = await getOrgDataFromDb();
+    const includePii = canViewOrgPii(req);
+    const [orgData, monthlyReports] = await Promise.all([
+      getOrgDataFromDb({ includePii }),
+      getMonthlyReportsFromDb().catch(() => [])
+    ]);
     const toChuc = orgData.boards || [];
     const toCongDoan = orgData.units || [];
     const nhanSu = orgData.cadres || [];
 
     const stats = {
-      total_members: toCongDoan.reduce((acc, u) => acc + (parseInt(u.TongDoanVien || u.members) || 0), 0),
+      total_members: computeTotalMembersFromReports(monthlyReports, toCongDoan),
       total_units: toCongDoan.length,
       total_boards: toChuc.length,
       total_cadres: nhanSu.length
@@ -162,23 +208,23 @@ router.get('/organizations', async (req, res) => {
   res.json({ success: true, data: org.boards || [] });
 });
 
-router.get('/to-cong-doan', async (req, res) => {
-  const org = await getOrgDataFromDb();
+router.get('/to-cong-doan', optionalAuth, async (req, res) => {
+  const org = await getOrgDataFromDb({ includePii: canViewOrgPii(req) });
   res.json({ success: true, data: org.units || [] });
 });
 
-router.get('/union-branches', async (req, res) => {
-  const org = await getOrgDataFromDb();
+router.get('/union-branches', optionalAuth, async (req, res) => {
+  const org = await getOrgDataFromDb({ includePii: canViewOrgPii(req) });
   res.json({ success: true, data: org.units || [] });
 });
 
-router.get('/nhan-su', async (req, res) => {
-  const org = await getOrgDataFromDb();
+router.get('/nhan-su', optionalAuth, async (req, res) => {
+  const org = await getOrgDataFromDb({ includePii: canViewOrgPii(req) });
   res.json({ success: true, data: org.cadres || [] });
 });
 
-router.get('/members', async (req, res) => {
-  const org = await getOrgDataFromDb();
+router.get('/members', optionalAuth, async (req, res) => {
+  const org = await getOrgDataFromDb({ includePii: canViewOrgPii(req) });
   res.json({ success: true, data: org.cadres || [] });
 });
 
@@ -219,8 +265,8 @@ router.put(['/to-cong-doan/:id', '/union-branches/:id'], requireStaff, async (re
   }
 });
 
-router.get('/trade-unions', async (req, res) => {
-  const org = await getOrgDataFromDb();
+router.get('/trade-unions', optionalAuth, async (req, res) => {
+  const org = await getOrgDataFromDb({ includePii: canViewOrgPii(req) });
   res.json({ success: true, data: org.units || [] });
 });
 
@@ -341,7 +387,7 @@ router.post('/users', requireAdmin, async (req, res) => {
     const normEmail = (email || '').trim().toLowerCase();
     const userUnit = (unit || department || 'Đại học Thủ Dầu Một').trim();
     const userPos = (position || 'Cán bộ Công đoàn').trim();
-    const userAvatar = avatar || '/images/default_avatar.png';
+    const userAvatar = (avatar && String(avatar).trim()) || null;
     const roleStr = role || (roleId === 1 ? 'Admin' : roleId === 2 ? 'Editor' : 'Contributor');
     const normalizedRole = roleStr.charAt(0).toUpperCase() + roleStr.slice(1).toLowerCase();
 

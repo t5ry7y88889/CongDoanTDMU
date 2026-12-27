@@ -184,7 +184,7 @@ export default function StudioCopilotSidebar({
               <button
                 type="button"
                 aria-label="Làm mới hội thoại"
-                onClick={() => setChatMessages([{ id: Date.now(), sender: 'ai', text: `${currentAgent.name} sẵn sàng hỗ trợ biên tập.`, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }])}
+                onClick={() => setChatMessages([{ id: Date.now(), sender: 'ai', isWelcome: true, text: `${currentAgent.name} sẵn sàng hỗ trợ biên tập.`, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }])}
                 style={{ background: 'rgba(255,255,255,0.12)', border: 'none', color: '#E2E7EE', borderRadius: '5px', width: '26px', height: '26px', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 title="Làm mới hội thoại"
               >
@@ -243,7 +243,11 @@ export default function StudioCopilotSidebar({
             accept=".pdf,.doc,.docx,.xlsx,.xls,.pptx,.ppt,.zip,.txt,.csv,image/*"
             style={{ display: 'none' }}
             onChange={(e) => {
-              if (e.target.files?.length) processFiles(e.target.files, true);
+              if (e.target.files?.length) {
+                Promise.resolve(processFiles(e.target.files, true)).catch((err) => {
+                  console.warn('[StudioCopilot upload]', err?.message || err);
+                });
+              }
               e.target.value = '';
             }}
           />
@@ -263,7 +267,11 @@ export default function StudioCopilotSidebar({
             multiple
             style={{ display: 'none' }}
             onChange={(e) => {
-              if (e.target.files?.length) processFiles(e.target.files, true);
+              if (e.target.files?.length) {
+                Promise.resolve(processFiles(e.target.files, true)).catch((err) => {
+                  console.warn('[StudioCopilot upload]', err?.message || err);
+                });
+              }
               e.target.value = '';
             }}
           />
@@ -664,9 +672,9 @@ export default function StudioCopilotSidebar({
                     return (
                       <div key={msg.id} style={{ background: '#FFF', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '10px 12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', borderBottom: '1px solid #E2E7EE', paddingBottom: '6px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: '700', color: '#0D3B6E', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <i className="fa-solid fa-folder-open" style={{ color: '#0D3B6E' }} aria-hidden="true" />
-                            <span>Hồ sơ tư liệu ({attachedFiles.length} tệp · {eventPhotos.length} ảnh)</span>
+                          <div style={{ fontSize: '12px', fontWeight: '700', color: '#0D3B6E', display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                            <i className="fa-solid fa-folder-open" style={{ color: '#0D3B6E', flexShrink: 0 }} aria-hidden="true" />
+                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Hồ sơ tư liệu ({attachedFiles.length} tệp · {eventPhotos.length} ảnh)</span>
                           </div>
                           {attachedFiles.length > 0 && (
                             <button type="button" onClick={clearAllAttachments} style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: '4px', padding: '3px 8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }} title="Xóa toàn bộ hồ sơ đã nạp">
@@ -910,6 +918,12 @@ export default function StudioCopilotSidebar({
                     );
                   }
 
+                  const isWelcomeMsg = Boolean(
+                    msg.isWelcome
+                    || msg.id === 1
+                    || (!msg.promptUserMsgId && !msg.initialArticleSnapshot && !msg.initialCanvasSnapshot && !(msg.versions?.length) && !(msg.toolCalls?.length))
+                  );
+
                   return (
                     <div key={msg.id} style={{ alignSelf: 'flex-start', maxWidth: '92%', background: '#F1F5F9', color: '#182230', padding: '9px 12px', borderRadius: '12px 12px 12px 2px', fontSize: '12px', lineHeight: '1.5', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
                       {msg.toolCalls && msg.toolCalls.length > 0 && (
@@ -938,34 +952,40 @@ export default function StudioCopilotSidebar({
 
                       <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '4px', borderTop: '1px solid #E2E7EE', fontSize: '12px', color: '#52627A' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          {msg.versions && msg.versions.length > 1 && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#E2E7EE', borderRadius: '10px', padding: '1px 5px', fontSize: '12px', color: '#475569' }}>
-                              <button type="button" aria-label="Câu trả lời trước" onClick={() => navigateAiResponseVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#475569', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời trước">
-                                <i className="fa-solid fa-chevron-left" aria-hidden="true" />
-                              </button>
-                              <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
-                              <button type="button" aria-label="Câu trả lời sau" onClick={() => navigateAiResponseVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#475569', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời sau">
-                                <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-                              </button>
-                            </div>
-                          )}
-
-                          <button type="button" onClick={() => regenerateAiResponse(msg.id)} disabled={aiLoading} style={{ background: 'none', border: 'none', color: '#0D3B6E', cursor: 'pointer', padding: 0, fontSize: '12px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Tạo lại câu trả lời khác cho lệnh này">
-                            <i className="fa-solid fa-rotate-right" aria-hidden="true" /> Tạo lại
-                          </button>
-
-                          <button type="button" aria-label="Sao chép nội dung trả lời" onClick={() => { navigator.clipboard.writeText(msg.text); showRollbackToast('Đã sao chép nội dung.'); }} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '0 3px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Sao chép nội dung">
-                            <i className="fa-regular fa-copy" aria-hidden="true" />
-                          </button>
-
-                          <button type="button" onClick={() => rollbackToTurn(msg.id)} style={{ background: '#F8FAFC', border: '1px solid #E2E7EE', color: '#0D3B6E', borderRadius: '4px', padding: '2px 7px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Hoàn tác toàn bộ thay đổi do AI thực hiện ở lượt này và quay lại trước đó">
-                            <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Hoàn tác
-                          </button>
+                      {isWelcomeMsg ? (
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginTop: '6px', paddingTop: '4px', borderTop: '1px solid #E2E7EE', fontSize: '12px', color: '#52627A' }}>
+                          <div>{msg.ts}</div>
                         </div>
-                        <div>{msg.ts}</div>
-                      </div>
+                      ) : (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', paddingTop: '4px', borderTop: '1px solid #E2E7EE', fontSize: '12px', color: '#52627A' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {msg.versions && msg.versions.length > 1 && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#E2E7EE', borderRadius: '10px', padding: '1px 5px', fontSize: '12px', color: '#475569' }}>
+                                <button type="button" aria-label="Câu trả lời trước" onClick={() => navigateAiResponseVersion(msg.id, -1)} disabled={(msg.versionIndex || 0) === 0} style={{ background: 'none', border: 'none', color: '#475569', opacity: (msg.versionIndex || 0) === 0 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === 0 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời trước">
+                                  <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+                                </button>
+                                <span style={{ fontWeight: '700' }}>{(msg.versionIndex || 0) + 1} / {msg.versions.length}</span>
+                                <button type="button" aria-label="Câu trả lời sau" onClick={() => navigateAiResponseVersion(msg.id, 1)} disabled={(msg.versionIndex || 0) === msg.versions.length - 1} style={{ background: 'none', border: 'none', color: '#475569', opacity: (msg.versionIndex || 0) === msg.versions.length - 1 ? 0.3 : 1, cursor: (msg.versionIndex || 0) === msg.versions.length - 1 ? 'not-allowed' : 'pointer', padding: '0 2px' }} title="Câu trả lời sau">
+                                  <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+                                </button>
+                              </div>
+                            )}
+
+                            <button type="button" onClick={() => regenerateAiResponse(msg.id)} disabled={aiLoading} style={{ background: 'none', border: 'none', color: '#0D3B6E', cursor: 'pointer', padding: 0, fontSize: '12px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Tạo lại câu trả lời khác cho lệnh này">
+                              <i className="fa-solid fa-rotate-right" aria-hidden="true" /> Tạo lại
+                            </button>
+
+                            <button type="button" aria-label="Sao chép nội dung trả lời" onClick={() => { navigator.clipboard.writeText(msg.text); showRollbackToast('Đã sao chép nội dung.'); }} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '0 3px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '3px' }} title="Sao chép nội dung">
+                              <i className="fa-regular fa-copy" aria-hidden="true" />
+                            </button>
+
+                            <button type="button" onClick={() => rollbackToTurn(msg.id)} style={{ background: '#F8FAFC', border: '1px solid #E2E7EE', color: '#0D3B6E', borderRadius: '4px', padding: '2px 7px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }} title="Hoàn tác toàn bộ thay đổi do AI thực hiện ở lượt này và quay lại trước đó">
+                              <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Hoàn tác
+                            </button>
+                          </div>
+                          <div>{msg.ts}</div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

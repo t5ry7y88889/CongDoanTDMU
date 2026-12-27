@@ -6,6 +6,7 @@ const { loadDB, saveDB } = require('../db');
 const { sendFeedbackReplyEmail, sendNewFeedbackAlertEmail } = require('../services/dichVuEmail.service');
 const { requireAuth, requireStaff } = require('../middleware/auth.middleware');
 const {
+  isMssqlConnected,
   getFeedbackFromDb,
   insertFeedbackToDb,
   updateFeedbackInDb,
@@ -17,6 +18,14 @@ const userFeedbackSubmissions = new Map();
 const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
 const FEEDBACK_MAX_PER_WINDOW = 3;
+const PUBLIC_MODERATED_STATUSES = new Set(['approved', 'replied', 'resolved']);
+const MAX_FEEDBACK_LENGTHS = {
+  title: 200,
+  content: 4000,
+  phone: 30,
+  senderName: 120,
+  unit: 150
+};
 
 function stripVietnamese(str) {
   if (!str) return '';
@@ -28,8 +37,21 @@ function stripVietnamese(str) {
 // =========================================================================
 router.get('/feedback/public', async (_req, res) => {
   try {
-    const list = await getFeedbackFromDb('all', '');
-    const safePublic = (Array.isArray(list) ? list : []).map((f) => {
+    let list = null;
+    if (isMssqlConnected()) {
+      list = await getFeedbackFromDb('all', '');
+    }
+    if (!Array.isArray(list)) {
+      const db = loadDB();
+      list = db.inbox_feedback || [];
+    }
+
+    const moderatedOnly = list.filter((f) => {
+      const st = String(f.status || f.TrangThai || '').trim().toLowerCase();
+      return PUBLIC_MODERATED_STATUSES.has(st);
+    });
+
+    const safePublic = moderatedOnly.map((f) => {
       const storedSender = f.sender_name || f.HoTen || '';
       const isAnon = Boolean(f.is_anonymous || f.IsAnonymous || storedSender === 'Đoàn viên ẩn danh');
       return {
@@ -40,7 +62,7 @@ router.get('/feedback/public', async (_req, res) => {
         category: f.category || f.ChuDe || 'Góp ý chung',
         title: f.title || f.TieuDe || '',
         content: f.content || f.NoiDung || '',
-        status: f.status || f.TrangThai || 'pending',
+        status: f.status || f.TrangThai || 'approved',
         reply: f.reply || f.response || f.TraLoi || '',
         response: f.response || f.reply || f.TraLoi || '',
         submitted_at: f.submitted_at || f.created_at || f.NgayGui || '',
@@ -177,6 +199,7 @@ router.post('/feedback', requireAuth, async (req, res) => {
     rawAnonymous === true || rawAnonymous === 'true' || rawAnonymous === 1 || rawAnonymous === '1'
   );
 
+  const requestedSenderName = String(req.body.sender_name || req.body.senderName || '').trim();
   const authName = String(req.user?.ho_ten || req.user?.name || req.user?.email || 'Đoàn viên TDMU').trim();
   const authEmail = String(req.user?.email || '').trim();
   const authUnit = String(req.user?.unit || req.body.unit || req.body.don_vi || 'Đoàn viên TDMU').trim();
@@ -187,6 +210,21 @@ router.post('/feedback', requireAuth, async (req, res) => {
 
   if (!title || !content) {
     return res.status(400).json({ success: false, error: 'Tiêu đề và nội dung góp ý là bắt buộc' });
+  }
+  if (title.length > MAX_FEEDBACK_LENGTHS.title) {
+    return res.status(400).json({ success: false, error: `Tiêu đề góp ý không được vượt quá ${MAX_FEEDBACK_LENGTHS.title} ký tự.` });
+  }
+  if (content.length > MAX_FEEDBACK_LENGTHS.content) {
+    return res.status(400).json({ success: false, error: `Nội dung góp ý không được vượt quá ${MAX_FEEDBACK_LENGTHS.content} ký tự.` });
+  }
+  if (phone.length > MAX_FEEDBACK_LENGTHS.phone) {
+    return res.status(400).json({ success: false, error: `Số điện thoại không được vượt quá ${MAX_FEEDBACK_LENGTHS.phone} ký tự.` });
+  }
+  if (requestedSenderName.length > MAX_FEEDBACK_LENGTHS.senderName || authName.length > MAX_FEEDBACK_LENGTHS.senderName) {
+    return res.status(400).json({ success: false, error: `Họ tên người gửi không được vượt quá ${MAX_FEEDBACK_LENGTHS.senderName} ký tự.` });
+  }
+  if (authUnit.length > MAX_FEEDBACK_LENGTHS.unit) {
+    return res.status(400).json({ success: false, error: `Tên đơn vị không được vượt quá ${MAX_FEEDBACK_LENGTHS.unit} ký tự.` });
   }
 
   recentMem.push(now);
@@ -209,22 +247,24 @@ router.post('/feedback', requireAuth, async (req, res) => {
     resolved_at: null
   };
 
-  try {
-    const inserted = await insertFeedbackToDb(newFeedback);
-    if (inserted && inserted.id) {
+  if (isMssqlConnected()) {
+    try {
+      const inserted = await insertFeedbackToDb(newFeedback);
+      if (!inserted || !inserted.id) {
+        return res.status(500).json({ success: false, error: 'Không thể lưu ý kiến góp ý vào cơ sở dữ liệu.' });
+      }
       newFeedback.id = inserted.id;
+    } catch (e) {
+      console.error('Error inserting feedback into MSSQL:', e.message);
+      return res.status(500).json({ success: false, error: 'Lỗi lưu ý kiến góp ý vào cơ sở dữ liệu.' });
     }
-  } catch (e) {
-    console.error('Error inserting feedback into MSSQL:', e.message);
-  }
-
-  const db = loadDB();
-  db.inbox_feedback = db.inbox_feedback || [];
-  if (!newFeedback.id) {
+  } else {
+    const db = loadDB();
+    db.inbox_feedback = db.inbox_feedback || [];
     newFeedback.id = db.inbox_feedback.length ? Math.max(...db.inbox_feedback.map((f) => f.id || 0)) + 1 : 1;
+    db.inbox_feedback.unshift(newFeedback);
+    saveDB(db);
   }
-  db.inbox_feedback.unshift(newFeedback);
-  saveDB(db);
 
   // Thông báo qua email tới Văn phòng (nếu cấu hình SMTP trong .env) + lưu outbox, không chặn phản hồi người gửi
   let officeNotified = false;
@@ -248,33 +288,36 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
   const { status, response, reply, resolved_by, send_email, email_subject } = req.body;
   const replyContent = (response !== undefined ? response : reply !== undefined ? reply : '').trim();
 
-  try {
-    await updateFeedbackInDb(id, { status, response: replyContent, resolved_by });
-  } catch (e) {
-    console.error('Error updating feedback in MSSQL:', e.message);
-  }
-
   let feedbackItem = null;
-  try {
-    const list = await getFeedbackFromDb('all', '');
-    feedbackItem = (list || []).find((f) => f.id === id);
-  } catch {}
-
-  const db = loadDB();
-  db.inbox_feedback = db.inbox_feedback || [];
-  const idx = db.inbox_feedback.findIndex((f) => f.id === id);
-
-  if (idx !== -1) {
-    if (status) db.inbox_feedback[idx].status = status;
-    if (replyContent) db.inbox_feedback[idx].response = replyContent;
-    if (resolved_by) db.inbox_feedback[idx].resolved_by = resolved_by;
-    if (status === 'resolved' && !db.inbox_feedback[idx].resolved_at) {
-      db.inbox_feedback[idx].resolved_at = new Date().toISOString();
+  if (isMssqlConnected()) {
+    try {
+      await updateFeedbackInDb(id, { status, response: replyContent, resolved_by });
+      const list = await getFeedbackFromDb('all', '');
+      feedbackItem = (list || []).find((f) => f.id === id) || null;
+    } catch (e) {
+      console.error('Error updating feedback in MSSQL:', e.message);
+      return res.status(500).json({ success: false, error: 'Lỗi cập nhật ý kiến góp ý trong cơ sở dữ liệu.' });
     }
-    saveDB(db);
-    feedbackItem = db.inbox_feedback[idx];
-  } else if (!feedbackItem) {
-    return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý cần cập nhật!' });
+    if (!feedbackItem) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý cần cập nhật!' });
+    }
+  } else {
+    const db = loadDB();
+    db.inbox_feedback = db.inbox_feedback || [];
+    const idx = db.inbox_feedback.findIndex((f) => f.id === id);
+
+    if (idx !== -1) {
+      if (status) db.inbox_feedback[idx].status = status;
+      if (replyContent) db.inbox_feedback[idx].response = replyContent;
+      if (resolved_by) db.inbox_feedback[idx].resolved_by = resolved_by;
+      if (status === 'resolved' && !db.inbox_feedback[idx].resolved_at) {
+        db.inbox_feedback[idx].resolved_at = new Date().toISOString();
+      }
+      saveDB(db);
+      feedbackItem = db.inbox_feedback[idx];
+    } else {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý cần cập nhật!' });
+    }
   }
 
   let emailResult = null;
@@ -312,11 +355,17 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
 
 router.delete('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  let deletedFromSql = false;
-  try {
-    deletedFromSql = await deleteFeedbackFromDb(id);
-  } catch (e) {
-    console.error('Error deleting feedback from MSSQL:', e.message);
+  if (isMssqlConnected()) {
+    try {
+      const deletedFromSql = await deleteFeedbackFromDb(id);
+      if (deletedFromSql) {
+        return res.json({ success: true, message: 'Đã xóa ý kiến góp ý thành công!' });
+      }
+      return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý!' });
+    } catch (e) {
+      console.error('Error deleting feedback from MSSQL:', e.message);
+      return res.status(500).json({ success: false, error: 'Lỗi xóa ý kiến góp ý trong cơ sở dữ liệu.' });
+    }
   }
 
   const db = loadDB();
@@ -325,9 +374,6 @@ router.delete('/feedback/:id', requireStaff, async (req, res) => {
   if (idx >= 0) {
     db.inbox_feedback.splice(idx, 1);
     saveDB(db);
-  }
-
-  if (deletedFromSql || idx >= 0) {
     return res.json({ success: true, message: 'Đã xóa ý kiến góp ý thành công!' });
   }
 
@@ -335,12 +381,16 @@ router.delete('/feedback/:id', requireStaff, async (req, res) => {
 });
 
 router.get('/inbox-feedback', requireStaff, async (_req, res) => {
-  try {
-    const list = await getFeedbackFromDb('all', '');
-    if (list && list.length > 0) {
-      return res.json({ success: true, count: list.length, data: list });
+  if (isMssqlConnected()) {
+    try {
+      const list = await getFeedbackFromDb('all', '');
+      if (Array.isArray(list)) {
+        return res.json({ success: true, count: list.length, data: list });
+      }
+    } catch (err) {
+      console.error('MSSQL Inbox Feedback Get Error:', err.message);
     }
-  } catch {}
+  }
   const db = loadDB();
   return res.json({ success: true, count: (db.inbox_feedback || []).length, data: db.inbox_feedback || [] });
 });

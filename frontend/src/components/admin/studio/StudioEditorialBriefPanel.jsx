@@ -89,6 +89,7 @@ export default function StudioEditorialBriefPanel({
   const [selectedDocId, setSelectedDocId] = useState(editorialBrief?.documentId || '');
   const [extractingDoc, setExtractingDoc] = useState(false);
   const [extractMessage, setExtractMessage] = useState('');
+  const [uploadingFiles, setUploadingFiles] = useState(false);
   const [preparingBrief, setPreparingBrief] = useState(false);
   const [briefError, setBriefError] = useState('');
 
@@ -423,10 +424,11 @@ export default function StudioEditorialBriefPanel({
   const handleSelectArchivePhoto = (item) => {
     const url = item.url || item.thumbUrl;
     if (!url) return;
+    const displayCaption = item.aiCaption || item.caption || item.articleTitle || item.title || 'Ảnh tư liệu Công đoàn TDMU';
     onAppendPhotos?.([
       {
         url,
-        caption: item.aiCaption || item.articleTitle || item.fileName || 'Ảnh tư liệu Công đoàn TDMU',
+        caption: displayCaption,
         context: item.articleTitle ? `Kho ảnh TDMU: ${item.articleTitle}` : 'Kho ảnh TDMU',
         fileName: item.fileName || `archive_${item.assetId || 'tdmu'}.jpg`,
         selected: true,
@@ -435,6 +437,102 @@ export default function StudioEditorialBriefPanel({
       }
     ]);
     showRollbackToast?.('Đã thêm ảnh từ Kho ảnh TDMU vào danh sách minh chứng.');
+  };
+
+  // Upload document files via multipart/form-data to /api/ai/upload-and-parse (prevents HTTP 413 on large DOCX/PPTX)
+  const handleBriefFilesSelected = async (fileList) => {
+    const picked = Array.from(fileList || []).filter(
+      (f) => f && f.name && !f.name.startsWith('~$') && !f.name.startsWith('.') && f.name !== 'Thumbs.db'
+    );
+    if (picked.length === 0) return;
+
+    const imageFiles = [];
+    const docFiles = [];
+    for (const f of picked) {
+      if (f.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)) {
+        imageFiles.push(f);
+      } else {
+        docFiles.push(f);
+      }
+    }
+
+    if (imageFiles.length > 0) {
+      await onUploadFiles?.(imageFiles);
+    }
+
+    if (docFiles.length === 0) return;
+
+    setUploadingFiles(true);
+    setBriefError('');
+    try {
+      const parsedDocPayloads = [];
+      const extractedPhotoBatch = [];
+
+      for (const f of docFiles) {
+        const formData = new FormData();
+        formData.append('file', f, f.name);
+        formData.append('fileName', f.name);
+
+        const res = await fetch('/api/ai/upload-and-parse', {
+          method: 'POST',
+          body: formData
+        });
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json')
+          ? await res.json().catch(() => ({}))
+          : { success: false, error: `Máy chủ trả về lỗi HTTP ${res.status} khi đọc tệp ${f.name}.` };
+
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.error || `Không thể bóc tách tệp ${f.name} (HTTP ${res.status}).`);
+        }
+
+        const imgs = Array.isArray(data.images) ? data.images : [];
+        if (imgs.length > 0) {
+          imgs.forEach((img, imgIdx) => {
+            if (!img?.url) return;
+            extractedPhotoBatch.push({
+              url: img.url,
+              caption: img.caption || (img.context ? String(img.context).slice(0, 120) : `Ảnh trích xuất từ ${f.name}`),
+              context: img.context || (img.pageOrSlide ? `Trang/Slide ${img.pageOrSlide} - ${f.name}` : `Trích xuất từ ${f.name}`),
+              pageOrSlide: img.pageOrSlide || null,
+              sourceFile: img.sourceFile || f.name,
+              fileName: img.fileName || `${f.name}_anh_${imgIdx + 1}.png`,
+              selected: true,
+              isFeatured: false
+            });
+          });
+        }
+
+        const extractedText = String(data.text || data.markdown || '').trim()
+          || (imgs.length > 0 ? `[Tài liệu ${f.name} gồm ${imgs.length} hình ảnh minh họa đã trích xuất]` : '');
+        if (!extractedText) {
+          throw new Error(`Không trích xuất được nội dung hoặc hình ảnh từ tệp ${f.name}.`);
+        }
+
+        parsedDocPayloads.push({
+          name: f.name,
+          size: f.size,
+          type: f.type || 'document',
+          extractedText
+        });
+      }
+
+      if (extractedPhotoBatch.length > 0) {
+        onAppendPhotos?.(extractedPhotoBatch);
+      }
+      if (parsedDocPayloads.length > 0) {
+        await onUploadFiles?.(parsedDocPayloads);
+        showRollbackToast?.(
+          `Đã tải và phân tích ${parsedDocPayloads.length} tệp tài liệu${extractedPhotoBatch.length > 0 ? ` (${extractedPhotoBatch.length} ảnh trích xuất)` : ''}.`
+        );
+      }
+    } catch (err) {
+      const msg = err?.message || 'Không thể tải tệp tài liệu lên máy chủ.';
+      setBriefError(msg);
+      showRollbackToast?.(`Lỗi tải tệp: ${msg}`);
+    } finally {
+      setUploadingFiles(false);
+    }
   };
 
   const handleGenerateFluxImage = async () => {
@@ -535,7 +633,7 @@ export default function StudioEditorialBriefPanel({
         accept=".pdf,.doc,.docx,.xlsx,.xls,.pptx,.ppt,.zip,.txt,.csv,image/*"
         style={{ display: 'none' }}
         onChange={(e) => {
-          if (e.target.files?.length) onUploadFiles?.(e.target.files);
+          if (e.target.files?.length) handleBriefFilesSelected(e.target.files);
           e.target.value = '';
         }}
       />
@@ -705,12 +803,13 @@ export default function StudioEditorialBriefPanel({
                     </div>
                     <button
                       type="button"
+                      disabled={uploadingFiles}
                       onClick={() => briefUploadRef.current?.click()}
                       className="brief-btn-secondary"
                       style={{ width: '100%' }}
                     >
-                      <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true" />
-                      <span>Tải tệp (.docx, .pdf, .pptx, .xlsx, .zip) hoặc ảnh</span>
+                      <i className={`fa-solid ${uploadingFiles ? 'fa-circle-notch fa-spin' : 'fa-cloud-arrow-up'}`} aria-hidden="true" />
+                      <span>{uploadingFiles ? 'Đang tải & bóc tách tệp...' : 'Tải tệp (.docx, .pdf, .pptx, .xlsx, .zip) hoặc ảnh'}</span>
                     </button>
 
                     {attachedFiles.length > 0 && (
@@ -1132,9 +1231,9 @@ export default function StudioEditorialBriefPanel({
                         const alreadyAdded = eventPhotos.some((p) => p.url === (item.url || item.thumbUrl));
                         return (
                           <div key={item.assetId || idx} className="brief-media-card">
-                            <img src={item.thumbUrl || item.url} alt={item.aiCaption || item.fileName || ''} className={`brief-media-thumb ${isWorkspace ? 'is-workspace' : ''}`} />
-                            <div className="brief-media-caption" title={item.aiCaption || item.articleTitle || item.fileName}>
-                              {item.aiCaption || item.articleTitle || item.fileName || 'Ảnh tư liệu TDMU'}
+                            <img src={item.thumbUrl || item.url} alt={item.aiCaption || item.caption || item.articleTitle || 'Ảnh tư liệu TDMU'} className={`brief-media-thumb ${isWorkspace ? 'is-workspace' : ''}`} />
+                            <div className="brief-media-caption" title={item.aiCaption || item.caption || item.articleTitle || item.title || 'Ảnh tư liệu TDMU'}>
+                              {item.aiCaption || item.caption || item.articleTitle || item.title || 'Ảnh tư liệu Công đoàn TDMU'}
                             </div>
                             <button
                               type="button"

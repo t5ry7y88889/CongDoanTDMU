@@ -23,7 +23,8 @@ const DEFAULT_FOOTER_SETTINGS = {
 };
 
 function formatTelHref(phone) {
-  return String(phone || '').replace(/[^0-9+]/g, '');
+  const firstNumber = String(phone || '').split(/[/,;|]/)[0] || '';
+  return firstNumber.replace(/[^0-9+]/g, '');
 }
 
 const Footer = () => {

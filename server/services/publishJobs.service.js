@@ -6,7 +6,7 @@
  */
 
 const sql = require('mssql');
-const { getMssqlPool } = require('../mssql_db');
+const { getMssqlPool, isMssqlConnected } = require('../mssql_db');
 
 function normalizeChannelType(ch) {
   const s = String(ch || 'web').toLowerCase();
@@ -116,7 +116,7 @@ async function completePublishJob(jobId, { status = 'published', externalPostId 
 
 async function listPublishJobs(limit = 50) {
   const pool = getMssqlPool ? getMssqlPool() : null;
-  if (!pool || !pool.connected) return [];
+  if (!isMssqlConnected() || !pool || !pool.connected) return [];
 
   const res = await pool.request()
     .input('limit', sql.Int, Math.min(200, Math.max(1, parseInt(limit, 10) || 50)))

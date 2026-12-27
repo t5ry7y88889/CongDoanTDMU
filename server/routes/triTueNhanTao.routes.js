@@ -85,8 +85,8 @@ router.post('/knowledge/search', async (req, res) => {
 // Trạng thái API Key Cloud AI (Google Gemini & Groq)
 router.get('/key-status', aiCtrl.getKeyStatus);
 
-// Đọc hiểu tài liệu đa định dạng & Xuất bản Word / PDF
-router.post('/upload-and-parse', docExportCtrl.uploadAndParseDocument);
+// Đọc hiểu tài liệu đa định dạng (hỗ trợ multipart/form-data tới 60MB & Base64 JSON) & Xuất bản Word / PDF
+router.post('/upload-and-parse', editorialCtrl.parseMultipartDocumentUpload, editorialCtrl.uploadAndParseDocument);
 router.post('/export/word', docExportCtrl.exportArticleToWord);
 router.post('/export/pdf', docExportCtrl.exportArticleToPdf);
 

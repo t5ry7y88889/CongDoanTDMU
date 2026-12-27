@@ -122,6 +122,144 @@ function isLikelyPersonName(candidateCore) {
   return true;
 }
 
+const DEDUP_STOP_WORDS = new Set([
+  'la', 'cua', 'duoc', 'ghi', 'tai', 'va', 'cac', 'cho', 'voi', 'trong', 'theo',
+  'so', 'hieu', 'van', 'ban', 'dia', 'chi', 'cu', 'moi', 'chinh', 'thuc', 'cong',
+  'doan', 'truong', 'dai', 'hoc', 'thu', 'dau', 'mot', 'tdmu', 'csdl', 'sai',
+  'khong', 'khop', 'nguon', 'bai', 'viet', 'vien', 'dan', 'chuc', 'danh', 'vu',
+  'ong', 'ba', 'ts', 'ths', 'pgs', 'gs', 'cn', 'ks', 'dc', 'dong'
+]);
+
+function extractFindingSemanticAnchors(item, knownDirectoryNamesNorm = null) {
+  const claim = String(item?.claim || '');
+  const detail = String(item?.evidence || item?.reason || '');
+  const category = String(item?.category || '');
+  const combinedRaw = `${claim} ${detail} ${category}`;
+  const combinedNorm = normalizeVietnamese(combinedRaw);
+  const claimNorm = normalizeVietnamese(claim);
+  const anchors = new Set();
+
+  // 1. Official address mismatch anchor
+  if (
+    /\b(phu hoa|phu loi|tran van on|dia chi hanh chinh|dia chi cu|binh duong)\b/.test(combinedNorm)
+    && /\b(phu hoa|phu loi|tran van on|dia chi)\b/.test(combinedNorm)
+  ) {
+    anchors.add('addr:official_address');
+  }
+
+  // 2. Phone / hotline anchor
+  const phoneDigits = [...combinedRaw.matchAll(/(?:\(?\b0\d{2,3}\)?[\s.-]*\d(?:[\s.-]?\d){5,8})/g)]
+    .map((m) => m[0].replace(/\D/g, ''))
+    .filter((d) => d.length >= 8);
+  for (const pd of phoneDigits) {
+    anchors.add(`phone:${pd}`);
+  }
+  if (/\b(hotline|so dien thoai|dien thoai van phong)\b/.test(combinedNorm)) {
+    anchors.add('contact:hotline');
+  }
+
+  // 3. Document code anchor (e.g. 08/QD-CDDHTDM)
+  const docCodes = [...combinedRaw.matchAll(/\b(\d{1,4}\/[A-ZĐ]{1,6}(?:-[A-ZĐ0-9]{1,10}){0,3})\b/gi)]
+    .map((m) => normalizeVietnamese(m[1]));
+  for (const dc of docCodes) {
+    anchors.add(`doc:${dc}`);
+  }
+
+  // 4. Known directory person names or Vietnamese honorific person names
+  const matchedPersons = new Set();
+  if (knownDirectoryNamesNorm && knownDirectoryNamesNorm.size > 0) {
+    for (const known of knownDirectoryNamesNorm) {
+      if (known.length >= 6 && combinedNorm.includes(known)) {
+        matchedPersons.add(known);
+      }
+    }
+  }
+  HONORIFIC_PERSON_RE.lastIndex = 0;
+  let pm;
+  while ((pm = HONORIFIC_PERSON_RE.exec(combinedRaw)) !== null) {
+    const core = normalizeVietnamese(extractCorePersonName(pm[1]));
+    if (core && core.split(' ').length >= 2 && isLikelyPersonName(pm[1])) {
+      matchedPersons.add(core);
+    }
+  }
+  const isDegreeIssue = /\b(hoc vi|tien si|thac si|pgs|pho giao su)\b/.test(combinedNorm)
+    && !/\b(chu tich|pho chu tich|chu nhiem|uy vien|to truong)\b/.test(claimNorm);
+  const isBoardIssue = /\b(phan cong|qd 08|nhiem vu|ban nu cong|ban tuyen giao|ban tai chinh|ban thi dua|ban to chuc|ban van the)\b/.test(combinedNorm);
+  for (const p of matchedPersons) {
+    if (isDegreeIssue) anchors.add(`person_degree:${p}`);
+    else if (isBoardIssue) anchors.add(`person_board:${p}`);
+    else anchors.add(`person_role:${p}`);
+  }
+
+  // 5. Dates in claim
+  const dates = extractDatesFromText(claim);
+  for (const dt of dates) {
+    anchors.add(dt.type === 'full' ? `date:${dt.d}-${dt.mo}-${dt.y}` : `month:${dt.mo}-${dt.y}`);
+  }
+
+  // 6. Quantitative numbers / percentages / money in claim
+  const numTokens = [...claim.matchAll(/(?<!\d)(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(%|triệu|tỷ|nghìn|ngàn|vnđ|vnd|đồng|đoàn\s+viên|cán\s+bộ|giảng\s+viên|viên\s+chức|đại\s+biểu|suất\s+quà|đội|vận\s+động\s+viên|giải)?/gi)]
+    .map((m) => m[1].replace(/[.,]/g, ''))
+    .filter((d) => d.length >= 1 && d.length <= 12 && !/^20\d{2}$/.test(d));
+  for (const nt of numTokens) {
+    anchors.add(`num:${nt}`);
+  }
+
+  // 7. Normalized content tokens from claim for fuzzy fallback
+  const claimTokens = claimNorm
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !DEDUP_STOP_WORDS.has(t));
+
+  return { anchors, claimNorm, claimTokens };
+}
+
+function isOverlappingFinding(existingEntry, candidateEntry) {
+  const existingLevel = existingEntry.rubricLevel || existingEntry.level || '';
+  const candidateLevel = candidateEntry.rubricLevel || candidateEntry.level || '';
+  if (existingLevel && candidateLevel && existingLevel !== candidateLevel) {
+    return false;
+  }
+
+  const a = existingEntry._sig;
+  const b = candidateEntry._sig;
+  if (!a || !b) return false;
+
+  if (a.claimNorm && b.claimNorm && (a.claimNorm === b.claimNorm || a.claimNorm.includes(b.claimNorm) || b.claimNorm.includes(a.claimNorm))) {
+    return true;
+  }
+
+  // Shared strong semantic anchor (address, phone, doc code, person+aspect, date)
+  for (const anchor of b.anchors) {
+    if (anchor.startsWith('num:')) continue;
+    if (a.anchors.has(anchor)) return true;
+  }
+
+  // Quantitative number + at least 1 shared content token
+  const sharedNums = [...b.anchors].filter((x) => x.startsWith('num:') && a.anchors.has(x));
+  if (sharedNums.length > 0) {
+    const aTokSet = new Set(a.claimTokens);
+    const sharedToks = b.claimTokens.filter((t) => aTokSet.has(t));
+    if (sharedToks.length >= 1) return true;
+  }
+
+  // Content token overlap (Jaccard >= 0.45 or containment >= 0.65)
+  if (a.claimTokens.length >= 2 && b.claimTokens.length >= 2) {
+    const setA = new Set(a.claimTokens);
+    const setB = new Set(b.claimTokens);
+    let inter = 0;
+    for (const t of setB) {
+      if (setA.has(t)) inter++;
+    }
+    const minLen = Math.min(setA.size, setB.size);
+    const unionLen = setA.size + setB.size - inter;
+    if ((unionLen > 0 && inter / unionLen >= 0.45) || (minLen > 0 && inter / minLen >= 0.65)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * Kiem tra so xuat hien voi ranh gioi chinh xac trong nguon (KHONG cho "5" khop "150")
  */
@@ -416,21 +554,7 @@ async function verifyArticleFacts({
 
   const findings = [];
   const seenKeys = new Set();
-
-  const pushFinding = (item) => {
-    const rubricLevel = mapStatusToRubric(item.status, item.rubricLevel);
-    const rubricInfo = FACT_RUBRIC_LEVELS[rubricLevel] || FACT_RUBRIC_LEVELS.KHONG_CO_TRONG_NGUON;
-    const dedup = `${item.status}|${rubricLevel}|${item.category}|${normalizeVietnamese(item.claim).slice(0, 80)}`;
-    if (seenKeys.has(dedup)) return;
-    seenKeys.add(dedup);
-    findings.push({
-      id: `fc_${findings.length + 1}`,
-      rubricLevel,
-      rubricLabel: rubricInfo.label,
-      severity: item.severity || rubricInfo.severity,
-      ...item
-    });
-  };
+  const findingMetaEntries = [];
 
   // Build directory of all official TDMU person names (BCH + 16 CDBP/TCD leaders/deputies/BCH bo phan)
   const knownDirectoryNamesNorm = new Set();
@@ -452,6 +576,31 @@ async function verifyArticleFacts({
     addMaybeName(unit.deputy);
     addMaybeName(unit.banChapHanhText);
   }
+
+  const pushFinding = (item) => {
+    const rubricLevel = mapStatusToRubric(item.status, item.rubricLevel);
+    const rubricInfo = FACT_RUBRIC_LEVELS[rubricLevel] || FACT_RUBRIC_LEVELS.KHONG_CO_TRONG_NGUON;
+    const dedup = `${item.status}|${rubricLevel}|${item.category}|${normalizeVietnamese(item.claim).slice(0, 80)}`;
+    if (seenKeys.has(dedup)) return;
+
+    const candidateMeta = {
+      rubricLevel,
+      _sig: extractFindingSemanticAnchors({ ...item, rubricLevel }, knownDirectoryNamesNorm)
+    };
+    if (findingMetaEntries.some((ex) => isOverlappingFinding(ex, candidateMeta))) {
+      return;
+    }
+
+    seenKeys.add(dedup);
+    findingMetaEntries.push(candidateMeta);
+    findings.push({
+      id: `fc_${findings.length + 1}`,
+      rubricLevel,
+      rubricLabel: rubricInfo.label,
+      severity: item.severity || rubricInfo.severity,
+      ...item
+    });
+  };
 
   // =========================================================================
   // 1. DOI CHIEU NHAN SU, CHUC DANH & NHIEM VU PHAN CONG QD 08 (dbo.MEMBERS)
@@ -1142,12 +1291,30 @@ async function auditPassageFactCheck({
   }
 
   // 1. Deterministic audit on the passage
-  const detReport = await verifyArticleFacts({
-    bodyHtml: passage,
-    sourceText,
-    attachedFiles,
-    useLlm: false
-  });
+  const [detReport, snap] = await Promise.all([
+    verifyArticleFacts({
+      bodyHtml: passage,
+      sourceText,
+      attachedFiles,
+      useLlm: false
+    }),
+    getOfficialGroundTruthSnapshot().catch(() => ({ leaders: [], units: [] }))
+  ]);
+
+  const knownDirectoryNamesNorm = new Set();
+  for (const leader of (snap?.leaders || [])) {
+    const c = normalizeVietnamese(extractCorePersonName(leader.name));
+    if (c) knownDirectoryNamesNorm.add(c);
+  }
+  for (const unit of (snap?.units || [])) {
+    [unit.leader, unit.deputy, unit.banChapHanhText].forEach((raw) => {
+      if (!raw) return;
+      String(raw).split(/[,;]+/).forEach((part) => {
+        const core = normalizeVietnamese(extractCorePersonName(part.replace(/\([^)]*\)/g, '').trim()));
+        if (core && core.split(' ').length >= 2) knownDirectoryNamesNorm.add(core);
+      });
+    });
+  }
 
   // 2. RAG lookup for official TDMU context
   const activeGemini = getValidGeminiKey(apiKey);
@@ -1161,20 +1328,49 @@ async function auditPassageFactCheck({
     .map((r, i) => `[RAG-${i + 1}] ${r.citation} (Hiệu lực: ${r.effectiveStatus}): ${r.snippet}`)
     .join('\n');
 
-  const items = detReport.findings.map((f) => ({
-    claim: f.claim,
-    level: f.rubricLevel,
-    levelLabel: f.rubricLabel,
-    severity: f.severity,
-    reason: f.evidence,
-    sourceRef: f.sourceRef,
-    suggestion: f.suggestedFix
-      ? `Sửa "${f.suggestedFix.findText}" thành "${f.suggestedFix.replaceWith}"`
-      : (f.rubricLevel === 'KHONG_CO_TRONG_NGUON' ? 'Xác minh với nguồn gốc hoặc thay bằng [cần bổ sung]' : ''),
-    origin: 'deterministic'
-  }));
+  const items = [];
+  const itemMetaEntries = [];
+  const seenItemKeys = new Set();
 
-  const seenItemKeys = new Set(items.map((it) => `${it.level}|${normalizeVietnamese(it.claim).slice(0, 70)}`));
+  const pushAuditItem = (item) => {
+    const dedupKey = `${item.level}|${normalizeVietnamese(item.claim).slice(0, 70)}`;
+    if (seenItemKeys.has(dedupKey)) return false;
+
+    const candidateMeta = {
+      level: item.level,
+      _sig: extractFindingSemanticAnchors(item, knownDirectoryNamesNorm)
+    };
+    const overlapIdx = itemMetaEntries.findIndex((ex) => isOverlappingFinding(ex, candidateMeta));
+    if (overlapIdx >= 0) {
+      // Merge richer suggestion/reason from LLM into deterministic finding if deterministic lacked one
+      const existing = items[overlapIdx];
+      if (existing && !existing.suggestion && item.suggestion) {
+        existing.suggestion = item.suggestion;
+      }
+      return false;
+    }
+
+    seenItemKeys.add(dedupKey);
+    itemMetaEntries.push(candidateMeta);
+    items.push(item);
+    return true;
+  };
+
+  for (const f of detReport.findings) {
+    pushAuditItem({
+      claim: f.claim,
+      category: f.category || '',
+      level: f.rubricLevel,
+      levelLabel: f.rubricLabel,
+      severity: f.severity,
+      reason: f.evidence,
+      sourceRef: f.sourceRef,
+      suggestion: f.suggestedFix
+        ? `Sửa "${f.suggestedFix.findText}" thành "${f.suggestedFix.replaceWith}"`
+        : (f.rubricLevel === 'KHONG_CO_TRONG_NGUON' ? 'Xác minh với nguồn gốc hoặc thay bằng [cần bổ sung]' : ''),
+      origin: 'deterministic'
+    });
+  }
 
   // 3. Optional LLM 5-level critique ("chỗ này có sao không?")
   let llmUsed = false;
@@ -1226,11 +1422,9 @@ async function auditPassageFactCheck({
           for (const it of parsed.items.slice(0, 8)) {
             if (!it?.claim) continue;
             const lvl = FACT_RUBRIC_LEVELS[it.level] ? it.level : 'KHONG_CO_TRONG_NGUON';
-            const dedupKey = `${lvl}|${normalizeVietnamese(it.claim).slice(0, 70)}`;
-            if (seenItemKeys.has(dedupKey)) continue;
-            seenItemKeys.add(dedupKey);
-            items.push({
+            pushAuditItem({
               claim: String(it.claim).slice(0, 240),
+              category: String(it.category || ''),
               level: lvl,
               levelLabel: FACT_RUBRIC_LEVELS[lvl].label,
               severity: FACT_RUBRIC_LEVELS[lvl].severity,

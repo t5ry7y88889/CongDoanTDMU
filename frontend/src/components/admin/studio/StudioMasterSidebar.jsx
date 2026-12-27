@@ -147,7 +147,7 @@ export default function StudioMasterSidebar({
                     }}
                   />
                   {expanded && (
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.label}</span>
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
                   )}
                 </button>
               );

@@ -76,7 +76,7 @@ test.describe('Public Portal E2E & Accessibility', () => {
 
   test('mobile 390x844 has zero horizontal overflow on home and org directory', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ['/', '/co-cau-to-chuc?tab=16-to-cong-doan']) {
+    for (const path of ['/', '/co-cau-to-chuc?tab=ban-chap-hanh', '/co-cau-to-chuc?tab=16-to-cong-doan']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const overflow = await page.evaluate(() => ({
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -87,11 +87,15 @@ test.describe('Public Portal E2E & Accessibility', () => {
     }
   });
 
-  test('2-tier union branch directory shows real CĐBP + phone links', async ({ page }) => {
+  test('2-tier union branch directory shows real CĐBP and masks personal mobile PII', async ({ page }) => {
     await page.goto('/co-cau-to-chuc?tab=16-to-cong-doan', { waitUntil: 'networkidle' });
     await expect(page.locator('.cdbp-card')).toHaveCount(3);
-    const telCount = await page.locator('a[href^="tel:"]').count();
-    expect(telCount).toBeGreaterThanOrEqual(16);
+    const personalMobileLinks = await page.locator('a[href^="tel:09"], a[href^="tel:03"], a[href^="tel:08"], a[href^="tel:07"], a[href^="tel:05"]').count();
+    expect(personalMobileLinks).toBe(0);
+    const badTelLinks = await page.locator('a[href^="tel:"]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('href') || '').filter((href) => href.replace(/^tel:/, '').length > 13)
+    );
+    expect(badTelLinks).toEqual([]);
     await expect(page.locator('body')).toContainText('Ngô Thị Kiều Oanh');
     await expect(page.locator('body')).toContainText('Nguyễn Thị Hương');
   });

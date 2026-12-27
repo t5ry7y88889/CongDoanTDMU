@@ -12,7 +12,7 @@ const {
   deleteDocumentFromDb,
   incrementDocumentDownloadInDb
 } = require('../mssql_db');
-const { requireStaff } = require('../middleware/auth.middleware');
+const { requireAuth, requireRole, requireStaff } = require('../middleware/auth.middleware');
 const {
   validateAndDecodeDocumentBase64,
   resolveSafePublicFile
@@ -88,8 +88,8 @@ const {
 } = require('../services/dichVuDocTaiLieu.service');
 
 
-// Route 1-Click Demo Tinbaiviet: Reads files from Ho_So_Bai_Viet_Tieu_Chuan
-router.get('/demo-tinbaiviet', (req, res) => {
+// Route 1-Click Demo Tinbaiviet: Admin-only lightweight metadata listing (never reads raw files into base64 JSON)
+router.get('/demo-tinbaiviet', requireAuth, requireRole('admin'), (_req, res) => {
   try {
     const dir = path.join(__dirname, '../Ho_So_Bai_Viet_Tieu_Chuan');
     const altDir = path.join(__dirname, '../../Ho_So_Bai_Viet_Tieu_Chuan');
@@ -114,19 +114,18 @@ router.get('/demo-tinbaiviet', (req, res) => {
     for (const name of fileNames) {
       const fullPath = path.join(finalDir, name);
       const stat = fs.statSync(fullPath);
+      if (!stat.isFile()) continue;
       const ext = path.extname(name).toLowerCase();
       const type = mimeMap[ext] || 'application/octet-stream';
-      const buffer = fs.readFileSync(fullPath);
-      const base64 = buffer.toString('base64');
-      const sizeKB = Math.round(stat.size / 1024 * 10) / 10;
+      const sizeKB = Math.round((stat.size / 1024) * 10) / 10;
       const sizeStr = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + ' MB' : sizeKB + ' KB';
 
       files.push({
         name,
-        type,
         size: sizeStr,
-        base64,
-        dataUrl: type.startsWith('image/') ? 'data:' + type + ';base64,' + base64 : null
+        sizeBytes: stat.size,
+        relativePath: `Ho_So_Bai_Viet_Tieu_Chuan/${name}`,
+        type
       });
     }
 
@@ -401,7 +400,39 @@ router.get('/download/:id', async (req, res) => {
     return res.status(404).send('Tệp văn bản gốc chưa được tải lên hoặc không tồn tại trên hệ thống lưu trữ.');
   }
 
+  let fileStat;
+  try {
+    fileStat = fs.statSync(filePath);
+    if (!fileStat.isFile()) {
+      return res.status(404).send('Tệp văn bản gốc không hợp lệ.');
+    }
+  } catch {
+    return res.status(404).send('Không thể đọc thông tin tệp văn bản gốc.');
+  }
+
   const isInline = String(req.query.inline || '') === '1';
+  const downloadName = path.basename(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const mimeMap = {
+    '.pdf': 'application/pdf',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.doc': 'application/msword',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.xls': 'application/vnd.ms-excel',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.ppt': 'application/vnd.ms-powerpoint',
+    '.txt': 'text/plain; charset=utf-8'
+  };
+  const dispositionType = isInline && ext === '.pdf' ? 'inline' : 'attachment';
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(downloadName)}"`);
+  res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+  res.setHeader('Content-Length', String(fileStat.size));
+
+  if (req.method === 'HEAD') {
+    return res.status(200).end();
+  }
+
   if (!isInline) {
     if (isMssqlConnected()) {
       try {
@@ -420,23 +451,15 @@ router.get('/download/:id', async (req, res) => {
     }
   }
 
-  const downloadName = path.basename(filePath);
-  const ext = path.extname(filePath).toLowerCase();
-  const mimeMap = {
-    '.pdf': 'application/pdf',
-    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    '.doc': 'application/msword',
-    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    '.xls': 'application/vnd.ms-excel',
-    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    '.ppt': 'application/vnd.ms-powerpoint',
-    '.txt': 'text/plain; charset=utf-8'
-  };
-  const dispositionType = isInline && ext === '.pdf' ? 'inline' : 'attachment';
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(downloadName)}"`);
-  res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
   const stream = fs.createReadStream(filePath);
+  stream.on('error', (err) => {
+    console.error('Document stream error:', err.message);
+    if (!res.headersSent) {
+      res.status(500).send('Lỗi đọc tệp văn bản.');
+    } else {
+      res.end();
+    }
+  });
   stream.pipe(res);
 });
 

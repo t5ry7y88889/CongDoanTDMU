@@ -62,7 +62,7 @@ export default function HopThoaiDangNhap({
         onLoginSuccess?.(res.user);
         onClose?.();
       } else {
-        setLoginError(res.message || 'Email hoặc mật khẩu không chính xác.');
+        setLoginError(res.error || res.message || 'Email hoặc mật khẩu không chính xác.');
       }
     } catch (err) {
       setLoginError('Không thể kết nối máy chủ xác thực: ' + err.message);
@@ -71,10 +71,14 @@ export default function HopThoaiDangNhap({
     }
   };
 
-  const handleFastLogin = (email) => {
+  const handleSelectAccountEmail = (email) => {
     setLoginEmail(email);
-    setLoginPassword('123456');
-    performLogin(email, '123456');
+    setLoginPassword('');
+    setLoginError('');
+    setTimeout(() => {
+      const pwEl = document.getElementById('switch-modal-password');
+      if (pwEl) pwEl.focus();
+    }, 0);
   };
 
   const handleCustomLogin = (e) => {
@@ -169,7 +173,7 @@ export default function HopThoaiDangNhap({
         <div style={{ padding: '20px', maxHeight: '72vh', overflowY: 'auto' }}>
           <div style={{ marginBottom: '16px', background: '#F7F8FA', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '12px' }}>
             <div style={{ fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
-              Chuyển nhanh tài khoản kiểm thử phân quyền:
+              Chọn nhanh email tài khoản (nhập mật khẩu bên dưới để xác thực):
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {DEMO_ACCOUNTS.map((acc) => (
@@ -177,7 +181,7 @@ export default function HopThoaiDangNhap({
                   key={acc.email}
                   type="button"
                   disabled={loginLoading}
-                  onClick={() => handleFastLogin(acc.email)}
+                  onClick={() => handleSelectAccountEmail(acc.email)}
                   style={{
                     padding: '8px 12px',
                     borderRadius: '6px',

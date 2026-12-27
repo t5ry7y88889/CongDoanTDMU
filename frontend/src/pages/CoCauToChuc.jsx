@@ -24,8 +24,20 @@ function isCdbpUnit(u) {
   );
 }
 
-function formatTelHref(phone) {
-  return String(phone || '').replace(/[^0-9+]/g, '');
+const OFFICIAL_UNION_EMAIL = 'congdoan@tdmu.edu.vn';
+const OFFICIAL_UNION_EMAILS = new Set(['congdoan@tdmu.edu.vn', 'vpcongdoan@tdmu.edu.vn']);
+
+function stripPhoneFromText(text) {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .replace(/\s*[-–—:|/(]*\s*(?:\+?84|0)(?:[\s.-]*\d){8,10}\s*\)?/g, '')
+    .replace(/[-–—:|/\s]+$/, '')
+    .trim();
+}
+
+function getOfficialUnitEmail(rawEmail) {
+  const cleaned = String(rawEmail || '').trim().toLowerCase();
+  return OFFICIAL_UNION_EMAILS.has(cleaned) ? cleaned : OFFICIAL_UNION_EMAIL;
 }
 
 function hasBoardMembership(cadre, targetBoardId) {
@@ -149,8 +161,13 @@ const CoCauToChuc = () => {
               return !t.startsWith('Đoàn viên');
             });
 
-            // BCH = 13 members (BTV + UV BCH), excluding pure UV UBKT (board_id === 3 only)
-            const bch = executiveOnly.filter((c) => !isPureUbktOnly(c));
+            // BCH = 13 members (BTV + UV BCH), excluding unit-level leaders and pure UV UBKT
+            const bchByBoard = executiveOnly.filter(
+              (c) => hasBoardMembership(c, 1) || hasBoardMembership(c, 2)
+            );
+            const bch = bchByBoard.length > 0
+              ? bchByBoard
+              : executiveOnly.filter((c) => !isPureUbktOnly(c) && !String(c.title || '').includes('Tổ trưởng'));
             setBchMembers(bch.length > 0 ? bch : executiveOnly);
 
             const btv = executiveOnly.filter(
@@ -194,8 +211,7 @@ const CoCauToChuc = () => {
       const bchMatch = bchList.some(
         (m) =>
           normalizeVi(m.hoTen || m.HoTen || m.name).includes(q) ||
-          normalizeVi(m.chucVu || m.ChucVu || m.role).includes(q) ||
-          normalizeVi(m.soDienThoai || m.SoDienThoai || m.phone).includes(q)
+          normalizeVi(m.chucVu || m.ChucVu || m.role).includes(q)
       );
       return (
         bchMatch ||
@@ -203,9 +219,7 @@ const CoCauToChuc = () => {
         normalizeVi(u.name || u.TenToCongDoan).includes(q) ||
         normalizeVi(u.units || u.DonViThanhPhan || u.KhoiTrucThuoc).includes(q) ||
         normalizeVi(u.leader || u.ToTruong).includes(q) ||
-        normalizeVi(u.ToPho || u.deputy).includes(q) ||
-        normalizeVi(u.phone || u.SoDienThoai).includes(q) ||
-        normalizeVi(u.email || u.EmailLienHe).includes(q)
+        normalizeVi(stripPhoneFromText(u.ToPho || u.deputy)).includes(q)
       );
     });
   }, [units, unitSearch]);
@@ -378,14 +392,14 @@ const CoCauToChuc = () => {
                 </div>
                 <div style={{ minWidth: '280px' }}>
                   <label htmlFor="unitFilterInput" className="visually-hidden">
-                    Tìm Công đoàn bộ phận, Tổ Công đoàn, cán bộ, số điện thoại
+                    Tìm Công đoàn bộ phận, Tổ Công đoàn, cán bộ
                   </label>
                   <input
                     id="unitFilterInput"
                     type="search"
                     className="form-control form-control-sm"
                     style={{ minHeight: '38px', borderColor: 'var(--line-control)', borderRadius: '6px', fontSize: '13.5px', color: 'var(--ink-primary)' }}
-                    placeholder="Tìm CĐBP, Tổ CĐ, cán bộ, SĐT..."
+                    placeholder="Tìm CĐBP, Tổ CĐ, cán bộ..."
                     value={unitSearch}
                     onChange={(e) => setUnitSearch(e.target.value)}
                   />
@@ -411,9 +425,8 @@ const CoCauToChuc = () => {
                           const code = u.code || u.MaDinhDanh || `CDBP${String(idx + 1).padStart(2, '0')}`;
                           const name = u.name || u.TenToCongDoan;
                           const subUnits = u.units || u.DonViThanhPhan || u.KhoiTrucThuoc;
-                          const email = (u.email || u.EmailLienHe || '').trim();
-                          const phone = u.phone || u.SoDienThoai;
-                          const deputy = u.ToPho || u.deputy;
+                          const email = getOfficialUnitEmail(u.email || u.EmailLienHe);
+                          const deputy = stripPhoneFromText(u.ToPho || u.deputy);
                           const bchList = Array.isArray(u.BanChapHanhBoPhan) ? u.BanChapHanhBoPhan : [];
 
                           return (
@@ -427,14 +440,12 @@ const CoCauToChuc = () => {
                                     <div style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{subUnits}</div>
                                   )}
                                 </div>
-                                {email && (
-                                  <div className="cdbp-card-contact">
-                                    <a href={`mailto:${email}`} className="text-decoration-none" style={{ color: 'var(--tdmu-blue)', fontSize: '13px', fontWeight: 500 }}>
-                                      <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
-                                      {email}
-                                    </a>
-                                  </div>
-                                )}
+                                <div className="cdbp-card-contact">
+                                  <a href={`mailto:${email}`} className="text-decoration-none" style={{ color: 'var(--tdmu-blue)', fontSize: '13px', fontWeight: 500 }}>
+                                    <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
+                                    {email}
+                                  </a>
+                                </div>
                               </div>
 
                               {bchList.length > 0 ? (
@@ -444,28 +455,16 @@ const CoCauToChuc = () => {
                                       <tr>
                                         <th>Họ và tên</th>
                                         <th>Chức vụ</th>
-                                        <th style={{ width: '170px' }}>Điện thoại</th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       {bchList.map((member, mIdx) => {
                                         const memberName = member.hoTen || member.HoTen || member.name || 'Cán bộ CĐBP';
                                         const memberRole = member.chucVu || member.ChucVu || member.role || 'Ủy viên BCH';
-                                        const memberPhone = member.soDienThoai || member.SoDienThoai || member.phone;
                                         return (
                                           <tr key={`${code}-bch-${mIdx}`}>
                                             <td className="fw-semibold" style={{ color: 'var(--ink-primary)' }}>{memberName}</td>
                                             <td style={{ color: 'var(--ink-secondary)' }}>{memberRole}</td>
-                                            <td>
-                                              {memberPhone ? (
-                                                <a href={`tel:${formatTelHref(memberPhone)}`} className="union-phone-link">
-                                                  <i className="fa-solid fa-phone me-1" aria-hidden="true" />
-                                                  {memberPhone}
-                                                </a>
-                                              ) : (
-                                                <span style={{ color: 'var(--ink-muted)' }}>-</span>
-                                              )}
-                                            </td>
                                           </tr>
                                         );
                                       })}
@@ -483,12 +482,6 @@ const CoCauToChuc = () => {
                                       <span style={{ color: 'var(--ink-secondary)', fontSize: '13px' }}> · Phó CT: {deputy}</span>
                                     )}
                                   </div>
-                                  {phone && (
-                                    <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
-                                      <i className="fa-solid fa-phone me-1" aria-hidden="true" />
-                                      {phone}
-                                    </a>
-                                  )}
                                 </div>
                               )}
                             </article>
@@ -512,9 +505,8 @@ const CoCauToChuc = () => {
                             <tr style={{ fontSize: '13px' }}>
                               <th style={{ width: '56px', textAlign: 'center' }}>STT</th>
                               <th>Tên Tổ Công đoàn</th>
-                              <th style={{ width: '230px' }}>Tổ trưởng / Tổ phó</th>
-                              <th style={{ width: '160px' }}>Điện thoại</th>
-                              <th style={{ width: '210px' }}>Email liên hệ</th>
+                              <th style={{ width: '260px' }}>Tổ trưởng / Tổ phó</th>
+                              <th style={{ width: '220px' }}>Liên hệ Văn phòng CĐ</th>
                             </tr>
                           </thead>
                           <tbody style={{ fontSize: '13.5px' }}>
@@ -522,9 +514,8 @@ const CoCauToChuc = () => {
                               const name = u.name || u.TenToCongDoan;
                               const subUnits = u.units || u.DonViThanhPhan;
                               const leader = u.leader || u.ToTruong || 'Ban Chấp hành Tổ';
-                              const deputy = u.ToPho || u.deputy;
-                              const phone = u.phone || u.SoDienThoai;
-                              const email = (u.email || u.EmailLienHe || '').trim();
+                              const deputy = stripPhoneFromText(u.ToPho || u.deputy);
+                              const email = getOfficialUnitEmail(u.email || u.EmailLienHe);
 
                               return (
                                 <tr key={u.id || u.MaToCongDoan || i}>
@@ -547,23 +538,11 @@ const CoCauToChuc = () => {
                                       </div>
                                     )}
                                   </td>
-                                  <td>
-                                    {phone ? (
-                                      <a href={`tel:${formatTelHref(phone)}`} className="union-phone-link">
-                                        {phone}
-                                      </a>
-                                    ) : (
-                                      <span style={{ color: 'var(--ink-muted)' }}>-</span>
-                                    )}
-                                  </td>
                                   <td style={{ color: 'var(--ink-secondary)' }}>
-                                    {email ? (
-                                      <a href={`mailto:${email}`} className="text-decoration-none" style={{ color: 'var(--tdmu-blue)' }}>
-                                        {email}
-                                      </a>
-                                    ) : (
-                                      <span style={{ color: 'var(--ink-muted)' }}>-</span>
-                                    )}
+                                    <a href={`mailto:${email}`} className="text-decoration-none" style={{ color: 'var(--tdmu-blue)' }}>
+                                      <i className="fa-regular fa-envelope me-1" aria-hidden="true" />
+                                      {email}
+                                    </a>
                                   </td>
                                 </tr>
                               );

@@ -16,11 +16,102 @@ function estimateTokensFromText(text) {
   return Math.max(1, Math.ceil(str.length / 3.2));
 }
 
+const NON_LLM_TASKS = new Set([
+  'knowledge/reindex',
+  'knowledge/search',
+  'upload-and-parse',
+  'extract-for-studio',
+  'media-search',
+  'style-exemplars',
+  'media-match',
+  'export/word',
+  'export/pdf'
+]);
+
+function normalizeProviderName(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return null;
+  if (s.includes('cloudflare') || s.includes('flux') || s.includes('workers.ai')) return 'cloudflare';
+  if (s.includes('gemini') || s.includes('google') || s.includes('imagen')) return 'gemini';
+  if (s.includes('groq') || s.includes('qwen') || s.includes('llama')) return 'groq';
+  if (s.includes('system') || s.includes('deterministic') || s.includes('mssql') || s.includes('local') || s.includes('multi-media allocation')) return 'system';
+  return s.slice(0, 30);
+}
+
+function inferTelemetryAttribution(taskType, req, res, capturedBody) {
+  const normalizedTask = String(taskType || 'unknown').trim().toLowerCase();
+  const meta = { ...res.locals?.aiMeta, ...res.locals?.aiTelemetry };
+
+  const isNonLlmTask =
+    NON_LLM_TASKS.has(normalizedTask) ||
+    normalizedTask.startsWith('knowledge/') ||
+    normalizedTask.startsWith('export/');
+
+  let provider = normalizeProviderName(meta.provider || capturedBody?.provider || capturedBody?.data?.provider);
+  let modelName = meta.modelName || meta.model || capturedBody?.modelName || capturedBody?.model || capturedBody?.data?.modelName || capturedBody?.data?.model || null;
+
+  if (isNonLlmTask) {
+    provider = provider || 'system';
+  } else {
+    // Kiểm tra trường hợp fact-check-audit chạy deterministic (không gọi LLM)
+    if (capturedBody?.data?.llmUsed === false || capturedBody?.audit?.llmUsed === false) {
+      provider = provider || 'system';
+    }
+    // Suy luận provider từ trường source / model trả về bởi controller
+    if (!provider) {
+      const sourceHint = [
+        capturedBody?.source,
+        capturedBody?.data?.source,
+        modelName,
+        req.body?.provider,
+        req.body?.aiEngine
+      ].filter(Boolean).join(' ');
+      provider = normalizeProviderName(sourceHint);
+    }
+    if (!provider) {
+      if (normalizedTask === 'generate-image') {
+        provider = (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) ? 'cloudflare' : (process.env.GEMINI_API_KEY ? 'gemini' : 'system');
+      } else if (process.env.GEMINI_API_KEY || req.body?.apiKey) {
+        provider = 'gemini';
+      } else if (process.env.GROQ_API_KEY || req.body?.groqApiKey) {
+        provider = 'groq';
+      } else {
+        provider = 'system';
+      }
+    }
+  }
+
+  if (!modelName && provider !== 'system') {
+    if (provider === 'gemini') {
+      modelName = 'gemini-2.5-flash';
+    } else if (provider === 'groq') {
+      modelName = 'qwen/qwen3.8-27b';
+    } else if (provider === 'cloudflare') {
+      modelName = '@cf/black-forest-labs/flux-1-schnell';
+    }
+  }
+
+  const usage = meta.usage || capturedBody?.usage || capturedBody?.usageMetadata || capturedBody?.data?.usage || {};
+  const explicitPrompt = usage.prompt_tokens ?? usage.promptTokens ?? usage.promptTokenCount;
+  const explicitCompletion = usage.completion_tokens ?? usage.completionTokens ?? usage.candidatesTokenCount;
+  const explicitTotal = usage.total_tokens ?? usage.totalTokens ?? usage.totalTokenCount;
+
+  return {
+    provider,
+    modelName: modelName ? String(modelName).slice(0, 100) : null,
+    isSystemTask: provider === 'system',
+    explicitPrompt: explicitPrompt !== undefined && explicitPrompt !== null ? Number(explicitPrompt) : null,
+    explicitCompletion: explicitCompletion !== undefined && explicitCompletion !== null ? Number(explicitCompletion) : null,
+    explicitTotal: explicitTotal !== undefined && explicitTotal !== null ? Number(explicitTotal) : null
+  };
+}
+
 async function logAiRun({
   articleId = null,
   userId = null,
   taskType = 'unknown',
-  provider = 'groq',
+  provider = 'system',
   modelName = null,
   promptTokens = 0,
   completionTokens = 0,
@@ -48,7 +139,7 @@ async function logAiRun({
     req.input('articleId', sql.Int, articleId ? parseInt(articleId, 10) || null : null);
     req.input('userId', sql.Int, userId ? parseInt(userId, 10) || null : null);
     req.input('taskType', sql.VarChar(60), String(taskType || 'unknown').slice(0, 60));
-    req.input('provider', sql.VarChar(30), String(provider || 'groq').slice(0, 30));
+    req.input('provider', sql.VarChar(30), String(provider || 'system').slice(0, 30));
     req.input('modelName', sql.VarChar(100), modelName ? String(modelName).slice(0, 100) : null);
     req.input('promptTokens', sql.Int, pTok);
     req.input('completionTokens', sql.Int, cTok);
@@ -212,29 +303,24 @@ function aiTelemetryMiddleware(req, res, next) {
     const isErr = res.statusCode >= 400 || (capturedBody && capturedBody.success === false);
     const status = res.statusCode === 429 ? 'rate_limited' : (isErr ? 'error' : 'success');
 
-    const meta = res.locals?.aiMeta || {};
-    const provider =
-      meta.provider ||
-      capturedBody?.provider ||
-      req.body?.provider ||
-      'groq';
-    const modelName =
-      meta.modelName ||
-      capturedBody?.model ||
-      req.body?.model ||
-      null;
-    const usage = meta.usage || capturedBody?.usage || {};
-    const promptTokens = usage.prompt_tokens || usage.promptTokens || estimateTokensFromText(req.body?.prompt || req.body?.content || req.body?.message || '');
-    const completionTokens = usage.completion_tokens || usage.completionTokens || (isErr ? 0 : estimateTokensFromText(capturedBody?.data || capturedBody?.reply || capturedBody?.content || ''));
+    const attr = inferTelemetryAttribution(taskType, req, res, capturedBody);
+    const promptTokens = attr.explicitPrompt !== null
+      ? attr.explicitPrompt
+      : (attr.isSystemTask ? 0 : estimateTokensFromText(req.body?.prompt || req.body?.content || req.body?.message || ''));
+    const completionTokens = attr.explicitCompletion !== null
+      ? attr.explicitCompletion
+      : ((attr.isSystemTask || isErr) ? 0 : estimateTokensFromText(capturedBody?.data || capturedBody?.reply || capturedBody?.content || capturedBody?.result || ''));
+    const totalTokens = attr.explicitTotal !== null ? attr.explicitTotal : (promptTokens + completionTokens);
 
     logAiRun({
       articleId: req.body?.articleId || req.body?.article_id || null,
       userId: req.user?.id || null,
       taskType,
-      provider,
-      modelName,
+      provider: attr.provider,
+      modelName: attr.modelName,
       promptTokens,
       completionTokens,
+      totalTokens,
       latencyMs,
       status,
       errorMessage: isErr ? (capturedBody?.error || capturedBody?.message || `HTTP ${res.statusCode}`) : null,

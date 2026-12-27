@@ -372,10 +372,18 @@ test('Feedback CRUD & Admin Dashboard RBAC (after homThuGopY split)', async (t) 
   assert.ok(dashBody.totalArticles >= 1);
 
   const fbMarker = `__TDD_FB_${Date.now()}`;
-  const fbCreate = await fetch(`${BASE}/api/feedback`, {
+  // Unauthenticated guest cannot submit feedback (anti-spam + account tracking)
+  const fbGuest = await fetch(`${BASE}/api/feedback`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sender_name: 'Test User', email: 'test@tdmu.edu.vn', title: fbMarker, content: fbMarker })
+    body: JSON.stringify({ sender_name: 'Guest', title: fbMarker, content: fbMarker })
+  });
+  assert.equal(fbGuest.status, 401);
+
+  const fbCreate = await fetch(`${BASE}/api/feedback`, {
+    method: 'POST',
+    headers: authH,
+    body: JSON.stringify({ sender_name: 'Test User', email: 'test@tdmu.edu.vn', title: fbMarker, content: fbMarker, is_anonymous: true })
   });
   assert.equal(fbCreate.status, 200);
   const fbId = (await fbCreate.json()).data.id;
@@ -395,7 +403,7 @@ test('Feedback CRUD & Admin Dashboard RBAC (after homThuGopY split)', async (t) 
   assert.equal(deadDossiers.status, 404);
 });
 
-test('mssql_db barrel export contract (80 required exports intact)', () => {
+test('mssql_db barrel export contract (81 required exports intact)', () => {
   const dbBarrel = require('../mssql_db');
   const expected = [
     'createUserInDb', 'deleteArticleFromDb', 'deleteBannerFromDb', 'deleteBoardFromDb',
@@ -407,7 +415,7 @@ test('mssql_db barrel export contract (80 required exports intact)', () => {
     'getDocumentsFromDb', 'getExternalLinksFromDb', 'getFeedbackFromDb', 'getMonthlyReportsFromDb',
     'getMssqlPool', 'getNavigationMenusFromDb', 'getOrgDataFromDb', 'getQuickNoticesFromDb',
     'getSiteSettingsFromDb', 'getTemplateByIdFromDb', 'getTemplatesFromDb', 'getUserActivityFromDb',
-    'getUserByEmailFromDb', 'getUserByIdFromDb', 'getUsersFromDb', 'getWelfareFromDb',
+    'getUserByEmailFromDb', 'getUserByIdFromDb', 'getUserFeedbackThrottleInfo', 'getUsersFromDb', 'getWelfareFromDb',
     'incrementArticleReactionInDb', 'incrementDocumentDownloadInDb', 'incrementTemplateDownloadInDb', 'incrementWelfarePdfDownloadInDb',
     'insertArticleToDb', 'insertBannerToDb', 'insertBoardToDb', 'insertBookmarkToDb',
     'insertCadreToDb', 'insertCategoryToDb', 'insertCommentToDb', 'insertDocumentToDb',

@@ -118,6 +118,7 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
   const resolvedCfApiToken = runtimeKeys.cloudflareApiToken || agentContext.cloudflareApiToken || '';
   const resolvedFalKey = runtimeKeys.falApiKey || agentContext.falApiKey || '';
   const resolvedUploadedBy = runtimeKeys.uploadedBy ?? agentContext.uploadedBy ?? null;
+  const latestUserMessage = String(runtimeKeys.latestUserMessage || agentContext.latestUserMessage || '').trim();
 
   return {
     // ── 1. Đọc dàn ý & chỉ số toàn bài viết (không cắt cụt 3.000 ký tự) ──────────
@@ -445,12 +446,12 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
 
     // ── 1f. Vá/Sửa chính xác theo mã khối blockId (Patch Blocks an toàn) ─────────
     patch_article_blocks: tool({
-      description: 'Chỉnh sửa, chèn thêm hoặc xóa các khối cụ thể của bài viết bằng mã blockId (B1, B2...) thay vì tìm thay chuỗi mù. Luôn ưu tiên dùng tool này khi sửa đoạn văn, thêm mục mới hoặc tái cấu trúc bài.',
+      description: 'Chỉnh sửa, chèn thêm hoặc xóa các khối cụ thể của bài viết bằng mã blockId (B1, B2...). BẮT BUỘC gọi read_document_blocks trước khi sửa bất kỳ khối nào có preview bị cắt ngắn ("..." hoặc >130 ký tự). TUYỆT ĐỐI CẤM dùng dấu "..." / "…" để viết tắt cắt cụt nội dung và CẤM tự ý đổi tên người phát biểu/nhân vật khi biên tập viên không yêu cầu thay thế người đó.',
       inputSchema: z.object({
         patches: z.array(z.object({
           op: z.enum(['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend']),
           blockId: z.string().optional().describe('Mã khối B1, B2... (bắt buộc với replace, insert_after, insert_before, delete)'),
-          html: z.string().optional().describe('Mã HTML chuẩn cho khối mới/thay thế')
+          html: z.string().optional().describe('Mã HTML đầy đủ 100% nội dung (TUYỆT ĐỐI KHÔNG dùng dấu "..." để viết tắt)')
         })).optional(),
         blocks: z.array(z.object({
           op: z.enum(['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend']),
@@ -463,11 +464,51 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
         const list = Array.isArray(patches) ? patches : (Array.isArray(blocks) ? blocks : []);
         if (list.length === 0) {
           return {
+            ok: false,
             success: false,
             appliedCount: 0,
             error: 'Thiếu danh sách patches hợp lệ để chỉnh sửa các khối bài viết.'
           };
         }
+
+        // Deterministic safety guard: block destructive "..." truncation & accidental >45% shrink
+        const existingBlocks = parseHtmlToBlocks(article.bodyHtml || '');
+        const blockById = new Map(existingBlocks.map((b) => [b.blockId.toUpperCase(), b]));
+        const stripHtmlPlain = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+        const countEllipsis = (s) => (String(s || '').match(/\.{3,}|…/g) || []).length;
+        const userAskedShorten = /\b(rút\s+gọn|tóm\s+tắt|ngắn\s+(?:lại|hơn)|cắt\s+bớt|xóa|xoá|lược\s+bỏ|cô\s+đọng|thu\s+gọn|giảm\s+(?:độ\s+dài|bớt)|shorten|summarize|condense|trim|delete|remove)\b/i.test(latestUserMessage);
+
+        for (const p of list) {
+          const op = String(p?.op || 'replace').toLowerCase();
+          if (op !== 'replace') continue;
+          const targetId = String(p?.blockId || '').trim().toUpperCase();
+          const origBlock = blockById.get(targetId);
+          if (!origBlock || !p?.html) continue;
+
+          const origPlain = stripHtmlPlain(origBlock.html);
+          const newPlain = stripHtmlPlain(p.html);
+
+          if (countEllipsis(newPlain) > countEllipsis(origPlain)) {
+            return {
+              ok: false,
+              success: false,
+              appliedCount: 0,
+              blockedBlockId: targetId,
+              error: "Bản vá bị chặn vì cắt cụt nội dung bằng dấu '...'. Bắt buộc gọi read_document_blocks trước để đọc toàn văn đoạn rồi viết đầy đủ."
+            };
+          }
+
+          if (!userAskedShorten && origPlain.length >= 60 && newPlain.length < Math.floor(origPlain.length * 0.55)) {
+            return {
+              ok: false,
+              success: false,
+              appliedCount: 0,
+              blockedBlockId: targetId,
+              error: `Bản vá khối ${targetId} bị chặn vì làm mất hơn 45% độ dài văn bản gốc (${origPlain.length} -> ${newPlain.length} ký tự) dù biên tập viên không yêu cầu rút gọn. Bắt buộc gọi read_document_blocks trước để đọc toàn văn đoạn rồi viết đầy đủ.`
+            };
+          }
+        }
+
         if (onToolStatus) onToolStatus('patch_article_blocks', `Đang áp dụng ${list.length} chỉnh sửa cấu trúc bài viết...`);
         const applied = applyBlockPatches(article.bodyHtml || '', list);
         if (applied.appliedCount > 0) {
@@ -475,6 +516,7 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
         }
         if (applied.appliedCount === 0) {
           return {
+            ok: false,
             success: false,
             action: 'apply_block_patches',
             nextHtml: applied.nextHtml,
@@ -485,6 +527,7 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
           };
         }
         return {
+          ok: true,
           success: true,
           action: 'apply_block_patches',
           nextHtml: applied.nextHtml,
@@ -1039,14 +1082,15 @@ function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
 }
 
 /**
- * Groq OpenAI-Compatible Tool-Calling Loop (giu nguyen kha nang sua bai & tra DB khi Gemini 429)
+ * Groq OpenAI-Compatible Tool-Calling Loop (giữ khả năng sửa bài & tra DB khi Gemini 429)
+ * Schemas giữ cực gọn để tổng token payload luôn nằm thấp hơn ngưỡng ITPM 7k-8k của Groq.
  */
 const GROQ_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
       name: 'lookup_official_info',
-      description: 'Tra cứu chính xác CSDL Công đoàn TDMU (cán bộ BCH, 16 Tổ CĐ, văn bản, phúc lợi, địa chỉ/hotline).',
+      description: 'Tra CSDL Công đoàn TDMU (BCH, 16 Tổ CĐ, văn bản, phúc lợi, địa chỉ).',
       parameters: {
         type: 'object',
         properties: {
@@ -1061,7 +1105,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'search_knowledge_base',
-      description: 'Tìm kiếm Hybrid RAG trong Kho Tri Thức Công đoàn TDMU kèm trích dẫn nguồn và hiệu lực.',
+      description: 'Tìm Hybrid RAG trong Kho Tri Thức TDMU.',
       parameters: {
         type: 'object',
         properties: {
@@ -1076,12 +1120,10 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'verify_article_facts',
-      description: 'Kiểm chứng Đúng/Sai bài viết đối chiếu CSDL TDMU, hồ sơ nguồn (5 mức chống bịa + slopScore).',
+      description: 'Kiểm chứng sự thật toàn bài (5 mức + slopScore).',
       parameters: {
         type: 'object',
-        properties: {
-          useLlm: { type: 'boolean', description: 'Bật phân tích ngữ nghĩa sâu bằng LLM + RAG' }
-        }
+        properties: { useLlm: { type: 'boolean' } }
       }
     }
   },
@@ -1089,12 +1131,12 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'critique_passage_or_draft',
-      description: 'Soát sự thật 5 mức & văn phong CHỈ ĐỌC (không sửa bài) cho câu hỏi "chỗ này có sao không?".',
+      description: 'Soát sự thật & văn phong CHỈ ĐỌC (không sửa bài).',
       parameters: {
         type: 'object',
         properties: {
-          passage: { type: 'string', description: 'Đoạn văn cần kiểm tra (bỏ trống để lấy đoạn bôi đen hoặc toàn bài)' },
-          focusQuestion: { type: 'string', description: 'Trọng tâm biên tập viên muốn hỏi' }
+          passage: { type: 'string' },
+          focusQuestion: { type: 'string' }
         }
       }
     }
@@ -1103,7 +1145,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'fetch_style_exemplars',
-      description: 'Đọc bài báo đã xuất bản thật của Công đoàn TDMU làm mẫu văn phong.',
+      description: 'Lấy bài mẫu văn phong đã xuất bản TDMU.',
       parameters: {
         type: 'object',
         properties: {
@@ -1118,7 +1160,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'search_media_assets',
-      description: 'Tìm kiếm ảnh hoạt động thật trong Kho ảnh Công đoàn TDMU.',
+      description: 'Tìm ảnh thật trong Kho ảnh TDMU.',
       parameters: {
         type: 'object',
         properties: {
@@ -1132,7 +1174,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'place_or_swap_photo',
-      description: 'Chèn ảnh sau khối B#, thay thế khối ảnh B#, hoặc đặt làm ảnh bìa bài viết.',
+      description: 'Chèn/đổi ảnh tại khối B# hoặc đặt ảnh bìa.',
       parameters: {
         type: 'object',
         properties: {
@@ -1149,7 +1191,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'generate_ai_image',
-      description: 'Tạo ảnh minh họa AI thật (lưu vào /uploads/ai_generated/) khi biên tập viên yêu cầu.',
+      description: 'Tạo ảnh minh họa AI khi người dùng yêu cầu.',
       parameters: {
         type: 'object',
         properties: {
@@ -1165,7 +1207,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'read_document_blocks',
-      description: 'Đọc toàn văn HTML các khối B1..Bn của bài viết.',
+      description: 'Đọc toàn văn HTML các khối B1..Bn (bắt buộc trước khi vá khối rút gọn).',
       parameters: {
         type: 'object',
         properties: {
@@ -1178,7 +1220,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'patch_article_blocks',
-      description: 'Sửa, chèn hoặc xóa các khối bài viết theo mã blockId (B1, B2...).',
+      description: 'Vá khối B# (phải đọc toàn văn trước; cấm viết tắt "..." hoặc đổi người phát biểu).',
       parameters: {
         type: 'object',
         properties: {
@@ -1204,7 +1246,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'insert_design_block',
-      description: 'Chèn khối thiết kế chuẩn TDMU (quote_box, policy_box, data_table, photo_pair).',
+      description: 'Chèn hộp quote_box, policy_box, data_table, photo_pair.',
       parameters: {
         type: 'object',
         properties: {
@@ -1230,7 +1272,7 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'find_and_replace',
-      description: 'Tìm và thay thế chính xác 1 cụm từ, tên, chức vụ hoặc ngày tháng sai trên bài viết.',
+      description: 'Tìm và thay cụm từ/tên/ngày/số liệu trên bài viết.',
       parameters: {
         type: 'object',
         properties: {
@@ -1254,83 +1296,117 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'update_sapo',
-      description: 'Cập nhật đoạn mở bài Sapo.',
+      description: 'Cập nhật đoạn Sapo.',
       parameters: { type: 'object', properties: { newSapo: { type: 'string' } }, required: ['newSapo'] }
     }
   }
 ];
 
+function getGroqToolFallbackModels() {
+  return [...new Set([
+    process.env.GROQ_TOOL_MODEL ? String(process.env.GROQ_TOOL_MODEL).trim() : '',
+    'openai/gpt-oss-120b',
+    'qwen/qwen3.8-27b'
+  ].filter(Boolean))];
+}
+
 async function runGroqToolCallingFallback({ groqApiKey, systemPrompt, messages, tools, emit }) {
-  const convo = [
-    { role: 'system', content: systemPrompt },
+  const compactSystemPrompt = String(systemPrompt || '').slice(0, 7500);
+  const baseConvo = [
+    { role: 'system', content: compactSystemPrompt },
     ...(Array.isArray(messages) ? messages : [])
+      .slice(-8)
       .map((m) => ({
         role: m.sender === 'user' ? 'user' : 'assistant',
-        content: String(m.text || m.content || '').trim()
+        content: String(m.text || m.content || '').trim().slice(0, 2500)
       }))
       .filter((m) => m.content.length > 0)
   ];
-  if (convo.length <= 1) return false;
+  if (baseConvo.length <= 1) return false;
 
-  let produced = false;
-  for (let step = 0; step < 4; step++) {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${groqApiKey}`
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: convo,
-        tools: GROQ_TOOL_SCHEMAS,
-        tool_choice: 'auto',
-        temperature: 0.25,
-        max_tokens: 1600
-      }),
-      signal: AbortSignal.timeout(25000)
-    });
-    if (!res.ok) return false;
-    const data = await res.json();
-    const msg = data?.choices?.[0]?.message;
-    if (!msg) break;
+  const candidateModels = getGroqToolFallbackModels();
 
-    if (Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0) {
-      convo.push({ role: 'assistant', content: msg.content || '', tool_calls: msg.tool_calls });
-      for (const tc of msg.tool_calls) {
-        const name = tc.function?.name;
-        let args = {};
-        try {
-          args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
-        } catch {}
-        emit('tool-call', { toolName: name, toolCallId: tc.id, args });
-        let result = { error: `Không hỗ trợ tool ${name}` };
-        if (tools[name] && typeof tools[name].execute === 'function') {
-          try {
-            result = await tools[name].execute(args);
-          } catch (toolErr) {
-            result = { error: toolErr.message };
-          }
-        }
-        produced = true;
-        emit('tool-result', { toolName: name, toolCallId: tc.id, result });
-        convo.push({
-          role: 'tool',
-          tool_call_id: tc.id,
-          content: JSON.stringify(result).slice(0, 6000)
+  for (const modelName of candidateModels) {
+    const convo = baseConvo.map((m) => ({ ...m }));
+    let produced = false;
+    let modelFailedBeforeOutput = false;
+
+    for (let step = 0; step < 5; step++) {
+      let res;
+      try {
+        res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqApiKey}`
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages: convo,
+            tools: GROQ_TOOL_SCHEMAS,
+            tool_choice: 'auto',
+            temperature: 0.25,
+            max_tokens: 1600
+          }),
+          signal: AbortSignal.timeout(25000)
         });
+      } catch (netErr) {
+        console.warn(`[Groq Tool Fallback ${modelName} network/timeout]:`, netErr.message);
+        if (!produced) modelFailedBeforeOutput = true;
+        break;
       }
-      continue;
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        console.warn(`[Groq Tool Fallback ${modelName} HTTP ${res.status}]:`, errBody.slice(0, 200));
+        if (!produced) modelFailedBeforeOutput = true;
+        break;
+      }
+
+      const data = await res.json();
+      const msg = data?.choices?.[0]?.message;
+      if (!msg) break;
+
+      if (Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0) {
+        convo.push({ role: 'assistant', content: msg.content || '', tool_calls: msg.tool_calls });
+        for (const tc of msg.tool_calls) {
+          const name = tc.function?.name;
+          let args = {};
+          try {
+            args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+          } catch {}
+          emit('tool-call', { toolName: name, toolCallId: tc.id, args });
+          let result = { error: `Không hỗ trợ công cụ ${name}` };
+          if (tools[name] && typeof tools[name].execute === 'function') {
+            try {
+              result = await tools[name].execute(args);
+            } catch (toolErr) {
+              result = { error: toolErr.message };
+            }
+          }
+          produced = true;
+          emit('tool-result', { toolName: name, toolCallId: tc.id, result });
+          convo.push({
+            role: 'tool',
+            tool_call_id: tc.id,
+            content: JSON.stringify(result).slice(0, 5000)
+          });
+        }
+        continue;
+      }
+
+      if (msg.content && msg.content.trim()) {
+        produced = true;
+        emit('text-delta', { delta: fixVietnameseFont(msg.content.trim()) });
+      }
+      break;
     }
 
-    if (msg.content && msg.content.trim()) {
-      produced = true;
-      emit('text-delta', { delta: fixVietnameseFont(msg.content.trim()) });
-    }
-    break;
+    if (produced) return true;
+    if (!modelFailedBeforeOutput) return false;
   }
 
-  return produced;
+  return false;
 }
 
 /**
@@ -1355,6 +1431,8 @@ async function executeNewsroomAgent({
     if (onEvent) onEvent({ type, ...data });
   };
 
+  const lastUserMsg = [...messages].reverse().find(m => m.sender === 'user')?.text || '';
+
   const tools = createNewsroomTools(
     context,
     (toolName, statusText) => {
@@ -1366,7 +1444,8 @@ async function executeNewsroomAgent({
       cloudflareAccountId: cloudflareAccountId || context.cloudflareAccountId || '',
       cloudflareApiToken: cloudflareApiToken || context.cloudflareApiToken || '',
       falApiKey: falApiKey || context.falApiKey || '',
-      uploadedBy: uploadedBy ?? context.uploadedBy ?? null
+      uploadedBy: uploadedBy ?? context.uploadedBy ?? null,
+      latestUserMessage: lastUserMsg
     }
   );
 
@@ -1397,22 +1476,35 @@ NGUYÊN TẮC HOẠT ĐỘNG TỰ HÀNH (AUTONOMOUS REACT):
 3. Khi kiểm tra đúng/sai toàn bài viết: Gọi "verify_article_facts".
 4. Khi cần học nhịp điệu/văn phong thực tế của Công đoàn TDMU: Gọi "fetch_style_exemplars".
 5. Khi cần tìm ảnh tư liệu TDMU, chèn/đổi ảnh hoặc đặt ảnh bìa: Gọi "search_media_assets" và "place_or_swap_photo" (ưu tiên dùng ảnh trong danh sách Ảnh sự kiện tải lên bên dưới hoặc Kho ảnh TDMU). Chỉ gọi "generate_ai_image" khi người dùng yêu cầu tạo ảnh minh họa AI.
-6. Khi sửa đoạn văn, thêm mục mới, xóa đoạn hoặc thiết kế lại bố cục: Ưu tiên dùng "patch_article_blocks" theo mã khối B1..Bn (gọi "read_document_blocks" nếu cần đọc toàn văn khối đó) và "insert_design_block" (quote_box, policy_box, data_table, photo_pair). Dùng "find_and_replace" khi đổi chính xác 1 từ/ngày/số liệu trên toàn bài.
+6. Khi sửa đoạn văn, thêm mục mới, xóa đoạn hoặc thiết kế lại bố cục:
+   - Ưu tiên dùng "patch_article_blocks" theo mã khối B1..Bn và "insert_design_block" (quote_box, policy_box, data_table, photo_pair). Dùng "find_and_replace" khi đổi chính xác 1 từ/ngày/số liệu trên toàn bài.
+   - **BẮT BUỘC** gọi "read_document_blocks" TRƯỚC khi vá bất kỳ khối nào có preview bị cắt ngắn ("..." hoặc ghi chú [RÚT GỌN]) để đọc đủ 100% nội dung gốc.
+   - **TUYỆT ĐỐI CẤM** dùng dấu ba chấm ("..." hoặc "…") để viết tắt/cắt cụt nội dung trong bản vá HTML — phải viết đầy đủ trọn vẹn câu chữ của khối đó.
+   - **TUYỆT ĐỐI CẤM** tự ý đổi tên người phát biểu, lãnh đạo hoặc nhân vật có sẵn trong đoạn trừ khi biên tập viên yêu cầu trực tiếp việc thay thế nhân vật đó.
 7. Khi kiểm tra tài liệu sự kiện đính kèm (Excel, Word): Gọi "read_document", "extract_financial_data" hoặc "search_sources".
 8. Khi xuất file Word/PDF hoặc lưu nháp: Gọi "export_word_document", "export_pdf_document" hoặc "save_draft".
-9. Sau khi công cụ hoàn tất, báo ngắn gọn đúng những gì đã đối chiếu/chỉnh sửa kèm nguồn trích dẫn. Không ép gợi ý kịch bản video nếu biên tập viên không hỏi.
+9. Sau khi hoàn tất, báo ngắn gọn đúng những gì đã đối chiếu/chỉnh sửa kèm nguồn trích dẫn. **KHÔNG BAO GIỜ** nhắc tên công cụ nội bộ (như \`patch_article_blocks\`, \`rewrite_selection\`, \`read_document_blocks\`, \`find_and_replace\`, \`critique_passage_or_draft\`...) trong câu trả lời tiếng Việt gửi biên tập viên — hãy diễn đạt tự nhiên như thư ký tòa soạn. Không ép gợi ý kịch bản video nếu biên tập viên không hỏi.
 
 Phong cách ứng xử: Chuyên nghiệp, trực diện, chuẩn mực báo chí Công đoàn Việt Nam.`;
   }
-
-  const lastUserMsg = [...messages].reverse().find(m => m.sender === 'user')?.text || '';
 
   if (!activeKey && !activeGroq) {
     emit('error', { error: 'Chưa cấu hình Gemini hoặc Groq API Key cho Trợ lý AI Copilot.' });
     return;
   }
 
-  const docOutline = summarizeDocumentOutline(context.article?.bodyHtml || '');
+  const parsedOutlineBlocks = parseHtmlToBlocks(context.article?.bodyHtml || '');
+  const docOutline = parsedOutlineBlocks.length === 0
+    ? summarizeDocumentOutline('')
+    : parsedOutlineBlocks
+      .map((b) => {
+        const isTruncated = (b.charCount || 0) > 140;
+        const previewText = b.preview || '(khối ảnh/bảng)';
+        return isTruncated
+          ? `${b.blockId} [${b.tag.toUpperCase()} | ${b.charCount} ký tự - RÚT GỌN, PHẢI đọc toàn văn trước khi sửa]: ${previewText}...`
+          : `${b.blockId} [${b.tag.toUpperCase()}]: ${previewText}`;
+      })
+      .join('\n');
   const eventPhotosSummary = formatEventPhotosForAgent(context.eventPhotos || []);
   const editorialBriefSummary = formatEditorialBriefForAgent(context.editorialBrief || null);
 
@@ -1509,7 +1601,7 @@ ${eventPhotosSummary ? `\n[DANH SÁCH ẢNH SỰ KIỆN ĐÃ TẢI LÊN (${(cont
     }
   }
 
-  // 2. Fallback sang Groq Cloud LLM CO HO TRO TOOL CALLING (llama-3.3-70b-versatile)
+  // 2. Fallback sang Groq Cloud LLM CÓ HỖ TRỢ TOOL CALLING (openai/gpt-oss-120b -> qwen/qwen3.8-27b)
   if (activeGroq && lastUserMsg.trim()) {
     try {
       const groqOk = await runGroqToolCallingFallback({

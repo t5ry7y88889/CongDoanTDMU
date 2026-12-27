@@ -156,28 +156,6 @@ async function deleteFeedbackFromDb(id) {
   return false;
 }
 
-async function getUserFeedbackThrottleInfo(userId) {
-  const uid = parseInt(userId, 10);
-  if (!uid || !(isMssqlConnected() && getMssqlPool())) {
-    return null;
-  }
-  try {
-    const req = getMssqlPool().request();
-    req.input('userId', sql.Int, uid);
-    const res = await req.query(`
-      SELECT
-        COUNT(CASE WHEN NgayGui >= DATEADD(MINUTE, -10, SYSDATETIME()) THEN 1 END) AS recentCount,
-        MAX(CASE WHEN NgayGui >= DATEADD(SECOND, -30, SYSDATETIME()) THEN 1 ELSE 0 END) AS withinCooldown
-      FROM dbo.INBOX_FEEDBACK
-      WHERE SubmittedByUserId = @userId
-    `);
-    return res.recordset?.[0] || { recentCount: 0, withinCooldown: 0 };
-  } catch (err) {
-    console.warn('MSSQL getUserFeedbackThrottleInfo warning:', err.message);
-    return null;
-  }
-}
-
 // =========================================================================
 
 // 15. DYNAMIC BANNERS & SLIDERS (dbo.BANNERS)

@@ -14,31 +14,172 @@ const path = require('path');
 const { getChannelCredentials, getAccountById } = require('./dichVuCauHinhKenh.service');
 
 /**
- * Tìm file ảnh cục bộ trên ổ đĩa từ URL/đường dẫn tương đối
+ * Tìm file ảnh cục bộ trên ổ đĩa từ URL/đường dẫn tương đối.
+ * Bảo vệ chống Path Traversal: chuẩn hóa qua path.resolve + realpathSync
+ * và bắt buộc nằm gọn trong public/uploads hoặc uploads.
  */
+function isPathInsideAllowedRoots(targetPath, allowedRoots) {
+  const normTarget = process.platform === 'win32' ? targetPath.toLowerCase() : targetPath;
+  return allowedRoots.some((root) => {
+    const normRoot = process.platform === 'win32' ? root.toLowerCase() : root;
+    const prefix = normRoot.endsWith(path.sep) ? normRoot : normRoot + path.sep;
+    return normTarget.startsWith(prefix);
+  });
+}
+
 function resolveLocalImagePath(pUrl) {
-  if (!pUrl || typeof pUrl !== 'string' || pUrl.startsWith('data:')) return null;
-  // Bỏ tiền tố http://localhost:port hoặc tương đương
-  let clean = pUrl.replace(/^https?:\/\/[^/]+/, '');
-  clean = clean.split('?')[0].replace(/^\/+/, '');
-  if (!clean) return null;
+  if (!pUrl || typeof pUrl !== 'string') return null;
+  if (pUrl.includes('\0') || pUrl.startsWith('data:') || /^file:/i.test(pUrl.trim())) return null;
+
+  let raw = pUrl.trim();
+  // Chặn đường dẫn tuyệt đối ngoài hệ thống (Windows drive C:\... hoặc UNC \\server\...)
+  if (/^[a-zA-Z]:/.test(raw) || raw.startsWith('\\\\')) return null;
+
+  // Bỏ tiền tố http(s)://host nếu là URL đầy đủ
+  let clean = raw.replace(/^https?:\/\/[^/]+/i, '');
+  clean = clean.split('?')[0].split('#')[0];
+
+  try {
+    clean = decodeURIComponent(clean);
+  } catch {
+    return null;
+  }
+
+  if (!clean || clean.includes('\0')) return null;
+  // Chặn tuyệt đối các phân đoạn ".." hoặc đường dẫn ổ đĩa sau khi giải mã URL
+  if (/(?:^|[\\/])\.\.(?:[\\/]|$)/.test(clean) || /^[a-zA-Z]:/.test(clean) || clean.startsWith('\\\\')) {
+    return null;
+  }
+
+  clean = clean.replace(/^[\\/]+/, '');
+  if (!clean || /^[a-zA-Z]:/.test(clean)) return null;
 
   const baseDir = path.resolve(__dirname, '..', '..');
+  const allowedRoots = [
+    path.resolve(baseDir, 'public', 'uploads'),
+    path.resolve(baseDir, 'uploads')
+  ];
+  const allowedRealRoots = allowedRoots.map((root) => {
+    try {
+      return fs.existsSync(root) ? fs.realpathSync(root) : root;
+    } catch {
+      return root;
+    }
+  });
+
   const candidates = [
-    path.join(baseDir, 'public', clean),
-    path.join(baseDir, clean),
-    path.join(baseDir, 'public', 'uploads', path.basename(clean)),
-    path.join(baseDir, 'uploads', path.basename(clean))
+    path.resolve(baseDir, 'public', clean),
+    path.resolve(baseDir, clean),
+    path.resolve(baseDir, 'public', 'uploads', clean),
+    path.resolve(baseDir, 'uploads', clean)
   ];
 
-  for (const c of candidates) {
+  for (const candidate of candidates) {
+    if (!isPathInsideAllowedRoots(candidate, allowedRoots)) continue;
     try {
-      if (fs.existsSync(c) && fs.statSync(c).isFile()) {
-        return c;
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const realPath = fs.realpathSync(candidate);
+        if (isPathInsideAllowedRoots(realPath, allowedRealRoots)) {
+          return realPath;
+        }
       }
     } catch {}
   }
   return null;
+}
+
+/**
+ * Đọc thông tin tổng quan Fanpage Facebook qua Meta Graph API v21.0 (Read-Only).
+ */
+async function fetchFacebookPageSummary(pageId, accessToken) {
+  try {
+    const cleanPageId = String(pageId || '').trim();
+    const cleanToken = String(accessToken || '').trim();
+    if (!cleanPageId || !/^[a-zA-Z0-9_]+$/.test(cleanPageId)) return null;
+    if (!cleanToken || cleanToken.includes('YOUR_')) return null;
+
+    const params = new URLSearchParams({
+      fields: 'id,name,fan_count,followers_count,link',
+      access_token: cleanToken
+    });
+    const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(cleanPageId)}?${params.toString()}`;
+    const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(5000) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.error) return null;
+
+    return {
+      pageId: data.id || cleanPageId,
+      pageName: data.name || 'Fanpage Công đoàn',
+      fanCount: Number(data.fan_count) || 0,
+      followersCount: Number(data.followers_count ?? data.fan_count) || 0,
+      pageLink: data.link || `https://www.facebook.com/${cleanPageId}`
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Đọc chỉ số tương tác bài viết Facebook Fanpage qua Meta Graph API v21.0 (Read-Only).
+ * Có timeout an toàn 5s và trả về chi tiết mã lỗi quyền (VD: #10 pages_read_user_content) thay vì nuốt lỗi.
+ */
+async function fetchFacebookPostInsights(fbPostId, accessToken) {
+  const cleanPostId = String(fbPostId || '').trim();
+  const cleanToken = String(accessToken || '').trim();
+  const fallbackPermalink = cleanPostId.includes('_')
+    ? `https://www.facebook.com/${cleanPostId.split('_')[0]}/posts/${cleanPostId.split('_')[1]}`
+    : `https://www.facebook.com/${cleanPostId}`;
+
+  try {
+    if (!cleanPostId || !/^[a-zA-Z0-9_]+$/.test(cleanPostId)) return null;
+    if (!cleanToken || cleanToken.includes('YOUR_')) return null;
+
+    const params = new URLSearchParams({
+      fields: 'reactions.summary(true),comments.summary(true),shares,permalink_url,created_time',
+      access_token: cleanToken
+    });
+    const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(cleanPostId)}?${params.toString()}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000)
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.error) {
+      const errCode = Number(data?.error?.code) || res.status || 0;
+      const errMsg = String(data?.error?.message || '');
+      const missingPermission = errCode === 10 || /pages_read_user_content/i.test(errMsg)
+        ? 'pages_read_user_content'
+        : null;
+      return {
+        ok: false,
+        postId: cleanPostId,
+        permalinkUrl: fallbackPermalink,
+        errorCode: errCode,
+        missingPermission,
+        errorMessage: errMsg.slice(0, 200)
+      };
+    }
+
+    return {
+      ok: true,
+      postId: data.id || cleanPostId,
+      reactions: Number(data.reactions?.summary?.total_count) || 0,
+      comments: Number(data.comments?.summary?.total_count) || 0,
+      shares: Number(data.shares?.count) || 0,
+      permalinkUrl: data.permalink_url || fallbackPermalink,
+      createdTime: data.created_time || null
+    };
+  } catch {
+    return {
+      ok: false,
+      postId: cleanPostId,
+      permalinkUrl: fallbackPermalink,
+      errorCode: 0,
+      missingPermission: null,
+      errorMessage: 'timeout_or_network_error'
+    };
+  }
 }
 
 /**
@@ -174,7 +315,7 @@ async function publishToFacebook({ caption, link, imageUrl, imageUrls, articleTi
   const account = accountConfig || getAccountById('facebook', accountId);
   const globalCreds = getChannelCredentials().facebook;
   const creds = {
-    pageId: account.pageId || globalCreds.pageId || process.env.FACEBOOK_PAGE_ID || '1417956021396650',
+    pageId: account.pageId || globalCreds.pageId || process.env.FACEBOOK_PAGE_ID || '',
     accessToken: account.accessToken || globalCreds.accessToken || process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '',
     pageName: account.pageName || account.name || globalCreds.pageName || 'Công Đoàn Trường Đại học Thủ Dầu Một'
   };
@@ -364,5 +505,8 @@ async function testFacebookConnection(creds = {}) {
 module.exports = {
   publishToFacebook,
   testFacebookConnection,
-  resolveFacebookPageAccessToken
+  resolveFacebookPageAccessToken,
+  resolveLocalImagePath,
+  fetchFacebookPageSummary,
+  fetchFacebookPostInsights
 };

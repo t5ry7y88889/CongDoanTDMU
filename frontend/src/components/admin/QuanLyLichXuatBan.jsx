@@ -1,6 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { notify, confirmAction } from '../../utils/dialog';
 
+function getScheduleCardStatus(sch) {
+  const st = String(sch?.status || 'pending').toLowerCase();
+  if (st === 'published' || st === 'done') {
+    return { label: 'Đã xuất bản', bg: '#DCFCE7', color: '#166534', border: '#86EFAC', isPending: false };
+  }
+  if (st === 'cancelled') {
+    return { label: 'Đã hủy', bg: '#F1F5F9', color: '#475569', border: '#CBD5E1', isPending: false };
+  }
+  if (st === 'failed') {
+    return { label: 'Lỗi đăng', bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5', isPending: false };
+  }
+  if (st === 'processing') {
+    return { label: 'Đang xử lý', bg: '#EDF4FC', color: '#165699', border: '#BFDBFE', isPending: false };
+  }
+  const isPast = sch?.scheduledAt ? new Date(sch.scheduledAt) < new Date() : false;
+  if (isPast) {
+    return { label: 'Đang chờ phát hành', bg: '#FEF3C7', color: '#92400E', border: '#FDE68A', isPending: true };
+  }
+  return { label: 'Sắp phát hành', bg: '#EDF4FC', color: '#0B4F9C', border: '#BFDBFE', isPending: true };
+}
+
+function getChannelBadgeMeta(ch) {
+  const s = String(ch || 'web').toLowerCase();
+  if (s === 'facebook' || s === 'fb') {
+    return { label: 'Facebook', bg: '#1877F215', color: '#1877F2', border: '#1877F240' };
+  }
+  if (s === 'zalo' || s === 'zalo_oa' || s === 'zalo_group') {
+    return { label: s === 'zalo_group' ? 'Nhóm Zalo' : 'Zalo OA', bg: '#0068FF15', color: '#0068FF', border: '#0068FF40' };
+  }
+  return { label: 'Cổng TTDT', bg: '#0B4F9C15', color: '#0B4F9C', border: '#0B4F9C40' };
+}
+
 export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,7 +137,10 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '14px' }}>
           {schedules.map(sch => {
-            const isPast = new Date(sch.scheduledAt) < new Date();
+            const statusMeta = getScheduleCardStatus(sch);
+            const channelList = Array.isArray(sch.channels) && sch.channels.length > 0
+              ? sch.channels
+              : [sch.channelType || 'web'];
             return (
               <div
                 key={sch.id}
@@ -120,20 +155,20 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                 }}
               >
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                     <span style={{
                       padding: '4px 10px',
                       borderRadius: '9999px',
                       fontSize: '12px',
                       fontWeight: '700',
-                      background: isPast ? '#FEF3C7' : '#DCFCE7',
-                      color: isPast ? '#92400E' : '#166534',
-                      border: `1px solid ${isPast ? '#A5C9F2' : '#86EFAC'}`
+                      background: statusMeta.bg,
+                      color: statusMeta.color,
+                      border: `1px solid ${statusMeta.border}`
                     }}>
-                      {isPast ? 'ĐANG XỬ LÝ / CHỜ TRIGGER' : 'SẮP PHÁT HÀNH'}
+                      {statusMeta.label}
                     </span>
                     <span style={{ fontSize: '12px', fontWeight: '700', color: '#0B4F9C' }}>
-                      ⏰ {new Date(sch.scheduledAt).toLocaleString('vi-VN')}
+                      ⏰ {sch.scheduledAt ? new Date(sch.scheduledAt).toLocaleString('vi-VN') : 'Chưa đặt giờ'}
                     </span>
                   </div>
 
@@ -141,43 +176,72 @@ export default function QuanLyLichXuatBan({ onGoToEditor, embedded = false }) {
                     {sch.title || 'Bài viết chưa đặt tiêu đề'}
                   </h3>
 
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                    {(sch.channels || []).map(ch => (
-                      <span
-                        key={ch}
-                        style={{
-                          fontSize: '12px',
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          background: ch === 'facebook' ? '#1877F215' : ch === 'zalo' ? '#0068FF15' : '#0B4F9C15',
-                          color: ch === 'facebook' ? '#1877F2' : ch === 'zalo' ? '#0068FF' : '#0B4F9C',
-                          fontWeight: '600',
-                          border: `1px solid ${ch === 'facebook' ? '#1877F240' : ch === 'zalo' ? '#0068FF40' : '#0B4F9C40'}`
-                        }}
-                      >
-                        {ch === 'facebook' ? 'Facebook' : ch === 'zalo' ? 'Zalo OA' : 'Cổng TTDT'}
-                      </span>
-                    ))}
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: sch.error ? '10px' : '16px' }}>
+                    {channelList.map((ch, idx) => {
+                      const badge = getChannelBadgeMeta(ch);
+                      return (
+                        <span
+                          key={`${ch}-${idx}`}
+                          style={{
+                            fontSize: '12px',
+                            padding: '3px 8px',
+                            borderRadius: '4px',
+                            background: badge.bg,
+                            color: badge.color,
+                            fontWeight: '600',
+                            border: `1px solid ${badge.border}`
+                          }}
+                        >
+                          {badge.label}
+                        </span>
+                      );
+                    })}
                   </div>
+
+                  {sch.error && String(sch.status || '').toLowerCase() === 'failed' && (
+                    <div style={{ fontSize: '12px', color: '#991B1B', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '6px', padding: '6px 10px', marginBottom: '12px', wordBreak: 'break-word' }}>
+                      {sch.error}
+                    </div>
+                  )}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #F1F5F9', paddingTop: '12px' }}>
-                  <button
-                    onClick={() => handleCancel(sch.id)}
-                    style={{
-                      background: '#FEE2E2',
-                      color: '#991B1B',
-                      border: '1px solid #FCA5A5',
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <i className="fa-solid fa-trash me-1" /> Hủy Lịch
-                  </button>
-                </div>
+                {(statusMeta.isPending || sch.executedAt || sch.externalPostUrl) && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', borderTop: '1px solid #F1F5F9', paddingTop: '12px' }}>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      {sch.executedAt ? `Thực thi: ${new Date(sch.executedAt).toLocaleString('vi-VN')}` : ''}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      {sch.externalPostUrl && (String(sch.status || '').toLowerCase() === 'published' || String(sch.status || '').toLowerCase() === 'done') && (
+                        <a
+                          href={sch.externalPostUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: '#0B4F9C', fontSize: '12px', fontWeight: '600', textDecoration: 'none' }}
+                        >
+                          Xem bài →
+                        </a>
+                      )}
+                      {statusMeta.isPending && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancel(sch.id)}
+                          style={{
+                            background: '#FEE2E2',
+                            color: '#991B1B',
+                            border: '1px solid #FCA5A5',
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <i className="fa-solid fa-trash me-1" aria-hidden="true" /> Hủy Lịch
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

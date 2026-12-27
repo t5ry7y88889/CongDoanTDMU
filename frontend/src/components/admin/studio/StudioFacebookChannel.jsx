@@ -31,6 +31,10 @@ export default function StudioFacebookChannel({
   setFbSelectedPhotos,
   showRollbackToast
 }) {
+  const fbAccounts = channelAccounts?.facebook || [];
+  const activeFbAccount = fbAccounts.find((a) => a.id === selectedFbAccId) || fbAccounts[0] || null;
+  const isFbConnected = Boolean(activeFbAccount && (activeFbAccount.hasToken || activeFbAccount.connected));
+
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E7EE', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', flexWrap: 'wrap', gap: '12px' }}>
@@ -73,8 +77,29 @@ export default function StudioFacebookChannel({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', borderRadius: '20px', fontSize: '12px', fontWeight: '700' }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#15803D' }} /> Meta Graph API Ready
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 10px',
+              background: isFbConnected ? '#ECFDF5' : '#FEF3C7',
+              color: isFbConnected ? '#065F46' : '#92400E',
+              border: `1px solid ${isFbConnected ? '#A7F3D0' : '#FDE68A'}`,
+              borderRadius: '20px',
+              fontSize: '12px',
+              fontWeight: '700'
+            }}
+          >
+            <span
+              style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: isFbConnected ? '#15803D' : '#D97706'
+              }}
+            />
+            {isFbConnected ? 'Meta Graph API' : 'Chưa kết nối'}
           </span>
           <button
             onClick={() => testChannelConnection('facebook')}
@@ -234,14 +259,16 @@ export default function StudioFacebookChannel({
                         #{idx + 1}
                       </span>
                       <button
+                        type="button"
+                        aria-label="Xóa ảnh"
                         onClick={(e) => {
                           e.stopPropagation();
                           setFbSelectedPhotos(prev => prev.filter((_, i) => i !== idx));
                         }}
-                        style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(220,38,38,0.85)', color: 'white', border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: '600' }}
+                        style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(220,38,38,0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '20px', height: '20px', fontSize: '13px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: '700' }}
                         title="Gỡ ảnh này khỏi bài đăng"
                       >
-                        
+                        ×
                       </button>
                     </div>
                   ))}

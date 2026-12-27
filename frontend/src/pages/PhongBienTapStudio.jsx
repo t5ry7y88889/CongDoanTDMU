@@ -127,6 +127,11 @@ function applyPhotoPlacementToHtml(currentHtml, { mode, blockId, imageUrl, capti
   return doc.body.innerHTML;
 }
 
+function normalizeNavTab(raw) {
+  const clean = String(raw || '').replace(/^#/, '').trim();
+  return clean === 'schedules' ? 'schedule' : clean;
+}
+
 export default function AdminStudio() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -146,7 +151,7 @@ export default function AdminStudio() {
   const [activeNav, setActiveNav] = useState(() => {
     try {
       const p = new URLSearchParams(window.location.search);
-      const t = p.get('tab') || window.location.hash.replace('#', '');
+      const t = normalizeNavTab(p.get('tab') || window.location.hash);
       if (t) return t;
     } catch {}
     return 'ai-creator';
@@ -156,7 +161,7 @@ export default function AdminStudio() {
     const handleUrlChange = () => {
       try {
         const p = new URLSearchParams(window.location.search);
-        const t = p.get('tab') || window.location.hash.replace('#', '');
+        const t = normalizeNavTab(p.get('tab') || window.location.hash);
         if (t && t !== activeNav) setActiveNav(t);
       } catch {}
     };
@@ -298,7 +303,7 @@ export default function AdminStudio() {
   const [rollbackNotification, setRollbackNotification] = useState('');
   const [activeDiff, setActiveDiff] = useState(null);
   const [chatMessages, setChatMessages] = useState(() => [{
-    id: 1, sender: 'ai',
+    id: 1, sender: 'ai', isWelcome: true,
     text: 'Trợ lý Biên tập Công đoàn TDMU đã sẵn sàng. Bôi đen đoạn văn để yêu cầu hiệu đính, hoặc gửi yêu cầu tổng hợp bài viết.',
     ts: nowTimeLabel()
   }]);
@@ -465,7 +470,7 @@ export default function AdminStudio() {
   // Sync activeNav with URL hash (#dashboard, #articles, #schedule, etc.)
   useEffect(() => {
     const handleHash = () => {
-      const hash = window.location.hash.replace('#', '').trim();
+      const hash = normalizeNavTab(window.location.hash);
       const validTabs = ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'feedback', 'welfare', 'organization', 'users', 'audits', 'banners', 'settings'];
       if (hash && validTabs.includes(hash)) {
         setActiveNav(hash);
@@ -481,7 +486,7 @@ export default function AdminStudio() {
   useEffect(() => {
     const handleMsg = (e) => {
       if (e.data && e.data.type === 'NAVIGATE_TAB') {
-        const tab = e.data.tab || 'ai-creator';
+        const tab = normalizeNavTab(e.data.tab) || 'ai-creator';
         setActiveNav(tab);
         window.location.hash = tab;
       }
@@ -1641,20 +1646,25 @@ export default function AdminStudio() {
         let extractedImgCount = 0;
         if (!extractedText) {
           try {
-            const b64 = await readAsDataURL(f);
-            const pRes = await fetch('/api/documents/parse-document', {
+            const formData = new FormData();
+            formData.append('file', f, f.name);
+            const rawRes = await fetch('/api/ai/upload-and-parse', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ fileBase64: b64, fileName: f.name })
-            }).then(r => r.json());
-            const hasImages = Array.isArray(pRes.images) && pRes.images.length > 0;
+              body: formData
+            });
+            const pRes = await rawRes.json().catch(() => null);
+            if (!rawRes.ok || !pRes) {
+              throw new Error(pRes?.error || `Máy chủ trả lỗi HTTP ${rawRes.status} khi đọc tệp`);
+            }
+            const parsedImages = Array.isArray(pRes.images) ? pRes.images : [];
+            const hasImages = parsedImages.length > 0;
             if (!pRes.success || (!pRes.text?.trim() && !hasImages)) {
               throw new Error(pRes.error || 'Không đọc được nội dung hoặc hình ảnh từ tài liệu');
             }
             extractedText = pRes.text || '';
             if (hasImages) {
-              extractedImgCount = pRes.images.length;
-              pRes.images.forEach((img, imgIdx) => {
+              extractedImgCount = parsedImages.length;
+              parsedImages.forEach((img, imgIdx) => {
                 const imgContext = img.context || (img.pageOrSlide ? `Trang/Slide ${img.pageOrSlide} - ${f.name}` : `Trích xuất từ ${f.name}`);
                 newPhotos.push({
                   url: img.url,
@@ -1745,11 +1755,15 @@ export default function AdminStudio() {
 
   const handleDrop = async (e) => {
     e?.preventDefault?.(); e?.stopPropagation?.(); setIsDraggingOver(false);
-    if (e.dataTransfer?.items) {
-      const files = await getFilesFromDataTransferItems(e.dataTransfer.items);
-      if (files.length > 0) { await processFiles(files, true); return; }
+    try {
+      if (e.dataTransfer?.items) {
+        const files = await getFilesFromDataTransferItems(e.dataTransfer.items);
+        if (files.length > 0) { await processFiles(files, true); return; }
+      }
+      if (e.dataTransfer?.files) await processFiles(e.dataTransfer.files, true);
+    } catch (err) {
+      showRollbackToast(err?.message || 'Không thể xử lý tệp vừa kéo thả.');
     }
-    if (e.dataTransfer?.files) await processFiles(e.dataTransfer.files, true);
   };
 
   const insertPhoto = (url, caption = '') => {
@@ -2142,7 +2156,8 @@ export default function AdminStudio() {
 
   // ═══════════════════════════════════════════════════════════════════════════
   // METRICS
-  const bodyText = (bodyHtml ? bodyHtml.replace(/<[^>]*>/g, ' ') : '').trim();
+  const bodyText = (bodyHtml ? bodyHtml.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ') : '').trim();
+  const isArticleEmpty = !title.trim() && !bodyText;
   const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
   const effectiveRightWidth = rightPinned ? rightWidth : (rightHovered ? Math.max(340, rightWidth) : 48);
@@ -2152,12 +2167,16 @@ export default function AdminStudio() {
   // PUBLISH
   // ═══════════════════════════════════════════════════════════════════════════
   const saveDraft = async () => {
-    if (!title && !bodyHtml) { notify('Vui lòng nhập nội dung!'); return; }
+    const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
+    const plainBody = String(currentHtml || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+    if (!title.trim() && !plainBody) {
+      notify('Vui lòng nhập tiêu đề hoặc nội dung bài viết trước khi lưu nháp.');
+      return;
+    }
     setIsSaving(true);
     try {
-      const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
       const payload = {
-        title: title || 'Bản Thảo Chưa Đặt Tên',
+        title: title.trim() || 'Bản Thảo Chưa Đặt Tên',
         summary: sapo,
         content: currentHtml,
         status: 'draft',
@@ -2266,9 +2285,13 @@ export default function AdminStudio() {
     }
 
     // NẾU LÀ CHẾ ĐỘ CÁ NHÂN P2P
-    const sPhone = senderPhoneInput.trim() || '0912345678';
-    const rPhone = recipientPhoneInput.trim() || '0386543483';
-    const phoneClean = rPhone.replace(/^0/, '84');
+    const sPhone = senderPhoneInput.trim();
+    const rPhone = recipientPhoneInput.trim();
+    if (!rPhone) {
+      showRollbackToast('Vui lòng nhập số điện thoại Zalo người nhận trước khi gửi.');
+      return;
+    }
+    const phoneClean = rPhone.replace(/\D/g, '').replace(/^0/, '84');
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try { await navigator.clipboard.writeText(finalMsg); } catch {}
@@ -2296,7 +2319,8 @@ export default function AdminStudio() {
     }
 
     window.open(`https://zalo.me/${phoneClean}`, '_blank');
-    notify(`ĐÃ CHUẨN BỊ GỬI TIN TỪ SĐT [${sPhone}] SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
+    const senderLabel = sPhone ? `TỪ SĐT [${sPhone}] ` : '';
+    notify(`ĐÃ CHUẨN BỊ GỬI TIN ${senderLabel}SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
 
   const handleConfirmSchedule = async () => {
@@ -2415,10 +2439,15 @@ export default function AdminStudio() {
   };
 
   const submitForReview = async () => {
+    const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
+    const plainBody = String(currentHtml || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+    if (!title.trim() && !plainBody) {
+      notify('Vui lòng soạn tiêu đề và nội dung bài viết trước khi gửi chờ duyệt.');
+      return;
+    }
     if (!title.trim()) { notify('Vui lòng nhập tiêu đề bài viết!'); return; }
     setIsSaving(true);
     try {
-      const currentHtml = editorRef.current?.getData ? editorRef.current.getData() : (editorRef.current?.innerHTML || bodyHtml);
       const payload = {
         title: title || 'Bản Thảo Chờ Duyệt',
         summary: sapo,
@@ -2514,6 +2543,7 @@ export default function AdminStudio() {
           onToggleDrafts={() => setDraftsOpen(!draftsOpen)}
           draftsCount={draftsList.length}
           isSaving={isSaving}
+          isArticleEmpty={isArticleEmpty}
           lastSaveTime={lastSaveTime}
           onNewArticle={newArticle}
           onExportWord={handleExportWord}

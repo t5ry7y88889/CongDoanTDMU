@@ -131,9 +131,14 @@ export default function StudioChannelConfigModal({
                       type="password"
                       value={editingAccountData.accessToken || ''}
                       onChange={e => setEditingAccountData(p => ({ ...p, accessToken: e.target.value }))}
-                      placeholder="Nhập Access Token Zalo OA thật"
-                      style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
+                      placeholder={editingAccountData.hasToken ? 'Đã lưu token (để trống để giữ nguyên)' : 'Nhập Access Token Zalo OA thật'}
+                      style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
                     />
+                    {editingAccountData.hasToken && (
+                      <div style={{ fontSize: '12px', color: '#15803D', marginTop: '4px', lineHeight: '1.4' }}>
+                        Đã lưu token bảo mật{editingAccountData.tokenPreview ? ` (${editingAccountData.tokenPreview})` : ''}. Để trống ô này nếu muốn giữ nguyên.
+                      </div>
+                    )}
                   </div>
                 </>
               )}
@@ -176,9 +181,14 @@ export default function StudioChannelConfigModal({
                   type="password"
                   value={editingAccountData.accessToken || ''}
                   onChange={e => setEditingAccountData(p => ({ ...p, accessToken: e.target.value }))}
-                  placeholder="EAA..."
-                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontFamily: 'monospace' }}
+                  placeholder={editingAccountData.hasToken ? 'Đã lưu token (để trống để giữ nguyên)' : 'EAA...'}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box', fontFamily: 'monospace' }}
                 />
+                {editingAccountData.hasToken && (
+                  <div style={{ fontSize: '12px', color: '#15803D', marginTop: '4px', lineHeight: '1.4' }}>
+                    Đã lưu token bảo mật{editingAccountData.tokenPreview ? ` (${editingAccountData.tokenPreview})` : ''}. Để trống ô này nếu muốn giữ nguyên.
+                  </div>
+                )}
                 <div style={{ fontSize: '12px', color: '#0B4F9C', marginTop: '4px', lineHeight: '1.4' }}>
                   <strong>Tự động quy đổi:</strong> Bạn có thể dán User Token hoặc Page Token từ Graph API Explorer. Máy chủ sẽ tự động gọi Meta Graph API v20.0 để trích xuất Page Access Token vĩnh viễn tương ứng.
                 </div>

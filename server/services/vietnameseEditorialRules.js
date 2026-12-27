@@ -117,6 +117,8 @@ Quy tắc kết luận (verdict):
 [KẾT QUẢ KIỂM TRA TỰ ĐỘNG ĐÃ PHÁT HIỆN]:
 {{DETERMINISTIC_FINDINGS}}
 
+Lưu ý chống trùng lặp: KHÔNG lặp lại trong mảng "items" các lỗi đã được nêu rõ ở mục [KẾT QUẢ KIỂM TRA TỰ ĐỘNG ĐÃ PHÁT HIỆN] (ví dụ sai chức danh, học vị, địa chỉ cũ, số điện thoại đã bắt được); chỉ thêm các nhận định MỚI mà tầng tự động chưa phát hiện (như tự suy số liệu, gán nguyên nhân hoặc mâu thuẫn ngữ nghĩa sâu).
+
 Trả về DUY NHẤT JSON hợp lệ:
 {
   "verdict": "QUA | CẦN XÁC MINH | CHẶN",
@@ -322,37 +324,65 @@ const SLOP_RULES = [
   {
     type: 'ai_cliche_role',
     severity: 'medium',
-    weight: 8,
-    regex: /(?:khẳng\s+định|đóng)\s+vai\s+trò\s+(?:then\s+chốt|quan\s+trọng|chủ\s+chốt|tiên\s+phong)/gi,
-    suggestion: 'Viết thẳng đơn vị/hoạt động đã làm gì cụ thể thay vì dùng cụm sáo "khẳng định/đóng vai trò then chốt".'
+    weight: 9,
+    regex: /(?:khẳng\s+định|đóng|phát\s+huy)\s+vai\s+trò\s+(?:then\s+chốt|quan\s+trọng|chủ\s+chốt|tiên\s+phong|nòng\s+cốt)/gi,
+    suggestion: 'Viết thẳng đơn vị/hoạt động đã làm gì cụ thể thay vì dùng cụm sáo "khẳng định/đóng vai trò tiên phong/then chốt".'
   },
   {
     type: 'ai_cliche_context',
     severity: 'medium',
-    weight: 7,
-    regex: /trong\s+(?:bối\s+cảnh\s+hiện\s+nay|thế\s+giới\s+hiện\s+đại|kỷ\s+nguyên\s+số|thời\s+đại\s+(?:công\s+nghệ|chuyển\s+đổi\s+số)[^.,!?\n]{0,25}ngày\s+nay)/gi,
-    suggestion: 'Vào thẳng sự kiện/vấn đề tại TDMU thay vì mở bài rộng "trong bối cảnh hiện nay".'
+    weight: 9,
+    regex: /trong\s+(?:bối\s+cảnh\s+(?:hiện\s+nay|hội\s+nhập(?:\s+(?:quốc\s+tế|sâu\s+rộng))?|chuyển\s+đổi\s+số|toàn\s+cầu\s+hóa|đất\s+nước\s+đang\s+đổi\s+mới)|thế\s+giới\s+hiện\s+đại|kỷ\s+nguyên\s+(?:số|mới|vươn\s+mình)|thời\s+đại\s+(?:công\s+nghệ|chuyển\s+đổi\s+số)[^.,!?\n]{0,25}ngày\s+nay)/gi,
+    suggestion: 'Vào thẳng sự kiện/vấn đề tại TDMU thay vì mở bài rộng "trong bối cảnh hiện nay/hội nhập".'
+  },
+  {
+    type: 'ai_cliche_integration',
+    severity: 'medium',
+    weight: 8,
+    regex: /(?:hội\s+nhập\s+(?:quốc\s+tế\s+)?sâu\s+rộng|xu\s+thế\s+tất\s+yếu\s+của\s+thời\s+đại)/gi,
+    suggestion: 'Bỏ cụm sáo rỗng "hội nhập sâu rộng"; nêu bối cảnh thực tế trực tiếp của Công đoàn TDMU.'
+  },
+  {
+    type: 'ai_cliche_new_chapter',
+    severity: 'high',
+    weight: 10,
+    regex: /(?:mở\s+ra\s+(?:một\s+)?(?:chương\s+mới|tầm\s+cao\s+mới|kỷ\s+nguyên\s+mới|trang\s+mới|chân\s+trời\s+mới)|viết\s+tiếp\s+(?:những\s+)?trang\s+sử\s+vàng)/gi,
+    suggestion: 'Thay cụm sáo rỗng "mở ra một chương mới" bằng kết quả hoặc mục tiêu triển khai cụ thể.'
   },
   {
     type: 'ai_cliche_promise',
     severity: 'medium',
     weight: 8,
-    regex: /hứa\s+hẹn\s+(?:sẽ\s+)?mang\s+(?:lại|đến)/gi,
-    suggestion: 'Thay lời hứa mơ hồ "hứa hẹn mang lại" bằng mục tiêu hoặc kế hoạch cụ thể từ nguồn.'
+    regex: /(?:hứa\s+hẹn\s+(?:sẽ\s+)?(?:mang\s+(?:lại|đến)|mở\s+ra|tạo\s+ra|trở\s+thành)|đầy\s+hứa\s+hẹn)/gi,
+    suggestion: 'Thay lời hứa mơ hồ "đầy hứa hẹn / hứa hẹn mang lại" bằng mục tiêu hoặc kế hoạch cụ thể từ nguồn.'
   },
   {
     type: 'ai_metaphor_slop',
     severity: 'high',
     weight: 10,
-    regex: /(?:bức\s+tranh\s+toàn\s+cảnh|tấm\s+thảm\s+dệt|bản\s+giao\s+hưởng|ngọn\s+hải\s+đăng|một\s+hành\s+trình\s+(?:đầy\s+cảm\s+xúc|đáng\s+nhớ|tuyệt\s+vời))/gi,
-    suggestion: 'Loại bỏ ẩn dụ sáo rỗng kiểu dịch máy AI, dùng ngôn ngữ báo chí cụ thể.'
+    regex: /(?:bức\s+tranh\s+toàn\s+cảnh|tấm\s+thảm\s+dệt|bản\s+giao\s+hưởng|ngọn\s+hải\s+đăng|(?:một\s+)?hành\s+trình\s+(?:đầy\s+cảm\s+xúc|đáng\s+nhớ|tuyệt\s+vời|không\s+ngừng\s+(?:đổi\s+mới|phát\s+triển|vươn\s+lên|nỗ\s+lực)|kiến\s+tạo\s+tương\s+lai))/gi,
+    suggestion: 'Loại bỏ ẩn dụ sáo rỗng kiểu AI ("hành trình không ngừng đổi mới"...), dùng ngôn ngữ báo chí cụ thể.'
+  },
+  {
+    type: 'ai_cliche_effort',
+    severity: 'medium',
+    weight: 9,
+    regex: /không\s+ngừng\s+(?:nỗ\s+lực\s+phấn\s+đấu|đổi\s+mới\s+(?:và\s+)?sáng\s+tạo|vươn\s+tầm\s+cao\s+mới|hoàn\s+thiện\s+bản\s+thân)/gi,
+    suggestion: 'Thay cụm khuôn mẫu "không ngừng nỗ lực phấn đấu" bằng số liệu hoặc việc làm thực tế.'
   },
   {
     type: 'ai_filler_authority',
     severity: 'medium',
-    weight: 7,
-    regex: /(?:không\s+thể\s+phủ\s+nhận|có\s+thể\s+khẳng\s+định\s+rằng|là\s+minh\s+chứng\s+(?:rõ\s+nét|sống\s+động)\s+cho|qua\s+đó\s+góp\s+phần\s+khẳng\s+định)/gi,
-    suggestion: 'Bỏ cụm rào đón sáo ngữ, trình bày trực tiếp dẫn chứng thực tế.'
+    weight: 8,
+    regex: /(?:không\s+thể\s+phủ\s+nhận|có\s+thể\s+khẳng\s+định\s+rằng|là\s+minh\s+chứng\s+(?:rõ\s+nét|sống\s+động|thiết\s+thực)\s+cho|qua\s+đó\s+góp\s+phần\s+(?:quan\s+trọng|to\s+lớn|tích\s+cực|khẳng\s+định|nâng\s+cao|thúc\s+đẩy))/gi,
+    suggestion: 'Bỏ cụm rào đón sáo ngữ ("qua đó góp phần quan trọng"...), trình bày trực tiếp dẫn chứng thực tế.'
+  },
+  {
+    type: 'ai_cliche_opening',
+    severity: 'medium',
+    weight: 8,
+    regex: /h[oò][aà]\s+(?:chung\s+)?(?:trong\s+)?không\s+khí\s+(?:tưng\s+bừng|phấn\s+khởi|rộn\s+ràng|hân\s+hoan|sôi\s+nổi)/gi,
+    suggestion: 'Bỏ lối mở bài sáo mòn "Hòa chung trong không khí..."; vào thẳng thời gian, địa điểm và sự kiện chính.'
   },
   {
     type: 'chatbot_residue',
