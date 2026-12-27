@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getStoredToken, getStoredUser, isStaffUser, clearAuthSession } from '../utils/authFetch';
-import KhungKhoiDongBaiMoi from '../components/admin/KhungKhoiDongBaiMoi';
+import StudioEditorialBriefPanel from '../components/admin/studio/StudioEditorialBriefPanel';
 import HopThoaiDangNhap from '../components/admin/HopThoaiDangNhap.modal';
 import StudioMasterSidebar from '../components/admin/studio/StudioMasterSidebar';
 import StudioTopHeader from '../components/admin/studio/StudioTopHeader';
@@ -43,6 +43,89 @@ import {
   getFilesFromDataTransferItems
 } from '../components/admin/studio/studioHelpers';
 import '../components/admin/studio/studio.css';
+
+const EMPTY_EDITORIAL_BRIEF = {
+  documentId: null,
+  documentRef: '',
+  eventName: '',
+  eventDate: '',
+  location: '',
+  organizer: '',
+  leaders: '',
+  participants: '',
+  resultsSummary: '',
+  missingFields: [],
+  timeline: [],
+  preWriteChecks: null,
+  styleExemplars: [],
+  genre: 'tin_hoat_dong',
+  editorNotes: ''
+};
+
+function shouldRouteToFullAutopilot(prompt, currentHtml, capturedSelected, activeChannel) {
+  if (activeChannel !== 'web' || capturedSelected) return false;
+  const text = String(prompt || '').trim();
+  if (!text) return false;
+
+  // Never hijack surgical edits, partial additions, audits, or questions
+  const hasSurgicalIntent = /(đoạn|câu|chỗ\s*này|phần\s*này|mở\s*bài|kết\s*bài|sapo|tiêu\s*đề|viết\s*lại|viết\s*thêm|bổ\s*sung|chỉnh|sửa|rút\s*gọn|ngắn\s*gọn|mở\s*rộng|kiểm\s*tra|kiểm\s*chứng|soát|có\s*sao\s*không|đúng\s*không|sai\s*không|gợi\s*ý|chèn|đổi\s*ảnh|thay\s*ảnh|xóa)/i.test(text);
+  if (hasSurgicalIntent) return false;
+
+  const plainBody = String(currentHtml || '').replace(/<[^>]*>/g, ' ').trim();
+  const isBodyEmpty = plainBody.length < 20;
+
+  if (isBodyEmpty) {
+    return /^(viết|lập|tạo|bắt\s*đầu\s*viết|chấp\s*bút|tổng\s*hợp|soạn|generate|write)/i.test(text);
+  }
+
+  return /^(viết\s+(một\s+)?(toàn\s*bộ\s+)?(bài\s*(báo|viết|tin)|tin\s*bài)\s*(mới|hoàn\s*chỉnh|từ\s*đầu|từ\s*hồ\s*sơ)?|tạo\s+(một\s+)?bài\s*(báo|viết|tin)\s*(mới|hoàn\s*chỉnh)?|lập\s+bài\s*(báo|viết)|bắt\s*đầu\s*viết\s*(toàn\s*bài|bài\s*mới)|chấp\s*bút\s*(toàn\s*bài|bài\s*(báo|viết)\s*mới)|viết\s*toàn\s*bài)/i.test(text);
+}
+
+function applyPhotoPlacementToHtml(currentHtml, { mode, blockId, imageUrl, caption }) {
+  const safeCaption = caption || 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một';
+  const figureHtml = `<figure class="image"><img src="${escHtml(imageUrl)}" alt="${escHtml(safeCaption)}" /><figcaption>${escHtml(safeCaption)}</figcaption></figure>`;
+  if (typeof window === 'undefined' || !window.DOMParser) {
+    return `${currentHtml || ''}\n${figureHtml}`;
+  }
+  const parser = new window.DOMParser();
+  const doc = parser.parseFromString(currentHtml || '', 'text/html');
+  const children = Array.from(doc.body.children);
+  const parseBlockIndex = (rawId) => {
+    if (!rawId) return -1;
+    const match = String(rawId).match(/(\d+)/);
+    return match ? Math.max(0, Number(match[1]) - 1) : -1;
+  };
+  const targetIdx = parseBlockIndex(blockId);
+
+  const wrapper = doc.createElement('div');
+  wrapper.innerHTML = figureHtml;
+  const newFigure = wrapper.firstElementChild;
+
+  if (mode === 'swap_block') {
+    let targetEl = (targetIdx >= 0 && children[targetIdx]) ? children[targetIdx] : null;
+    if (!targetEl) {
+      targetEl = doc.body.querySelector('figure, img');
+    }
+    if (targetEl) {
+      if (targetEl.tagName === 'IMG' && targetEl.parentElement?.tagName === 'FIGURE') {
+        targetEl.parentElement.replaceWith(newFigure);
+      } else {
+        targetEl.replaceWith(newFigure);
+      }
+      return doc.body.innerHTML;
+    }
+    doc.body.appendChild(newFigure);
+    return doc.body.innerHTML;
+  }
+
+  // insert_after
+  if (targetIdx >= 0 && children[targetIdx]) {
+    children[targetIdx].insertAdjacentElement('afterend', newFigure);
+    return doc.body.innerHTML;
+  }
+  doc.body.appendChild(newFigure);
+  return doc.body.innerHTML;
+}
 
 export default function AdminStudio() {
 
@@ -214,15 +297,17 @@ export default function AdminStudio() {
   const [editPromptText, setEditPromptText] = useState('');
   const [rollbackNotification, setRollbackNotification] = useState('');
   const [activeDiff, setActiveDiff] = useState(null);
-  const [chatMessages, setChatMessages] = useState([{
+  const [chatMessages, setChatMessages] = useState(() => [{
     id: 1, sender: 'ai',
     text: 'Trợ lý Biên tập Công đoàn TDMU đã sẵn sàng. Bôi đen đoạn văn để yêu cầu hiệu đính, hoặc gửi yêu cầu tổng hợp bài viết.',
-    ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ts: nowTimeLabel()
   }]);
 
-  // ── Files & Photos ────────────────────────────────────────────────────────────
+  // ── Files, Photos & Editorial Brief ───────────────────────────────────────────
   const [attachedFiles, setAttachedFiles] = useState([]);
-  const [eventPhotos, setEventPhotos] = useState([]); // [{url, caption, isFeatured}]
+  const [eventPhotos, setEventPhotos] = useState([]); // [{url, caption, isFeatured, selected, context}]
+  const [editorialBrief, setEditorialBrief] = useState(EMPTY_EDITORIAL_BRIEF);
+  const [passageAuditLoading, setPassageAuditLoading] = useState(false);
   const featuredPhoto = eventPhotos.find(p => p.isFeatured) || eventPhotos[0];
   const activeDossier = draftsList.find(d => d.id === activeArticleId) || null;
 
@@ -238,7 +323,23 @@ export default function AdminStudio() {
   const [groqKey, setGroqKey] = useState(() => {
     return (localStorage.getItem('groq_custom_api_key') || '').trim();
   });
-  const [serverKeyInfo, setServerKeyInfo] = useState({ geminiAvailable: true, groqAvailable: true, geminiKey: '', groqKey: '' });
+  const [cfAccountId, setCfAccountId] = useState(() => {
+    return (localStorage.getItem('tdmu_cf_account_id') || '').trim();
+  });
+  const [cfApiToken, setCfApiToken] = useState(() => {
+    return (localStorage.getItem('tdmu_cf_api_token') || '').trim();
+  });
+  const [falKey, setFalKey] = useState(() => {
+    return (localStorage.getItem('tdmu_fal_key') || '').trim();
+  });
+  const [serverKeyInfo, setServerKeyInfo] = useState({
+    geminiAvailable: true,
+    groqAvailable: true,
+    cloudflareImageAvailable: false,
+    falAvailable: false,
+    geminiKey: '',
+    groqKey: ''
+  });
 
   useEffect(() => {
     if (authChecking || !currentUser) return;
@@ -256,17 +357,31 @@ export default function AdminStudio() {
       .catch(() => {});
   }, [authChecking, currentUser]);
 
-  const saveAiSettings = (gKey, qKey) => {
+  const saveAiSettings = (gKey, qKey, nextCfAcc = cfAccountId, nextCfTok = cfApiToken, nextFal = falKey) => {
     const cleanG = (gKey || '').trim();
     const cleanQ = (qKey || '').trim();
+    const cleanCfAcc = (nextCfAcc || '').trim();
+    const cleanCfTok = (nextCfTok || '').trim();
+    const cleanFal = (nextFal || '').trim();
+
     if (cleanG) localStorage.setItem('gemini_custom_api_key', cleanG);
     else localStorage.removeItem('gemini_custom_api_key');
     if (cleanQ) localStorage.setItem('groq_custom_api_key', cleanQ);
     else localStorage.removeItem('groq_custom_api_key');
+    if (cleanCfAcc) localStorage.setItem('tdmu_cf_account_id', cleanCfAcc);
+    else localStorage.removeItem('tdmu_cf_account_id');
+    if (cleanCfTok) localStorage.setItem('tdmu_cf_api_token', cleanCfTok);
+    else localStorage.removeItem('tdmu_cf_api_token');
+    if (cleanFal) localStorage.setItem('tdmu_fal_key', cleanFal);
+    else localStorage.removeItem('tdmu_fal_key');
+
     setGeminiKey(cleanG);
     setGroqKey(cleanQ);
+    setCfAccountId(cleanCfAcc);
+    setCfApiToken(cleanCfTok);
+    setFalKey(cleanFal);
     setSettingsOpen(false);
-    notify('Đã cập nhật cấu hình API Key cho AI Vision & Biên tập tin bài thành công!');
+    notify('Đã cập nhật cấu hình API Key cho AI Biên tập & Tạo ảnh thành công!');
   };
 
   // ── Drop zone ─────────────────────────────────────────────────────────────────
@@ -408,6 +523,9 @@ export default function AdminStudio() {
     setTitle(''); setSapo(''); setBodyHtml(''); setActiveArticleId(null);
     setActiveArticleStatus('draft'); setActiveArticleReviewNotes('');
     setSelectedText(''); setActiveDiff(null); setAttachedFiles([]); setEventPhotos([]);
+    setEditorialBrief(EMPTY_EDITORIAL_BRIEF);
+    setFactCheckReport(null);
+    setIsStartingNewArticle(true);
     setFbCaption(''); setZaloText('');
     setEditorContent(editorRef.current, '');
     localStorage.removeItem('tdmu_react_studio_draft');
@@ -449,43 +567,6 @@ export default function AdminStudio() {
     }
     setBodyHtml(contentToSet);
     setEditorContent(editorRef.current, contentToSet);
-  };
-
-  const handleHeroAiGenerate = async () => {
-    setIsStartingNewArticle(false);
-    const p = autopilotPrompt || aiPrompt || 'Tổng hợp bài viết sự kiện từ hồ sơ tài liệu theo chuẩn báo chí 5W1H';
-    await runAutopilot(p);
-  };
-
-  const handleLoadSampleDossier = async (dossier, autoGenerate = false) => {
-    if (!dossier) return;
-    try {
-      setAutopilotLoading(true);
-      // Nạp tệp tài liệu Word .docx thực tế của hồ sơ
-      const docRes = await fetch(dossier.docPath);
-      if (!docRes.ok) throw new Error('Không thể tải tệp tài liệu Word');
-      const docBlob = await docRes.blob();
-      const docFile = new File([docBlob], dossier.docName, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-
-      // Bóc tách tự động 100% nội dung và ảnh nhúng trực tiếp từ chính file Word
-      const dossierData = await processFiles([docFile], false);
-
-      const pText = `Phân tích hồ sơ tài liệu Word "${dossier.docName}" và chấp bút bài báo chính luận hoàn chỉnh theo chuẩn báo chí Công đoàn ĐH Thủ Dầu Một.`;
-      setAutopilotPrompt(pText);
-      setAiPrompt(pText);
-
-      if (autoGenerate) {
-        setIsStartingNewArticle(false);
-        await runAutopilot(pText, { ...dossierData, sourceText: '' });
-      }
-    } catch (err) {
-      console.error('Error loading sample dossier:', err);
-      notify('Lỗi nạp hồ sơ: ' + err.message);
-    } finally {
-      setAutopilotLoading(false);
-    }
   };
 
   const switchDraft = (d) => {
@@ -643,6 +724,7 @@ export default function AdminStudio() {
             },
             attachedFiles,
             eventPhotos,
+            editorialBrief,
             selectedText: activeSelectedText,
             channelContent: {
               fbCaption,
@@ -650,7 +732,10 @@ export default function AdminStudio() {
             }
           },
           apiKey: localStorage.getItem('gemini_custom_api_key') || '',
-          groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
+          groqApiKey: localStorage.getItem('groq_custom_api_key') || '',
+          cloudflareAccountId: localStorage.getItem('tdmu_cf_account_id') || '',
+          cloudflareApiToken: localStorage.getItem('tdmu_cf_api_token') || '',
+          falApiKey: localStorage.getItem('tdmu_fal_key') || ''
         })
       });
 
@@ -849,6 +934,41 @@ export default function AdminStudio() {
                   showRollbackToast(`Kiểm chứng xong: Độ tin cậy ${ev.result.report.trustScore}/100.`);
                 } else if (ev.result.action === 'insert_photo') {
                   insertPhoto(ev.result.imageUrl, ev.result.caption);
+                } else if (ev.result.action === 'place_or_swap_photo' && ev.result.imageUrl) {
+                  const { mode = 'insert_after', blockId, imageUrl, caption = '' } = ev.result;
+                  if (mode === 'set_cover') {
+                    setEventPhotos((prev) => {
+                      const exists = prev.some((p) => p.url === imageUrl);
+                      if (exists) {
+                        return prev.map((p) => ({ ...p, isFeatured: p.url === imageUrl }));
+                      }
+                      return [
+                        { url: imageUrl, caption: caption || 'Ảnh đại diện sự kiện', isFeatured: true, selected: true, fileName: `cover_${Date.now()}.jpg` },
+                        ...prev.map((p) => ({ ...p, isFeatured: false }))
+                      ];
+                    });
+                    showRollbackToast('Đã cập nhật ảnh đại diện bài viết.');
+                  } else {
+                    const curData = editorRef.current?.getData ? editorRef.current.getData() : bodyHtml;
+                    const nextHtml = applyPhotoPlacementToHtml(curData, { mode, blockId, imageUrl, caption });
+                    if (editorRef.current?.setData) editorRef.current.setData(nextHtml);
+                    setBodyHtml(nextHtml);
+                    setEventPhotos((prev) => (
+                      prev.some((p) => p.url === imageUrl)
+                        ? prev
+                        : [...prev, { url: imageUrl, caption: caption || 'Ảnh minh họa', isFeatured: prev.length === 0, selected: true, fileName: `placed_${Date.now()}.jpg` }]
+                    ));
+                    showRollbackToast(mode === 'swap_block' ? 'Đã thay ảnh tại khối nội dung trên bài viết.' : 'Đã chèn ảnh vào đúng vị trí trong bài viết.');
+                  }
+                } else if ((ev.result.action === 'ai_image_generated' || ev.result.action === 'generate_ai_image') && (ev.result.url || ev.result.imageUrl)) {
+                  const genUrl = ev.result.url || ev.result.imageUrl;
+                  const genCaption = ev.result.caption || 'Ảnh minh họa tạo bởi AI FLUX';
+                  setEventPhotos((prev) => (
+                    prev.some((p) => p.url === genUrl)
+                      ? prev
+                      : [...prev, { url: genUrl, caption: genCaption, context: `Ảnh AI (${ev.result.provider || 'FLUX'})`, isFeatured: prev.length === 0, selected: true, fileName: `ai_flux_${Date.now()}.png` }]
+                  ));
+                  showRollbackToast('Đã tạo ảnh AI (FLUX) và đưa vào kho ảnh sự kiện.');
                 } else if (ev.result.action === 'draft_saved') {
                   fetchDrafts();
                   setLastSaveTime('Đã lưu ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -994,24 +1114,100 @@ export default function AdminStudio() {
     }
   }, [bodyHtml, groqKey, pushSnapshot, log, clearSelection, restoreEditorHTML, showRollbackToast]);
 
+  const runPassageAudit = useCallback(async (passageOverride = '') => {
+    const passage = String(passageOverride || selectedText || editorRef.current?.getSelectedText?.() || '').trim();
+    if (!passage) {
+      showRollbackToast('Hãy bôi đen đoạn văn cần kiểm tra hoặc hỏi trực tiếp trong ô chat.');
+      return;
+    }
+    setPassageAuditLoading(true);
+    const currentHtml = getEditorContent(editorRef.current, bodyHtml);
+    const userMsgId = createMessageId();
+    const ts = nowTimeLabel();
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: userMsgId,
+        sender: 'user',
+        text: 'Chỗ này có sao không?',
+        scope: `Đoạn (${passage.length} ký tự)`,
+        selectedText: passage,
+        ts,
+        canvasSnapshot: currentHtml
+      }
+    ]);
+    try {
+      const res = await fetch('/api/ai/passage-audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          passage,
+          fullArticle: [title, sapo, currentHtml.replace(/<[^>]*>/g, ' ')].filter(Boolean).join('\n\n'),
+          sourceText: editorialBrief?.resultsSummary || '',
+          attachedFiles: attachedFiles.filter((f) => f.type !== 'image').map((f) => ({
+            name: f.name,
+            text: (f.text || f.rawText || '').slice(0, 10000)
+          })),
+          apiKey: geminiKey || localStorage.getItem('gemini_custom_api_key') || '',
+          groqApiKey: groqKey || localStorage.getItem('groq_custom_api_key') || ''
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Lỗi kiểm tra đoạn văn (HTTP ${res.status})`);
+      }
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: createMessageId(),
+          sender: 'ai',
+          type: 'passage_audit',
+          passage,
+          verdict: data.verdict,
+          summary: data.summary,
+          trustScore: data.trustScore,
+          slopScore: data.slopScore,
+          styleIssues: Array.isArray(data.styleIssues) ? data.styleIssues : [],
+          items: Array.isArray(data.items) ? data.items : [],
+          ts: nowTimeLabel()
+        }
+      ]);
+      showRollbackToast('Đã kiểm tra đoạn văn bản (không ghi đè bài viết).');
+    } catch (err) {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: createMessageId(),
+          sender: 'ai',
+          text: `Không thể kiểm tra đoạn văn: ${err.message}`,
+          ts: nowTimeLabel()
+        }
+      ]);
+      showRollbackToast(`Lỗi soát đoạn: ${err.message}`);
+    } finally {
+      setPassageAuditLoading(false);
+      chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [selectedText, bodyHtml, title, sapo, editorialBrief, attachedFiles, geminiKey, groqKey, showRollbackToast]);
+
   const runAi = async (overridePrompt = null) => {
     const prompt = (overridePrompt || aiPrompt).trim();
     if (!prompt) return;
     setAiPrompt('');
 
-    // Nhận diện intent: Nếu là lệnh viết toàn bài tự động -> chuyển sang runAutopilot
-    const isWritingCommand = /^(viết\s*(đi|bài|báo|tin)?|lập\s*(bài|báo)?|tạo\s*bài|bắt\s*đầu\s*viết|chấp\s*bút|generate|write)/i.test(prompt);
-    if (isWritingCommand && !selectedText && activeChannel === 'web') {
+    const currentHtml = getEditorContent(editorRef.current, bodyHtml);
+    const capturedSelected = selectedText || editorRef.current?.getSelectedText?.() || '';
+
+    // Chỉ chuyển sang runAutopilot khi thân bài trống hoặc yêu cầu lập toàn bài mới rõ ràng
+    if (shouldRouteToFullAutopilot(prompt, currentHtml, capturedSelected, activeChannel)) {
       runAutopilot(prompt);
       return;
     }
 
     setAiLoading(true);
-    const capturedSelected = selectedText || editorRef.current?.getSelectedText?.() || '';
     const isSelection = Boolean(capturedSelected);
     const userMsgId = createMessageId();
     const assistantMsgId = createMessageId();
-    const currentHtml = getEditorContent(editorRef.current, bodyHtml);
     const currentSnap = captureArticleSnapshot();
 
     const newUserMsg = {
@@ -1404,16 +1600,45 @@ export default function AdminStudio() {
     const newFileObjs = []; const newPhotos = [];
     for (const f of validFiles) {
       if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)) {
-        const url = await readAsDataURL(f);
+        const dataUrl = await readAsDataURL(f);
+        let persistedUrl = dataUrl;
+        let photoMeta = {};
+        try {
+          const upRes = await fetch('/api/documents/upload-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              base64Data: dataUrl,
+              fileName: f.name,
+              mimeType: f.type || 'image/jpeg',
+              context: title || ''
+            })
+          });
+          const upJson = await upRes.json().catch(() => ({}));
+          if (upRes.ok && upJson?.success && upJson?.url) {
+            persistedUrl = upJson.url;
+            photoMeta = {
+              width: upJson.width || null,
+              height: upJson.height || null,
+              sha256: upJson.sha256 || ''
+            };
+          }
+        } catch {
+          // Graceful fallback to dataUrl when offline
+        }
         newPhotos.push({
-          url,
+          url: persistedUrl,
           caption: 'AI Vision đang xem ảnh...',
+          context: '',
           isFeatured: false,
+          selected: true,
           fileName: f.name,
-          isAnalyzingVision: true
+          isAnalyzingVision: true,
+          ...photoMeta
         });
       } else {
         let extractedText = f.extractedText || '';
+        let extractedImgCount = 0;
         if (!extractedText) {
           try {
             const b64 = await readAsDataURL(f);
@@ -1422,21 +1647,27 @@ export default function AdminStudio() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ fileBase64: b64, fileName: f.name })
             }).then(r => r.json());
-            if (!pRes.success || !pRes.text?.trim()) {
-              throw new Error(pRes.error || 'Không đọc được nội dung tài liệu');
+            const hasImages = Array.isArray(pRes.images) && pRes.images.length > 0;
+            if (!pRes.success || (!pRes.text?.trim() && !hasImages)) {
+              throw new Error(pRes.error || 'Không đọc được nội dung hoặc hình ảnh từ tài liệu');
             }
-            if (pRes.success && pRes.text) {
-              extractedText = pRes.text;
-            }
-            // TỰ ĐỘNG TRÍCH XUẤT ẢNH TỪ FILE WORD/PDF ĐƯA VÀO KHO TƯ LIỆU ẢNH
-            if (pRes.success && Array.isArray(pRes.images) && pRes.images.length > 0) {
+            extractedText = pRes.text || '';
+            if (hasImages) {
+              extractedImgCount = pRes.images.length;
               pRes.images.forEach((img, imgIdx) => {
+                const imgContext = img.context || (img.pageOrSlide ? `Trang/Slide ${img.pageOrSlide} - ${f.name}` : `Trích xuất từ ${f.name}`);
                 newPhotos.push({
                   url: img.url,
-                  caption: img.caption || `Ảnh trích xuất từ tài liệu Word: ${f.name}`,
+                  caption: img.caption || (img.context ? img.context.slice(0, 120) : `Ảnh trích xuất từ ${f.name}`),
+                  context: imgContext,
+                  pageOrSlide: img.pageOrSlide || null,
+                  sourceFile: img.sourceFile || f.name,
+                  width: img.width || null,
+                  height: img.height || null,
                   isFeatured: false,
+                  selected: true,
                   fileName: img.fileName || `${f.name}_anh_${imgIdx + 1}.png`,
-                  isAnalyzingVision: false
+                  isAnalyzingVision: true
                 });
               });
             }
@@ -1448,20 +1679,19 @@ export default function AdminStudio() {
           name: f.name,
           size: (f.size / 1024).toFixed(1) + ' KB',
           type: f.type || 'document',
-          text: extractedText
+          text: extractedText,
+          imageCount: extractedImgCount
         });
       }
     }
     setAttachedFiles(prev => {
       const base = append ? prev : [];
-      // CHỐNG TRÙNG LẶP FILE: Lọc theo tên file (case-insensitive)
       const existingNames = new Set(base.map(f => f.name.toLowerCase()));
       const filteredNew = newFileObjs.filter(f => !existingNames.has(f.name.toLowerCase()));
       return [...base, ...filteredNew];
     });
     setEventPhotos(prev => {
       const base = append ? prev : [];
-      // CHỐNG TRÙNG LẶP ẢNH: Lọc theo cả URL dữ liệu ảnh và Tên tệp
       const existingUrls = new Set(base.map(p => p.url));
       const existingNames = new Set(base.map(p => (p.fileName || '').toLowerCase()));
       const seenUrls = new Set();
@@ -1479,13 +1709,14 @@ export default function AdminStudio() {
       return combined;
     });
 
-    // Tự động phân tích ảnh đa phương thức (Multimodal AI Vision) trong nền
+    // Tự động phân tích ảnh đa phương thức (Multimodal AI Vision) kèm context slide/trang trong nền
     newPhotos.forEach(async (photo) => {
       try {
+        const visionContext = [photo.context, title].filter(Boolean).join(' | ') || 'Công đoàn Trường Đại học Thủ Dầu Một';
         const caption = await requestVisionCaption({
           imageUrl: photo.url,
           fileName: photo.fileName,
-          context: title || 'Công đoàn Trường Đại học Thủ Dầu Một'
+          context: visionContext
         });
         setEventPhotos(prev => prev.map(p => (p.url === photo.url ? { ...p, caption, visionError: '', isAnalyzingVision: false } : p)));
       } catch (err) {
@@ -1495,7 +1726,6 @@ export default function AdminStudio() {
       }
     });
 
-    // CHỐNG CHỒNG THẺ HỒ SƠ: Xóa thẻ dossier cũ, chỉ giữ 1 thẻ duy nhất
     setChatMessages(p => {
       const withoutOld = p.filter(m => m.type !== 'dossier');
       return [
@@ -1548,6 +1778,91 @@ export default function AdminStudio() {
 
   const updatePhotoCaption = (idx, newCap) => {
     setEventPhotos(prev => prev.map((p, i) => i === idx ? { ...p, caption: newCap } : p));
+  };
+
+  const movePhoto = (idx, direction) => {
+    setEventPhotos((prev) => {
+      const target = idx + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  };
+
+  const togglePhotoSelected = (idx) => {
+    setEventPhotos((prev) => prev.map((p, i) => (i === idx ? { ...p, selected: p.selected === false } : p)));
+  };
+
+  const appendPhotos = useCallback((items = []) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    setEventPhotos((prev) => {
+      const existingUrls = new Set(prev.map((p) => p.url));
+      const toAdd = items.filter((item) => item?.url && !existingUrls.has(item.url)).map((item) => ({
+        selected: true,
+        isFeatured: false,
+        ...item
+      }));
+      if (toAdd.length === 0) return prev;
+      const combined = [...prev, ...toAdd];
+      if (!combined.some((p) => p.isFeatured)) combined[0].isFeatured = true;
+      return combined;
+    });
+  }, []);
+
+  const addCircularSource = useCallback(({ document: docObj, documentId = null, text = '', images = [] }) => {
+    const resolvedDocId = documentId || docObj?.id || null;
+    const docName = docObj?.code
+      ? `${docObj.code} - ${docObj.title || 'Công văn TDMU'}`
+      : (docObj?.title || `Cong_van_${resolvedDocId || Date.now()}.pdf`);
+    if (text || docObj) {
+      setAttachedFiles((prev) => {
+        const lower = docName.toLowerCase();
+        const filtered = prev.filter((f) => f.name.toLowerCase() !== lower && (!resolvedDocId || String(f.documentId || '') !== String(resolvedDocId)));
+        return [
+          ...filtered,
+          {
+            name: docName,
+            size: `${Math.max(1, Math.round((text || '').length / 1024))} KB`,
+            type: 'circular',
+            documentId: resolvedDocId,
+            text: text || ''
+          }
+        ];
+      });
+    }
+    if (Array.isArray(images) && images.length > 0) {
+      appendPhotos(
+        images.map((img, i) => ({
+          url: img.url,
+          caption: img.caption || img.context || `Ảnh trích xuất từ ${docName}`,
+          context: img.context || (img.pageOrSlide ? `Trang ${img.pageOrSlide} - ${docName}` : docName),
+          pageOrSlide: img.pageOrSlide || null,
+          sourceFile: img.sourceFile || docName,
+          width: img.width || null,
+          height: img.height || null,
+          fileName: img.fileName || `circular_${docObj?.id || 'doc'}_${i + 1}.png`,
+          selected: true,
+          isFeatured: false
+        }))
+      );
+    }
+  }, [appendPhotos]);
+
+  const handleGenerateFromBrief = async ({ brief, selectedPhotos = [] }) => {
+    setIsStartingNewArticle(false);
+    setActiveChannel('web');
+    const promptSummary = brief?.eventName
+      ? `Chấp bút bài báo chuẩn giọng Công đoàn TDMU cho sự kiện "${brief.eventName}" tuân thủ nghiêm ngặt Phiếu Tóm Tắt, dòng thời gian và bộ ảnh đã duyệt.`
+      : 'Chấp bút bài báo chuẩn giọng Công đoàn TDMU từ Phiếu Tóm Tắt và các ảnh minh chứng đã chọn.';
+    await runAutopilot(promptSummary, {
+      editorialBrief: brief,
+      genre: brief?.genre || 'tin_hoat_dong',
+      selectedPhotos,
+      files: attachedFiles,
+      photos: selectedPhotos.length > 0 ? selectedPhotos : eventPhotos
+    });
   };
 
   const triggerAiVision = async (idx) => {
@@ -1610,11 +1925,23 @@ export default function AdminStudio() {
     ]);
 
     try {
+      const activeBrief = dossierData?.editorialBrief || (editorialBrief?.eventName || editorialBrief?.timeline?.length ? editorialBrief : undefined);
+      const selectedPhotosPayload = dossierData?.selectedPhotos
+        || photos.filter((p) => p.selected !== false).map((p) => ({
+          url: p.url,
+          caption: p.caption || '',
+          timelineId: p.timelineId || null,
+          placement: p.isFeatured ? 'cover' : (p.placement || 'auto')
+        }));
+
       const payload = {
         sourceText: dossierData?.sourceText ?? (bodyHtml ? `Tiêu đề: ${title}\nSapo: ${sapo}\nNội dung: ${bodyHtml.replace(/<[^>]*>/g, ' ')}` : ''),
         userPrompt: promptToUse || 'Lập bài báo website truyền thông Công Đoàn TDMU hoàn chỉnh, trang trọng từ hồ sơ tư liệu.',
-        filesInfo: files.map(f => ({ name: f.name, size: f.size, type: f.type, text: f.text || '' })),
+        genre: dossierData?.genre || activeBrief?.genre || editorialBrief?.genre || 'tin_hoat_dong',
+        filesInfo: files.map(f => ({ name: f.name, size: f.size, type: f.type, documentId: f.documentId || undefined, text: f.text || '' })),
         photos,
+        editorialBrief: activeBrief,
+        selectedPhotos: selectedPhotosPayload,
         apiKey: localStorage.getItem('gemini_custom_api_key') || '',
         groqApiKey: localStorage.getItem('groq_custom_api_key') || ''
       };
@@ -1708,12 +2035,18 @@ export default function AdminStudio() {
               setBodyHtml(finalHtml);
               if (editorRef.current?.setData) editorRef.current.setData(finalHtml);
               setActiveArticleId(evt.articleId || null);
+              if (evt.factCheck) {
+                setFactCheckReport(evt.factCheck);
+              }
               fetchDrafts();
+              const trustNote = typeof evt.factCheck?.trustScore === 'number'
+                ? ` (Kiểm chứng tự động: ${evt.factCheck.trustScore}/100)`
+                : '';
               setChatMessages(p => p.map(m => m.id === progressMsgId ? {
                 ...m,
                 steps: [
                   ...m.steps.map(s => ({ ...s, status: 'done' })),
-                  { id: 'done', text: 'Đã hoàn tất bài viết và lưu vào cơ sở dữ liệu.', status: 'done' }
+                  { id: 'done', text: `Đã hoàn tất bài viết và lưu vào cơ sở dữ liệu${trustNote}.`, status: 'done' }
                 ]
               } : m));
             }
@@ -2222,21 +2555,35 @@ export default function AdminStudio() {
           />
 
           {isStartingNewArticle && !activeArticleId && !title && !bodyHtml && activeChannel === 'web' ? (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              <KhungKhoiDongBaiMoi
-                onStartWriting={handleHeroAiGenerate}
-                onLoadSampleDossier={handleLoadSampleDossier}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+              <StudioEditorialBriefPanel
+                variant="workspace"
+                attachedFiles={attachedFiles}
+                eventPhotos={eventPhotos}
+                editorialBrief={editorialBrief}
+                setEditorialBrief={setEditorialBrief}
+                onAddCircularSource={addCircularSource}
+                onAppendPhotos={appendPhotos}
+                onUploadFiles={(files) => processFiles(files, true)}
+                onRemoveFile={removeAttachedFile}
+                onUpdatePhotoCaption={updatePhotoCaption}
+                onMovePhoto={movePhoto}
+                onTogglePhotoSelected={togglePhotoSelected}
+                onSetFeaturedPhoto={setFeaturedPhoto}
+                onRemovePhoto={removePhoto}
+                onGenerateFromBrief={handleGenerateFromBrief}
                 onManualStart={() => setIsStartingNewArticle(false)}
                 onOpenDrafts={() => setDraftsOpen(true)}
                 draftsCount={draftsList.length}
-                attachedFiles={attachedFiles}
-                eventPhotos={eventPhotos}
-                onDropFiles={handleDrop}
-                onRemoveFile={(idx) => setAttachedFiles(prev => prev.filter((_, i) => i !== idx))}
-                onRemovePhoto={removePhoto}
-                promptInput={autopilotPrompt || aiPrompt}
-                setPromptInput={(val) => { setAutopilotPrompt(val); setAiPrompt(val); }}
+                toastMessage={rollbackNotification}
                 isGenerating={autopilotLoading || aiLoading}
+                onOpenAiSettings={() => setSettingsOpen(true)}
+                showRollbackToast={showRollbackToast}
+                geminiKey={geminiKey}
+                groqKey={groqKey}
+                cfAccountId={cfAccountId}
+                cfApiToken={cfApiToken}
+                falKey={falKey}
               />
             </div>
           ) : (
@@ -2401,6 +2748,8 @@ export default function AdminStudio() {
             triggerAiVision={triggerAiVision}
             setFeaturedPhoto={setFeaturedPhoto}
             removePhoto={removePhoto}
+            movePhoto={movePhoto}
+            togglePhotoSelected={togglePhotoSelected}
             acceptDiff={acceptDiff}
             setActiveDiff={setActiveDiff}
             editingMsgId={editingMsgId}
@@ -2432,6 +2781,19 @@ export default function AdminStudio() {
             onRunFactCheck={runFactCheck}
             onApplyFactFix={applySuggestedFactFix}
             onClearFactReport={() => setFactCheckReport(null)}
+            editorialBrief={editorialBrief}
+            setEditorialBrief={setEditorialBrief}
+            onAddCircularSource={addCircularSource}
+            onAppendPhotos={appendPhotos}
+            onGenerateFromBrief={handleGenerateFromBrief}
+            onRunPassageAudit={runPassageAudit}
+            passageAuditLoading={passageAuditLoading}
+            onOpenAiSettings={() => setSettingsOpen(true)}
+            geminiKey={geminiKey}
+            groqKey={groqKey}
+            cfAccountId={cfAccountId}
+            cfApiToken={cfApiToken}
+            falKey={falKey}
           />
             </>
           )}
@@ -2483,6 +2845,12 @@ export default function AdminStudio() {
         setGeminiKey={setGeminiKey}
         groqKey={groqKey}
         setGroqKey={setGroqKey}
+        cfAccountId={cfAccountId}
+        setCfAccountId={setCfAccountId}
+        cfApiToken={cfApiToken}
+        setCfApiToken={setCfApiToken}
+        falKey={falKey}
+        setFalKey={setFalKey}
         serverKeyInfo={serverKeyInfo}
         onSave={saveAiSettings}
       />

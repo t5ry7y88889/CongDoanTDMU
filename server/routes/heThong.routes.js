@@ -313,10 +313,22 @@ router.delete('/banners/:id', requireStaff, async (req, res) => {
 // =========================================================================
 // 3. SITE SETTINGS (HEADER, FOOTER, CONTACT)
 // =========================================================================
+const SENSITIVE_SETTING_KEY_RE = /api.?key|token|secret|password|cloudflare|gemini|groq|fal|smtp/i;
+
+function stripSensitiveSettings(settings) {
+  if (!settings || typeof settings !== 'object') return {};
+  const sanitized = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (SENSITIVE_SETTING_KEY_RE.test(key)) continue;
+    sanitized[key] = value;
+  }
+  return sanitized;
+}
+
 router.get('/settings', async (req, res) => {
   try {
     const settings = await getSiteSettingsFromDb();
-    res.json({ success: true, data: settings });
+    res.json({ success: true, data: stripSensitiveSettings(settings) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -333,9 +345,9 @@ router.put('/settings', requireAdmin, async (req, res) => {
       action: 'update',
       actorUser: req.user,
       ipAddress: req.ip,
-      afterData: settingsPayload
+      afterData: stripSensitiveSettings(settingsPayload)
     }).catch(() => {});
-    res.json({ success: true, message: 'Đã lưu cấu hình hệ thống', data: updated });
+    res.json({ success: true, message: 'Đã lưu cấu hình hệ thống', data: stripSensitiveSettings(updated) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

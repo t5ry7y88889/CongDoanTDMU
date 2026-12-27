@@ -103,6 +103,10 @@ router.post('/generate-image', aiCtrl.generateImage);
 router.post('/agent-chat', aiCtrl.runAgentChat);
 
 // Quy trình biên tập chuẩn hóa đa tầng, Vision & Auto-Pilot
+router.post('/prepare-editorial-brief', editorialCtrl.prepareEditorialBrief);
+router.post('/passage-audit', editorialCtrl.auditPassage);
+router.get('/media-search', editorialCtrl.searchStudioMedia);
+router.get('/style-exemplars', editorialCtrl.getStudioStyleExemplars);
 router.post('/package-stream', editorialCtrl.streamPackage);
 router.post('/inline-edit', editorialCtrl.inlineEditSelection);
 router.post('/extract-facts', editorialCtrl.extractFacts);

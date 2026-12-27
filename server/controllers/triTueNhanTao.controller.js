@@ -7,20 +7,58 @@ const {
   normalizeAiChatOutput
 } = require('../services/dichVuAI.service');
 const { executeNewsroomAgent } = require('../services/tacNhanToaSoanAI.service');
+const {
+  getOfficialGroundTruthSnapshot,
+  searchKnowledgeBase,
+  getStyleExemplars
+} = require('../services/knowledgeBase.service');
+const { buildJournalismSystemPrompt } = require('../services/vietnameseEditorialRules');
+const { verifyArticleFacts } = require('../services/factVerification.service');
+const {
+  generateRealAiImage,
+  resolveImageProviderCredentials
+} = require('../services/imageGeneration.service');
 const { getValidGeminiKey, getValidGroqKey } = require('../utils/noiDungBaoChi.util');
 
-function getKeyStatus(_req, res) {
-  res.json({
-    success: true,
-    geminiAvailable: Boolean(process.env.GEMINI_API_KEY),
-    groqAvailable: Boolean(process.env.GROQ_API_KEY),
-    geminiModel: 'gemini-2.5-flash',
-    groqModel: 'qwen/qwen3.8-27b'
-  });
+async function getKeyStatus(_req, res) {
+  try {
+    const imgCreds = await resolveImageProviderCredentials();
+    return res.json({
+      success: true,
+      geminiAvailable: Boolean(process.env.GEMINI_API_KEY || imgCreds.geminiApiKey),
+      groqAvailable: Boolean(process.env.GROQ_API_KEY || imgCreds.groqApiKey),
+      cloudflareImageAvailable: Boolean(imgCreds.cloudflareAccountId && imgCreds.cloudflareApiToken),
+      falAvailable: Boolean(imgCreds.falApiKey),
+      geminiModel: 'gemini-2.5-flash',
+      groqModel: 'qwen/qwen3.8-27b'
+    });
+  } catch {
+    return res.json({
+      success: true,
+      geminiAvailable: Boolean(process.env.GEMINI_API_KEY),
+      groqAvailable: Boolean(process.env.GROQ_API_KEY),
+      cloudflareImageAvailable: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),
+      falAvailable: Boolean(process.env.FAL_API_KEY || process.env.FAL_KEY),
+      geminiModel: 'gemini-2.5-flash',
+      groqModel: 'qwen/qwen3.8-27b'
+    });
+  }
 }
 
 async function generateArticle(req, res) {
-  const { prompt, eventForm, category, tone, lengthOption, targetAudience, documentText, apiKey, groqApiKey, aiEngine } = req.body;
+  const {
+    prompt,
+    eventForm,
+    category,
+    genre,
+    tone,
+    lengthOption,
+    targetAudience,
+    documentText,
+    apiKey,
+    groqApiKey,
+    aiEngine
+  } = req.body;
   const activeGeminiKey = getValidGeminiKey(apiKey);
   const activeGroqKey = getValidGroqKey(groqApiKey);
 
@@ -32,44 +70,57 @@ async function generateArticle(req, res) {
   }
 
   const eventNameInput = prompt || (eventForm ? eventForm.name : 'Hoạt động Công đoàn TDMU');
+  const resolvedGenre = genre || category || 'Tin Tức - Hoạt Động';
+
+  // Grounding: lay Style Exemplars that + Hybrid RAG + Official Ground Truth song song
+  const [officialSnapshot, styleExemplars, ragSearch] = await Promise.all([
+    getOfficialGroundTruthSnapshot().catch(() => null),
+    getStyleExemplars({ query: eventNameInput, category: category || '', limit: 3 }).catch(() => []),
+    searchKnowledgeBase(eventNameInput, { topK: 5, apiKey: activeGeminiKey }).catch(() => ({ results: [] }))
+  ]);
+
+  const ragResults = ragSearch?.results || [];
+  const ragBlock = ragResults.length > 0
+    ? ragResults
+      .map((r, i) => `[RAG-${i + 1}] ${r.citation} (Hiệu lực: ${r.effectiveStatus}): ${r.snippet}`)
+      .join('\n')
+    : '';
+
   const detailsContext = [
-    `Chuyên mục: ${category || 'Tin Tức - Hoạt Động'}`,
-    `Đơn vị tổ chức: ${req.body.issuingUnit || 'Ban Thường Vụ Công Đoàn Trường ĐH Thủ Dầu Một'}`,
-    `Tác giả / Ban biên tập: ${req.body.author || 'Ban Truyền Thông Công Đoàn TDMU'}`,
+    `Chuyên mục / Thể loại: ${resolvedGenre}`,
+    `Đơn vị tổ chức: ${req.body.issuingUnit || 'Ban Thường vụ Công đoàn Trường ĐH Thủ Dầu Một'}`,
+    `Tác giả / Ban biên tập: ${req.body.author || 'Ban Truyền thông Công đoàn TDMU'}`,
     `Phong cách: ${tone || 'Báo chí hiện đại, mạch lạc, trang trọng nhưng gần gũi'}`,
     `Độ dài mong muốn: ${lengthOption || 'Khoảng 400 - 600 từ'}`,
     `Đối tượng độc giả: ${targetAudience || 'Toàn thể cán bộ, giảng viên, nhân viên và người lao động TDMU'}`,
-    eventForm ? `Chi tiết: Ngày="${eventForm.date || ''}", Giờ="${eventForm.time || ''}", Địa điểm="${eventForm.location || ''}", Kinh phí="${eventForm.budget || ''}", Người tham dự="${eventForm.attendees || ''}"` : '',
-    documentText ? `\n--- DỮ LIỆU TƯ LIỆU NGUỒN (ĐÍNH KÈM TỪ FILE TÀI LIỆU): ---\n${documentText.slice(0, 4000)}\n--- HẾT TƯ LIỆU NGUỒN ---` : ''
+    eventForm ? `Chi tiết sự kiện: Ngày="${eventForm.date || ''}", Giờ="${eventForm.time || ''}", Địa điểm="${eventForm.location || ''}", Kinh phí="${eventForm.budget || ''}", Người tham dự="${eventForm.attendees || ''}"` : '',
+    ragBlock ? `\n--- TƯ LIỆU CSDL CÔNG ĐOÀN TDMU (HYBRID RAG): ---\n${ragBlock}\n--- HẾT RAG ---` : '',
+    documentText ? `\n--- DỮ LIỆU TƯ LIỆU NGUỒN (ĐÍNH KÈM TỪ FILE TÀI LIỆU): ---\n${documentText.slice(0, 5000)}\n--- HẾT TƯ LIỆU NGUỒN ---` : ''
   ].filter(Boolean).join('\n');
 
-  const fullSystemPrompt = `BẠN LÀ BIÊN TẬP VIÊN TRUYỀN THÔNG CAO CẤP CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-Nhiệm vụ của bạn là soạn thảo một bài báo chất lượng cao cho Website Công đoàn TDMU dựa trên chủ đề và dữ liệu được cung cấp dưới đây.
+  const editorialBasePrompt = buildJournalismSystemPrompt({
+    genre: resolvedGenre,
+    styleExemplars,
+    officialSnapshot,
+    uploadedSourcesSummary: documentText ? documentText.slice(0, 3500) : ''
+  });
 
-YÊU CẦU QUAN TRỌNG VỀ VĂN PHONG VÀ NỘI DUNG:
-1. Văn phong báo chí hiện đại: Rõ ràng, lôi cuốn, văn minh, kết hợp hài hòa giữa tính trang trọng của môi trường sư phạm đại học và tinh thần gắn kết, nhân văn của tổ chức Công đoàn.
-2. TUYỆT ĐỐI KHÔNG lạm dụng các khẩu hiệu giáo điều, sáo rỗng hoặc lặp đi lặp lại các cụm từ hành chính một cách máy móc.
-3. Bám sát 100% dữ liệu sự thật trong tài liệu (nếu có tư liệu nguồn): Thời gian, địa điểm, các mốc hoạt động, các con số thực tế. Không tự bịa đặt số liệu sai lệch.
-4. Bố cục bài báo HTML chuẩn mực (ƯU TIÊN VĂN XUÔI LÀM CHỦ ĐẠO):
-   - Đoạn mở đầu (Sapo): Tóm lược ấn tượng sự kiện theo nguyên tắc 5W1H (Ai, Làm gì, Ở đâu, Khi nào, Vì sao).
-   - Thân bài văn xuôi: Toàn bộ diễn biến, phân tích, ý nghĩa phải được triển khai bằng các đoạn văn xuôi <p> hoàn chỉnh, liên kết mượt mà, văn phong sư phạm ấm áp.
-   - Danh sách và bảng biểu chỉ dùng khi bất khả kháng: Chỉ sử dụng <ul><li> hoặc <table> khi liệt kê dữ liệu đặc thù không thể viết thành văn xuôi (kết quả trao giải nhiều hạng mục, danh mục hồ sơ bắt buộc, bảng số liệu kinh phí chi tiết). Mọi nội dung thông thường khác đều phải văn xuôi hóa uyển chuyển.
-   - Trích dẫn: Có thể lồng ghép 1 câu phát biểu ngắn gọn, cảm xúc hoặc ý kiến người tham gia.
+  const fullSystemPrompt = `${editorialBasePrompt}
 
-THÔNG TIN ĐẦU VÀO:
+THÔNG TIN ĐẦU VÀO CẦN SOẠN THẢO:
 Sự kiện / Chủ đề: "${eventNameInput}"
 ${detailsContext}
 
 QUY ĐỊNH ĐẦU RA (TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, KHÔNG THÊM BẤT KỲ VĂN BẢN NÀO NGOÀI JSON):
 {
   "titles": [
-    "Tiêu đề 1 phong cách báo chí thời sự trang trọng",
-    "Tiêu đề 2 phong cách lan tỏa thông điệp nhiệt huyết",
-    "Tiêu đề 3 phong cách cô đọng, giàu hình ảnh"
+    "Tiêu đề 1 chuẩn thông tin báo chí (chủ-vị-sự kiện, ≤ 75 ký tự, không ALL CAPS)",
+    "Tiêu đề 2 nhấn mạnh ý nghĩa thực tế với đoàn viên TDMU",
+    "Tiêu đề 3 cô đọng, trực diện"
   ],
   "subTitle": "Một câu phụ đề ngắn gọn (dưới 25 từ) làm nổi bật điểm nhấn của bài viết",
-  "summary": "Đoạn tóm tắt chính xác khoảng 40-60 từ nêu bật thời gian, địa điểm, ý nghĩa hoạt động",
-  "content": "Nội dung bài viết đầy đủ định dạng HTML chuẩn (sử dụng các thẻ <h2>, <p>, <ul>, <li>...)"
+  "summary": "Sapo báo chí chuẩn 35-60 chữ trả lời Ai/Cái gì/Khi nào/Ở đâu, không lặp lại nguyên văn tiêu đề",
+  "content": "Nội dung bài viết đầy đủ định dạng HTML chuẩn (sử dụng <h2>, <p>, chỉ dùng <ul>/<table> khi liệt kê giải thưởng hoặc bảng kinh phí)"
 }`;
 
   const runGemini = async () => {
@@ -85,7 +136,7 @@ QUY ĐỊNH ĐẦU RA (TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, 
 
   const runGroq = async () => {
     if (!activeGroqKey) throw new Error('Chưa cấu hình Groq API Key');
-    return await callGroqAPI('Bắt đầu sinh bài viết theo yêu cầu.', fullSystemPrompt, activeGroqKey);
+    return await callGroqAPI('Bắt đầu sinh bài viết theo yêu cầu và quy tắc tòa soạn TDMU.', fullSystemPrompt, activeGroqKey);
   };
 
   let rawText = '';
@@ -101,7 +152,7 @@ QUY ĐỊNH ĐẦU RA (TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, 
         break;
       } else if (engine === 'groq' && activeGroqKey) {
         rawText = await runGroq();
-        sourceEngine = order[0] === 'gemini' ? '⚡ Groq Llama 3.1 (Tự động chuyển từ Gemini)' : '⚡ Groq Llama 3.1 70B Siêu Tốc';
+        sourceEngine = order[0] === 'gemini' ? '⚡ Groq Qwen 3.8 (Tự động chuyển từ Gemini)' : '⚡ Groq Qwen 3.8 Siêu Tốc';
         break;
       }
     } catch (err) {
@@ -119,13 +170,25 @@ QUY ĐỊNH ĐẦU RA (TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, 
     const result = extractJsonFromText(rawText);
     const normalized = normalizeAiGenerateOutput(result, prompt);
 
+    // Chay kiem chung su that & quet AI-slop deterministic ngay sau khi sinh bai
+    const factCheck = await verifyArticleFacts({
+      title: normalized.titles[0] || '',
+      sapo: normalized.summary || '',
+      bodyHtml: normalized.content || '',
+      sourceText: documentText || '',
+      useLlm: false
+    }).catch(() => null);
+
     return res.json({
       success: true,
       source: sourceEngine,
       titles: normalized.titles,
       subTitle: normalized.subTitle,
       summary: normalized.summary,
-      content: normalized.content
+      content: normalized.content,
+      factCheck,
+      styleExemplarsUsed: styleExemplars.map((e) => ({ id: e.id, title: e.title, category: e.category })),
+      ragCitations: ragResults.map((r) => ({ citation: r.citation, title: r.title, sourceType: r.sourceType }))
     });
   } catch (parseErr) {
     return res.json({ success: false, error: 'Lỗi giải mã cấu trúc bài viết từ AI: ' + parseErr.message });
@@ -370,7 +433,7 @@ QUY TẮC SỐNG CÒN VỀ ĐỊNH VỊ VÀ LOGIC BÀI VIẾT:
         break;
       } else if (engine === 'groq' && activeGroqKey) {
         rawText = await runGroqChat();
-        sourceEngine = order[0] === 'gemini' ? '⚡ Groq Llama 3.1 Copilot (Tự động chuyển từ Gemini)' : '⚡ Groq Llama 3.1 Copilot';
+        sourceEngine = order[0] === 'gemini' ? '⚡ Groq Qwen 3.8 Copilot (Tự động chuyển từ Gemini)' : '⚡ Groq Qwen 3.8 Copilot';
         break;
       }
     } catch (err) {
@@ -512,32 +575,71 @@ CHỈ TRẢ VỀ NỘI DUNG VĂN BẢN KẾT QUẢ ĐÃ CHUYỂN THỂ (không t
 
 async function generateImage(req, res) {
   try {
-    const { prompt, width = 1280, height = 720 } = req.body;
-    if (!prompt) {
-      return res.status(400).json({ success: false, error: 'Thiếu mô tả ảnh (prompt)' });
+    const {
+      prompt,
+      style = 'photojournalism',
+      aspectRatio = '16:9',
+      width = null,
+      height = null,
+      cloudflareAccountId = '',
+      cloudflareApiToken = '',
+      geminiApiKey = '',
+      apiKey = '',
+      groqApiKey = '',
+      falApiKey = ''
+    } = req.body || {};
+
+    if (!prompt || !String(prompt).trim()) {
+      return res.status(400).json({ success: false, code: 'INVALID_PROMPT', error: 'Thiếu mô tả ảnh (prompt)' });
     }
 
-    const cleanPrompt = prompt.replace(/<[^>]*>/g, '').trim();
-    const styleModifiers = 'modern photojournalism, realistic photography, university academic setting in Vietnam, natural ambient lighting, sharp focus, 8k, canon eos, award-winning editorial photograph';
-    const enhancedPrompt = `${cleanPrompt}, ${styleModifiers}`;
-    const seed = Math.floor(Math.random() * 1000000);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=${width}&height=${height}&model=flux&nologo=true&enhance=true&seed=${seed}`;
+    const result = await generateRealAiImage({
+      prompt,
+      style,
+      aspectRatio,
+      width,
+      height,
+      cloudflareAccountId,
+      cloudflareApiToken,
+      geminiApiKey: geminiApiKey || apiKey,
+      groqApiKey,
+      falApiKey,
+      uploadedBy: req.user?.id || req.user?.userId || null
+    });
+
+    if (!result.success) {
+      const httpStatus = result.code === 'INVALID_PROMPT' ? 400 : (result.code === 'IMAGE_PROVIDER_NOT_CONFIGURED' ? 422 : 502);
+      return res.status(httpStatus).json(result);
+    }
 
     return res.json({
       success: true,
-      imageUrl,
-      caption: `Ảnh minh họa: ${cleanPrompt.slice(0, 80)}`,
-      prompt: enhancedPrompt,
-      seed
+      provider: result.provider,
+      url: result.url,
+      imageUrl: result.url,
+      fileName: result.fileName,
+      assetId: result.assetId,
+      caption: result.caption,
+      prompt: result.promptUsed,
+      promptUsed: result.promptUsed
     });
   } catch (err) {
     console.error('Lỗi sinh ảnh AI:', err);
-    return res.status(500).json({ success: false, error: err.message });
+    return res.status(500).json({ success: false, code: 'IMAGE_GENERATION_ERROR', error: err.message });
   }
 }
 
 async function runAgentChat(req, res) {
-  const { messages, message, context = {}, apiKey, groqApiKey } = req.body;
+  const {
+    messages,
+    message,
+    context = {},
+    apiKey,
+    groqApiKey,
+    cloudflareAccountId,
+    cloudflareApiToken,
+    falApiKey
+  } = req.body || {};
   const resolvedMessages = Array.isArray(messages) && messages.length > 0
     ? messages
     : (message ? [{ sender: 'user', text: String(message) }] : []);
@@ -553,6 +655,10 @@ async function runAgentChat(req, res) {
       context,
       apiKey: getValidGeminiKey(apiKey),
       groqApiKey: getValidGroqKey(groqApiKey),
+      cloudflareAccountId: cloudflareAccountId || context?.cloudflareAccountId || '',
+      cloudflareApiToken: cloudflareApiToken || context?.cloudflareApiToken || '',
+      falApiKey: falApiKey || context?.falApiKey || '',
+      uploadedBy: req.user?.id || req.user?.userId || context?.uploadedBy || null,
       onEvent: (event) => {
         res.write(`data: ${JSON.stringify(event)}\n\n`);
       }

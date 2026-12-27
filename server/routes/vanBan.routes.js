@@ -81,7 +81,11 @@ router.get('/', async (req, res) => {
   }
 });
 
-const { parseDocumentBuffer } = require('../services/dichVuDocTaiLieu.service');
+const {
+  parseDocumentBuffer,
+  detectImageTypeFromBuffer,
+  saveExtractedImage
+} = require('../services/dichVuDocTaiLieu.service');
 
 
 // Route 1-Click Demo Tinbaiviet: Reads files from Ho_So_Bai_Viet_Tieu_Chuan
@@ -438,25 +442,32 @@ router.get('/download/:id', async (req, res) => {
 
 
 // =========================================================================
-// UNIVERSAL MULTI-FORMAT DOCUMENT PARSER ENGINE (PDF, DOCX, XLSX, PPTX, CSV, TXT)
+// UNIVERSAL MULTI-FORMAT DOCUMENT PARSER ENGINE (PDF, DOCX, XLSX, PPTX, ZIP, CSV, TXT)
 // =========================================================================
 
 router.post('/parse-document', requireStaff, async (req, res) => {
-  const { fileBase64, fileName } = req.body;
-  if (!fileBase64) {
+  const { fileBase64, fileName } = req.body || {};
+  if (!fileBase64 || typeof fileBase64 !== 'string') {
     return res.status(400).json({ success: false, error: 'Dữ liệu fileBase64 là bắt buộc!' });
   }
 
   try {
-    const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '');
+    const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '').trim();
     const buffer = Buffer.from(cleanBase64, 'base64');
+    if (!buffer || buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'Tệp tải lên rỗng hoặc không giải mã được base64!' });
+    }
     const safeName = fileName || 'document.txt';
 
     const parsed = await parseDocumentBuffer(buffer, safeName);
+    const textOut = typeof parsed.text === 'string'
+      ? parsed.text
+      : (parsed.markdown || parsed.rawText || '');
 
-    res.json({
+    return res.json({
       success: true,
       fileName: parsed.fileName,
+      fileExt: parsed.fileExt,
       fileType: parsed.fileType,
       fileSizeKB: parsed.fileSizeKB,
       charCount: parsed.charCount,
@@ -464,15 +475,89 @@ router.post('/parse-document', requireStaff, async (req, res) => {
       sheetsCount: parsed.sheetsCount,
       slidesCount: parsed.slidesCount,
       isScannedDoc: !!parsed.isScannedDoc,
-      text: parsed.markdown || parsed.rawText || '',
-      markdown: parsed.markdown || '',
+      text: textOut,
+      markdown: parsed.markdown || textOut,
       metadata: parsed.metadata || {},
+      meta: parsed.meta || {
+        format: parsed.fileType,
+        pageCount: parsed.pagesCount || parsed.slidesCount || parsed.sheetsCount || null,
+        imageCount: (parsed.images || []).length,
+        ocrUsed: false,
+        warnings: []
+      },
       images: parsed.images || [],
       scannedPages: parsed.scannedPages || []
     });
   } catch (err) {
     console.error('Error parsing document:', err);
-    res.status(500).json({ success: false, error: 'Lỗi bóc tách tài liệu: ' + err.message });
+    return res.status(500).json({ success: false, error: 'Lỗi bóc tách tài liệu: ' + err.message });
+  }
+});
+
+// Persist standalone uploaded photo to public/uploads/ai_extracted/ + dbo.MEDIA_ASSETS
+router.post('/upload-photo', requireStaff, async (req, res) => {
+  const { base64Data, fileBase64, dataUrl, fileName, mimeType, context } = req.body || {};
+  const rawInput = base64Data || fileBase64 || dataUrl;
+  if (!rawInput || typeof rawInput !== 'string') {
+    return res.status(400).json({ success: false, error: 'Thiếu dữ liệu ảnh base64Data!' });
+  }
+
+  try {
+    let cleanBase64 = rawInput.trim();
+    const dataUrlMatch = cleanBase64.match(/^data:([^;]+);base64,(.*)$/is);
+    const declaredMime = (dataUrlMatch ? dataUrlMatch[1] : (mimeType || '')).toLowerCase();
+    if (/svg|html|javascript|xml/i.test(declaredMime)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Định dạng ảnh không an toàn (không chấp nhận SVG/HTML/XML).'
+      });
+    }
+    if (dataUrlMatch) {
+      cleanBase64 = dataUrlMatch[2];
+    } else {
+      cleanBase64 = cleanBase64.replace(/^data:.*?;base64,/, '');
+    }
+
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (!buffer || buffer.length < 16) {
+      return res.status(400).json({ success: false, error: 'Dữ liệu ảnh rỗng hoặc không hợp lệ.' });
+    }
+    const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+    if (buffer.length > MAX_PHOTO_BYTES) {
+      return res.status(413).json({ success: false, error: 'Dung lượng ảnh vượt quá giới hạn tối đa 15 MB.' });
+    }
+
+    const detected = detectImageTypeFromBuffer(buffer);
+    if (!detected) {
+      return res.status(400).json({
+        success: false,
+        error: 'Chữ ký tệp ảnh không hợp lệ. Chỉ chấp nhận ảnh JPEG, PNG, WEBP hoặc GIF.'
+      });
+    }
+
+    const saved = saveExtractedImage(buffer, detected.ext, 'photo', {
+      subDir: 'ai_extracted',
+      context: context || (fileName ? `Ảnh tải lên: ${path.basename(String(fileName))}` : ''),
+      uploadedBy: req.user?.id || null
+    });
+
+    if (!saved) {
+      return res.status(500).json({ success: false, error: 'Không thể lưu tệp ảnh lên máy chủ.' });
+    }
+
+    return res.json({
+      success: true,
+      url: saved.url,
+      fileName: saved.fileName,
+      width: saved.width,
+      height: saved.height,
+      sha256: saved.sha256,
+      mimeType: saved.mimeType || detected.mimeType,
+      sizeBytes: saved.sizeBytes
+    });
+  } catch (err) {
+    console.error('Error in /upload-photo:', err);
+    return res.status(500).json({ success: false, error: 'Lỗi tải ảnh lên máy chủ: ' + err.message });
   }
 });
 
@@ -499,6 +584,97 @@ router.post('/parse-docx', requireStaff, async (req, res) => {
   } catch (err) {
     console.error('Error parsing docx:', err);
     res.status(500).json({ success: false, error: 'Lỗi bóc tách tài liệu Word: ' + err.message });
+  }
+});
+
+// Extract an official document from disk for Editorial Studio (text + embedded images + meta)
+router.post('/:id/extract-for-studio', requireStaff, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) {
+    return res.status(400).json({ success: false, error: 'ID văn bản không hợp lệ!' });
+  }
+
+  try {
+    let doc = null;
+    try {
+      doc = await getDocumentByIdFromDb(id);
+    } catch {
+      doc = null;
+    }
+
+    if (!doc) {
+      try {
+        const list = await getDocumentsFromDb();
+        doc = (list || []).find((d) => Number(d.id ?? d.MaVanBan) === id) || null;
+      } catch {
+        doc = null;
+      }
+    }
+
+    if (!doc) {
+      const db = loadDB();
+      doc = (db.documents || []).find((d) => Number(d.id ?? d.MaVanBan) === id) || null;
+    }
+
+    if (!doc) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy văn bản!' });
+    }
+
+    const rawFileUrl = doc.file_url || doc.FileUrl || doc.fileUrl || doc.DuongDanFile || '';
+    const filePath = resolveSafePublicFile(rawFileUrl, 'uploads');
+    if (!filePath || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      return res.status(404).json({
+        success: false,
+        error: 'Tệp văn bản gốc chưa có trên hệ thống lưu trữ hoặc đường dẫn không hợp lệ.'
+      });
+    }
+
+    const buffer = fs.readFileSync(filePath);
+    const fileName = path.basename(filePath);
+    const parsed = await parseDocumentBuffer(buffer, fileName);
+    const textOut = typeof parsed.text === 'string'
+      ? parsed.text
+      : (parsed.markdown || parsed.rawText || '');
+
+    const images = (parsed.images || []).map((img) => ({
+      url: img.url,
+      width: img.width ?? null,
+      height: img.height ?? null,
+      context: img.context || '',
+      sourceType: img.sourceType || '',
+      pageOrSlide: img.pageOrSlide ?? null,
+      sourceFile: img.sourceFile || fileName
+    }));
+
+    const meta = parsed.meta || {
+      format: parsed.fileType || path.extname(fileName).replace(/^\./, '').toLowerCase(),
+      pageCount: parsed.pagesCount || parsed.slidesCount || parsed.sheetsCount || null,
+      imageCount: images.length,
+      ocrUsed: false,
+      warnings: []
+    };
+
+    return res.json({
+      success: true,
+      document: {
+        id: doc.id ?? doc.MaVanBan ?? id,
+        code: doc.so_hieu || doc.SoHieuVanBan || doc.SoHieu || doc.code || '',
+        title: doc.tieu_de || doc.TenVanBan || doc.TieuDe || doc.title || '',
+        category: doc.loai_van_ban || doc.LoaiVanBan || doc.category || '',
+        issuer: doc.co_quan_ban_hanh || doc.CoQuanBanHanh || doc.issuer || '',
+        issueDate: doc.ngay_ban_hanh || doc.NgayBanHanh || doc.issueDate || '',
+        fileUrl: rawFileUrl
+      },
+      text: textOut,
+      images,
+      meta
+    });
+  } catch (err) {
+    console.error('Error in POST /api/documents/:id/extract-for-studio:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Lỗi bóc tách văn bản cho Studio: ' + err.message
+    });
   }
 });
 

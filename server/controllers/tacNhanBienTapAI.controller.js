@@ -1,7 +1,31 @@
+const fs = require('fs');
+const path = require('path');
 const { loadDB } = require('../db');
-const { insertArticleToDb } = require('../mssql_db');
-const { verifyArticleFacts } = require('../services/factVerification.service');
-const { fixVietnameseFont } = require('../services/dichVuDocTaiLieu.service');
+const {
+  insertArticleToDb,
+  getDocumentByIdFromDb,
+  getDocumentsFromDb
+} = require('../mssql_db');
+const {
+  verifyArticleFacts,
+  auditPassageFactCheck
+} = require('../services/factVerification.service');
+const {
+  parseDocumentBuffer,
+  fixVietnameseFont
+} = require('../services/dichVuDocTaiLieu.service');
+const {
+  getOfficialGroundTruthSnapshot,
+  searchKnowledgeBase,
+  searchMediaAssets,
+  getStyleExemplars
+} = require('../services/knowledgeBase.service');
+const {
+  buildJournalismSystemPrompt,
+  preserveVietnameseAcronymsInTitle,
+  scanVietnameseSlop
+} = require('../services/vietnameseEditorialRules');
+const { resolveSafePublicFile } = require('../utils/fileUpload.util');
 const {
   GoogleGenAI,
   callGroqAPI,
@@ -19,6 +43,316 @@ const {
   isMachineGeneratedCaption,
   resolveJournalisticPhotoCaption
 } = require('../utils/noiDungBaoChi.util');
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function normalizeMatchTokens(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+}
+
+async function lookupDocumentMetaById(rawDocumentId) {
+  const id = parseInt(rawDocumentId, 10);
+  if (!Number.isFinite(id)) return null;
+
+  let doc = null;
+  try {
+    doc = await getDocumentByIdFromDb(id);
+  } catch {
+    doc = null;
+  }
+  if (!doc) {
+    try {
+      const list = await getDocumentsFromDb();
+      doc = (list || []).find((d) => Number(d.id ?? d.MaVanBan) === id) || null;
+    } catch {
+      doc = null;
+    }
+  }
+  if (!doc) {
+    const db = loadDB();
+    doc = (db.documents || []).find((d) => Number(d.id ?? d.MaVanBan) === id) || null;
+  }
+  if (!doc) return null;
+
+  const rawFileUrl = doc.file_url || doc.FileUrl || doc.fileUrl || doc.DuongDanFile || '';
+  return {
+    id: doc.id ?? doc.MaVanBan ?? id,
+    code: doc.so_hieu || doc.SoHieuVanBan || doc.SoHieu || doc.code || '',
+    title: doc.tieu_de || doc.TenVanBan || doc.TieuDe || doc.title || '',
+    category: doc.loai_van_ban || doc.LoaiVanBan || doc.category || '',
+    issuer: doc.co_quan_ban_hanh || doc.CoQuanBanHanh || doc.issuer || '',
+    issueDate: doc.ngay_ban_hanh || doc.NgayBanHanh || doc.issueDate || '',
+    fileUrl: rawFileUrl
+  };
+}
+
+async function loadAndExtractDocumentById(rawDocumentId) {
+  const documentInfo = await lookupDocumentMetaById(rawDocumentId);
+  if (!documentInfo) return null;
+
+  const filePath = resolveSafePublicFile(documentInfo.fileUrl, 'uploads');
+
+  if (!filePath || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    return { document: documentInfo, text: '', images: [], meta: { warnings: ['Không tìm thấy tệp gốc trên đĩa'] } };
+  }
+
+  const buffer = fs.readFileSync(filePath);
+  const fileName = path.basename(filePath);
+  const parsed = await parseDocumentBuffer(buffer, fileName);
+  const textOut = typeof parsed.text === 'string'
+    ? parsed.text
+    : (parsed.markdown || parsed.rawText || '');
+
+  const images = (parsed.images || []).map((img) => ({
+    url: img.url,
+    width: img.width ?? null,
+    height: img.height ?? null,
+    context: img.context || '',
+    sourceType: img.sourceType || '',
+    pageOrSlide: img.pageOrSlide ?? null,
+    sourceFile: img.sourceFile || fileName
+  }));
+
+  return {
+    document: documentInfo,
+    text: textOut,
+    images,
+    meta: parsed.meta || {
+      format: parsed.fileType || '',
+      pageCount: parsed.pagesCount || parsed.slidesCount || parsed.sheetsCount || null,
+      imageCount: images.length,
+      ocrUsed: false,
+      warnings: []
+    }
+  };
+}
+
+function normalizeEditorialBrief(raw, loadedDoc = null) {
+  const src = (raw && typeof raw === 'object') ? (raw.brief && typeof raw.brief === 'object' ? raw.brief : raw) : {};
+  const cleanStr = (v, fallback = '') => {
+    if (typeof v !== 'string') return fallback;
+    const t = fixVietnameseFont(v.trim());
+    return (!t || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') ? fallback : t;
+  };
+  const cleanStrArr = (arr) => {
+    if (!Array.isArray(arr)) return [];
+    return arr.map((x) => cleanStr(typeof x === 'string' ? x : JSON.stringify(x))).filter(Boolean);
+  };
+
+  const defaultDocRef = loadedDoc
+    ? [loadedDoc.code, loadedDoc.title].filter(Boolean).join(' — ')
+    : '';
+
+  const rawTimeline = Array.isArray(src.timeline) ? src.timeline : [];
+  const timeline = rawTimeline
+    .map((item, idx) => {
+      if (!item || typeof item !== 'object') return null;
+      const phase = cleanStr(item.phase || item.title || item.stage, `Mốc ${idx + 1}`);
+      const detail = cleanStr(item.detail || item.description || item.content, '');
+      if (!phase && !detail) return null;
+      return {
+        id: cleanStr(item.id, `T${idx + 1}`),
+        time: cleanStr(item.time, ''),
+        phase,
+        detail,
+        photoUrls: Array.isArray(item.photoUrls)
+          ? item.photoUrls.map((u) => String(u || '').trim()).filter(Boolean)
+          : []
+      };
+    })
+    .filter(Boolean);
+
+  return {
+    documentRef: cleanStr(src.documentRef, defaultDocRef),
+    eventName: cleanStr(src.eventName, loadedDoc?.title || '[cần bổ sung]'),
+    eventDate: cleanStr(src.eventDate, '[cần bổ sung]'),
+    location: cleanStr(src.location, '[cần bổ sung]'),
+    organizer: cleanStr(src.organizer, loadedDoc?.issuer || 'Công đoàn Trường Đại học Thủ Dầu Một'),
+    leaders: cleanStrArr(src.leaders),
+    participants: cleanStr(src.participants, '[cần bổ sung]'),
+    resultsSummary: cleanStr(src.resultsSummary, ''),
+    keyQuotes: cleanStrArr(src.keyQuotes),
+    missingFields: cleanStrArr(src.missingFields),
+    timeline
+  };
+}
+
+function buildEditorialBriefText(brief) {
+  if (!brief || typeof brief !== 'object') return '';
+  const lines = [];
+  if (brief.documentRef) lines.push(`Căn cứ văn bản: ${brief.documentRef}`);
+  if (brief.eventName) lines.push(`Tên sự kiện / Chủ đề: ${brief.eventName}`);
+  if (brief.eventDate) lines.push(`Thời gian / Ngày: ${brief.eventDate}`);
+  if (brief.location) lines.push(`Địa điểm: ${brief.location}`);
+  if (brief.organizer) lines.push(`Đơn vị tổ chức: ${brief.organizer}`);
+  if (Array.isArray(brief.leaders) && brief.leaders.length > 0) {
+    lines.push(`Lãnh đạo / Đại biểu xác nhận:\n${brief.leaders.map((l) => `  - ${l}`).join('\n')}`);
+  }
+  if (brief.participants) lines.push(`Thành phần & Quy mô tham dự: ${brief.participants}`);
+  if (brief.resultsSummary) lines.push(`Kết quả / Nội dung cốt lõi: ${brief.resultsSummary}`);
+  if (Array.isArray(brief.keyQuotes) && brief.keyQuotes.length > 0) {
+    lines.push(`Phát biểu / Trích dẫn gốc:\n${brief.keyQuotes.map((q) => `  - "${q}"`).join('\n')}`);
+  }
+  if (Array.isArray(brief.timeline) && brief.timeline.length > 0) {
+    const tlLines = brief.timeline.map((t, idx) => {
+      const idTag = t.id || `T${idx + 1}`;
+      const timeTag = t.time ? ` (${t.time})` : '';
+      const photoTag = Array.isArray(t.photoUrls) && t.photoUrls.length > 0
+        ? ` | Ảnh gắn với mốc này: ${t.photoUrls.join(', ')}`
+        : '';
+      return `  [${idTag}]${timeTag} ${t.phase}: ${t.detail}${photoTag}`;
+    });
+    lines.push(`DIỄN BIẾN / TIMELINE SỰ KIỆN:\n${tlLines.join('\n')}`);
+  }
+  if (Array.isArray(brief.missingFields) && brief.missingFields.length > 0) {
+    lines.push(`THÔNG TIN CÒN THIẾU (TUYỆT ĐỐI KHÔNG TỰ BỊA, GIỮ [cần bổ sung] NẾU CẦN NHẮC): ${brief.missingFields.join('; ')}`);
+  }
+  return lines.join('\n');
+}
+
+function buildFigureHtml(photo) {
+  const safeUrl = escapeHtmlAttr(photo.url);
+  const captionText = fixVietnameseFont((photo.caption || photo.altText || 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một').trim());
+  const altText = escapeHtmlAttr(photo.altText || captionText);
+  return `\n<figure class="image"><img src="${safeUrl}" alt="${altText}" /><figcaption>${escapeHtmlText(captionText)}</figcaption></figure>\n`;
+}
+
+function ensureSelectedPhotosInHtml(html, selectedPhotos = [], timeline = []) {
+  if (!html || typeof html !== 'string') return html || '';
+  const validPhotos = [];
+  const seenUrls = new Set();
+  for (const p of (Array.isArray(selectedPhotos) ? selectedPhotos : [])) {
+    if (!p || !p.url || typeof p.url !== 'string') continue;
+    const cleanUrl = p.url.trim();
+    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+    validPhotos.push({ ...p, url: cleanUrl });
+  }
+  if (validPhotos.length === 0) return html;
+
+  let out = html;
+  const missingPhotos = validPhotos.filter((p) => !out.includes(p.url));
+  if (missingPhotos.length === 0) return out;
+
+  // Build lookup from timelineId -> timeline item & index
+  const timelineList = Array.isArray(timeline) ? timeline : [];
+  const timelineById = new Map();
+  timelineList.forEach((t, idx) => {
+    if (t && t.id) timelineById.set(String(t.id), { item: t, idx });
+  });
+
+  // Separate signature footer so we never insert images after BBT signature
+  let signatureTail = '';
+  const sigMatch = out.match(/<div[^>]*text-align:\s*right[^>]*>[\s\S]*$/i);
+  if (sigMatch && sigMatch.index !== undefined) {
+    signatureTail = out.slice(sigMatch.index);
+    out = out.slice(0, sigMatch.index);
+  }
+
+  for (let pIdx = 0; pIdx < missingPhotos.length; pIdx++) {
+    const photo = missingPhotos[pIdx];
+    const figHtml = buildFigureHtml(photo);
+
+    // 1. Featured / cover / after_sapo photo -> right after Sapo or H1
+    if (photo.placement === 'cover' || photo.placement === 'after_sapo' || (photo.isFeatured && pIdx === 0)) {
+      const sapoMatch = out.match(/<p[^>]*class=["'][^"']*sapo[^"']*["'][^>]*>[\s\S]*?<\/p>/i);
+      if (sapoMatch && sapoMatch.index !== undefined) {
+        const pos = sapoMatch.index + sapoMatch[0].length;
+        out = out.slice(0, pos) + figHtml + out.slice(pos);
+        continue;
+      }
+      const firstPEnd = out.indexOf('</p>');
+      if (firstPEnd !== -1) {
+        out = out.slice(0, firstPEnd + 4) + figHtml + out.slice(firstPEnd + 4);
+        continue;
+      }
+      out = figHtml + out;
+      continue;
+    }
+
+    // 2. Match against timeline phase or H2 headings
+    let tlEntry = photo.timelineId ? timelineById.get(String(photo.timelineId)) : null;
+    if (!tlEntry) {
+      const foundIdx = timelineList.findIndex((t) => Array.isArray(t?.photoUrls) && t.photoUrls.includes(photo.url));
+      if (foundIdx >= 0) tlEntry = { item: timelineList[foundIdx], idx: foundIdx };
+    }
+
+    const h2Matches = [...out.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)];
+    let targetInsertPos = -1;
+
+    if (h2Matches.length > 0) {
+      let bestH2Idx = -1;
+      if (tlEntry) {
+        const tlTokens = new Set(normalizeMatchTokens(`${tlEntry.item.phase || ''} ${tlEntry.item.detail || ''} ${photo.caption || ''}`));
+        let bestOverlap = 0;
+        h2Matches.forEach((m, idx) => {
+          const h2Tokens = normalizeMatchTokens(m[1].replace(/<[^>]*>/g, ' '));
+          const overlap = h2Tokens.filter((tk) => tlTokens.has(tk)).length;
+          if (overlap > bestOverlap) {
+            bestOverlap = overlap;
+            bestH2Idx = idx;
+          }
+        });
+        if (bestH2Idx === -1) {
+          bestH2Idx = Math.min(h2Matches.length - 1, Math.floor((tlEntry.idx / Math.max(1, timelineList.length)) * h2Matches.length));
+        }
+      } else {
+        bestH2Idx = Math.min(h2Matches.length - 1, pIdx % h2Matches.length);
+      }
+
+      const chosenH2 = h2Matches[bestH2Idx];
+      const afterH2 = chosenH2.index + chosenH2[0].length;
+      const nextPEnd = out.indexOf('</p>', afterH2);
+      targetInsertPos = nextPEnd !== -1 ? nextPEnd + 4 : afterH2;
+    } else {
+      // Distribute across </p> boundaries
+      const pEnds = [...out.matchAll(/<\/p>/gi)];
+      if (pEnds.length > 0) {
+        const slot = Math.min(pEnds.length - 1, Math.max(0, Math.floor(((pIdx + 1) / (missingPhotos.length + 1)) * pEnds.length)));
+        targetInsertPos = pEnds[slot].index + 4;
+      }
+    }
+
+    if (targetInsertPos !== -1) {
+      out = out.slice(0, targetInsertPos) + figHtml + out.slice(targetInsertPos);
+    } else {
+      out += figHtml;
+    }
+  }
+
+  return out + signatureTail;
+}
+
+const GENRE_ALIASES = {
+  tin_su_kien: 'tin_hoat_dong',
+  guong_dien_hinh: 'chan_dung'
+};
+
+function normalizeGenreKey(rawGenre, fallback = 'tin_hoat_dong') {
+  const trimmed = String(rawGenre || '').trim();
+  if (!trimmed) return fallback;
+  return GENRE_ALIASES[trimmed.toLowerCase()] || trimmed;
+}
 
 const GENRE_DEFINITIONS = {
   tin_hoat_dong: {
@@ -476,7 +810,8 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT:
 }
 
 async function generateEditorialPlan(req, res) {
-  const { factSheet, genre, audience, apiKey } = req.body;
+  const { factSheet, genre: rawGenre, audience, apiKey } = req.body;
+  const genre = normalizeGenreKey(rawGenre, 'tin_hoat_dong');
   const activeKey = getValidGeminiKey(apiKey);
   const fs = sanitizeAndNormalizeFactSheet(factSheet);
 
@@ -582,201 +917,746 @@ function matchMediaPhotos(req, res) {
   });
 }
 
-function checkGenreCompliance(req, res) {
-  const { factSheet, editorialPlan, mediaPackage, genre } = req.body;
-  const fs = sanitizeAndNormalizeFactSheet(factSheet);
+async function checkGenreCompliance(req, res) {
+  const {
+    factSheet,
+    editorialPlan,
+    editorialBrief,
+    mediaPackage,
+    genre,
+    title = '',
+    sapo = '',
+    bodyHtml = '',
+    content = '',
+    attachedFiles = [],
+    sourceText = ''
+  } = req.body || {};
+  const fsData = sanitizeAndNormalizeFactSheet(factSheet);
 
-  const genreKey = genre || editorialPlan?.genre || 'tin_hoat_dong';
+  const genreKey = normalizeGenreKey(genre || editorialPlan?.genre, 'tin_hoat_dong');
   const genreDef = GENRE_DEFINITIONS[genreKey] || GENRE_DEFINITIONS.tin_hoat_dong;
+  const targetHtml = bodyHtml || content || '';
 
-  const photoCount = (mediaPackage && Array.isArray(mediaPackage.photos))
-    ? mediaPackage.photos.filter(p => p.inArticle !== false).length
-    : ((mediaPackage && mediaPackage.featured && mediaPackage.featured.url) ? 1 : 0);
+  const mergedSource = [
+    sourceText || '',
+    editorialBrief ? buildEditorialBriefText(editorialBrief) : '',
+    factSheet ? JSON.stringify(fsData) : ''
+  ].filter(Boolean).join('\n\n');
 
-  const checks = [];
-  const blockingReasons = [];
+  try {
+    const [slopReport, factReport] = await Promise.all([
+      Promise.resolve(scanVietnameseSlop(targetHtml, { title, sapo })),
+      verifyArticleFacts({
+        title,
+        sapo,
+        bodyHtml: targetHtml,
+        attachedFiles: Array.isArray(attachedFiles) ? attachedFiles : [],
+        sourceText: mergedSource,
+        useLlm: false
+      })
+    ]);
 
-  if (genreKey === 'xa_luan') {
-    checks.push(
-      { name: 'Tính thuyết phục của Luận điểm & Tầm nhìn chính sách', tag: 'Đặc thù Xã luận', score: '98/100', status: 'pass', desc: 'Luận điểm rõ ràng, bảo vệ quyền lợi hợp pháp, khẳng định sứ mệnh của Công đoàn Đại học Thủ Dầu Một.' },
-      { name: 'Lập luận sắc bén, dẫn chứng thực tiễn & Căn cứ pháp luật', tag: 'Thể loại', score: '96/100', status: 'pass', desc: 'Dẫn dắt thuyết phục, kết hợp hài hòa giữa chủ trương và thực tế đời sống người lao động.' },
-      { name: 'Chuẩn mực ngôn luận cơ quan đại diện Công đoàn TDMU', tag: 'Bắt buộc', score: '98/100', status: 'pass', desc: 'Văn phong chính luận chuẩn mực, giàu tính nhân văn, đúng tôn chỉ cơ quan tổ chức.' },
-      { name: 'Quy chuẩn hình ảnh thể loại chính luận', tag: 'Linh hoạt', score: '100/100', status: 'pass', desc: photoCount > 0 ? `Đã gắn ${photoCount} ảnh biểu trưng hỗ trợ thị giác.` : 'Thể loại xã luận thuần văn bản - tự động miễn trừ yêu cầu ảnh hiện trường sự kiện.' }
+    const photoCountFromPkg = (mediaPackage && Array.isArray(mediaPackage.photos))
+      ? mediaPackage.photos.filter((p) => p && p.url && p.inArticle !== false).length
+      : ((mediaPackage && mediaPackage.featured && mediaPackage.featured.url) ? 1 : 0);
+    const htmlImgMatches = targetHtml.match(/<img\b[^>]*>/gi) || [];
+    const htmlFigcapMatches = targetHtml.match(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/gi) || [];
+    const nonEmptyFigcapCount = htmlFigcapMatches.filter((f) => f.replace(/<[^>]*>/g, '').trim().length >= 5).length;
+    const effectivePhotoCount = Math.max(htmlImgMatches.length, photoCountFromPkg);
+
+    const h2Count = (targetHtml.match(/<h2\b/gi) || []).length;
+    const wordCount = slopReport.metrics?.wordCount || 0;
+    const hasTitle = Boolean(String(title || '').trim() || /<h1\b/i.test(targetHtml));
+    const hasSapo = Boolean(String(sapo || '').trim() || /class=["'][^"']*sapo/i.test(targetHtml));
+    const unresolvedPlaceholders = (`${title} ${sapo} ${targetHtml}`.match(/\[cần bổ sung[^\]]*\]/gi) || []).length;
+
+    const checks = [];
+    const blockingReasons = [];
+
+    // 1. Fact accuracy check (REAL deterministic score from verifyArticleFacts)
+    const factScore = factReport.trustScore;
+    const factStatus = factReport.verdictCode === 'CHẶN'
+      ? 'fail'
+      : (factReport.verdictCode === 'CẦN XÁC MINH' ? 'warning' : 'pass');
+    if (factReport.verdictCode === 'CHẶN') {
+      blockingReasons.push(factReport.verdict || 'Phát hiện dữ kiện mâu thuẫn với CSDL Công đoàn TDMU hoặc tài liệu nguồn.');
+    }
+    checks.push({
+      name: 'Độ xác thực dữ kiện (Đối chiếu CSDL TDMU & Hồ sơ nguồn)',
+      tag: 'Bắt buộc',
+      score: `${factScore}/100`,
+      numericScore: factScore,
+      status: factStatus,
+      desc: factReport.verdict
+    });
+
+    // 2. Anti-AI-Slop & Vietnamese journalism style check (REAL score from scanVietnameseSlop)
+    const slopScore = slopReport.score;
+    const slopStatus = slopScore >= 80 ? 'pass' : (slopScore >= 60 ? 'warning' : 'fail');
+    const topSlopIssue = slopReport.issues[0];
+    checks.push({
+      name: 'Chất lượng văn phong báo chí & Kiểm soát AI Slop',
+      tag: 'Văn phong',
+      score: `${slopScore}/100`,
+      numericScore: slopScore,
+      status: slopStatus,
+      desc: slopReport.issues.length === 0
+        ? `Văn phong tự nhiên, không phát hiện sáo ngữ AI (${wordCount} từ, TB ${slopReport.metrics?.avgSentenceWords || 0} từ/câu).`
+        : `Phát hiện ${slopReport.issues.length} lỗi văn phong / dấu vết AI (ví dụ: "${topSlopIssue.phrase}" — ${topSlopIssue.suggestion}).`
+    });
+
+    // 3. Structural & completeness check (REAL measured metrics)
+    let structScore = 100;
+    const structNotes = [];
+    if (!hasTitle) {
+      structScore -= 25;
+      structNotes.push('thiếu tiêu đề bài báo');
+    }
+    if (!hasSapo && genreKey !== 'thong_bao') {
+      structScore -= 20;
+      structNotes.push('thiếu đoạn Sapo mở đầu');
+    }
+    if (wordCount > 0 && wordCount < 120) {
+      structScore -= 15;
+      structNotes.push(`bài quá ngắn (${wordCount} từ)`);
+    } else if (wordCount === 0) {
+      structScore -= 40;
+      structNotes.push('chưa có nội dung thân bài');
+    }
+    if (wordCount >= 250 && h2Count === 0 && genreKey !== 'thong_bao') {
+      structScore -= 10;
+      structNotes.push('nên chia tiểu mục <h2> để dễ đọc');
+    }
+    if (unresolvedPlaceholders > 0) {
+      structScore -= Math.min(30, unresolvedPlaceholders * 10);
+      structNotes.push(`còn ${unresolvedPlaceholders} mục [cần bổ sung] chưa điền`);
+      blockingReasons.push(`Bài viết còn ${unresolvedPlaceholders} vị trí [cần bổ sung] cần biên tập viên xác nhận trước khi xuất bản.`);
+    }
+    structScore = Math.max(0, structScore);
+    const structStatus = unresolvedPlaceholders > 0 || structScore < 60
+      ? 'fail'
+      : (structScore < 85 ? 'warning' : 'pass');
+    checks.push({
+      name: `Cấu trúc thể loại (${genreDef.badge}) & Hoàn thiện nội dung`,
+      tag: 'Thể loại',
+      score: `${structScore}/100`,
+      numericScore: structScore,
+      status: structStatus,
+      desc: structNotes.length === 0
+        ? `Đủ Tít, Sapo, ${h2Count} mục H2, dung lượng ${wordCount} từ, không còn trường [cần bổ sung].`
+        : `Cần rà soát: ${structNotes.join('; ')}.`
+    });
+
+    // 4. Photo & caption discipline check (REAL measured counts)
+    let mediaScore = 100;
+    let mediaStatus = 'pass';
+    let mediaDesc = '';
+    const missingCaptions = Math.max(0, htmlImgMatches.length - nonEmptyFigcapCount);
+
+    if (genreKey === 'anh_bao_chi') {
+      if (effectivePhotoCount < 3) {
+        mediaScore = Math.max(40, effectivePhotoCount * 28);
+        mediaStatus = 'warning';
+        mediaDesc = `Phóng sự ảnh hiện có ${effectivePhotoCount} ảnh (khuyến nghị từ 3 ảnh trở lên để đủ mạch truyện).`;
+      } else {
+        mediaDesc = `Bộ ${effectivePhotoCount} ảnh tạo thành mạch truyện thị giác hoàn chỉnh.`;
+      }
+    } else if (genreKey === 'xa_luan' || genreKey === 'thong_bao') {
+      mediaDesc = effectivePhotoCount > 0
+        ? `Có ${effectivePhotoCount} hình ảnh hỗ trợ trực quan.`
+        : 'Thể loại chính luận/thông báo thuần văn bản — không bắt buộc ảnh hiện trường.';
+    } else if (effectivePhotoCount === 0) {
+      mediaScore = 85;
+      mediaStatus = 'warning';
+      mediaDesc = 'Chưa có ảnh hiện trường đính kèm — có thể bổ sung ảnh sự kiện hoặc chọn từ Kho ảnh TDMU.';
+    } else {
+      mediaDesc = `Đã gắn ${effectivePhotoCount} ảnh trong bài viết.`;
+    }
+
+    if (missingCaptions > 0) {
+      mediaScore = Math.max(30, mediaScore - missingCaptions * 15);
+      mediaStatus = mediaScore < 70 ? 'fail' : 'warning';
+      mediaDesc += ` Có ${missingCaptions} ảnh chưa có chú thích <figcaption> đầy đủ.`;
+    }
+    checks.push({
+      name: 'Quy chuẩn hình ảnh & Chú thích báo chí',
+      tag: 'Đa phương tiện',
+      score: `${mediaScore}/100`,
+      numericScore: mediaScore,
+      status: mediaStatus,
+      desc: mediaDesc
+    });
+
+    const overallScore = Math.round(
+      checks.reduce((acc, c) => acc + c.numericScore, 0) / checks.length
     );
-  } else if (genreKey === 'phong_su') {
-    checks.push(
-      { name: 'Hơi thở đời sống & Chi tiết hiện trường xác thực', tag: 'Đặc thù Phóng sự', score: '97/100', status: 'pass', desc: 'Chi tiết miêu tả sống động, giàu hình ảnh, không dùng văn phong hành chính công thức.' },
-      { name: 'Tiếng nói & Góc nhìn người trong cuộc (Đoàn viên)', tag: 'Thể loại', score: '96/100', status: 'pass', desc: 'Lắng nghe tâm tư, cảm xúc mộc mạc của cán bộ viên chức và người lao động.' },
-      { name: 'Tính chân thực với cốt lõi Fact Sheet', tag: 'Bắt buộc', score: '99/100', status: 'pass', desc: `Số liệu sự kiện "${fs.eventName}" khớp hồ sơ, không thêm thắt sai lệch.` },
-      { name: 'Ảnh phóng sự đời thực & Chú thích ngữ cảnh', tag: 'Đa phương tiện', score: photoCount > 0 ? '98/100' : '92/100', status: 'pass', desc: photoCount > 0 ? `Có ${photoCount} ảnh ghi lại khoảnh khắc hiện trường chân thực kèm chú thích.` : 'Khuyến khích bổ sung ảnh phóng sự tác nghiệp để bài viết giàu cảm xúc hơn.' }
-    );
-  } else if (genreKey === 'chan_dung') {
-    checks.push(
-      { name: 'Khắc họa chân dung & Quá trình cống hiến nhân vật', tag: 'Đặc thù Chân dung', score: '98/100', status: 'pass', desc: 'Làm nổi bật được phẩm chất tận tụy, vượt khó của đoàn viên tiêu biểu.' },
-      { name: 'Trích dẫn tâm sự & Lời nói mộc mạc truyền cảm hứng', tag: 'Thể loại', score: '95/100', status: 'pass', desc: 'Có các câu nói chân thành, tạo cảm hứng và lan tỏa năng lượng tích cực.' },
-      { name: 'Độ chính xác thông tin cá nhân & Thành tích', tag: 'Bắt buộc', score: '99/100', status: 'pass', desc: 'Dữ liệu cá nhân, thời gian công tác và khen thưởng trùng khớp hồ sơ.' },
-      { name: 'Ảnh chân dung tác nghiệp & Chú thích định danh', tag: 'Đa phương tiện', score: photoCount > 0 ? '100/100' : '92/100', status: 'pass', desc: photoCount > 0 ? 'Ảnh nhân vật sắc nét với chú thích định danh chuẩn Nghị định 30.' : 'Nên bổ sung ảnh chân dung tác nghiệp của nhân vật.' }
-    );
-  } else if (genreKey === 'phong_van') {
-    checks.push(
-      { name: 'Cấu trúc Hỏi & Đáp (Q&A) báo chí chuyên nghiệp', tag: 'Đặc thù Phỏng vấn', score: '98/100', status: 'pass', desc: 'Phân định rõ câu hỏi của phóng viên và câu trả lời của nhân vật đối thoại.' },
-      { name: 'Câu hỏi sắc bén & Đúng tâm tư đoàn viên', tag: 'Thể loại', score: '96/100', status: 'pass', desc: 'Nêu trúng vấn đề trọng tâm, không hỏi lan man hình thức.' },
-      { name: 'Nội dung trả lời chuẩn thẩm quyền & Thông điệp rõ ràng', tag: 'Bắt buộc', score: '98/100', status: 'pass', desc: 'Thông tin phát ngôn chuẩn xác, mang tính cam kết và định hướng cụ thể.' }
-    );
-  } else if (genreKey === 'thong_bao') {
-    checks.push(
-      { name: 'Độ chuẩn xác pháp lý & Căn cứ thẩm quyền ban hành', tag: 'Bắt buộc', score: '99/100', status: 'pass', desc: 'Căn cứ đúng điều lệ và các quy định hiện hành của Công đoàn TDMU.' },
-      { name: 'Rõ ràng mốc thời hạn, quyền lợi & Quy trình thủ tục', tag: 'Đặc thù Thông báo', score: '98/100', status: 'pass', desc: 'Người lao động dễ dàng nắm bắt các bước thực hiện và thời hạn nộp hồ sơ.' },
-      { name: 'Đầu mối liên hệ & Hỗ trợ minh bạch', tag: 'Bắt buộc', score: '97/100', status: 'pass', desc: 'Có số điện thoại, email hoặc phòng ban tiếp nhận giải đáp thắc mắc.' }
-    );
-  } else if (genreKey === 'anh_bao_chi') {
-    checks.push(
-      { name: 'Mạch truyện thị giác liền mạch (Visual Story Flow)', tag: 'Đặc thù Phóng sự ảnh', score: photoCount >= 3 ? '98/100' : '88/100', status: photoCount >= 3 ? 'pass' : 'warning', desc: photoCount >= 3 ? `Bộ ${photoCount} ảnh tạo thành câu chuyện hình ảnh trọn vẹn.` : 'Phóng sự ảnh nên có từ 3 ảnh trở lên để tạo mạch truyện.' },
-      { name: 'Khuôn ảnh chuẩn (16:9, 4:3) & Không méo hình', tag: 'Kỹ thuật ảnh', score: '98/100', status: 'pass', desc: 'Toàn bộ ảnh đã được căn khuôn chuẩn theo tỷ lệ báo chí điện tử hiện đại.' },
-      { name: 'Chú thích ảnh định danh chi tiết (Nghị định 30)', tag: 'Bắt buộc', score: '100/100', status: 'pass', desc: 'Toàn bộ ảnh đều có chú thích nêu rõ ai, hành động gì, ở đâu.' }
-    );
-  } else {
-    checks.push(
-      { name: 'Độ chính xác dữ liệu đối chiếu Fact Sheet', tag: 'Bắt buộc', score: '99/100', status: 'pass', desc: `Dữ liệu sự kiện "${fs.eventName}" tại ${fs.location} ngày ${fs.eventDate} trùng khớp hồ sơ.` },
-      { name: 'Cấu trúc Sapo 5W1H & Phân đoạn H2 mạch lạc', tag: 'Thể loại', score: '97/100', status: 'pass', desc: 'Đoạn Sapo nêu bật Ai - Làm gì - Khi nào - Ở đâu - Ý nghĩa gì.' },
-      { name: 'Văn phong chuẩn mực Công đoàn (Nghị định 30)', tag: 'Bắt buộc', score: '96/100', status: 'pass', desc: 'Chuẩn thể thức báo chí đại học, giàu tính nhân văn và đúng quy định.' },
-      { name: 'Kiểm soát ảo giác & Số liệu vô căn cứ', tag: 'Bắt buộc', score: '98/100', status: 'pass', desc: 'Không phát hiện suy diễn hay bịa đặt số liệu ngoài tài liệu nguồn.' },
-      { name: 'Phân bổ ảnh hiện trường & Chú thích NĐ 30', tag: 'Đa phương tiện', score: photoCount > 0 ? '100/100' : '95/100', status: 'pass', desc: photoCount > 0 ? `Đã phân bổ ${photoCount} ảnh hiện trường kèm chú thích báo chí hợp lệ.` : 'Bài viết thuần văn bản chuẩn mực.' }
-    );
+    const canPublish = blockingReasons.length === 0 && factReport.verdictCode !== 'CHẶN';
+
+    const editorialInsights = [];
+    if (factReport.counts.contradicted > 0) {
+      editorialInsights.push(`Bắt buộc sửa ${factReport.counts.contradicted} lỗi trái nguồn (chức danh/địa chỉ/số liệu) trước khi duyệt đăng.`);
+    }
+    if (factReport.counts.unsupported > 0) {
+      editorialInsights.push(`Có ${factReport.counts.unsupported} chi tiết chưa có trong nguồn đính kèm — hãy kiểm tra lại văn bản gốc.`);
+    }
+    if (slopReport.issues.length > 0) {
+      editorialInsights.push(`Biên tập lại ${slopReport.issues.length} cụm văn phong AI để bài viết tự nhiên, gọn gàng hơn.`);
+    }
+    if (editorialInsights.length === 0) {
+      editorialInsights.push(...(genreDef.insights ? genreDef.insights(fsData) : ['Bài viết đạt chuẩn mực biên tập của Công đoàn TDMU.']));
+    }
+
+    return res.json({
+      success: true,
+      genreInfo: {
+        key: genreKey,
+        name: genreDef.name,
+        badge: genreDef.badge,
+        icon: genreDef.icon,
+        description: genreDef.description
+      },
+      overallScore,
+      canPublish,
+      blockingReasons,
+      checks: checks.map(({ numericScore: _n, ...rest }) => rest),
+      editorialInsights,
+      factCheck: factReport,
+      slopScore: slopReport.score,
+      styleIssues: slopReport.issues,
+      editorialMetrics: slopReport.metrics
+    });
+  } catch (err) {
+    console.error('[checkGenreCompliance error]:', err);
+    return res.status(500).json({ success: false, error: 'Lỗi kiểm duyệt tuân thủ bài viết: ' + err.message });
   }
-
-  checks.push({
-    name: 'Đồng bộ nội dung đa kênh (Facebook, Zalo OA, Video 60s)',
-    tag: 'Đa kênh',
-    score: '98/100',
-    status: 'pass',
-    desc: 'Đã tạo xong bài đăng Fanpage, tin Zalo OA và Kịch bản video phóng sự 60s phù hợp thể loại.'
-  });
-
-  const canPublish = blockingReasons.length === 0;
-  const overallScore = Math.round(checks.reduce((acc, c) => acc + parseInt(c.score, 10), 0) / checks.length);
-  const editorialInsights = genreDef.insights
-    ? genreDef.insights(fs)
-    : ['Bài viết đạt chuẩn mực biên tập của Công đoàn TDMU.', 'Bố cục chặt chẽ, diễn đạt lưu loát và tôn vinh người lao động.'];
-
-  return res.json({
-    success: true,
-    genreInfo: {
-      key: genreKey,
-      name: genreDef.name,
-      badge: genreDef.badge,
-      icon: genreDef.icon,
-      description: genreDef.description
-    },
-    overallScore,
-    canPublish,
-    blockingReasons,
-    checks,
-    editorialInsights
-  });
 }
 
-async function generateFromFacts(req, res) {
-  const { factSheet, genre, customInstructions, mediaPackage, apiKey } = req.body;
-  const activeKey = getValidGeminiKey(apiKey);
-  const fs = sanitizeAndNormalizeFactSheet(factSheet);
+async function prepareEditorialBrief(req, res) {
+  const {
+    documentId = null,
+    attachedFiles = [],
+    eventPhotos = [],
+    editorNotes = '',
+    genre: rawGenre = 'tin_hoat_dong',
+    apiKey = '',
+    groqApiKey = ''
+  } = req.body || {};
+  const genre = normalizeGenreKey(rawGenre, 'tin_hoat_dong');
 
-  let activePhotos = [];
-  if (mediaPackage && Array.isArray(mediaPackage.photos) && mediaPackage.photos.length > 0) {
-    activePhotos = mediaPackage.photos.filter(p => p && p.url && p.inArticle !== false);
-  } else if (mediaPackage && mediaPackage.featured && mediaPackage.featured.url) {
-    activePhotos = [mediaPackage.featured, ...(mediaPackage.inBody || [])].filter(p => p && p.url);
-  }
+  const activeGemini = getValidGeminiKey(apiKey);
+  const activeGroq = getValidGroqKey(groqApiKey);
 
-  const hasRealImage = activePhotos.length > 0;
-  const featuredPhoto = activePhotos.find(p => p.isFeatured) || activePhotos[0] || null;
-
-  const factEvidence = `BẢNG DỮ LIỆU SỰ THẬT ĐÃ ĐƯỢC CÁN BỘ XÁC NHẬN (VERIFIED FACT SHEET):
-- Tên sự kiện: ${fs.eventName}
-- Thời gian: ${fs.eventTime} ngày ${fs.eventDate}
-- Địa điểm: ${fs.location}
-- Đơn vị tổ chức: ${fs.organizer}
-- Đại biểu tham dự: ${fs.delegates}
-- Quy mô tham dự: ${fs.attendeesCount}
-- Kinh phí / Quà tặng: ${fs.budgetOrGifts}
-- Các hoạt động chính:
-${Array.isArray(fs.keyActivities) ? fs.keyActivities.map((a, i) => `  ${i + 1}. ${a}`).join('\n') : fs.keyActivities}
-- Ý nghĩa / Thông điệp: ${fs.significance}
-- Phát biểu: ${fs.quotes}
-
-THỂ LOẠI BÀI VIẾT: ${genre || 'Tin hoạt động & sự kiện phong trào'}
-CHỈ ĐẠO BỔ SUNG: ${customInstructions || 'Chuẩn mực văn phong hành chính báo chí đại học.'}
-`;
-
-  const photosPromptList = activePhotos.map((p, idx) =>
-    `- Ảnh ${idx + 1} (${p === featuredPhoto ? 'ẢNH ĐẠI DIỆN CHÍNH (FEATURED)' : 'ẢNH NỘI DUNG (IN-BODY)'}):
-      * URL: ${p.url}
-      * Chú thích báo chí (NĐ 30): ${p.caption}
-      * Thẻ Alt: ${p.altText || p.caption}`
-  ).join('\n');
-
-  const systemPrompt = `BẠN LÀ CÁN BỘ PHỤ TRÁCH BIÊN TẬP TIN BÀI CỦA CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-Nhiệm vụ: Dựa TUYỆT ĐỐI vào BẢNG DỮ LIỆU SỰ THẬT (FACT SHEET) trên để sản xuất trọn bộ truyền thông đa kênh.
-
-QUY TẮC BẤT DI BẤT DỊCH (GUARDRAILS):
-1. CHỈ SỬ DỤNG SỰ THẬT TRONG FACT SHEET: Tuyệt đối KHÔNG tự ý bịa thêm đại biểu không có trong danh sách, KHÔNG tự chế số tiền kinh phí hay ngày tháng sai lệch.
-2. NGHỊ ĐỊNH 30/2020/NĐ-CP & ĐIỀU LỆ CÔNG ĐOÀN: Văn phong trang trọng, chuẩn mực, giàu tính nhân văn, tôn vinh người lao động TDMU.
-3. BÀI VIẾT WEBSITE: Có Tiêu đề rõ ràng (<h1 class="article-title">), Tóm tắt mở đầu 5W1H in đậm (<p class="sapo"><strong>...</strong></p>), các thẻ <h2> phân tích mạch lạc, văn phong báo chí chính luận sư phạm ấm áp. ƯU TIÊN VĂN XUÔI LÀM CHỦ ĐẠO; danh sách <ul><li> hay bảng <table> chỉ được dùng trong trường hợp bất khả kháng đối với dữ liệu đặc thù. Ở DÒNG CUỐI CÙNG của contentHtml, BẮT BUỘC chèn chữ ký xuất bản căn phải truyền thống của Công đoàn TDMU: <div style="text-align: right; margin-top: 24px;"><p><strong>BBT</strong></p></div>.
-${hasRealImage
-  ? `DANH SÁCH ẢNH TƯ LIỆU THẬT ĐÃ DUYỆT ĐỂ CHÈN VÀO BÀI BÁO (BẮT BUỘC SỬ DỤNG ĐÚNG CÁC URL VÀ CHÚ THÍCH NÀY, TUYỆT ĐỐI KHÔNG TỰ BỊA URL KHÁC):
-${photosPromptList}
-
-QUY TẮC PHÂN BỔ ẢNH BÁO CHÍ VÀO THÂN BÀI HTML:
-- Ảnh đại diện chính (${featuredPhoto ? featuredPhoto.url : ''}): Chèn ngay sau đoạn mở đầu / Sapo theo cấu trúc:
-  <figure class="image" style="text-align: center; margin: 20px auto;"><img src="${featuredPhoto ? featuredPhoto.url : ''}" alt="${featuredPhoto ? (featuredPhoto.altText || featuredPhoto.caption) : ''}" style="max-width: 100%; border-radius: 8px;"><figcaption>${featuredPhoto ? featuredPhoto.caption : ''}</figcaption></figure>
-- Các ảnh nội dung còn lại: Hãy phân bổ rải đều dưới các tiêu đề <h2> hoặc nội dung phù hợp với ngữ cảnh của chú thích ảnh.
-- Toàn bộ ảnh chèn phải dùng đúng thẻ <figure class="image"><img><figcaption>Chú thích ảnh</figcaption></figure>. BẮT BUỘC chú thích ảnh phải nằm bên trong thẻ <figcaption>, TUYỆT ĐỐI KHÔNG tạo thêm thẻ <p> bên dưới để lặp lại chú thích ảnh.`
-  : 'QUY TẮC BẤT DI BẤT DỊCH VỀ HÌNH ẢNH: Sự kiện này KHÔNG CÓ tệp ảnh tư liệu hiện trường đính kèm. Tuyệt đối KHÔNG ĐƯỢC tự ý chèn thẻ <img>, <figure> hay bịa đường dẫn ảnh vào bài viết. Bài viết phải ở định dạng thuần văn bản báo chí chuẩn mực.'}
-4. FACEBOOK: 150-250 từ, mở đầu hook hấp dẫn, có icon, hashtag chuẩn (#CongDoanTDMU, #TDMU2026), lời kêu gọi tương tác.
-5. ZALO OA: Ngắn gọn dưới 80 từ, văn phong thông báo trang trọng trực diện.
-6. VIDEO 60S: Kịch bản 4 phân cảnh (Cảnh quay - Lời bình - Thời lượng).
-7. INFOGRAPHIC: 4 gạch đầu dòng số liệu cốt lõi nhất.
-
-YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
-{
-  "website": {
-    "title": "Tiêu đề bài báo chính thức",
-    "subTitle": "Tiêu đề phụ súc tích",
-    "sapo": "Đoạn Sapo 5W1H nêu bật ai, làm gì, ở đâu, khi nào, ý nghĩa gì",
-    "contentHtml": "Toàn văn bài viết định dạng HTML chuẩn (chứa <h2>, <p>, <blockquote>, <figure>...)",
-    "summary": "Tóm tắt 50 từ"
-  },
-  "facebook": {
-    "caption": "Nội dung bài đăng Facebook hoàn chỉnh kèm hashtag và CTA"
-  },
-  "zalo": {
-    "caption": "Nội dung thông báo Zalo OA ngắn gọn dưới 80 từ"
-  },
-  "video": {
-    "script": "Kịch bản phóng sự video 60 giây phân chia rõ 4 phân cảnh"
-  },
-  "infographic": {
-    "highlights": "4 số liệu hoặc điểm nhấn then chốt nhất"
-  }
-}
-`;
-
-  if (!activeKey) {
+  if (!activeGemini && !activeGroq) {
     return res.status(400).json({
       success: false,
-      error: 'Chưa cấu hình Gemini API Key để sinh nội dung từ Fact Sheet.'
+      error: 'Chưa cấu hình Gemini hoặc Groq API Key để lập Hồ sơ sự kiện & Timeline.'
     });
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey: activeKey });
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: systemPrompt + '\n\n' + factEvidence,
-      config: { responseMimeType: 'application/json' }
+    const workingAttachedFiles = Array.isArray(attachedFiles)
+      ? attachedFiles.map((f) => ({
+        ...f,
+        name: f?.name || 'Tài liệu đính kèm',
+        text: fixVietnameseFont(f?.text || f?.markdown || f?.rawText || '')
+      }))
+      : [];
+
+    let loadedDoc = null;
+    const extractedImages = [];
+
+    if (documentId !== null && documentId !== undefined && String(documentId).trim() !== '') {
+      // Kiem tra metadata nhe tu DB truoc: neu attachedFiles da co noi dung van ban nay (>100 ky tu), tai su dung ngay de tranh Double-OCR!
+      const docMeta = await lookupDocumentMetaById(documentId);
+      const docIdStr = String(docMeta?.id ?? documentId).trim();
+      const docCode = String(docMeta?.code || '').trim();
+      const existingMatchedFile = workingAttachedFiles.find((f) => {
+        if (String(f?.text || '').trim().length <= 100) return false;
+        if (f.documentId !== undefined && f.documentId !== null && String(f.documentId).trim() === docIdStr) {
+          return true;
+        }
+        if (docCode && String(f.name || '').toLowerCase().includes(docCode.toLowerCase())) {
+          return true;
+        }
+        return false;
+      });
+
+      if (existingMatchedFile) {
+        loadedDoc = docMeta || {
+          id: parseInt(documentId, 10) || documentId,
+          code: existingMatchedFile.code || '',
+          title: existingMatchedFile.name || `Văn bản #${documentId}`,
+          category: '',
+          issuer: 'Công đoàn Trường Đại học Thủ Dầu Một',
+          issueDate: '',
+          fileUrl: existingMatchedFile.fileUrl || ''
+        };
+        if (Array.isArray(existingMatchedFile.images) && existingMatchedFile.images.length > 0) {
+          extractedImages.push(...existingMatchedFile.images);
+        }
+      } else {
+        const docExtracted = await loadAndExtractDocumentById(documentId);
+        if (docExtracted) {
+          loadedDoc = docExtracted.document;
+          if (Array.isArray(docExtracted.images) && docExtracted.images.length > 0) {
+            extractedImages.push(...docExtracted.images);
+          }
+          const alreadyIncluded = workingAttachedFiles.some((f) =>
+            (f.documentId && String(f.documentId) === String(loadedDoc.id))
+            || (loadedDoc.code && String(f.name || '').includes(loadedDoc.code))
+            || (docExtracted.text && f.text && f.text.slice(0, 120) === docExtracted.text.slice(0, 120))
+          );
+          if (!alreadyIncluded) {
+            workingAttachedFiles.unshift({
+              documentId: loadedDoc.id,
+              name: loadedDoc.code ? `${loadedDoc.code} — ${loadedDoc.title}` : (loadedDoc.title || `Văn bản #${loadedDoc.id}`),
+              text: fixVietnameseFont(docExtracted.text || '')
+            });
+          }
+        }
+      }
+    }
+
+    const queryParts = [
+      loadedDoc?.title || '',
+      loadedDoc?.code || '',
+      editorNotes || '',
+      workingAttachedFiles[0]?.name || '',
+      (workingAttachedFiles[0]?.text || '').slice(0, 220),
+      ...(Array.isArray(eventPhotos) ? eventPhotos.slice(0, 3).map((p) => p?.backdropText || p?.caption || '') : [])
+    ].filter(Boolean);
+    const searchQuery = queryParts.join(' ').slice(0, 320) || 'hoạt động Công đoàn Trường Đại học Thủ Dầu Một';
+
+    const [officialSnapshot, styleExemplars, ragHits] = await Promise.all([
+      getOfficialGroundTruthSnapshot(),
+      getStyleExemplars({ query: searchQuery, category: genre, limit: 3 }),
+      searchKnowledgeBase(searchQuery, { topK: 5, apiKey: activeGemini }).catch(() => ({ results: [] }))
+    ]);
+
+    const officialLeadersHint = (officialSnapshot.leaders || [])
+      .slice(0, 15)
+      .map((l) => `- ${l.name}: ${l.role}${l.duties ? ` (${l.duties.slice(0, 110)})` : ''}`)
+      .join('\n');
+
+    const ragHint = (ragHits?.results || [])
+      .map((r, idx) => `[RAG-${idx + 1}] ${r.citation} (${r.effectiveStatus}): ${r.snippet.slice(0, 260)}`)
+      .join('\n');
+
+    const photosEvidence = Array.isArray(eventPhotos) && eventPhotos.length > 0
+      ? eventPhotos.map((p, idx) => [
+        `Ảnh ${idx + 1}: URL=${p.url || ''}`,
+        p.caption ? `Chú thích=${p.caption}` : '',
+        p.scene ? `Bối cảnh=${p.scene}` : '',
+        p.backdropText ? `Chữ trên phông nền=${p.backdropText}` : '',
+        p.context ? `Ngữ cảnh=${p.context}` : '',
+        p.suggestedSection ? `Mục gợi ý=${p.suggestedSection}` : ''
+      ].filter(Boolean).join(' | ')).join('\n')
+      : '(Chưa có ảnh sự kiện tải lên)';
+
+    const filesEvidence = workingAttachedFiles.length > 0
+      ? workingAttachedFiles.map((f, idx) => `[Tài liệu ${idx + 1}: ${f.name}]\n${String(f.text || '').slice(0, 6000)}`).join('\n\n')
+      : '(Chưa có tài liệu văn bản đính kèm)';
+
+    const docMetaLine = loadedDoc
+      ? `VĂN BẢN CĂN CỨ ĐÃ CHỌN: Số hiệu "${loadedDoc.code || 'chưa rõ'}" | Trích yếu "${loadedDoc.title}" | Cơ quan "${loadedDoc.issuer}" | Ngày ban hành "${loadedDoc.issueDate}"`
+      : '';
+
+    const systemPrompt = `BẠN LÀ THƯ KÝ TÒA SOẠN & KIỂM CHỨNG VIÊN DỮ KIỆN CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
+Nhiệm vụ: Tổng hợp TẤT CẢ tư liệu nguồn (văn bản, ảnh hiện trường, ghi chú biên tập viên, CSDL chính thức TDMU) thành một BẢN TÓM LƯỢC SỰ THẬT & DIỄN BIẾN TIMELINE (Editorial Brief) để biên tập viên rà soát/chỉnh sửa TRƯỚC KHI VIẾT BÀI.
+
+NGUYÊN TẮC TỐI THƯỢNG:
+1. CHỈ TRÍCH XUẤT SỰ THẬT CÓ TRONG NGUỒN HOẶC CSDL TDMU: Tuyệt đối KHÔNG tự bịa ngày tháng, số lượng người tham gia, số tiền kinh phí, tên đại biểu hay trích dẫn phát biểu.
+2. MỌI THÔNG TIN THIẾU PHẢI GHI RÕ "[cần bổ sung]" và liệt kê cụ thể vào mảng "missingFields" để biên tập viên điền trước khi viết.
+3. Đối chiếu họ tên + chức vụ lãnh đạo theo CSDL Ban Chấp hành TDMU (QĐ 08) bên dưới; địa chỉ chính thức là "${officialSnapshot.siteSettings?.address || 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh'}".
+4. Nếu có danh sách ảnh sự kiện (URL), hãy gắn đúng URL ảnh vào mảng "photoUrls" của mốc "timeline" tương ứng (chỉ dùng URL thật đã cung cấp).
+
+TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ THEO ĐÚNG CẤU TRÚC:
+{
+  "documentRef": "Số hiệu & tên công văn căn cứ (hoặc chuỗi rỗng nếu không có)",
+  "eventName": "Tên sự kiện / chủ đề chính xác từ nguồn",
+  "eventDate": "dd/mm/yyyy hoặc [cần bổ sung]",
+  "location": "Địa điểm tổ chức chính xác hoặc [cần bổ sung]",
+  "organizer": "Đơn vị tổ chức chính xác",
+  "leaders": ["Họ tên + học vị + chức vụ khớp QĐ 08/nguồn"],
+  "participants": "Thành phần & quy mô tham dự (hoặc [cần bổ sung])",
+  "resultsSummary": "Tóm tắt kết quả/nội dung trọng tâm theo đúng nguồn (2-4 câu ngắn, không bịa)",
+  "keyQuotes": ["Chỉ trích dẫn phát biểu có thật trong nguồn, nếu không có để mảng rỗng []"],
+  "missingFields": ["Liệt kê các dữ kiện còn thiếu cần biên tập viên bổ sung"],
+  "timeline": [
+    {
+      "id": "T1",
+      "time": "07:30 (hoặc chuỗi rỗng nếu nguồn không ghi giờ)",
+      "phase": "Tên giai đoạn ngắn gọn (VD: Khai mạc / Nội dung trọng tâm / Trao giải)",
+      "detail": "Diễn biến chi tiết đúng nguồn",
+      "photoUrls": []
+    }
+  ]
+}`;
+
+    const userEvidence = [
+      `THỂ LOẠI DỰ KIẾN: ${genre}`,
+      docMetaLine,
+      editorNotes ? `GHI CHÚ TRỰC TIẾP TỪ BIÊN TẬP VIÊN:\n${fixVietnameseFont(editorNotes)}` : '',
+      `TÀI LIỆU NGUỒN ĐÍNH KÈM:\n${filesEvidence}`,
+      `ẢNH HIỆN TRƯỜNG ĐÃ TẢI LÊN:\n${photosEvidence}`,
+      officialLeadersHint ? `DANH BẠ BAN CHẤP HÀNH CHÍNH THỨC TDMU (QĐ 08):\n${officialLeadersHint}` : '',
+      ragHint ? `NGỮ CẢNH KHO TRI THỨC TDMU (HYBRID RAG):\n${ragHint}` : ''
+    ].filter(Boolean).join('\n\n');
+
+    let rawJsonText = '';
+    let sourceEngine = '';
+    let lastErr = null;
+
+    if (activeGemini) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: activeGemini });
+        const resp = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: `${systemPrompt}\n\n${userEvidence}`,
+          config: { responseMimeType: 'application/json', temperature: 0.15 }
+        });
+        rawJsonText = resp?.text || '';
+        sourceEngine = 'Google Gemini 2.5 Flash Editorial Brief';
+      } catch (e) {
+        console.warn('[prepareEditorialBrief Gemini warning]:', e.message);
+        lastErr = e;
+      }
+    }
+
+    if (!rawJsonText && activeGroq) {
+      try {
+        rawJsonText = await callGroqAPI(userEvidence, systemPrompt, activeGroq, {
+          requireJson: true,
+          maxTokens: 2500,
+          temperature: 0.15
+        });
+        sourceEngine = 'Groq Neural Editorial Brief';
+      } catch (e) {
+        console.warn('[prepareEditorialBrief Groq warning]:', e.message);
+        lastErr = e;
+      }
+    }
+
+    if (!rawJsonText) {
+      return handleAiError(lastErr || new Error('Không thể tổng hợp Editorial Brief'), res, 'Editorial Brief AI');
+    }
+
+    const parsed = extractJsonFromText(rawJsonText) || {};
+    const brief = normalizeEditorialBrief(parsed, loadedDoc);
+
+    const timelineText = buildEditorialBriefText(brief);
+    const sourceTextForCheck = [
+      editorNotes || '',
+      ...(Array.isArray(eventPhotos) ? eventPhotos.map((p) => [p?.caption, p?.scene, p?.backdropText, p?.context].filter(Boolean).join(' ')) : [])
+    ].filter(Boolean).join('\n');
+
+    const preCheckReport = await verifyArticleFacts({
+      title: brief.eventName === '[cần bổ sung]' ? '' : brief.eventName,
+      sapo: brief.resultsSummary || '',
+      bodyHtml: timelineText,
+      attachedFiles: workingAttachedFiles,
+      sourceText: sourceTextForCheck,
+      useLlm: false
     });
 
-    const parsed = extractJsonFromText(response.text) || {};
+    const preWriteChecks = {
+      verdictCode: preCheckReport.verdictCode,
+      verdict: preCheckReport.verdict,
+      trustScore: preCheckReport.trustScore,
+      counts: preCheckReport.counts,
+      rubricCounts: preCheckReport.rubricCounts,
+      items: preCheckReport.findings || []
+    };
+
+    return res.json({
+      success: true,
+      source: sourceEngine,
+      brief,
+      preWriteChecks,
+      styleExemplars,
+      extractedImages,
+      document: loadedDoc
+    });
+  } catch (err) {
+    console.error('[prepareEditorialBrief fatal error]:', err);
+    return handleAiError(err, res, 'Prepare Editorial Brief AI');
+  }
+}
+
+async function auditPassage(req, res) {
+  const {
+    passage = '',
+    fullArticle = '',
+    sourceText = '',
+    attachedFiles = [],
+    useLlm = true,
+    apiKey = '',
+    groqApiKey = ''
+  } = req.body || {};
+
+  if (!String(passage || '').trim()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Đoạn văn bản cần kiểm tra không được để trống!'
+    });
+  }
+
+  try {
+    const result = await auditPassageFactCheck({
+      passage,
+      fullArticle,
+      sourceText,
+      attachedFiles: Array.isArray(attachedFiles) ? attachedFiles : [],
+      useLlm: useLlm !== false,
+      apiKey,
+      groqApiKey
+    });
+
+    return res.json({
+      success: true,
+      ...result
+    });
+  } catch (err) {
+    console.error('[auditPassage error]:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Lỗi kiểm chứng đoạn văn: ' + err.message
+    });
+  }
+}
+
+async function searchStudioMedia(req, res) {
+  try {
+    const q = String(req.query.q || '').trim();
+    const limit = parseInt(req.query.limit, 10) || 12;
+    const data = await searchMediaAssets(q, limit);
+    return res.json({
+      success: true,
+      count: data.length,
+      data
+    });
+  } catch (err) {
+    console.error('[searchStudioMedia error]:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Lỗi tìm kiếm kho ảnh TDMU: ' + err.message
+    });
+  }
+}
+
+async function getStudioStyleExemplars(req, res) {
+  try {
+    const query = String(req.query.q || '').trim();
+    const category = String(req.query.category || '').trim();
+    const limit = parseInt(req.query.limit, 10) || 3;
+    const data = await getStyleExemplars({ query, category, limit });
+    return res.json({
+      success: true,
+      count: data.length,
+      data
+    });
+  } catch (err) {
+    console.error('[getStudioStyleExemplars error]:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Lỗi lấy bài mẫu văn phong TDMU: ' + err.message
+    });
+  }
+}
+
+async function generateFromFacts(req, res) {
+  const {
+    factSheet,
+    editorialBrief = null,
+    selectedPhotos = [],
+    attachedFiles = [],
+    sourceText = '',
+    genre: rawGenre,
+    customInstructions,
+    mediaPackage,
+    apiKey,
+    groqApiKey
+  } = req.body || {};
+  const genre = normalizeGenreKey(rawGenre, 'tin_hoat_dong');
+
+  const activeKey = getValidGeminiKey(apiKey);
+  const activeGroq = getValidGroqKey(groqApiKey);
+
+  if (!activeKey && !activeGroq) {
+    return res.status(400).json({
+      success: false,
+      error: 'Chưa cấu hình Gemini hoặc Groq API Key để sinh nội dung từ hồ sơ sự thật.'
+    });
+  }
+
+  const fsData = sanitizeAndNormalizeFactSheet(factSheet);
+  const normalizedBrief = editorialBrief ? normalizeEditorialBrief(editorialBrief) : null;
+
+  // Collect photos from selectedPhotos (priority) + mediaPackage
+  const rawPhotoPool = [];
+  if (Array.isArray(selectedPhotos) && selectedPhotos.length > 0) {
+    rawPhotoPool.push(...selectedPhotos);
+  }
+  if (mediaPackage && Array.isArray(mediaPackage.photos) && mediaPackage.photos.length > 0) {
+    rawPhotoPool.push(...mediaPackage.photos.filter((p) => p && p.url && p.inArticle !== false));
+  } else if (mediaPackage && mediaPackage.featured && mediaPackage.featured.url) {
+    rawPhotoPool.push(mediaPackage.featured, ...(mediaPackage.inBody || []));
+  }
+
+  const seenPhotoUrls = new Set();
+  const activePhotos = [];
+  for (let i = 0; i < rawPhotoPool.length; i++) {
+    const p = rawPhotoPool[i];
+    if (!p || !p.url) continue;
+    const persisted = persistBase64Photo(p, i);
+    const cleanUrl = String(persisted.url || '').trim();
+    if (!cleanUrl || seenPhotoUrls.has(cleanUrl)) continue;
+    seenPhotoUrls.add(cleanUrl);
+    activePhotos.push({
+      ...persisted,
+      url: cleanUrl,
+      caption: resolveJournalisticPhotoCaption(persisted, i, normalizedBrief?.eventName || fsData.eventName || '', genre || ''),
+      altText: persisted.altText || persisted.caption || `Ảnh hoạt động ${i + 1}`,
+      timelineId: persisted.timelineId || null,
+      placement: persisted.placement || (persisted.isFeatured ? 'after_sapo' : 'body'),
+      isFeatured: Boolean(persisted.isFeatured || persisted.placement === 'cover' || persisted.placement === 'after_sapo')
+    });
+  }
+
+  const hasRealImage = activePhotos.length > 0;
+  const featuredPhoto = activePhotos.find((p) => p.isFeatured) || activePhotos[0] || null;
+
+  const querySeed = [
+    normalizedBrief?.eventName || fsData.eventName || '',
+    normalizedBrief?.resultsSummary || fsData.significance || '',
+    genre || ''
+  ].filter(Boolean).join(' ').slice(0, 280);
+
+  const [officialSnapshot, styleExemplars, ragHits] = await Promise.all([
+    getOfficialGroundTruthSnapshot(),
+    getStyleExemplars({ query: querySeed, category: genre || '', limit: 3 }),
+    searchKnowledgeBase(querySeed || 'Công đoàn Trường Đại học Thủ Dầu Một', { topK: 5, apiKey: activeKey }).catch(() => ({ results: [] }))
+  ]);
+
+  const ragSummary = (ragHits?.results || [])
+    .map((r, i) => `[RAG-${i + 1}] ${r.citation}: ${r.snippet.slice(0, 260)}`)
+    .join('\n');
+
+  const briefSection = normalizedBrief
+    ? `HỒ SƠ SỰ KIỆN & TIMELINE ĐÃ BIÊN TẬP VIÊN PHÊ DUYỆT (NGUỒN SỰ THẬT TỐI CAO — TUYỆT ĐỐI BÁM SÁT):\n${buildEditorialBriefText(normalizedBrief)}`
+    : `BẢNG DỮ LIỆU SỰ THẬT ĐÃ ĐƯỢC CÁN BỘ XÁC NHẬN (VERIFIED FACT SHEET):
+- Tên sự kiện: ${fsData.eventName}
+- Thời gian: ${fsData.eventTime} ngày ${fsData.eventDate}
+- Địa điểm: ${fsData.location}
+- Đơn vị tổ chức: ${fsData.organizer}
+- Đại biểu tham dự: ${fsData.delegates}
+- Quy mô tham dự: ${fsData.attendeesCount}
+- Kinh phí / Quà tặng: ${fsData.budgetOrGifts}
+- Các hoạt động chính:
+${Array.isArray(fsData.keyActivities) ? fsData.keyActivities.map((a, i) => `  ${i + 1}. ${a}`).join('\n') : fsData.keyActivities}
+- Ý nghĩa / Thông điệp: ${fsData.significance}
+- Phát biểu: ${fsData.quotes}`;
+
+  const attachedFilesSummary = (Array.isArray(attachedFiles) ? attachedFiles : [])
+    .map((f, i) => `[Tệp ${i + 1}: ${f.name || 'Tài liệu'}]\n${fixVietnameseFont(String(f.text || f.markdown || f.rawText || '')).slice(0, 2500)}`)
+    .join('\n\n');
+
+  const uploadedSourcesSummary = [
+    briefSection,
+    attachedFilesSummary ? `TRÍCH ĐOẠN TÀI LIỆU ĐÍNH KÈM:\n${attachedFilesSummary}` : '',
+    sourceText ? `TƯ LIỆU BỔ SUNG:\n${fixVietnameseFont(sourceText).slice(0, 2000)}` : '',
+    ragSummary ? `NGỮ CẢNH KHO TRI THỨC TDMU:\n${ragSummary}` : ''
+  ].filter(Boolean).join('\n\n');
+
+  const photosPromptList = activePhotos.map((p, idx) =>
+    `- Ảnh ${idx + 1} (${p === featuredPhoto ? 'ẢNH CHÍNH / SAU SAPO' : 'ẢNH NỘI DUNG'}${p.timelineId ? ` | Gắn mốc timeline: ${p.timelineId}` : ''}${p.placement ? ` | Vị trí: ${p.placement}` : ''}):
+      * URL: ${p.url}
+      * Chú thích báo chí: ${p.caption}
+      * Thẻ Alt: ${p.altText || p.caption}`
+  ).join('\n');
+
+  const photoRules = hasRealImage
+    ? `DANH SÁCH ẢNH TƯ LIỆU THẬT ĐÃ DUYỆT ĐỂ CHÈN VÀO BÀI BÁO (BẮT BUỘC SỬ DỤNG ĐÚNG CÁC URL NÀY, TUYỆT ĐỐI KHÔNG BỊA URL KHÁC):
+${photosPromptList}
+- Chèn ĐÚNG định dạng HTML: <figure class="image"><img src="URL" alt="..." /><figcaption>Chú thích ảnh</figcaption></figure> vào đúng phần diễn biến/timeline tương ứng của từng ảnh.
+- KHÔNG tạo thêm thẻ <p> lặp lại chú thích bên dưới <figure>.`
+    : 'SỰ KIỆN NÀY KHÔNG CÓ ẢNH ĐÍNH KÈM: Tuyệt đối KHÔNG chèn thẻ <img> hay <figure> giả vào HTML.';
+
+  const extraInstructions = [
+    `Thể loại bài viết: ${genre || 'tin_hoat_dong'}.`,
+    customInstructions ? `Chỉ đạo biên tập viên: ${fixVietnameseFont(customInstructions)}` : '',
+    photoRules,
+    'Dòng cuối cùng của contentHtml chèn chữ ký căn phải: <div style="text-align: right; margin-top: 24px;"><p><strong>BBT</strong></p></div>.',
+    `YÊU CẦU ĐẦU RA DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ (không thêm text ngoài JSON):
+{
+  "website": {
+    "title": "Tiêu đề báo chí sắc gọn (≤ 75 ký tự, không viết HOA TOÀN BỘ cả câu nhưng BẮT BUỘC giữ nguyên viết hoa tên riêng, từ viết tắt TDMU, CĐCS, BCH, UBKT, CĐBP, CBVC, LĐLĐ, TP.HCM và chữ số La Mã như lần thứ X, khóa X, Đại hội XIV)",
+    "subTitle": "Tiêu đề phụ súc tích",
+    "sapo": "Đoạn Sapo 35-60 chữ bổ sung thông tin mới, không lặp tít",
+    "contentHtml": "Toàn văn bài viết HTML chuẩn (<h2>, <p>, <blockquote>, <figure class=\\"image\\">...)",
+    "summary": "Tóm tắt ngắn gọn 40-55 từ"
+  },
+  "facebook": {
+    "caption": "Bài đăng Facebook Fanpage 150-230 từ, tự nhiên, lịch sự, kèm hashtag #CongDoanTDMU #TDMU"
+  },
+  "zalo": {
+    "caption": "Thông báo Zalo OA trang trọng dưới 85 từ"
+  },
+  "infographic": {
+    "highlights": "4 gạch đầu dòng thông tin/số liệu cốt lõi đúng nguồn"
+  }
+}`
+  ].filter(Boolean).join('\n\n');
+
+  const systemPrompt = buildJournalismSystemPrompt({
+    genre: genre || 'tin_hoat_dong',
+    styleExemplars,
+    officialSnapshot,
+    uploadedSourcesSummary,
+    extraInstructions
+  });
+
+  let rawText = '';
+  let sourceEngine = '';
+  let lastErr = null;
+
+  if (activeKey) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: activeKey });
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: `${systemPrompt}\n\nHãy viết bài báo và bộ nội dung đa kênh bám sát tuyệt đối Hồ sơ sự kiện & Timeline đã duyệt ở trên, trả về JSON hợp lệ.`,
+        config: { responseMimeType: 'application/json', temperature: 0.35 }
+      });
+      rawText = response?.text || '';
+      sourceEngine = 'Google Gemini 2.5 Flash Fact-Grounded Generator';
+    } catch (err) {
+      console.warn('[generateFromFacts Gemini warning]:', err.message);
+      lastErr = err;
+    }
+  }
+
+  if (!rawText && activeGroq) {
+    try {
+      rawText = await callGroqAPI(
+        'Hãy viết bài báo Website và chuyển thể Facebook/Zalo bám sát 100% Hồ sơ sự kiện & Timeline đã cung cấp. Trả về JSON duy nhất.',
+        systemPrompt,
+        activeGroq,
+        { requireJson: true, maxTokens: 4500, temperature: 0.35 }
+      );
+      sourceEngine = 'Groq Neural Fact-Grounded Generator';
+    } catch (err) {
+      console.warn('[generateFromFacts Groq warning]:', err.message);
+      lastErr = err;
+    }
+  }
+
+  if (!rawText) {
+    return handleAiError(lastErr || new Error('AI không tạo được bài viết'), res, 'Generate From Facts AI');
+  }
+
+  try {
+    const parsed = extractJsonFromText(rawText) || {};
     const pkg = parsed.package || parsed;
     if (!pkg.website || !pkg.website.contentHtml) {
       return res.status(502).json({
@@ -785,26 +1665,61 @@ YÊU CẦU ĐẦU RA JSON DUY NHẤT (Không thêm text ngoài JSON):
       });
     }
 
-    if (!hasRealImage && pkg.website && pkg.website.contentHtml) {
-      pkg.website.contentHtml = pkg.website.contentHtml
+    pkg.website.title = preserveVietnameseAcronymsInTitle(
+      fixVietnameseFont(pkg.website.title || normalizedBrief?.eventName || fsData.eventName || '')
+    );
+    if (pkg.website.subTitle) {
+      pkg.website.subTitle = preserveVietnameseAcronymsInTitle(fixVietnameseFont(pkg.website.subTitle));
+    }
+    pkg.website.sapo = fixVietnameseFont(pkg.website.sapo || '');
+    let cleanedHtml = fixVietnameseFont(pkg.website.contentHtml).replace(
+      /(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i,
+      (_, openTag, inner, closeTag) => `${openTag}${preserveVietnameseAcronymsInTitle(inner)}${closeTag}`
+    );
+
+    if (!hasRealImage) {
+      cleanedHtml = cleanedHtml
         .replace(/<figure[\s\S]*?<\/figure>/gi, '')
         .replace(/<img[^>]*>/gi, '');
-    } else if (hasRealImage && featuredPhoto && pkg.website && pkg.website.contentHtml) {
-      if (!pkg.website.contentHtml.includes(featuredPhoto.url)) {
-        const heroFigure = `\n<figure class="journalism-figure" style="text-align: center; margin: 20px 0;"><img src="${featuredPhoto.url}" alt="${featuredPhoto.altText || featuredPhoto.caption}" style="max-width: 100%; border-radius: 8px;"><figcaption style="font-size: 13px; color: #64748B; font-style: italic; margin-top: 8px;">${featuredPhoto.caption}</figcaption></figure>\n`;
-        const sapoEnd = pkg.website.contentHtml.indexOf('</p>');
-        if (sapoEnd !== -1) {
-          pkg.website.contentHtml = pkg.website.contentHtml.slice(0, sapoEnd + 4) + heroFigure + pkg.website.contentHtml.slice(sapoEnd + 4);
-        } else {
-          pkg.website.contentHtml = heroFigure + pkg.website.contentHtml;
+    } else {
+      const allowedUrls = new Set(activePhotos.map((p) => p.url));
+      cleanedHtml = cleanedHtml.replace(/<figure[\s\S]*?<\/figure>/gi, (fig) => {
+        const srcMatch = fig.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (srcMatch && !allowedUrls.has(srcMatch[1]) && !srcMatch[1].startsWith('/uploads/')) {
+          return '';
         }
-      }
+        return fig;
+      });
+      cleanedHtml = ensureSelectedPhotosInHtml(cleanedHtml, activePhotos, normalizedBrief?.timeline || []);
     }
+
+    pkg.website.contentHtml = normalizeArticleHtml(eliminateBulletPoints(cleanedHtml));
+
+    const mergedSourceForAudit = [
+      sourceText || '',
+      normalizedBrief ? buildEditorialBriefText(normalizedBrief) : '',
+      factSheet ? JSON.stringify(fsData) : ''
+    ].filter(Boolean).join('\n\n');
+
+    const factReport = await verifyArticleFacts({
+      title: pkg.website.title,
+      sapo: pkg.website.sapo,
+      bodyHtml: pkg.website.contentHtml,
+      attachedFiles: Array.isArray(attachedFiles) ? attachedFiles : [],
+      sourceText: mergedSourceForAudit,
+      apiKey: activeKey,
+      groqApiKey: activeGroq,
+      useLlm: false
+    });
 
     return res.json({
       success: true,
-      source: 'Google Gemini 2.5 Flash Fact-Grounded Generator',
-      package: pkg
+      source: sourceEngine,
+      package: pkg,
+      factCheck: factReport,
+      slopScore: factReport.slopScore,
+      styleIssues: factReport.styleIssues,
+      styleExemplarsUsed: styleExemplars
     });
   } catch (err) {
     return handleAiError(err, res, 'Generate From Facts AI');
@@ -914,7 +1829,19 @@ async function autopilotGenerateArticle(req, res) {
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
 
-  const { sourceText, filesInfo, photos, userPrompt, genre, apiKey, groqApiKey } = req.body;
+  const {
+    sourceText,
+    filesInfo,
+    attachedFiles,
+    photos,
+    selectedPhotos,
+    editorialBrief = null,
+    userPrompt,
+    genre: rawGenre,
+    apiKey,
+    groqApiKey
+  } = req.body || {};
+  const genre = normalizeGenreKey(rawGenre, 'tin_hoat_dong');
   const activeKey = getValidGeminiKey(apiKey);
   const activeGroq = getValidGroqKey(groqApiKey);
 
@@ -923,8 +1850,17 @@ async function autopilotGenerateArticle(req, res) {
     return res.end();
   }
 
+  const normalizedBrief = editorialBrief ? normalizeEditorialBrief(editorialBrief) : null;
+  const allFiles = [
+    ...(Array.isArray(filesInfo) ? filesInfo : []),
+    ...(Array.isArray(attachedFiles) ? attachedFiles : [])
+  ];
+
   const cleanPhotos = [];
-  const rawPhotos = photos || [];
+  const rawPhotos = (Array.isArray(selectedPhotos) && selectedPhotos.length > 0)
+    ? selectedPhotos
+    : (Array.isArray(photos) ? photos : []);
+
   for (let idx = 0; idx < rawPhotos.length; idx++) {
     const p = rawPhotos[idx];
     const persisted = persistBase64Photo(p, idx);
@@ -940,7 +1876,7 @@ async function autopilotGenerateArticle(req, res) {
         const visionResult = await inspectPhotoWithAiVision({
           imageBase64: (typeof p.url === 'string' && p.url.startsWith('data:image/')) ? p.url : null,
           filePath: (typeof persisted.url === 'string' && persisted.url.startsWith('/uploads/')) ? persisted.url : null,
-          context: userPrompt || genre || 'Công đoàn Trường Đại học Thủ Dầu Một',
+          context: normalizedBrief?.eventName || userPrompt || genre || 'Công đoàn Trường Đại học Thủ Dầu Một',
           apiKey: activeKey,
           groqApiKey: activeGroq
         });
@@ -959,81 +1895,88 @@ async function autopilotGenerateArticle(req, res) {
 
     cleanPhotos.push({
       ...persisted,
-      caption: resolveJournalisticPhotoCaption({ ...persisted, caption: currentCap }, idx, userPrompt || '', genre || '')
+      caption: resolveJournalisticPhotoCaption(
+        { ...persisted, caption: currentCap },
+        idx,
+        normalizedBrief?.eventName || userPrompt || '',
+        genre || ''
+      ),
+      timelineId: persisted.timelineId || null,
+      placement: persisted.placement || (persisted.isFeatured ? 'after_sapo' : 'body'),
+      isFeatured: Boolean(persisted.isFeatured || persisted.placement === 'cover' || persisted.placement === 'after_sapo')
     });
   }
 
   const genreName = (genre || '').trim() || 'Tin Hoạt Động';
   const hasPhotos = Array.isArray(cleanPhotos) && cleanPhotos.length > 0;
-  const fileTexts = (filesInfo || []).map((f, i) => `--- TÀI LIỆU ${i + 1}: ${f.name} ---\n${fixVietnameseFont(f.text || '')}`).join('\n\n');
-  const photoList = hasPhotos ? cleanPhotos.map((p, i) => `Ảnh ${i + 1}: ${p.caption} (URL: ${p.url})`).join('\n') : '';
+  const fileTexts = allFiles
+    .map((f, i) => `--- TÀI LIỆU ${i + 1}: ${f.name || 'Tài liệu'} ---\n${fixVietnameseFont(f.text || f.markdown || f.rawText || '')}`)
+    .join('\n\n');
+  const photoList = hasPhotos
+    ? cleanPhotos.map((p, i) => {
+      const tlTag = p.timelineId ? ` | Gắn mốc timeline: ${p.timelineId}` : '';
+      const plTag = p.placement ? ` | Vị trí: ${p.placement}` : '';
+      return `Ảnh ${i + 1}: ${p.caption} (URL: ${p.url}${tlTag}${plTag})`;
+    }).join('\n')
+    : '';
 
-  const sourceBlock = [
-    userPrompt ? `YÊU CẦU CỦA NGƯỜI DÙNG:\n${fixVietnameseFont(userPrompt)}` : '',
-    fileTexts ? `TÀI LIỆU ĐÍNH KÈM:\n${fileTexts}` : '',
-    hasPhotos ? `DANH SÁCH ẢNH TƯ LIỆU THẬT ĐÃ DUYỆT (CHỈ ĐƯỢC DÙNG CÁC URL NÀY VỚI CHÚ THÍCH TIÊU ĐỀ BÁO CHÍ ĐÃ GÁN):\n${photoList}` : '',
-    sourceText ? `NỘI DUNG BỔ SUNG:\n${fixVietnameseFont(sourceText)}` : ''
-  ].filter(Boolean).join('\n\n---\n\n');
+  const briefBlock = normalizedBrief
+    ? `HỒ SƠ SỰ KIỆN & TIMELINE ĐÃ BIÊN TẬP VIÊN PHÊ DUYỆT (BẮT BUỘC BÁM SÁT 100%, KHÔNG TỰ BỊA):\n${buildEditorialBriefText(normalizedBrief)}`
+    : '';
 
   try {
-    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 1/3: Đang đọc hiểu toàn bộ tư liệu nguồn và chấp bút bài báo Website...' }) + '\n\n');
+    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 1/3: Đang nạp CSDL chính thức TDMU, bài mẫu văn phong & chấp bút bài báo...' }) + '\n\n');
+
+    const querySeed = [
+      normalizedBrief?.eventName || '',
+      userPrompt || '',
+      allFiles[0]?.name || '',
+      (fileTexts || sourceText || '').slice(0, 220)
+    ].filter(Boolean).join(' ').slice(0, 300);
+
+    const [officialSnapshot, styleExemplars, ragHits] = await Promise.all([
+      getOfficialGroundTruthSnapshot(),
+      getStyleExemplars({ query: querySeed, category: genreName, limit: 3 }),
+      searchKnowledgeBase(querySeed || 'Công đoàn Trường Đại học Thủ Dầu Một', { topK: 5, apiKey: activeKey }).catch(() => ({ results: [] }))
+    ]);
+
+    const ragBlock = (ragHits?.results || [])
+      .map((r, i) => `[RAG-${i + 1}] ${r.citation}: ${r.snippet.slice(0, 240)}`)
+      .join('\n');
+
+    const sourceBlock = [
+      briefBlock,
+      userPrompt ? `YÊU CẦU CỦA BIÊN TẬP VIÊN:\n${fixVietnameseFont(userPrompt)}` : '',
+      fileTexts ? `TÀI LIỆU ĐÍNH KÈM:\n${fileTexts}` : '',
+      hasPhotos ? `DANH SÁCH ẢNH TƯ LIỆU THẬT ĐÃ DUYỆT (CHỈ DÙNG CÁC URL NÀY KÈM CHÚ THÍCH BÁO CHÍ):\n${photoList}` : '',
+      sourceText ? `NỘI DUNG BỔ SUNG:\n${fixVietnameseFont(sourceText)}` : '',
+      ragBlock ? `NGỮ CẢNH KHO TRI THỨC TDMU:\n${ragBlock}` : ''
+    ].filter(Boolean).join('\n\n---\n\n');
 
     const imageInstruction = hasPhotos
       ? `- QUY ĐỊNH CHÈN ẢNH TƯ LIỆU HIỆN TRƯỜNG CHUẨN CKEDITOR 5:
-  + Vị trí chèn: Tuyệt đối KHÔNG đặt ảnh cộc lốc ở đầu bài trước Tiêu đề hoặc Sapo. Ảnh tư liệu phải được chèn tự nhiên sau đoạn dẫn nhập (Sapo) hoặc xen kẽ giữa các phần thân bài <h2> nơi phù hợp nhất với ngữ cảnh của sự kiện.
-  + Thẻ chèn BẮT BUỘC dùng định dạng:
-    <figure class="image">
-      <img src="URL_CHÍNH_XÁC_TỪ_DANH_SÁCH" alt="Mô tả tóm tắt ảnh" />
-      <figcaption>Tiêu đề chú thích ảnh trang trọng bằng tiếng Việt phản ánh nội dung sự kiện</figcaption>
-    </figure>
-  + BẮT BUỘC: Thẻ <figcaption>...</figcaption> PHẢI chứa tiêu đề chú thích báo chí tiếng Việt hoàn chỉnh, trang trọng (lấy theo mô tả trong danh sách ảnh tư liệu ở trên). Thẻ <figcaption> tuyệt đối KHÔNG được để trống và TUYỆT ĐỐI KHÔNG dùng tên file, mã hash hay chuỗi ký tự máy tính ngẫu nhiên.
-  + TUYỆT ĐỐI KHÔNG tạo thêm thẻ <p> bên dưới ảnh để ghi lại chú thích (tránh trùng lặp nội dung).
-  + CHỈ ĐƯỢC PHÉP DÙNG các URL có trong danh sách ảnh được cung cấp ở trên. TUYỆT ĐỐI KHÔNG tự bịa đặt URL ảnh khác.`
-      : '- QUY ĐỊNH BẤT DI BẤT DỊCH VỀ HÌNH ẢNH: Hiện tại KHÔNG CÓ tệp ảnh hiện trường nào đính kèm. TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ BỊA ĐẶT THẺ <img> HOẶC <figure> HOẶC ĐƯỜNG DẪN ẢNH ẢO DƯỚI MỌI HÌNH THỨC. Bài báo phải là thuần văn bản chuẩn mực, không có bất kỳ thẻ ảnh nào.';
+  + Không đặt ảnh cộc lốc trước Tiêu đề hoặc Sapo. Chèn ảnh tự nhiên sau Sapo hoặc vào đúng mục <h2>/mốc timeline tương ứng với timelineId/placement của từng ảnh.
+  + Dùng chính xác cấu trúc:
+    <figure class="image"><img src="URL_CHÍNH_XÁC" alt="Mô tả ngắn" /><figcaption>Chú thích ảnh tiếng Việt chuẩn báo chí</figcaption></figure>
+  + Không lặp lại chú thích ảnh trong thẻ <p> bên dưới. Chỉ dùng URL thật trong danh sách.`
+      : '- KHÔNG CÓ ẢNH ĐÍNH KÈM: Tuyệt đối KHÔNG chèn thẻ <img> hay <figure> vào HTML bài viết.';
 
-    const webSystemPrompt = `BẠN LÀ CÁN BỘ BIÊN TẬP TIN BÀI CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-BẠN ĐƯỢC HUẤN LUYỆN CHUYÊN SÂU THEO BỘ QUY CHUẨN VÀ PHONG CÁCH BÁO CHÍ TRUYỀN THỐNG CỦA CÁC THẦY CÔ VÀ CÁN BỘ CÔNG ĐOÀN TDMU.
+    const htmlFormatRules = `QUY CÁCH HTML ĐẦU RA BẮT BUỘC:
+- Trả về 100% HTML RAW chuẩn mực (không bọc trong markdown \`\`\`html, không lời dẫn kiểu trợ lý).
+- Mở đầu bằng <h1 class="article-title">Tiêu đề báo chí sắc gọn (≤ 75 ký tự). Không viết HOA TOÀN BỘ cả câu tiêu đề, nhưng BẮT BUỘC giữ nguyên viết hoa đúng chuẩn cho tên riêng, từ viết tắt (TDMU, CĐCS, BCH, UBKT, CĐBP, CBVC, LĐLĐ, TP.HCM) và chữ số La Mã (lần thứ X, khóa X, Đại hội XIV).</h1>.
+- Ngay sau là <p class="sapo"><strong>Sapo 35–60 chữ bổ sung thông tin mới cho tít, không lặp lại nguyên văn tít.</strong></p>.
+- Chia thân bài bằng các thẻ <h2> sáng tạo bám sát diễn biến thực tế/timeline; triển khai văn xuôi <p> mạch lạc, chỉ dùng bảng <table> hoặc <ul><li> khi trình bày danh sách giải thưởng/kinh phí/hồ sơ.
+- Kết bài tự nhiên và kết thúc bằng chữ ký xuất bản căn phải: <div style="text-align: right; margin-top: 24px;"><p><strong>BBT</strong></p></div>.
+- Sử dụng 100% tiếng Việt chuẩn Unicode dựng sẵn (NFC).
+${imageInstruction}`;
 
-NHIỆM VỤ: Phân tích kỹ lưỡng toàn bộ hồ sơ tư liệu thực tế (Word, Excel, Slide PPTX, Scan...) và viết một bài báo hoàn chỉnh, sâu sắc, trọn vẹn bố cục cho Website Công Đoàn TDMU.
-
-NGUYÊN TẮC BẢO ĐẢM TÍNH XÁC THỰC - CHỐNG BỊA ĐẶT DỮ LIỆU (ANTI-HALLUCINATION GUARDRAILS):
-1. BÁM SÁT 100% TƯ LIỆU NGUỒN: Mọi thông tin về thời gian, địa điểm, sự kiện, nội dung chuyên đề, thành phần tham gia PHẢI lấy từ tư liệu thực tế. Tuyệt đối KHÔNG tự sáng tác sự kiện không có thật.
-2. KHÔNG BỊA TÊN ĐẠI BIỂU / NGƯỜI PHÁT BIỂU: Chỉ trích dẫn tên, học hàm, học vị (PGS.TS., TS., ThS., Đ/c) của các thầy cô, lãnh đạo nếu tài liệu có ghi rõ. Nếu trong tài liệu không ghi tên người phát biểu, chỉ ghi: "Đại diện Ban Thường vụ Công đoàn Trường" hoặc "Đại diện Ban Tổ chức".
-3. KHÔNG BỊA ĐẶT SỐ LIỆU TÀI CHÍNH / KINH PHÍ: Nếu tài liệu có bảng Excel dự toán hoặc quyết toán kinh phí, hãy lấy đúng số tiền, số lượng, định mức. Nếu tài liệu không đề cập kinh phí, tuyệt đối KHÔNG tự chế ra các con số tiền bạc ảo.
-
-BỐ CỤC BÁO CHÍ LINH HOẠT - CHỐNG KHUÔN MẪU RẬP KHUÔN:
-1. TIÊU ĐỀ BÀI BÁO (HEADLINE): Mở đầu bằng <h1 class="article-title">Tiêu đề bài báo thời sự sắc sảo, tự nhiên, phản ánh đúng linh hồn và kết quả nổi bật của sự kiện</h1>
-2. ĐOẠN DẪN NHẬP / SAPO (LEAD 5W1H): Đặt trong <p class="sapo"><strong>Tóm lược cô đọng (2-3 câu) mốc thời gian, địa điểm, chủ thể Công đoàn TDMU và thông điệp cốt lõi nhất theo nguyên tắc 5W1H, dẫn dắt độc giả bước vào bài viết.</strong></p>
-3. VỊ TRÍ ĐẶT ẢNH TƯ LIỆU: Ảnh hiện trường được chèn tự nhiên sau đoạn dẫn Sapo hoặc xen kẽ giữa các phần thân bài <h2> phù hợp nhất với ngữ cảnh hoạt động.
-4. THÂN BÀI SINH ĐỘNG THEO TỪNG THỂ LOẠI SỰ KIỆN (TUYỆT ĐỐI KHÔNG DÙNG KHUÔN MẪU 3 PHẦN CỐ ĐỊNH):
-   - NẾU LÀ HỘI THAO / GIẢI ĐẤU: Khắc họa bức tranh toàn cảnh không khí rộn ràng, tinh thần thể thao trung thực cao thượng của các đội bóng liên quân, diễn biến nghẹt thở của các trận tranh tài, loạt trận chung kết kịch tính và khoảnh khắc vinh danh nâng cúp, trao huy chương.
-   - NẾU LÀ ĐẠI HỘI / HỘI NGHỊ: Tập trung phân tích các dấu ấn nhiệm kỳ, phương hướng chỉ tiêu mới, kết quả bầu cử Ban Chấp hành, sự tín nhiệm của đoàn viên và phát biểu chỉ đạo của lãnh đạo Nhà trường.
-   - NẾU LÀ TỌA ĐÀM / CHUYÊN ĐỀ: Đi sâu vào các thông điệp tri thức, giá trị thực tiễn từ chuyên gia và sự chia sẻ cởi mở giữa các cán bộ, giảng viên.
-   - NẾU LÀ CHĂM LO / AN SINH / TẾT SUM VẦY: Viết bằng cảm xúc ấm áp, chân thành, làm nổi bật sự quan tâm thiết thực, số lượng quà tặng và sự gắn bó nghĩa tình dưới mái nhà chung TDMU.
-   - CÁC TIÊU ĐỀ MỤC <h2>: Phải đặt tên sáng tạo, gợi mở, bám sát diễn biến thực tế, TUYỆT ĐỐI CẤM các tiêu đề sáo mòn chung chung như "Gắn kết tình thân...", "Ý nghĩa lan tỏa...", "Nâng cao chất lượng...".
-5. BẢNG BIỂU & SỐ LIỆU:
-   - Nếu có số liệu từ bảng tính Excel (lịch thi đấu, tỷ số các trận, danh sách xếp hạng giải thưởng, dự toán kinh phí...), hãy trình bày dưới dạng bảng HTML <table> trang nhã, sắc nét hoặc lồng ghép tinh tế vào văn cảnh.
-6. KẾT LUẬN & KÝ TÊN XUẤT BẢN:
-   - Kết bài đúc kết súc tích, tự nhiên (không giáo điều, không đao to búa lớn).
-   - Ở DÒNG CUỐI CÙNG CĂN PHẢI:
-     <div style="text-align: right; margin-top: 24px;"><p><strong>Ban Biên Tập Tin Bài — CĐ TDMU</strong></p></div>
-
-QUY CÁCH KỸ THUẬT VÀ DUNG LƯỢNG BÀI VIẾT (LINH HOẠT & CHÂN THỰC):
-- DUNG LƯỢNG TỰ NHIÊN THEO TÀI LIỆU NGUỒN: Độ dài bài viết phải tương xứng với nội dung thực tế của hồ sơ đính kèm. Nếu tài liệu là thông báo ngắn, lịch thi đấu hoặc bảng dự toán đơn giản, hãy viết súc tích, rõ ràng (350 - 600 từ), tránh bôi chữ hay lan man. Nếu tài liệu là báo cáo tổng kết, tham luận chuyên đề nhiều trang, hãy phân tích sâu sắc, đầy đủ. TUYỆT ĐỐI KHÔNG tự sáng tác thêm tình tiết hay phát biểu giả mạo chỉ để kéo dài bài viết.
-- ƯU TIÊN VĂN XUÔI BÁO CHÍ LÀM CHỦ ĐẠO: Toàn bộ bài báo phải được triển khai bằng các đoạn văn xuôi <p> hoàn chỉnh, liên kết mượt mà, diễn đạt trôi chảy và sâu sắc theo đúng ngôn ngữ báo chí chính thống. Tuyệt đối KHÔNG lạm dụng gạch đầu dòng biến bài viết thành bản tóm tắt cộc lốc hay slide trình chiếu.
-- DANH SÁCH & BẢNG BIỂU CHỈ DÙNG TRONG TRƯỜNG HỢP BẤT KHẢ KHÁNG: Chỉ sử dụng thẻ <ul><li> hoặc bảng <table> khi đối mặt với dữ liệu đặc thù bắt buộc phải tra cứu trực quan mà không thể văn xuôi hóa tự nhiên (ví dụ: bảng kết quả trao giải Nhất - Nhì - Ba gồm nhiều đội thi, bảng dự toán/quyết toán nhiều dòng cột từ Excel, hoặc danh mục hồ sơ bắt buộc). Mọi thông tin thông thường khác đều phải được văn xuôi hóa uyển chuyển.
-- BẢO TỒN NỘI DUNG THIẾT YẾU CỦA SỰ KIỆN: Những thông tin cốt lõi mà người đọc quan tâm (thời gian, địa điểm, thể lệ, danh sách khen thưởng, đối tượng thụ hưởng, thời hạn chót, đầu mối liên hệ...) PHẢI ĐƯỢC GIỮ TRỌN VẸN VÀ NÊU BẬT, không được cắt bỏ vì khuôn mẫu.
-- NGÔN TỪ TỰ NHIÊN, KHÔNG SÁO RỖNG & TRIỆT TIÊU AI SLOP: Dùng từ ngữ phong phú, tự nhiên, đúng tính chất sự kiện. TUYỆT ĐỐI CẤM CÁC MẪU CÂU AI SLOP KINH ĐIỂN:
-  + CẤM mở đầu bài/đoạn bằng: "Trong không khí trang trọng...", "Trong không khí hân hoan...", "Hòa chung không khí..."
-  + CẤM các câu sáo mòn chuyển đoạn: "Không chỉ dừng lại ở đó...", "Có thể nói rằng...", "Có thể khẳng định rằng...", "Là minh chứng rõ nét cho...", "Hứa hẹn sẽ mang lại..."
-  + CẤM các kết luận máy móc: "Tóm lại...", "Nhìn chung...", "Bước tiến vượt bậc...", "Đánh dấu bước ngoặt quan trọng..."
-  + TUYỆT ĐỐI KHÔNG xưng hô kiểu trợ lý máy tính ("Dưới đây là bài viết...", "Tôi đã viết xong..."). Trả về trực tiếp 100% mã HTML bài báo.
-- Trả về HTML RAW chuẩn mực (không bọc trong khối mã markdown \`\`\`html).
-${imageInstruction}
-- ĐẢM BẢO CHÍNH TẢ VÀ BẢNG MÃ TIẾNG VIỆT: Sử dụng 100% tiếng Việt chuẩn Unicode dựng sẵn (NFC).
-
-TƯ LIỆU THỰC TẾ:
-${sourceBlock}`;
+    const webSystemPrompt = buildJournalismSystemPrompt({
+      genre: genre || genreName,
+      styleExemplars,
+      officialSnapshot,
+      uploadedSourcesSummary: sourceBlock,
+      extraInstructions: htmlFormatRules
+    });
 
     let webContent = '';
     let streamSuccess = false;
@@ -1049,7 +1992,7 @@ ${sourceBlock}`;
         const ai = new GoogleGenAI({ apiKey: activeKey });
         const webStream = await ai.models.generateContentStream({
           model: 'gemini-2.5-flash',
-          contents: webSystemPrompt
+          contents: `${webSystemPrompt}\n\nHãy viết bài báo HTML hoàn chỉnh cho Website Công đoàn TDMU dựa đúng trên tư liệu nguồn đã cung cấp.`
         });
 
         for await (const chunk of webStream) {
@@ -1094,10 +2037,10 @@ ${sourceBlock}`;
               model: gModel,
               messages: [
                 { role: 'system', content: webSystemPrompt },
-                { role: 'user', content: 'Hãy đọc kỹ hồ sơ tư liệu đã cung cấp và trực tiếp chấp bút bài báo HTML hoàn chỉnh cho Website Công đoàn TDMU.' }
+                { role: 'user', content: 'Hãy đọc kỹ hồ sơ tư liệu và timeline đã duyệt, trực tiếp chấp bút bài báo HTML hoàn chỉnh cho Website Công đoàn TDMU.' }
               ],
               stream: true,
-              temperature: 0.6,
+              temperature: 0.45,
               max_tokens: 6000,
               reasoning_effort: gModel.startsWith('qwen/') ? 'none' : 'low'
             })
@@ -1159,7 +2102,7 @@ ${sourceBlock}`;
     if (!hasPhotos) {
       webContent = webContent.replace(/<figure[\s\S]*?<\/figure>/gi, '').replace(/<img[^>]*>/gi, '');
     } else {
-      const allowedUrls = new Set(photos.map(p => p.url));
+      const allowedUrls = new Set(cleanPhotos.map((p) => p.url));
       webContent = webContent.replace(/<figure[\s\S]*?<\/figure>/gi, (fig) => {
         const srcMatch = fig.match(/<img[^>]+src=["']([^"']+)["']/i);
         if (srcMatch && !allowedUrls.has(srcMatch[1]) && !srcMatch[1].startsWith('/uploads/')) {
@@ -1167,17 +2110,22 @@ ${sourceBlock}`;
         }
         return fig;
       });
+      webContent = ensureSelectedPhotosInHtml(webContent, cleanPhotos, normalizedBrief?.timeline || []);
     }
 
-    res.write('data: ' + JSON.stringify({ step: 'web_done' }) + '\n\n');
-    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 2/3: AI đang chuyển thể sang Fanpage Facebook, Zalo OA & Kịch bản Video...' }) + '\n\n');
+    const cleanWebContent = normalizeArticleHtml(eliminateBulletPoints(webContent)).replace(
+      /(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i,
+      (_, openTag, inner, closeTag) => `${openTag}${preserveVietnameseAcronymsInTitle(inner)}${closeTag}`
+    );
 
-    const cleanPlainText = webContent.replace(/<[^>]*>/g, ' ').slice(0, 2500);
-    const socialPrompt = `Dựa vào bài báo sau đây, hãy tạo nội dung cho 3 kênh truyền thông. Bắt buộc trả về đúng định dạng JSON:
+    res.write('data: ' + JSON.stringify({ step: 'web_done' }) + '\n\n');
+    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 2/3: AI đang chuyển thể sang Fanpage Facebook & Zalo OA...' }) + '\n\n');
+
+    const cleanPlainText = cleanWebContent.replace(/<[^>]*>/g, ' ').slice(0, 2500);
+    const socialPrompt = `Dựa vào bài báo sau đây, hãy tạo nội dung cho các kênh truyền thông Công đoàn TDMU (không bịa thêm số liệu ngoài bài). Trả về đúng định dạng JSON:
 {
-  "facebook": "Bài đăng Facebook Fanpage 150-250 từ, 3 dòng đầu thu hút, icon lịch sự, hashtag #CongDoanTDMU #TDMU2026 #${genreName.replace(/\s+/g, '')}",
-  "zalo": "Tin nhắn Zalo OA ngắn gọn dưới 90 từ, thông tin cô đọng, trang trọng",
-  "video": "Kịch bản video 60s gồm 3 phân cảnh có [Hình ảnh] và [Lời bình]"
+  "facebook": "Bài đăng Facebook Fanpage 150-230 từ, tự nhiên, lịch sự, hashtag #CongDoanTDMU #TDMU #${genreName.replace(/\s+/g, '')}",
+  "zalo": "Tin nhắn Zalo OA ngắn gọn dưới 90 từ, thông tin cô đọng, trang trọng"
 }
 
 BÀI BÁO GỐC:
@@ -1211,7 +2159,7 @@ ${cleanPlainText}`;
     }
 
     if (!socialParsed) {
-      throw new Error(`AI không chuyển thể được nội dung đa kênh (Facebook/Zalo/Video): ${socialErrors.join(' | ') || 'Không có phản hồi hợp lệ'}`);
+      throw new Error(`AI không chuyển thể được nội dung đa kênh (Facebook/Zalo): ${socialErrors.join(' | ') || 'Không có phản hồi hợp lệ'}`);
     }
 
     const facebookContent = fixVietnameseFont(socialParsed.facebook || '');
@@ -1225,15 +2173,31 @@ ${cleanPlainText}`;
       video: { script: videoContent }
     }) + '\n\n');
 
-    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 3/3: Đang lưu bài vào hệ thống...' }) + '\n\n');
+    res.write('data: ' + JSON.stringify({ step: 'status', message: 'Bước 3/3: Đang kiểm chứng dữ kiện thực tế & lưu bản nháp vào hệ thống...' }) + '\n\n');
 
-    const titleMatch = webContent.match(/<h1[^>]*>(.*?)<\/h1>/i);
-    const sapoMatch = webContent.match(/<p class="sapo"[^>]*>.*?<strong>(.*?)<\/strong>/i) || webContent.match(/<p class="sapo"[^>]*>(.*?)<\/p>/i);
-    const extractedTitle = fixVietnameseFont(titleMatch ? titleMatch[1].replace(/<[^>]*>/g, '').trim() : (userPrompt ? userPrompt.slice(0, 100) : 'Bài Báo Mới'));
-    const extractedSummary = fixVietnameseFont(sapoMatch ? sapoMatch[1].replace(/<[^>]*>/g, '').trim() : webContent.replace(/<[^>]*>/g, '').slice(0, 200));
+    const titleMatch = cleanWebContent.match(/<h1[^>]*>(.*?)<\/h1>/i);
+    const sapoMatch = cleanWebContent.match(/<p class="sapo"[^>]*>.*?<strong>(.*?)<\/strong>/i) || cleanWebContent.match(/<p class="sapo"[^>]*>(.*?)<\/p>/i);
+    const extractedTitle = preserveVietnameseAcronymsInTitle(
+      fixVietnameseFont(titleMatch ? titleMatch[1].replace(/<[^>]*>/g, '').trim() : (normalizedBrief?.eventName || (userPrompt ? userPrompt.slice(0, 100) : 'Bài Báo Mới')))
+    );
+    const extractedSummary = fixVietnameseFont(sapoMatch ? sapoMatch[1].replace(/<[^>]*>/g, '').trim() : cleanWebContent.replace(/<[^>]*>/g, '').slice(0, 200));
 
-    const featuredPhoto = (photos || []).find(p => p.isFeatured) || (photos || [])[0];
-    const cleanWebContent = normalizeArticleHtml(eliminateBulletPoints(webContent));
+    const mergedSourceForAudit = [
+      sourceText || '',
+      userPrompt || '',
+      normalizedBrief ? buildEditorialBriefText(normalizedBrief) : ''
+    ].filter(Boolean).join('\n\n');
+
+    const factReport = await verifyArticleFacts({
+      title: extractedTitle,
+      sapo: extractedSummary,
+      bodyHtml: cleanWebContent,
+      attachedFiles: allFiles,
+      sourceText: mergedSourceForAudit,
+      useLlm: false
+    });
+
+    const featuredPhoto = cleanPhotos.find((p) => p.isFeatured) || cleanPhotos[0];
 
     const newArticle = {
       title: extractedTitle,
@@ -1244,21 +2208,21 @@ ${cleanPlainText}`;
       content: cleanWebContent,
       image: (featuredPhoto && featuredPhoto.url && !featuredPhoto.url.includes('banner.jpg') && !featuredPhoto.url.includes('photo1.jpg')) ? featuredPhoto.url : '',
       author: 'Ban Biên tập Công đoàn TDMU',
-      authorId: 1,
+      authorId: req.user?.id || 1,
       status: 'draft',
       statusName: 'Bản Nháp',
       isAiGenerated: true,
       aiPrompt: userPrompt || '',
       genre: genre || 'tin_hoat_dong',
       packageData: {
-        facebook: { caption: facebookContent, photos: (photos || []).slice(0, 3) },
+        facebook: { caption: facebookContent, photos: cleanPhotos.slice(0, 3) },
         zalo: { message: zaloContent }
       },
-      photos: photos || []
+      photos: cleanPhotos
     };
 
     const created = await insertArticleToDb(newArticle);
-    const realId = created.id || 200;
+    const realId = created?.id || 200;
 
     res.write('data: ' + JSON.stringify({
       step: 'all_done',
@@ -1266,7 +2230,11 @@ ${cleanPlainText}`;
       title: extractedTitle,
       summary: extractedSummary,
       webContent: cleanWebContent,
-      message: 'Hoàn tất! Bài báo đã được AI sáng tác và lưu vào hệ thống.'
+      factCheck: factReport,
+      slopScore: factReport.slopScore,
+      styleIssues: factReport.styleIssues,
+      styleExemplarsUsed: styleExemplars,
+      message: 'Hoàn tất! Bài báo đã được AI sáng tác, đối chiếu sự thật và lưu vào hệ thống.'
     }) + '\n\n');
 
     return res.end();
@@ -1285,6 +2253,10 @@ module.exports = {
   generateEditorialPlan,
   matchMediaPhotos,
   checkGenreCompliance,
+  prepareEditorialBrief,
+  auditPassage,
+  searchStudioMedia,
+  getStudioStyleExemplars,
   generateFromFacts,
   auditFactCheck,
   captionPhotoWithVision,

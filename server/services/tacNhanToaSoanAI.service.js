@@ -11,9 +11,16 @@ const { insertArticleToDb, updateArticleInDb } = require('../mssql_db');
 const { getChannelCredentials } = require('./dichVuCauHinhKenh.service');
 const {
   lookupOfficialEntities,
-  searchKnowledgeBase
+  searchKnowledgeBase,
+  searchMediaAssets,
+  getStyleExemplars
 } = require('./knowledgeBase.service');
-const { verifyArticleFacts } = require('./factVerification.service');
+const {
+  verifyArticleFacts,
+  auditPassageFactCheck
+} = require('./factVerification.service');
+const { generateRealAiImage } = require('./imageGeneration.service');
+const { getValidGeminiKey, getValidGroqKey } = require('../utils/noiDungBaoChi.util');
 const {
   parseHtmlToBlocks,
   summarizeDocumentOutline,
@@ -32,21 +39,91 @@ if (!fs.existsSync(EXPORT_DIR)) {
   fs.mkdirSync(EXPORT_DIR, { recursive: true });
 }
 
+function escapeAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeText(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function formatEditorialBriefForAgent(editorialBrief) {
+  if (!editorialBrief || typeof editorialBrief !== 'object') return '';
+  const lines = [];
+  if (editorialBrief.documentRef) lines.push(`- Căn cứ văn bản: ${editorialBrief.documentRef}`);
+  if (editorialBrief.eventName) lines.push(`- Tên sự kiện: ${editorialBrief.eventName}`);
+  if (editorialBrief.eventDate) lines.push(`- Thời gian: ${editorialBrief.eventDate}`);
+  if (editorialBrief.location) lines.push(`- Địa điểm: ${editorialBrief.location}`);
+  if (editorialBrief.organizer) lines.push(`- Đơn vị tổ chức: ${editorialBrief.organizer}`);
+  if (Array.isArray(editorialBrief.leaders) && editorialBrief.leaders.length > 0) {
+    lines.push(`- Lãnh đạo/Đại biểu: ${editorialBrief.leaders.join('; ')}`);
+  }
+  if (editorialBrief.participants) lines.push(`- Thành phần tham dự: ${editorialBrief.participants}`);
+  if (editorialBrief.resultsSummary) lines.push(`- Tóm tắt kết quả: ${editorialBrief.resultsSummary}`);
+  if (Array.isArray(editorialBrief.missingFields) && editorialBrief.missingFields.length > 0) {
+    lines.push(`- Dữ kiện còn thiếu (KHÔNG tự bịa): ${editorialBrief.missingFields.join('; ')}`);
+  }
+  if (Array.isArray(editorialBrief.timeline) && editorialBrief.timeline.length > 0) {
+    lines.push('- Timeline diễn biến:');
+    editorialBrief.timeline.forEach((t, idx) => {
+      const id = t.id || `T${idx + 1}`;
+      const time = t.time ? `[${t.time}] ` : '';
+      const pUrls = Array.isArray(t.photoUrls) && t.photoUrls.length > 0 ? ` (ảnh: ${t.photoUrls.join(', ')})` : '';
+      lines.push(`  • ${id} ${time}${t.phase || ''}: ${t.detail || ''}${pUrls}`);
+    });
+  }
+  return lines.join('\n');
+}
+
+function formatEventPhotosForAgent(eventPhotos) {
+  if (!Array.isArray(eventPhotos) || eventPhotos.length === 0) return '';
+  return eventPhotos.map((p, idx) => {
+    const parts = [
+      `#${idx + 1}`,
+      p.url ? `URL=${p.url}` : '',
+      p.caption ? `Chú thích="${p.caption}"` : '',
+      p.scene ? `Bối cảnh="${p.scene}"` : '',
+      p.backdropText ? `Phông nền="${p.backdropText}"` : '',
+      p.suggestedSection ? `Mục gợi ý="${p.suggestedSection}"` : '',
+      p.timelineId ? `Timeline=${p.timelineId}` : '',
+      p.context ? `Ghi chú="${p.context}"` : ''
+    ].filter(Boolean);
+    return `- ${parts.join(' | ')}`;
+  }).join('\n');
+}
+
 /**
- * Khởi tạo danh mục 16 Tools hỗ trợ biên tập tin bài tự hành cho Agent
+ * Khởi tạo danh mục Tools hỗ trợ biên tập tin bài tự hành cho Agent
  */
-function createNewsroomTools(agentContext, onToolStatus) {
+function createNewsroomTools(agentContext, onToolStatus, runtimeKeys = {}) {
   const {
     article = {},
     attachedFiles = [],
-    eventPhotos = []
+    eventPhotos = [],
+    editorialBrief = null,
+    selectedText = ''
   } = agentContext;
+
+  const briefSourceText = formatEditorialBriefForAgent(editorialBrief);
+  const resolvedGeminiKey = getValidGeminiKey(runtimeKeys.apiKey || agentContext.apiKey || '');
+  const resolvedGroqKey = getValidGroqKey(runtimeKeys.groqApiKey || agentContext.groqApiKey || '');
+  const resolvedCfAccountId = runtimeKeys.cloudflareAccountId || agentContext.cloudflareAccountId || '';
+  const resolvedCfApiToken = runtimeKeys.cloudflareApiToken || agentContext.cloudflareApiToken || '';
+  const resolvedFalKey = runtimeKeys.falApiKey || agentContext.falApiKey || '';
+  const resolvedUploadedBy = runtimeKeys.uploadedBy ?? agentContext.uploadedBy ?? null;
 
   return {
     // ── 1. Đọc dàn ý & chỉ số toàn bài viết (không cắt cụt 3.000 ký tự) ──────────
     read_current_article: tool({
       description: 'Đọc tiêu đề, sapo, dàn ý toàn bộ các khối B1..Bn và thống kê ảnh hiện có trên trình soạn thảo.',
-      parameters: z.object({}),
+      inputSchema: z.object({}),
       execute: async () => {
         if (onToolStatus) onToolStatus('read_current_article', 'Đang đọc dàn ý toàn bộ bài viết...');
         const blocks = parseHtmlToBlocks(article.bodyHtml || '');
@@ -64,7 +141,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 1b. Đọc chi tiết toàn văn các khối cụ thể B1..Bn ─────────────────────────
     read_document_blocks: tool({
       description: 'Đọc nguyên văn HTML của một hoặc nhiều khối theo mã blockId (ví dụ: ["B3", "B4"]) hoặc toàn bài khi cần biên tập sâu.',
-      parameters: z.object({
+      inputSchema: z.object({
         blockIds: z.array(z.string()).optional().describe('Danh sách mã block cần đọc (để trống nếu muốn đọc toàn bộ danh sách block)')
       }),
       execute: async ({ blockIds } = {}) => {
@@ -86,7 +163,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 1c. Tra cứu chính xác CSDL chính thức TDMU (Structured Truth) ────────────
     lookup_official_info: tool({
       description: 'Tra cứu chính xác từ CSDL chính thức Công đoàn TDMU: tên & chức vụ Ban Chấp hành, 16 Tổ Công đoàn, 6 Ban chuyên môn, Kho văn bản, Phúc lợi và địa chỉ/hotline chính thức.',
-      parameters: z.object({
+      inputSchema: z.object({
         query: z.string().describe('Từ khóa tra cứu (tên cán bộ, tên Tổ CĐ, số hiệu văn bản, hoặc "địa chỉ")'),
         entityType: z.enum(['all', 'leaders', 'units', 'boards', 'documents', 'welfare', 'site']).optional().describe('Loại thực thể cần tra cứu')
       }),
@@ -99,7 +176,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 1d. Truy xuất Kho Tri Thức Hybrid RAG (BM25 + Vector + Hiệu lực) ─────────
     search_knowledge_base: tool({
       description: 'Tìm kiếm ngữ nghĩa + từ khóa trong Kho Tri Thức Công đoàn TDMU (Văn bản, Nghị quyết, Chính sách phúc lợi, Tin bài đã xuất bản) kèm trích dẫn nguồn và trạng thái hiệu lực.',
-      parameters: z.object({
+      inputSchema: z.object({
         query: z.string().describe('Câu hỏi hoặc nội dung cần tra cứu trong kho tri thức TDMU'),
         topK: z.number().optional().describe('Số kết quả tối đa (mặc định 5)')
       }),
@@ -109,22 +186,259 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }
     }),
 
-    // ── 1e. Kiểm chứng Đúng/Sai 3 chiều (CSDL TDMU + Văn bản + Hồ sơ nguồn) ──────
+    // ── 1e. Kiểm chứng Đúng/Sai 3 chiều (CSDL TDMU + Văn bản + Hồ sơ nguồn + 5 mức chống bịa) ──
     verify_article_facts: tool({
-      description: 'Kiểm chứng sự thật toàn bộ bài viết hiện tại đối chiếu với CSDL Công đoàn TDMU (chức vụ lãnh đạo, địa chỉ, hotline, số hiệu văn bản) và hồ sơ sự kiện đính kèm.',
-      parameters: z.object({}),
-      execute: async () => {
-        if (onToolStatus) onToolStatus('verify_article_facts', 'Đang đối chiếu Đúng/Sai với CSDL TDMU và tài liệu gốc...');
+      description: 'Kiểm chứng sự thật toàn bộ bài viết hiện tại đối chiếu với CSDL Công đoàn TDMU (chức vụ lãnh đạo, địa chỉ, hotline, số hiệu văn bản), hồ sơ nguồn và chấm 5 mức chống bịa + điểm văn phong slopScore.',
+      inputSchema: z.object({
+        useLlm: z.boolean().optional().describe('Bật phân tích ngữ nghĩa sâu bằng LLM + Hybrid RAG (mặc định false)')
+      }),
+      execute: async ({ useLlm = false } = {}) => {
+        if (onToolStatus) onToolStatus('verify_article_facts', 'Đang đối chiếu Đúng/Sai 3 chiều với CSDL TDMU và tài liệu gốc...');
         const report = await verifyArticleFacts({
           title: article.title || '',
           sapo: article.sapo || '',
           bodyHtml: article.bodyHtml || '',
           attachedFiles,
-          useLlm: false
+          sourceText: briefSourceText,
+          apiKey: resolvedGeminiKey,
+          groqApiKey: resolvedGroqKey,
+          useLlm: Boolean(useLlm)
         });
         return {
           action: 'fact_check_report',
+          verdictCode: report.verdictCode,
+          trustScore: report.trustScore,
+          slopScore: report.slopScore,
+          rubricCounts: report.rubricCounts,
           report
+        };
+      }
+    }),
+
+    // ── 1e-2. Soát lỗi & nhận xét 1 đoạn văn (READ-ONLY cho câu hỏi "chỗ này có sao không?") ──
+    critique_passage_or_draft: tool({
+      description: 'Soát sự thật & văn phong CHỈ ĐỌC (KHÔNG ghi đè bài viết) cho một đoạn văn hoặc bản thảo khi biên tập viên hỏi "chỗ này có sao không?", "đoạn này có ổn không?". Trả về thang 5 mức (Khớp nguồn / Tự suy / Gán nguyên nhân / Không có trong nguồn / Trái nguồn), slopScore và kết luận QUA / CẦN XÁC MINH / CHẶN.',
+      inputSchema: z.object({
+        passage: z.string().optional().describe('Đoạn văn cần kiểm tra (nếu bỏ trống sẽ lấy đoạn đang bôi đen hoặc toàn bài)'),
+        draftText: z.string().optional().describe('Alias của passage: đoạn bản thảo cần kiểm tra'),
+        text: z.string().optional().describe('Alias của passage: nội dung văn bản cần kiểm tra'),
+        focusQuestion: z.string().optional().describe('Câu hỏi hoặc trọng tâm biên tập viên muốn kiểm tra')
+      }),
+      execute: async ({ passage, draftText, text, focusQuestion = '' } = {}) => {
+        if (onToolStatus) onToolStatus('critique_passage_or_draft', 'Đang soát sự thật 5 mức & văn phong (chế độ chỉ đọc)...');
+        const explicitPassage = [passage, draftText, text]
+          .find((val) => typeof val === 'string' && val.trim().length > 0);
+        const hasExplicitPassage = Boolean(explicitPassage);
+        const targetPassage = hasExplicitPassage
+          ? explicitPassage.trim()
+          : String(selectedText || article.bodyHtml || article.sapo || '').trim();
+        const fullArticle = hasExplicitPassage
+          ? targetPassage
+          : [article.title || '', article.sapo || '', article.bodyHtml || ''].filter(Boolean).join('\n');
+        const sourceText = [
+          briefSourceText,
+          focusQuestion ? `Câu hỏi cần chú ý của biên tập viên: ${focusQuestion}` : ''
+        ].filter(Boolean).join('\n\n');
+
+        const audit = await auditPassageFactCheck({
+          passage: targetPassage,
+          fullArticle,
+          sourceText,
+          attachedFiles,
+          useLlm: true,
+          apiKey: resolvedGeminiKey,
+          groqApiKey: resolvedGroqKey
+        });
+
+        return {
+          action: 'passage_critique',
+          readOnly: true,
+          auditedScope: hasExplicitPassage ? 'passage' : (selectedText ? 'selection' : 'article'),
+          focusQuestion: focusQuestion || '',
+          ...audit
+        };
+      }
+    }),
+
+    // ── 1e-3. Lấy bài mẫu văn phong thật của Công đoàn TDMU ──────────────────────
+    fetch_style_exemplars: tool({
+      description: 'Đọc 1-5 bài báo đã xuất bản thật của Công đoàn Trường ĐH Thủ Dầu Một để tham khảo nhịp điệu, cách đặt tít, sapo và văn phong chuẩn tòa soạn.',
+      inputSchema: z.object({
+        query: z.string().optional().describe('Từ khóa chủ đề bài viết (VD: "hội thao", "tết sum vầy", "đại hội")'),
+        category: z.string().optional().describe('Chuyên mục hoặc thể loại bài viết'),
+        limit: z.number().optional().describe('Số bài mẫu cần lấy (1-6, mặc định 3)')
+      }),
+      execute: async ({ query = '', category = '', limit = 3 } = {}) => {
+        if (onToolStatus) onToolStatus('fetch_style_exemplars', 'Đang tra cứu bài mẫu văn phong Công đoàn TDMU...');
+        const exemplars = await getStyleExemplars({
+          query: query || article.title || '',
+          category,
+          limit: Math.max(1, Math.min(6, Number(limit) || 3))
+        });
+        return {
+          count: exemplars.length,
+          exemplars
+        };
+      }
+    }),
+
+    // ── 1e-4. Tìm kiếm Kho ảnh thật TDMU (226+ ảnh dbo.MEDIA_ASSETS) ─────────────
+    search_media_assets: tool({
+      description: 'Tìm kiếm ảnh hoạt động thật trong Kho lưu trữ ảnh Công đoàn TDMU (dbo.MEDIA_ASSETS) theo từ khóa sự kiện, địa điểm hoặc chú thích để chèn minh họa.',
+      inputSchema: z.object({
+        query: z.string().optional().describe('Từ khóa tìm ảnh (VD: "hội nghị", "hội thao", "trao quà", "hội trường")'),
+        limit: z.number().optional().describe('Số ảnh tối đa (mặc định 12)')
+      }),
+      execute: async ({ query = '', limit = 12 } = {}) => {
+        if (onToolStatus) onToolStatus('search_media_assets', `Đang tìm ảnh trong Kho tư liệu TDMU: "${query || 'mới nhất'}"...`);
+        const assets = await searchMediaAssets(query || '', Math.max(1, Math.min(24, Number(limit) || 12)));
+        return {
+          query: query || '',
+          count: assets.length,
+          assets
+        };
+      }
+    }),
+
+    // ── 1e-5. Chèn / đổi ảnh tại khối cụ thể hoặc đặt ảnh bìa ────────────────────
+    place_or_swap_photo: tool({
+      description: 'Chèn ảnh sau một khối B# cụ thể (insert_after), thay thế ảnh của một khối B# (swap_block), hoặc đặt làm ảnh bìa bài viết (set_cover) bằng URL ảnh thật.',
+      inputSchema: z.object({
+        mode: z.enum(['insert_after', 'swap_block', 'set_cover']).optional().describe('Chế độ thao tác ảnh (insert_after | swap_block | set_cover)'),
+        action: z.enum(['insert_after', 'swap_block', 'set_cover']).optional().describe('Alias của mode'),
+        blockId: z.string().optional().describe('Mã khối B1, B2... (bắt buộc cho swap_block, tùy chọn cho insert_after)'),
+        imageUrl: z.string().describe('Đường dẫn ảnh thật (/uploads/... hoặc URL hợp lệ)'),
+        caption: z.string().describe('Chú thích ảnh tiếng Việt chuẩn báo chí')
+      }),
+      execute: async ({ mode, action, blockId, imageUrl, caption } = {}) => {
+        const resolvedMode = mode || action;
+        if (!['insert_after', 'swap_block', 'set_cover'].includes(resolvedMode)) {
+          return {
+            success: false,
+            appliedCount: 0,
+            error: 'Thiếu hoặc sai chế độ mode (cần insert_after, swap_block hoặc set_cover).'
+          };
+        }
+        if (onToolStatus) onToolStatus('place_or_swap_photo', `Đang thực hiện ${resolvedMode} ảnh "${String(caption || '').slice(0, 40)}"...`);
+        const cleanUrl = String(imageUrl || '').trim();
+        const cleanCaption = fixVietnameseFont(String(caption || 'Hình ảnh hoạt động Công đoàn Trường Đại học Thủ Dầu Một').trim());
+        if (!cleanUrl) {
+          return { success: false, appliedCount: 0, error: 'Thiếu đường dẫn ảnh imageUrl.' };
+        }
+
+        const figureHtml = `<figure class="image"><img src="${escapeAttr(cleanUrl)}" alt="${escapeAttr(cleanCaption)}" /><figcaption>${escapeText(cleanCaption)}</figcaption></figure>`;
+        let applied = null;
+
+        if (resolvedMode === 'insert_after') {
+          const patch = blockId
+            ? [{ op: 'insert_after', blockId, html: figureHtml }]
+            : [{ op: 'append', html: figureHtml }];
+          applied = applyBlockPatches(article.bodyHtml || '', patch);
+          if (applied.appliedCount > 0) article.bodyHtml = applied.nextHtml;
+        } else if (resolvedMode === 'swap_block') {
+          if (!blockId) {
+            return { success: false, appliedCount: 0, error: 'Thiếu blockId (ví dụ B4) để thay thế khối ảnh.' };
+          }
+          applied = applyBlockPatches(article.bodyHtml || '', [{ op: 'replace', blockId, html: figureHtml }]);
+          if (applied.appliedCount > 0) article.bodyHtml = applied.nextHtml;
+        } else if (resolvedMode === 'set_cover') {
+          article.image = cleanUrl;
+          return {
+            success: true,
+            action: 'place_or_swap_photo',
+            mode: resolvedMode,
+            blockId: null,
+            imageUrl: cleanUrl,
+            caption: cleanCaption,
+            figureHtml,
+            nextHtml: null,
+            appliedCount: 1,
+            message: `Đã đặt ảnh bìa bài viết: ${cleanUrl}`
+          };
+        }
+
+        const appliedCount = applied?.appliedCount || 0;
+        if (appliedCount === 0) {
+          return {
+            success: false,
+            action: 'place_or_swap_photo',
+            mode: resolvedMode,
+            blockId: blockId || null,
+            imageUrl: cleanUrl,
+            caption: cleanCaption,
+            figureHtml,
+            nextHtml: null,
+            appliedCount: 0,
+            error: `Không tìm thấy khối ${blockId || '(chưa xác định)'} để ${resolvedMode === 'swap_block' ? 'thay thế' : 'chèn'} ảnh.`,
+            message: `Không thể ${resolvedMode === 'swap_block' ? 'thay thế' : 'chèn'} ảnh: không tìm thấy khối ${blockId || ''} trong bài viết.`
+          };
+        }
+
+        return {
+          success: true,
+          action: 'place_or_swap_photo',
+          mode: resolvedMode,
+          blockId: blockId || null,
+          imageUrl: cleanUrl,
+          caption: cleanCaption,
+          figureHtml,
+          nextHtml: applied?.nextHtml || null,
+          appliedCount,
+          message: `Đã ${resolvedMode === 'swap_block' ? 'thay thế' : 'chèn'} ảnh tại ${blockId || 'cuối bài'}.`
+        };
+      }
+    }),
+
+    // ── 1e-6. Tạo ảnh minh họa AI thật (Cloudflare FLUX / Gemini Image / fal.ai) ─
+    generate_ai_image: tool({
+      description: 'Tạo ảnh minh họa AI thực tế (lưu tại /uploads/ai_generated/...) khi bài viết không có ảnh hiện trường phù hợp và biên tập viên yêu cầu vẽ/tạo ảnh minh họa.',
+      inputSchema: z.object({
+        prompt: z.string().describe('Mô tả nội dung ảnh minh họa cần tạo (tiếng Việt hoặc tiếng Anh)'),
+        style: z.enum([
+          'photojournalism',
+          'ceremony',
+          'poster_art',
+          'sports_culture',
+          'welfare',
+          'editorial_photo',
+          'illustration',
+          'banner_graphic',
+          'infographic_clean'
+        ]).optional().describe('Phong cách ảnh'),
+        aspectRatio: z.enum(['16:9', '4:3', '1:1', '3:4', '9:16']).optional().describe('Tỷ lệ khung hình (mặc định 16:9)')
+      }),
+      execute: async ({ prompt, style = 'photojournalism', aspectRatio = '16:9' } = {}) => {
+        if (onToolStatus) onToolStatus('generate_ai_image', 'Đang tạo ảnh minh họa AI thực tế...');
+        const result = await generateRealAiImage({
+          prompt,
+          style,
+          aspectRatio,
+          cloudflareAccountId: resolvedCfAccountId,
+          cloudflareApiToken: resolvedCfApiToken,
+          geminiApiKey: resolvedGeminiKey,
+          groqApiKey: resolvedGroqKey,
+          falApiKey: resolvedFalKey,
+          uploadedBy: resolvedUploadedBy
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            code: result.code || 'IMAGE_GENERATION_FAILED',
+            error: result.error || 'Chưa cấu hình khóa tạo ảnh AI hợp lệ.'
+          };
+        }
+
+        return {
+          action: 'ai_image_generated',
+          success: true,
+          provider: result.provider,
+          url: result.url,
+          imageUrl: result.url,
+          fileName: result.fileName,
+          assetId: result.assetId || null,
+          caption: result.caption,
+          promptUsed: result.promptUsed
         };
       }
     }),
@@ -132,21 +446,46 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 1f. Vá/Sửa chính xác theo mã khối blockId (Patch Blocks an toàn) ─────────
     patch_article_blocks: tool({
       description: 'Chỉnh sửa, chèn thêm hoặc xóa các khối cụ thể của bài viết bằng mã blockId (B1, B2...) thay vì tìm thay chuỗi mù. Luôn ưu tiên dùng tool này khi sửa đoạn văn, thêm mục mới hoặc tái cấu trúc bài.',
-      parameters: z.object({
+      inputSchema: z.object({
         patches: z.array(z.object({
           op: z.enum(['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend']),
           blockId: z.string().optional().describe('Mã khối B1, B2... (bắt buộc với replace, insert_after, insert_before, delete)'),
           html: z.string().optional().describe('Mã HTML chuẩn cho khối mới/thay thế')
-        })),
+        })).optional(),
+        blocks: z.array(z.object({
+          op: z.enum(['replace', 'insert_after', 'insert_before', 'delete', 'append', 'prepend']),
+          blockId: z.string().optional(),
+          html: z.string().optional()
+        })).optional().describe('Alias của patches'),
         reason: z.string().optional().describe('Tóm tắt lý do chỉnh sửa để hiển thị cho biên tập viên')
       }),
-      execute: async ({ patches, reason }) => {
-        if (onToolStatus) onToolStatus('patch_article_blocks', `Đang áp dụng ${patches.length} chỉnh sửa cấu trúc bài viết...`);
-        const applied = applyBlockPatches(article.bodyHtml || '', patches);
+      execute: async ({ patches, blocks, reason } = {}) => {
+        const list = Array.isArray(patches) ? patches : (Array.isArray(blocks) ? blocks : []);
+        if (list.length === 0) {
+          return {
+            success: false,
+            appliedCount: 0,
+            error: 'Thiếu danh sách patches hợp lệ để chỉnh sửa các khối bài viết.'
+          };
+        }
+        if (onToolStatus) onToolStatus('patch_article_blocks', `Đang áp dụng ${list.length} chỉnh sửa cấu trúc bài viết...`);
+        const applied = applyBlockPatches(article.bodyHtml || '', list);
         if (applied.appliedCount > 0) {
           article.bodyHtml = applied.nextHtml;
         }
+        if (applied.appliedCount === 0) {
+          return {
+            success: false,
+            action: 'apply_block_patches',
+            nextHtml: applied.nextHtml,
+            appliedCount: 0,
+            changes: applied.changes,
+            error: 'Không tìm thấy blockId khớp để áp dụng chỉnh sửa.',
+            reason: reason || 'Cập nhật cấu trúc bài viết theo yêu cầu biên tập'
+          };
+        }
         return {
+          success: true,
           action: 'apply_block_patches',
           nextHtml: applied.nextHtml,
           appliedCount: applied.appliedCount,
@@ -159,7 +498,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 1g. Chèn khối thiết kế báo chí chuẩn TDMU DESIGN.md ─────────────────────
     insert_design_block: tool({
       description: 'Thiết kế và chèn khối bố cục báo chí chuẩn Công đoàn TDMU: hộp trích dẫn phát biểu (quote_box), hộp tóm tắt chính sách/hạn chót (policy_box), bảng số liệu (data_table), hoặc cụm ảnh (photo_pair).',
-      parameters: z.object({
+      inputSchema: z.object({
         blockType: z.enum(['quote_box', 'policy_box', 'data_table', 'photo_pair']),
         afterBlockId: z.string().optional().describe('Chèn sau mã khối B1, B2... (để trống sẽ chèn cuối bài)'),
         speaker: z.string().optional(),
@@ -208,7 +547,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 2. Tìm kiếm trong tài liệu nguồn ───────────────────────────────────────
     search_sources: tool({
       description: 'Tìm kiếm từ khóa xuyên suốt các tệp tài liệu nguồn đính kèm trong sự kiện.',
-      parameters: z.object({
+      inputSchema: z.object({
         keyword: z.string().describe('Từ khóa cần tra cứu (ví dụ: "kinh phí", "đại biểu", "địa điểm")')
       }),
       execute: async ({ keyword }) => {
@@ -258,7 +597,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 3. Đọc chi tiết một tệp văn bản ─────────────────────────────────────────
     read_document: tool({
       description: 'Đọc chi tiết toàn văn hoặc tóm lược một tệp tài liệu cụ thể trong hồ sơ sự kiện (.docx, .xlsx, .pdf, .txt).',
-      parameters: z.object({
+      inputSchema: z.object({
         fileName: z.string().describe('Tên tệp cần đọc (ví dụ: "1_Ke_hoach_Toa_dam_Dinh_duong.docx", "3_Bang_Kinh_phi_Toa_dam.xlsx")')
       }),
       execute: async ({ fileName }) => {
@@ -309,7 +648,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 4. Bóc tách dữ liệu tài chính Excel ─────────────────────────────────────
     extract_financial_data: tool({
       description: 'Trích xuất bảng dự toán kinh phí, số lượng đại biểu, định mức chi từ tệp Excel.',
-      parameters: z.object({}),
+      inputSchema: z.object({}),
       execute: async () => {
         if (onToolStatus) onToolStatus('extract_financial_data', 'Đang trích xuất dữ liệu dự toán kinh phí từ Excel...');
         
@@ -341,7 +680,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 5. Cập nhật tiêu đề bài viết (Headline) ─────────────────────────────────
     update_headline: tool({
       description: 'Cập nhật hoặc đề xuất tiêu đề mới trang trọng, chính luận cho bài viết.',
-      parameters: z.object({
+      inputSchema: z.object({
         newHeadline: z.string().describe('Tiêu đề mới của bài viết')
       }),
       execute: async ({ newHeadline }) => {
@@ -357,7 +696,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 6. Cập nhật đoạn mở đầu (Lead Sapo 5W1H) ────────────────────────────────
     update_sapo: tool({
       description: 'Cập nhật đoạn tóm tắt mở bài (Sapo) theo chuẩn báo chí 5W1H.',
-      parameters: z.object({
+      inputSchema: z.object({
         newSapo: z.string().describe('Đoạn mở đầu sapo hoàn chỉnh')
       }),
       execute: async ({ newSapo }) => {
@@ -373,17 +712,29 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 7. Viết lại đoạn văn bôi đen (Rewrite Selection) ───────────────────────
     rewrite_selection: tool({
       description: 'Viết lại một đoạn văn hoặc câu đang được chọn theo chỉ đạo cụ thể (ngắn gọn, trang trọng, đổi giọng điệu).',
-      parameters: z.object({
+      inputSchema: z.object({
         targetText: z.string().describe('Đoạn văn bản gốc cần viết lại'),
         revisedText: z.string().describe('Đoạn văn bản mới sau khi biên tập'),
         reason: z.string().optional().describe('Lý do hoặc định hướng biên tập')
       }),
-      execute: async ({ targetText, revisedText, reason }) => {
+      execute: async ({ targetText, revisedText, reason } = {}) => {
+        if (
+          typeof targetText !== 'string' ||
+          !targetText.trim() ||
+          typeof revisedText !== 'string' ||
+          !revisedText.trim()
+        ) {
+          return {
+            success: false,
+            error: 'Thiếu đoạn văn bản gốc (targetText) hoặc nội dung viết lại (revisedText) hợp lệ.'
+          };
+        }
         if (onToolStatus) onToolStatus('rewrite_selection', 'Đang thay thế đoạn văn đã chọn...');
         return {
+          success: true,
           action: 'replace_selection',
-          targetText,
-          revisedText,
+          targetText: targetText.trim(),
+          revisedText: revisedText.trim(),
           reason: reason || 'Nâng cấp văn phong báo chí chính luận'
         };
       }
@@ -392,14 +743,21 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 7.5. Tìm và thay thế cụ thể một từ, ngày tháng hoặc câu sai ─────────────
     find_and_replace: tool({
       description: 'Tìm và thay thế một từ, cụm từ, ngày tháng sai, con số hoặc lỗi chính tả trong toàn bộ bài viết (ví dụ: sửa ngày tháng bị nhầm, thay tên đại biểu, sửa mốc năm). BẮT BUỘC gọi tool này khi người dùng yêu cầu sửa ngày tháng hoặc đổi một từ/cụm từ cụ thể.',
-      parameters: z.object({
+      inputSchema: z.object({
         findText: z.string().describe('Từ, ngày tháng hoặc đoạn text cũ cần tìm trong bài viết'),
         replaceWith: z.string().describe('Từ, ngày tháng hoặc nội dung mới chính xác cần thay thế'),
         scope: z.enum(['all', 'body', 'sapo', 'title']).optional().describe('Phạm vi thay thế, mặc định là "all"')
       }),
-      execute: async ({ findText, replaceWith, scope }) => {
+      execute: async ({ findText, replaceWith, scope } = {}) => {
+        if (typeof findText !== 'string' || !findText.trim()) {
+          return { success: false, error: 'Thiếu nội dung cần tìm findText' };
+        }
+        if (typeof replaceWith !== 'string' || !replaceWith.trim()) {
+          return { success: false, error: 'Thiếu nội dung thay thế replaceWith' };
+        }
         if (onToolStatus) onToolStatus('find_and_replace', `Đang sửa "${findText}" thành "${replaceWith}"...`);
         return {
+          success: true,
           action: 'find_and_replace',
           findText,
           replaceWith,
@@ -411,7 +769,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 8. Thay thế phân đoạn hoặc tiêu đề mục H2 ──────────────────────────────
     replace_block: tool({
       description: 'Thay thế một phân đoạn cụ thể (theo tiêu đề mục H2 hoặc đoạn text cũ) hoặc toàn bộ nội dung bài viết.',
-      parameters: z.object({
+      inputSchema: z.object({
         headingTarget: z.string().optional().describe('Tiêu đề mục H2, câu cũ hoặc đoạn text cũ cần tìm để thay thế (để trống nếu thay toàn bộ)'),
         targetText: z.string().optional().describe('Alias của headingTarget: đoạn text cũ cần thay thế'),
         newBlockHtml: z.string().describe('Đoạn mã HTML mới hoàn chỉnh thay thế'),
@@ -432,7 +790,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 9. Chèn nội dung / bảng biểu mới ───────────────────────────────────────
     insert_block: tool({
       description: 'Chèn thêm một đoạn văn, trích dẫn nổi bật hoặc bảng biểu vào bài viết.',
-      parameters: z.object({
+      inputSchema: z.object({
         position: z.enum(['top', 'bottom', 'cursor']).describe('Vị trí chèn'),
         contentHtml: z.string().describe('Mã HTML của khối cần chèn')
       }),
@@ -449,7 +807,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 10. Chèn ảnh kèm chú thích chuẩn CKEditor ──────────────────────────────
     insert_photo: tool({
       description: 'Chèn hình ảnh sự kiện có chú thích (figcaption) chuẩn CKEditor 5.',
-      parameters: z.object({
+      inputSchema: z.object({
         imageUrl: z.string().describe('Đường dẫn ảnh'),
         caption: z.string().describe('Lời bình / chú thích ảnh chính xác')
       }),
@@ -466,7 +824,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 11. Thống kê định lượng bài viết cho AI tự đánh giá ──────────────────────
     audit_journalism_compliance: tool({
       description: 'Đo đạc các chỉ số khách quan của bài viết hiện tại (số từ, tiêu đề, sapo, số ảnh) để AI trực tiếp rà soát và góp ý.',
-      parameters: z.object({}),
+      inputSchema: z.object({}),
       execute: async () => {
         if (onToolStatus) onToolStatus('audit_journalism_compliance', 'Đang đọc chỉ số bài viết để AI rà soát...');
         const plainBody = (article.bodyHtml || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -485,7 +843,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 12. Áp dụng bài đăng Facebook do AI sáng tác ──────────────────────────
     generate_facebook: tool({
       description: 'Cập nhật nội dung bài đăng Facebook (do AI viết từ bài báo hiện tại) vào khung soạn thảo Facebook.',
-      parameters: z.object({
+      inputSchema: z.object({
         caption: z.string().describe('Nội dung bài đăng Facebook đầy đủ do AI trực tiếp viết dựa trên bài báo hiện tại')
       }),
       execute: async ({ caption }) => {
@@ -502,7 +860,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 13. Áp dụng thông báo Zalo OA do AI sáng tác ───────────────────────────
     generate_zalo: tool({
       description: 'Cập nhật thông báo Zalo OA (do AI tóm lược từ bài báo hiện tại) vào khung soạn thảo Zalo OA.',
-      parameters: z.object({
+      inputSchema: z.object({
         message: z.string().describe('Nội dung thông báo Zalo OA trang trọng, súc tích do AI trực tiếp soạn')
       }),
       execute: async ({ message }) => {
@@ -518,7 +876,7 @@ function createNewsroomTools(agentContext, onToolStatus) {
     // ── 13b. Trích xuất liên kết đa kênh ────────────────────────────────────────
     insert_channel_links: tool({
       description: 'Trích xuất và định dạng liên kết bài báo và tất cả tệp tài liệu đính kèm để chèn nhanh vào kênh truyền thông Facebook hoặc Zalo OA.',
-      parameters: z.object({
+      inputSchema: z.object({
         channel: z.enum(['facebook', 'zalo', 'web']).optional().describe('Kênh cần lấy định dạng link')
       }),
       execute: async ({ channel: _channel = 'facebook' }) => {
@@ -554,31 +912,10 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }
     }),
 
-    // ── 14. Lưu kịch bản Video do AI sáng tác ────────────────────────────────
-    generate_video_script: tool({
-      description: 'Lưu kịch bản video phóng sự 60 giây do AI sáng tác dựa trên nội dung bài báo hiện tại.',
-      parameters: z.object({
-        scriptTitle: z.string().describe('Tiêu đề kịch bản video'),
-        scenes: z.array(z.object({
-          time: z.string(),
-          visual: z.string(),
-          audio: z.string()
-        })).describe('Danh sách các phân cảnh video do AI sáng tác')
-      }),
-      execute: async ({ scriptTitle, scenes }) => {
-        if (onToolStatus) onToolStatus('generate_video_script', 'Đang cập nhật kịch bản video...');
-        return {
-          title: scriptTitle,
-          duration: '60 giây',
-          scenes: scenes || []
-        };
-      }
-    }),
-
-    // ── 15. Xuất bản tệp Microsoft Word (.docx) ────────────────────────────────
+    // ── 14. Xuất bản tệp Microsoft Word (.docx) ────────────────────────────────
     export_word_document: tool({
       description: 'Xuất bài viết hoàn chỉnh sang tệp Microsoft Word (.docx) chuyên nghiệp có tiêu đề trang trọng và bảng biểu.',
-      parameters: z.object({
+      inputSchema: z.object({
         customTitle: z.string().optional().describe('Tiêu đề tùy chỉnh cho tài liệu Word')
       }),
       execute: async ({ customTitle }) => {
@@ -606,10 +943,10 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }
     }),
 
-    // ── 16. Xuất bản tệp Adobe PDF (.pdf) ──────────────────────────────────────
+    // ── 15. Xuất bản tệp Adobe PDF (.pdf) ──────────────────────────────────────
     export_pdf_document: tool({
       description: 'Xuất bài viết sang tệp Adobe PDF (.pdf) chuẩn in ấn công vụ bằng engine in ấn Headless.',
-      parameters: z.object({
+      inputSchema: z.object({
         customTitle: z.string().optional().describe('Tiêu đề tùy chỉnh cho tài liệu PDF')
       }),
       execute: async ({ customTitle }) => {
@@ -637,10 +974,10 @@ function createNewsroomTools(agentContext, onToolStatus) {
       }
     }),
 
-    // ── 17. Lưu bản thảo bài viết THẬT vào MSSQL & JSON ─────────────────────────
+    // ── 16. Lưu bản thảo bài viết THẬT vào MSSQL & JSON ─────────────────────────
     save_draft: tool({
       description: 'Lưu bản thảo hiện tại vào Cơ sở dữ liệu MSSQL thật và cập nhật Tủ bản thảo.',
-      parameters: z.object({}),
+      inputSchema: z.object({}),
       execute: async () => {
         if (onToolStatus) onToolStatus('save_draft', 'Đang lưu bản thảo vào Cơ sở dữ liệu MSSQL...');
         const payload = {
@@ -739,8 +1076,89 @@ const GROQ_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'verify_article_facts',
-      description: 'Kiểm chứng Đúng/Sai bài viết đối chiếu CSDL TDMU và tài liệu gốc.',
-      parameters: { type: 'object', properties: {} }
+      description: 'Kiểm chứng Đúng/Sai bài viết đối chiếu CSDL TDMU, hồ sơ nguồn (5 mức chống bịa + slopScore).',
+      parameters: {
+        type: 'object',
+        properties: {
+          useLlm: { type: 'boolean', description: 'Bật phân tích ngữ nghĩa sâu bằng LLM + RAG' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'critique_passage_or_draft',
+      description: 'Soát sự thật 5 mức & văn phong CHỈ ĐỌC (không sửa bài) cho câu hỏi "chỗ này có sao không?".',
+      parameters: {
+        type: 'object',
+        properties: {
+          passage: { type: 'string', description: 'Đoạn văn cần kiểm tra (bỏ trống để lấy đoạn bôi đen hoặc toàn bài)' },
+          focusQuestion: { type: 'string', description: 'Trọng tâm biên tập viên muốn hỏi' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'fetch_style_exemplars',
+      description: 'Đọc bài báo đã xuất bản thật của Công đoàn TDMU làm mẫu văn phong.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+          category: { type: 'string' },
+          limit: { type: 'number' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_media_assets',
+      description: 'Tìm kiếm ảnh hoạt động thật trong Kho ảnh Công đoàn TDMU.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+          limit: { type: 'number' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'place_or_swap_photo',
+      description: 'Chèn ảnh sau khối B#, thay thế khối ảnh B#, hoặc đặt làm ảnh bìa bài viết.',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['insert_after', 'swap_block', 'set_cover'] },
+          blockId: { type: 'string' },
+          imageUrl: { type: 'string' },
+          caption: { type: 'string' }
+        },
+        required: ['mode', 'imageUrl', 'caption']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'generate_ai_image',
+      description: 'Tạo ảnh minh họa AI thật (lưu vào /uploads/ai_generated/) khi biên tập viên yêu cầu.',
+      parameters: {
+        type: 'object',
+        properties: {
+          prompt: { type: 'string' },
+          style: { type: 'string', enum: ['photojournalism', 'ceremony', 'poster_art', 'sports_culture', 'welfare'] },
+          aspectRatio: { type: 'string', enum: ['16:9', '4:3', '1:1', '3:4', '9:16'] }
+        },
+        required: ['prompt']
+      }
     }
   },
   {
@@ -923,6 +1341,10 @@ async function executeNewsroomAgent({
   context = {},
   apiKey,
   groqApiKey,
+  cloudflareAccountId,
+  cloudflareApiToken,
+  falApiKey,
+  uploadedBy,
   onEvent
 }) {
   const activeKey = apiKey || process.env.GEMINI_API_KEY;
@@ -933,37 +1355,54 @@ async function executeNewsroomAgent({
     if (onEvent) onEvent({ type, ...data });
   };
 
-  const tools = createNewsroomTools(context, (toolName, statusText) => {
-    emit('tool-status', { toolName, statusText });
-  });
+  const tools = createNewsroomTools(
+    context,
+    (toolName, statusText) => {
+      emit('tool-status', { toolName, statusText });
+    },
+    {
+      apiKey: activeKey,
+      groqApiKey: activeGroq,
+      cloudflareAccountId: cloudflareAccountId || context.cloudflareAccountId || '',
+      cloudflareApiToken: cloudflareApiToken || context.cloudflareApiToken || '',
+      falApiKey: falApiKey || context.falApiKey || '',
+      uploadedBy: uploadedBy ?? context.uploadedBy ?? null
+    }
+  );
+
+  const publicDomain = (getChannelCredentials()?.web?.domain || process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  const articleLinkPattern = publicDomain ? `${publicDomain}/bai-viet?id=...` : '/bai-viet?id=...';
 
   const platform = context.platform || 'web';
   let systemInstruction = '';
   if (platform === 'fb' || platform === 'facebook') {
     systemInstruction = `BẠN LÀ TRỢ LÝ TRUYỀN THÔNG MẠNG XÃ HỘI (FACEBOOK FANPAGE AGENT) CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-Bạn chuyên trách sáng tạo caption Facebook viral, lôi cuốn, truyền cảm hứng, dùng emoji sinh động và hashtag nhận diện (#CongDoanTDMU, #TDMU, #HoatDongDoanVien).
+Bạn chuyên trách sáng tạo caption Facebook tự nhiên, chân thực, lịch sự, không sáo rỗng, dùng emoji tiết chế và hashtag nhận diện (#CongDoanTDMU, #TDMU, #HoatDongDoanVien).
 QUY TẮC BẮT BUỘC:
-1. Luôn tự động trích xuất Link bài báo trên Cổng thông tin (http://localhost:3000/bai-viet.html?id=...) và Link tài liệu đính kèm (Word, Excel, PDF) để đưa vào bài đăng.
-2. Khi người dùng yêu cầu soạn bài, viết hook, thêm hashtag hay chèn link: Hãy lập tức gọi tool "generate_facebook" hoặc "insert_channel_links".`;
+1. Luôn tự động trích xuất Link bài báo trên Cổng thông tin (${articleLinkPattern}) và Link tài liệu đính kèm (Word, Excel, PDF) bằng tool "insert_channel_links". Tuyệt đối không dùng link localhost hay bịa số liệu ngoài bài.
+2. Khi người dùng yêu cầu soạn bài, viết hook, thêm hashtag hay chèn link: Hãy gọi tool "generate_facebook" hoặc "insert_channel_links".`;
   } else if (platform === 'zalo') {
     systemInstruction = `BẠN LÀ TRỢ LÝ PHÁT THANH CÔNG VỤ (ZALO OFFICIAL ACCOUNT AGENT) CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-Bạn chuyên trách soạn thảo thông báo Zalo OA chính thức, súc tích, trang trọng, tóm tắt các điểm then chốt bằng gạch đầu dòng ngắn gọn.
+Bạn chuyên trách soạn thảo thông báo Zalo OA chính thức, súc tích, trang trọng, tóm tắt các điểm then chốt rõ ràng.
 QUY TẮC BẮT BUỘC:
-1. Luôn tự động trích xuất Link bài báo trên Cổng thông tin và Link tải tài liệu trực tiếp.
-2. Khi người dùng yêu cầu soạn tin, tóm tắt hoặc đính kèm tài liệu: Hãy lập tức gọi tool "generate_zalo" hoặc "insert_channel_links".`;
+1. Luôn tự động trích xuất Link bài báo trên Cổng thông tin (${articleLinkPattern}) và Link tải tài liệu trực tiếp bằng "insert_channel_links".
+2. Khi người dùng yêu cầu soạn tin, tóm tắt hoặc đính kèm tài liệu: Hãy gọi tool "generate_zalo" hoặc "insert_channel_links".`;
   } else {
     systemInstruction = `BẠN LÀ TỔNG BIÊN TẬP VIÊN AI TỰ HÀNH CỦA CÔNG ĐOÀN TRƯỜNG ĐẠI HỌC THỦ DẦU MỘT (TDMU).
-Bạn không chỉ trả lời bằng lời nói, mà BẠN CÓ ĐẦY ĐỦ CÁC CÔNG CỤ (TOOLS) ĐỂ TRỰC TIẾP HÀNH ĐỘNG.
+Bạn không chỉ trả lời bằng lời nói, mà BẠN CÓ ĐẦY ĐỦ CÁC CÔNG CỤ (TOOLS) ĐỂ TRA CỨU, KIỂM CHỨNG VÀ BIÊN TẬP TRỰC TIẾP.
 
 NGUYÊN TẮC HOẠT ĐỘNG TỰ HÀNH (AUTONOMOUS REACT):
-1. Khi kiểm tra thông tin cán bộ, chức vụ, 16 Tổ Công đoàn, văn bản hay chính sách phúc lợi: BẮT BUỘC gọi "lookup_official_info" hoặc "search_knowledge_base" trước — TUYỆT ĐỐI KHÔNG tự bịa tên, chức vụ hay số hiệu văn bản.
-2. Khi người dùng yêu cầu kiểm tra đúng/sai hoặc soát lỗi sự thật: BẮT BUỘC gọi "verify_article_facts".
-3. Khi sửa đoạn văn, thêm mục mới, xóa đoạn hoặc thiết kế lại bố cục: Ưu tiên dùng "patch_article_blocks" theo mã khối B1..Bn (gọi "read_document_blocks" nếu cần đọc toàn văn khối đó) và "insert_design_block" (quote_box, policy_box, data_table, photo_pair). Dùng "find_and_replace" khi đổi chính xác 1 từ/ngày/số liệu trên toàn bài.
-4. Khi người dùng yêu cầu kiểm tra tài liệu sự kiện đính kèm (Excel, Word): Gọi "read_document", "extract_financial_data" hoặc "search_sources".
-5. Khi người dùng yêu cầu xuất file Word/PDF hoặc lưu nháp: Gọi "export_word_document", "export_pdf_document" hoặc "save_draft".
-6. Sau khi công cụ hoàn tất, báo ngắn gọn đúng những gì đã đối chiếu/chỉnh sửa kèm nguồn trích dẫn nếu có.
+1. Khi kiểm tra thông tin cán bộ, chức vụ, 16 Tổ Công đoàn, văn bản hay chính sách phúc lợi: BẮT BUỘC gọi "lookup_official_info" hoặc "search_knowledge_base" trước — TUYỆT ĐỐI KHÔNG tự bịa tên, chức vụ hay số hiệu văn bản. Thà ghi [cần bổ sung] còn hơn đoán.
+2. Khi biên tập viên hỏi kiểu nhận xét/kiểm tra ("chỗ này có sao không?", "đoạn này có ổn không?", "soát giúp đoạn này"): BẮT BUỘC gọi "critique_passage_or_draft" (CHỈ ĐỌC, KHÔNG tự ghi đè văn bản người dùng) rồi trình bày rõ kết luận QUA / CẦN XÁC MINH / CHẶN cùng thang 5 mức chống bịa và slopScore.
+3. Khi kiểm tra đúng/sai toàn bài viết: Gọi "verify_article_facts".
+4. Khi cần học nhịp điệu/văn phong thực tế của Công đoàn TDMU: Gọi "fetch_style_exemplars".
+5. Khi cần tìm ảnh tư liệu TDMU, chèn/đổi ảnh hoặc đặt ảnh bìa: Gọi "search_media_assets" và "place_or_swap_photo" (ưu tiên dùng ảnh trong danh sách Ảnh sự kiện tải lên bên dưới hoặc Kho ảnh TDMU). Chỉ gọi "generate_ai_image" khi người dùng yêu cầu tạo ảnh minh họa AI.
+6. Khi sửa đoạn văn, thêm mục mới, xóa đoạn hoặc thiết kế lại bố cục: Ưu tiên dùng "patch_article_blocks" theo mã khối B1..Bn (gọi "read_document_blocks" nếu cần đọc toàn văn khối đó) và "insert_design_block" (quote_box, policy_box, data_table, photo_pair). Dùng "find_and_replace" khi đổi chính xác 1 từ/ngày/số liệu trên toàn bài.
+7. Khi kiểm tra tài liệu sự kiện đính kèm (Excel, Word): Gọi "read_document", "extract_financial_data" hoặc "search_sources".
+8. Khi xuất file Word/PDF hoặc lưu nháp: Gọi "export_word_document", "export_pdf_document" hoặc "save_draft".
+9. Sau khi công cụ hoàn tất, báo ngắn gọn đúng những gì đã đối chiếu/chỉnh sửa kèm nguồn trích dẫn. Không ép gợi ý kịch bản video nếu biên tập viên không hỏi.
 
-Phong cách ứng xử: Chuyên nghiệp, nhã nhặn, tôn trọng chuẩn mực đạo đức báo chí Công đoàn Việt Nam.`;
+Phong cách ứng xử: Chuyên nghiệp, trực diện, chuẩn mực báo chí Công đoàn Việt Nam.`;
   }
 
   const lastUserMsg = [...messages].reverse().find(m => m.sender === 'user')?.text || '';
@@ -974,10 +1413,15 @@ Phong cách ứng xử: Chuyên nghiệp, nhã nhặn, tôn trọng chuẩn mự
   }
 
   const docOutline = summarizeDocumentOutline(context.article?.bodyHtml || '');
+  const eventPhotosSummary = formatEventPhotosForAgent(context.eventPhotos || []);
+  const editorialBriefSummary = formatEditorialBriefForAgent(context.editorialBrief || null);
+
   const dynamicInstructions = `${systemInstruction}
-${context.selectedText ? `\n[VĂN BẢN ĐANG ĐƯỢC CHỌN TRÊN CANVAS (SELECTED TEXT)]: "${context.selectedText}"\nNếu người dùng yêu cầu sửa, rút gọn, trau chuốt hoặc viết lại đoạn này, BẮT BUỘC gọi tool "rewrite_selection" với targetText là đoạn trên và revisedText là đoạn mới.` : ''}
+${context.selectedText ? `\n[VĂN BẢN ĐANG ĐƯỢC CHỌN TRÊN CANVAS (SELECTED TEXT)]: "${context.selectedText}"\n- Nếu người dùng hỏi "chỗ này có sao không?" / nhờ soát lỗi: gọi "critique_passage_or_draft" (chỉ đọc, không ghi đè).\n- Nếu người dùng yêu cầu sửa, rút gọn, trau chuốt hoặc viết lại đoạn này: gọi "rewrite_selection" với targetText là đoạn trên và revisedText là đoạn mới.` : ''}
 ${context.article?.title ? `\n[TIÊU ĐỀ BÀI BÁO HIỆN TẠI]: "${context.article.title}"` : ''}
 ${context.article?.sapo ? `\n[ĐOẠN MỞ BÀI SAPO HIỆN TẠI]: "${context.article.sapo}"` : ''}
+${editorialBriefSummary ? `\n[HỒ SƠ SỰ KIỆN & TIMELINE ĐÃ DUYỆT (EDITORIAL BRIEF)]:\n${editorialBriefSummary}` : ''}
+${eventPhotosSummary ? `\n[DANH SÁCH ẢNH SỰ KIỆN ĐÃ TẢI LÊN (${(context.eventPhotos || []).length} ẢNH)]:\n${eventPhotosSummary}` : ''}
 \n[DÀN Ý ĐẦY ĐỦ CÁC KHỐI BÀI VIẾT (B1..Bn)]:\n${docOutline}`;
 
   const errorReasons = [];

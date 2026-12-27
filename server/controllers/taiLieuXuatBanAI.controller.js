@@ -4,27 +4,33 @@ const { exportToWord, exportToPdf } = require('../services/dichVuXuatFile.servic
 const { getValidGeminiKey } = require('../utils/noiDungBaoChi.util');
 
 async function uploadAndParseDocument(req, res) {
-  const { fileBase64, fileName, extractFactSheet, apiKey } = req.body;
-  if (!fileBase64) {
+  const { fileBase64, fileName, extractFactSheet, apiKey } = req.body || {};
+  if (!fileBase64 || typeof fileBase64 !== 'string') {
     return res.status(400).json({ success: false, error: 'Dữ liệu fileBase64 là bắt buộc!' });
   }
 
   try {
-    const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '');
+    const cleanBase64 = fileBase64.replace(/^data:.*?;base64,/, '').trim();
     const buffer = Buffer.from(cleanBase64, 'base64');
+    if (!buffer || buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'Tệp tải lên rỗng hoặc không giải mã được base64!' });
+    }
     const safeName = fileName || 'tailieu.txt';
 
     const parsed = await parseDocumentBuffer(buffer, safeName);
+    const textOut = typeof parsed.text === 'string'
+      ? parsed.text
+      : (parsed.markdown || parsed.rawText || '');
     let factSheet = null;
 
     const activeKey = getValidGeminiKey(apiKey);
-    if (extractFactSheet && activeKey && (parsed.markdown || parsed.rawText)) {
+    if (extractFactSheet && activeKey && textOut.trim().length > 0) {
       try {
         const ai = new GoogleGenAI({ apiKey: activeKey });
         const factPrompt = `BẠN LÀ CHUYÊN VIÊN TRÍCH XUẤT DỮ LIỆU CỦA CÔNG ĐOÀN ĐẠI HỌC THỦ DẦU MỘT.
 Dựa vào tài liệu được trích xuất sau đây:
 """
-${(parsed.markdown || parsed.rawText).slice(0, 5000)}
+${textOut.slice(0, 5000)}
 """
 
 Hãy bóc tách các sự thật cốt lõi thành đối tượng JSON chuẩn:
@@ -65,9 +71,16 @@ Hãy bóc tách các sự thật cốt lõi thành đối tượng JSON chuẩn:
       sheetsCount: parsed.sheetsCount,
       slidesCount: parsed.slidesCount,
       isScannedDoc: !!parsed.isScannedDoc,
-      markdown: parsed.markdown,
-      text: parsed.rawText || parsed.markdown,
-      metadata: parsed.metadata,
+      markdown: parsed.markdown || textOut,
+      text: textOut,
+      metadata: parsed.metadata || {},
+      meta: parsed.meta || {
+        format: parsed.fileType,
+        pageCount: parsed.pagesCount || parsed.slidesCount || parsed.sheetsCount || null,
+        imageCount: (parsed.images || []).length,
+        ocrUsed: false,
+        warnings: []
+      },
       images: parsed.images || [],
       scannedPages: parsed.scannedPages || [],
       factSheet
