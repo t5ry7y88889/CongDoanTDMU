@@ -20,7 +20,7 @@ const { convertBufferWithMarkItDown } = require('./markitdownService');
 const MAX_OCR_PAGES = 8;
 const MAX_ZIP_FILES_FALLBACK = 25;
 const MAX_ZIP_BYTES_FALLBACK = 50 * 1024 * 1024;
-const PYTHON_SCRIPT_PATH = path.join(__dirname, 'convert_to_markdown.py');
+const PYTHON_SCRIPT_PATH = path.join(__dirname, '..', 'python', 'convert_to_markdown.py');
 
 function getPythonExecutable() {
   const candidate = 'Z:\\python\\python.exe';

@@ -12,7 +12,7 @@ function getPythonExecutable() {
   return 'python';
 }
 
-const SCRIPT_PATH = path.join(__dirname, 'convert_to_markdown.py');
+const SCRIPT_PATH = path.join(__dirname, '..', 'python', 'convert_to_markdown.py');
 
 /**
  * Convert a file from disk to Markdown using Microsoft MarkItDown.

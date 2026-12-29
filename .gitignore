@@ -20,9 +20,13 @@ docs/
 
 # Developer / test / scratch scripts
 server/scripts/
+__pycache__/
+*.pyc
 test*.py
 *.tmp
 *.zip
+anti-slop/
+CongDoanTDMU_*Plans*/
 screenshots*/
 demo_*.png
 admin_*.png
@@ -30,6 +34,7 @@ tintuc_*.png
 feedback_*.png
 
 # Dynamic user uploads & extracted media caches
+public/uploads/ai_extracted/
 public/uploads/pdf_*
 public/uploads/pptx_*
 public/uploads/docx_*

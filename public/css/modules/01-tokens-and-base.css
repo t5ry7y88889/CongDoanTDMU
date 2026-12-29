@@ -1,0 +1,193 @@
+/* TDMU Trade Union Portal Design System - Unified V9 Anti-Slop */
+
+:root {
+  /* Brand Palette: Unified TDMU Navy & Academic Blue (0% yellow/amber/orange/brown, 0% teal clash) */
+  --tdmu-topbar-bg: #F1F5F9;
+  --tdmu-navy: #0D3B6E;
+  --tdmu-navy-deep: #0D3B6E;
+  --tdmu-navy-hover: #0A2E57;
+  --tdmu-blue: #165699;
+  --tdmu-blue-hover: #0D3B6E;
+  --tdmu-accent: #165699;
+  --tdmu-accent-hover: #0D3B6E;
+  --tdmu-accent-soft: #EDF4FC;
+  --tdmu-badge-bg: #EDF4FC;
+  --tdmu-on-navy-accent: #BFDBFE;
+  --tdmu-tint: #F5F7FA;
+  --tdmu-subpage-bg: #EEF3F8;
+
+  /* Semantic Accents (strictly file-type badges & destructive/required warnings) */
+  --sem-pdf: #B91C1C;
+  --sem-pdf-bg: #FEF2F2;
+  --sem-archive: #475569;
+  --sem-archive-bg: #F1F5F9;
+
+  /* Neutral Canvas & Surfaces */
+  --bg-white: #FFFFFF;
+  --bg-body: #FFFFFF;
+  --bg-paper: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F5F7FA;
+  --bg-band-tint: #F5F7FA;
+  --bg-well: #EEF3F8;
+
+  /* Calm Slate Ink */
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+  --ink-muted: #5B6B7F;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #5B6B7F;
+
+  /* Hairline Borders */
+  --line-subtle: #E5EAF0;
+  --line-control: #CBD5E1;
+  --line-header: #DCE5F0;
+  --border-subtle: #E5EAF0;
+  --border-control: #CBD5E1;
+  --border-strong: #94A3B8;
+
+  /* Typography: Single versatile sans family with tabular-nums for all numerals/codes */
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-editorial: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-sans);
+
+  /* Radii */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-modal: 10px;
+
+  /* Subtle Elevation */
+  --shadow-card: 0 1px 2px rgba(13, 59, 110, 0.04), 0 4px 14px rgba(13, 59, 110, 0.045);
+  --shadow-card-hover: 0 4px 10px rgba(13, 59, 110, 0.06), 0 12px 28px rgba(13, 59, 110, 0.08);
+  --shadow-sticky: 0 1px 0 rgba(13, 59, 110, 0.14);
+  --shadow-menu: 0 10px 26px rgba(13, 59, 110, 0.16);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  overflow-y: scroll;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  background-color: var(--bg-body);
+  line-height: 1.6;
+  font-size: 15px;
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
+}
+
+/* Interactive cursor hygiene */
+a[href],
+button:not(:disabled),
+select:not(:disabled),
+summary,
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Accessible focus rings */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--tdmu-blue);
+  outline-offset: 2px;
+}
+
+.navbar-tdmu a:focus-visible,
+.navbar-tdmu button:focus-visible,
+.home-campaign-card a:focus-visible,
+.home-campaign-card button:focus-visible,
+.portal-footer a:focus-visible,
+.portal-footer button:focus-visible,
+.auth-editorial-panel a:focus-visible,
+.auth-editorial-panel button:focus-visible,
+.motto-banner a:focus-visible,
+.profile-modal-header a:focus-visible,
+.profile-modal-header button:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.main-content-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Prevent nested Bootstrap .small from shrinking below 12.5px inside tables or compact rows */
+small,
+.small {
+  font-size: max(12.5px, 0.875em);
+}
+
+.portal-main {
+  flex: 1 0 auto;
+  background: var(--bg-white);
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.container {
+  max-width: 1200px;
+}
+
+.font-mono-code {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calm link defaults inside main content, protecting dark bands and buttons */
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.footer-link):not(.dropdown-item):not(.home-campaign-cta):not(.home-section-more):not(.home-welfare-link):not(.home-doc-row):not(.home-form-row):not(.subpage-breadcrumb-link):not(.contact-email-link):not(.union-phone-link):not(.doc-tab-btn):not(.home-doc-tab):not(.home-notice-link):not(.home-latest-link):not(.home-highlight-link):not(.home-hero-link):not(.smart-search-item) {
+  color: var(--ink-primary);
+}
+
+.portal-main a:not(.btn):not(.btn-portal-access):not(.btn-tdmu-primary):not(.btn-tdmu-outline):not(.footer-link):not(.dropdown-item):not(.home-campaign-cta):not(.home-section-more):not(.home-welfare-link):not(.home-doc-row):not(.home-form-row):not(.subpage-breadcrumb-link):not(.contact-email-link):not(.union-phone-link):not(.doc-tab-btn):not(.home-doc-tab):not(.home-notice-link):not(.home-latest-link):not(.home-highlight-link):not(.home-hero-link):not(.smart-search-item):hover {
+  color: var(--tdmu-blue);
+}
+
+.breadcrumb-box a,
+.quiet-link-list a,
+.article-content a,
+.stage-notice-link {
+  color: var(--tdmu-blue) !important;
+}
+
