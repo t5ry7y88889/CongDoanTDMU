@@ -8,15 +8,21 @@
 let memoryChunksCache = [];
 let cacheLoadedAt = 0;
 let lastSyncStats = null;
+let embeddingsLoaded = false;
 
 function getMemoryChunks() {
   return memoryChunksCache;
 }
 
 /** Replaces the chunk cache and stamps the load time. */
-function setMemoryChunks(chunks) {
+function setMemoryChunks(chunks, { hasEmbeddings = true } = {}) {
   memoryChunksCache = chunks;
   cacheLoadedAt = Date.now();
+  embeddingsLoaded = Boolean(hasEmbeddings);
+}
+
+function areEmbeddingsLoaded() {
+  return embeddingsLoaded;
 }
 
 function getCacheLoadedAt() {
@@ -34,6 +40,7 @@ function setLastSyncStats(stats) {
 module.exports = {
   getMemoryChunks,
   setMemoryChunks,
+  areEmbeddingsLoaded,
   getCacheLoadedAt,
   getLastSyncStats,
   setLastSyncStats

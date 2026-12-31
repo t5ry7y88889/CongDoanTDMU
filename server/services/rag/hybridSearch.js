@@ -9,14 +9,17 @@ const { SOURCE_LABELS, normalizeVietnamese, tokenizeNormalized } = require('./te
 const { getCachedQueryEmbedding, setCachedQueryEmbedding, cosineSimilarity, embedSingleText } = require('./embedder');
 const { loadChunksFromMssql } = require('./chunkStore');
 const { syncKnowledgeBaseFromDb } = require('./storeAndSync');
-const { getMemoryChunks, getCacheLoadedAt } = require('./cacheState');
+const { getMemoryChunks, areEmbeddingsLoaded, getCacheLoadedAt } = require('./cacheState');
 
 /**
  * Hybrid Search: Lexical BM25/Exact + Cosine Vector + RRF + Lifecycle Penalty
  */
 async function searchKnowledgeBase(query, { topK = 6, sourceTypes = null, includeInactive = false, apiKey = '', useVector = true } = {}) {
-  if (!getMemoryChunks().length || Date.now() - getCacheLoadedAt() > 5 * 60 * 1000) {
-    const loaded = await loadChunksFromMssql();
+  const isCacheEmpty = !getMemoryChunks().length;
+  const isCacheStale = Date.now() - getCacheLoadedAt() > 5 * 60 * 1000;
+  const needsEmbeddingUpgrade = Boolean(useVector && !areEmbeddingsLoaded());
+  if (isCacheEmpty || isCacheStale || needsEmbeddingUpgrade) {
+    const loaded = await loadChunksFromMssql({ includeEmbeddings: Boolean(useVector) });
     if (!loaded || loaded.length === 0) {
       await syncKnowledgeBaseFromDb({ apiKey, withEmbeddings: false });
     }

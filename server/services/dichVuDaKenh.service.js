@@ -21,6 +21,72 @@ const {
   cancelPublishJob
 } = require('./publishJobs.service');
 
+const { writeAuditLog } = require('./auditLog.service');
+
+const APPROVED_PUBLISH_STATUSES = new Set(['approved', 'published']);
+const STATUS_LABELS_VI = {
+  draft: 'Bản nháp',
+  pending: 'Chờ duyệt',
+  pending_review: 'Chờ duyệt',
+  requires_revision: 'Yêu cầu chỉnh sửa',
+  rejected: 'Từ chối',
+  approved: 'Đã phê duyệt',
+  published: 'Đã xuất bản'
+};
+
+function createApprovalBlockError(status, articleId, channels) {
+  const label = STATUS_LABELS_VI[String(status || 'draft').toLowerCase()] || String(status || 'chưa duyệt');
+  const chList = Array.isArray(channels) && channels.length ? channels.join(', ') : 'đa kênh';
+  const err = new Error(
+    `Chặn xuất bản: Bài viết #${articleId} đang ở trạng thái "${label}" (chưa được Ban Biên tập phê duyệt). Không thể phát hành lên ${chList} khi chưa duyệt.`
+  );
+  err.statusCode = 403;
+  err.code = 'ARTICLE_NOT_APPROVED';
+  err.articleStatus = status || 'draft';
+  return err;
+}
+
+async function loadArticleForPublishCheck(articleId) {
+  if (!articleId) return null;
+  if (isMssqlConnected()) {
+    try {
+      const { getArticleByIdFromDb } = require('../mssql_db');
+      return await getArticleByIdFromDb(articleId);
+    } catch (e) {
+      console.warn('[publishApprovalGuard] MSSQL lookup failed:', e.message);
+      return null;
+    }
+  }
+  const db = loadDB();
+  return (db.articles || []).find((a) => String(a.id) === String(articleId)) || null;
+}
+
+async function assertArticleApprovedForPublish(articleId, channels = []) {
+  const hasChannel = Array.isArray(channels) ? channels.length > 0 : Boolean(channels);
+  if (!hasChannel) return null;
+
+  if (!articleId) {
+    const err = new Error('Chặn xuất bản: Phải lưu và được Ban Biên tập phê duyệt bài viết trước khi phát hành đa kênh.');
+    err.statusCode = 403;
+    err.code = 'ARTICLE_NOT_APPROVED';
+    throw err;
+  }
+
+  const found = await loadArticleForPublishCheck(articleId);
+  if (!found) {
+    const err = new Error(`Không tìm thấy bài viết #${articleId} để kiểm tra trạng thái phê duyệt.`);
+    err.statusCode = 404;
+    err.code = 'ARTICLE_NOT_FOUND';
+    throw err;
+  }
+
+  const currentStatus = String(found.status || 'draft').toLowerCase();
+  if (!APPROVED_PUBLISH_STATUSES.has(currentStatus)) {
+    throw createApprovalBlockError(currentStatus, articleId, channels);
+  }
+  return found;
+}
+
 function buildPublicArticleUrl(articleId) {
   const rawDomain = getChannelCredentials().web?.domain || process.env.PUBLIC_DOMAIN || 'http://localhost:3000';
   const siteUrl = String(rawDomain).trim().replace(/\/+$/, '') || 'http://localhost:3000';
@@ -47,8 +113,12 @@ async function publishMultiChannel(params = {}) {
     facebookAccountId,
     zaloAccountId,
     scheduledAt,
-    skipJobLog = false
+    skipJobLog = false,
+    actorUser = null
   } = params;
+
+  // Khóa cứng quyền xuất bản ở máy chủ: tuyệt đối không cho phát hành bài chưa duyệt
+  const checkedArticle = await assertArticleApprovedForPublish(articleId, channels);
 
   if (webData) {
     if (!title && webData.title) title = webData.title;
@@ -68,23 +138,17 @@ async function publishMultiChannel(params = {}) {
   }
 
   if (articleId && (!title || !fbCaption || !zaloText)) {
-    try {
-      const { getArticlesFromDb } = require('../mssql_db');
-      const allArticles = await getArticlesFromDb({ status: 'all' });
-      const found = allArticles.find(a => String(a.id) === String(articleId));
-      if (found) {
-        if (!title) title = found.title;
-        if (!sapo) sapo = found.summary || found.sapo;
-        if (!content) content = found.content;
-        if (!fbCaption) fbCaption = found.noi_dung_fb || found.fbCaption || (found.title + '\n\n' + (found.summary || '') + '\n\n#CongDoanTDMU #TDMU');
-        if (!zaloText) zaloText = found.noi_dung_zalo || found.zaloText || (found.title + '\n\n' + (found.summary || ''));
-        if (!fbPhotos || !fbPhotos.length) {
-          if (found.image) fbPhotos = [found.image];
-        }
-        if (!zaloPhoto) zaloPhoto = found.image;
+    const found = checkedArticle;
+    if (found) {
+      if (!title) title = found.title;
+      if (!sapo) sapo = found.summary || found.sapo;
+      if (!content) content = found.content;
+      if (!fbCaption) fbCaption = found.noi_dung_fb || found.fbCaption || (found.title + '\n\n' + (found.summary || '') + '\n\n#CongDoanTDMU #TDMU');
+      if (!zaloText) zaloText = found.noi_dung_zalo || found.zaloText || (found.title + '\n\n' + (found.summary || ''));
+      if (!fbPhotos || !fbPhotos.length) {
+        if (found.image) fbPhotos = [found.image];
       }
-    } catch (e) {
-      console.warn('[publishMultiChannel] Warning loading article:', e.message);
+      if (!zaloPhoto) zaloPhoto = found.image;
     }
   }
   // Nếu có hẹn giờ trong tương lai
@@ -96,7 +160,8 @@ async function publishMultiChannel(params = {}) {
       content,
       scheduledAt,
       fbData: { caption: fbCaption, photos: fbPhotos },
-      zaloData: { text: zaloText, photo: zaloPhoto }
+      zaloData: { text: zaloText, photo: zaloPhoto },
+      actorUser
     });
     return {
       scheduled: true,
@@ -197,6 +262,20 @@ async function publishMultiChannel(params = {}) {
     }
   }
 
+  // Ghi nhật ký kiểm toán phát hành đa kênh
+  await writeAuditLog({
+    entityType: 'article',
+    entityId: articleId || null,
+    action: 'publish_multichannel',
+    actorUser,
+    afterData: {
+      title: String(title || '').slice(0, 160),
+      channels,
+      successChannels: Object.entries(results).filter(([, r]) => r?.success).map(([k]) => k),
+      failedChannels: Object.entries(results).filter(([, r]) => !r?.success).map(([k]) => k)
+    }
+  });
+
   return {
     success: Object.values(results).some(r => r.success),
     results,
@@ -206,23 +285,35 @@ async function publishMultiChannel(params = {}) {
 
 /**
  * Tạo bài đăng hẹn giờ (lưu vào SQL dbo.PUBLISH_JOBS, fallback JSON nếu offline)
+ * Bắt buộc bài viết đã được phê duyệt trước khi cho phép hẹn lịch phát hành.
  */
 async function createScheduledPost(data) {
+  const targetChannels = Array.isArray(data.channels) && data.channels.length ? data.channels : ['web'];
+  await assertArticleApprovedForPublish(data.articleId || null, targetChannels);
+  const { actorUser, ...persistData } = data;
+
   if (isMssqlConnected()) {
     const job = await createPublishJob({
-      articleId: data.articleId || null,
-      channelType: Array.isArray(data.channels) ? (data.channels[0] || 'web') : 'web',
-      payload: data,
-      scheduledAt: data.scheduledAt,
+      articleId: persistData.articleId || null,
+      channelType: targetChannels[0] || 'web',
+      payload: persistData,
+      scheduledAt: persistData.scheduledAt,
       status: 'pending'
     });
     if (!job) {
       throw new Error('Không thể tạo lịch phát hành trong dbo.PUBLISH_JOBS');
     }
+    await writeAuditLog({
+      entityType: 'publish_job',
+      entityId: job.JobId,
+      action: 'schedule_created',
+      actorUser,
+      afterData: { articleId: persistData.articleId, channels: targetChannels, scheduledAt: persistData.scheduledAt }
+    });
     return {
       id: `job_${job.JobId}`,
       jobId: Number(job.JobId),
-      ...data,
+      ...persistData,
       status: 'pending',
       createdAt: job.CreatedAt
     };
@@ -232,7 +323,7 @@ async function createScheduledPost(data) {
   if (!db.scheduledPosts) db.scheduledPosts = [];
   const newPost = {
     id: `sched_${Date.now()}`,
-    ...data,
+    ...persistData,
     status: 'pending',
     createdAt: new Date().toISOString()
   };
@@ -361,6 +452,8 @@ function startScheduleWorker() {
 }
 
 module.exports = {
+  APPROVED_PUBLISH_STATUSES,
+  assertArticleApprovedForPublish,
   publishMultiChannel,
   createScheduledPost,
   getScheduledPosts,

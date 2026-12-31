@@ -7,7 +7,8 @@
 const { normalizeVietnamese } = require('../knowledgeBase.service');
 const { FACT_RUBRIC_LEVELS, FACT_VERDICT_LEVELS } = require('../vietnameseEditorialRules');
 const {
-  HONORIFIC_PERSON_RE,
+  createHonorificPersonRe,
+  createDocCodeRe,
   extractCorePersonName,
   isLikelyPersonName,
   extractDatesFromText
@@ -62,8 +63,15 @@ function extractFindingSemanticAnchors(item, knownDirectoryNamesNorm = null) {
     anchors.add('contact:hotline');
   }
 
-  // 3. Document code anchor (e.g. 08/QD-CDDHTDM)
-  const docCodes = [...combinedRaw.matchAll(/\b(\d{1,4}\/[A-ZĐ]{1,6}(?:-[A-ZĐ0-9]{1,10}){0,3})\b/gi)]
+  // 2b. Email anchor
+  const emailMatches = [...combinedRaw.matchAll(/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/g)]
+    .map((m) => m[1].toLowerCase());
+  for (const em of emailMatches) {
+    anchors.add(`email:${em}`);
+  }
+
+  // 3. Document code anchor (e.g. 08/QĐ-CĐĐHTDM, 82/QĐ-LĐLĐ, 85/2015/NĐ-CP)
+  const docCodes = [...combinedRaw.matchAll(createDocCodeRe())]
     .map((m) => normalizeVietnamese(m[1]));
   for (const dc of docCodes) {
     anchors.add(`doc:${dc}`);
@@ -78,9 +86,9 @@ function extractFindingSemanticAnchors(item, knownDirectoryNamesNorm = null) {
       }
     }
   }
-  HONORIFIC_PERSON_RE.lastIndex = 0;
+  const personRe = createHonorificPersonRe();
   let pm;
-  while ((pm = HONORIFIC_PERSON_RE.exec(combinedRaw)) !== null) {
+  while ((pm = personRe.exec(combinedRaw)) !== null) {
     const core = normalizeVietnamese(extractCorePersonName(pm[1]));
     if (core && core.split(' ').length >= 2 && isLikelyPersonName(pm[1])) {
       matchedPersons.add(core);

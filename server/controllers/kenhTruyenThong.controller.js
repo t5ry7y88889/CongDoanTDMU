@@ -13,7 +13,6 @@ const {
 } = require('../services/dichVuCauHinhKenh.service');
 
 const {
-  publishToFacebook,
   testFacebookConnection,
   resolveFacebookPageAccessToken
 } = require('../services/dichVuFacebook.service');
@@ -24,11 +23,13 @@ const {
 } = require('../services/dichVuZalo.service');
 
 const {
+  assertArticleApprovedForPublish,
   publishMultiChannel,
   createScheduledPost,
   getScheduledPosts,
   cancelScheduledPost
 } = require('../services/dichVuDaKenh.service');
+const { writeAuditLog } = require('../services/auditLog.service');
 
 const dichVuZaloBot = require('../services/dichVuZaloBot.service');
 
@@ -55,14 +56,17 @@ function isMaskedOrEmptyToken(token) {
 }
 
 function sanitizeAccount(acc = {}) {
-  const { accessToken, userToken, appSecret, secret, ...rest } = acc;
+  const { accessToken, userToken, refreshToken, appSecret, secret, ...rest } = acc;
   const hasToken = Boolean(accessToken && String(accessToken).trim() && !String(accessToken).includes('YOUR_'));
   const hasUserToken = Boolean(userToken && String(userToken).trim() && !String(userToken).includes('YOUR_'));
+  const hasRefreshToken = Boolean(refreshToken && String(refreshToken).trim() && !String(refreshToken).includes('YOUR_'));
   return {
     ...rest,
     hasToken,
     tokenPreview: hasToken ? maskToken(accessToken) : '',
     hasUserToken,
+    hasRefreshToken,
+    refreshTokenPreview: hasRefreshToken ? maskToken(refreshToken) : '',
     ...(appSecret !== undefined ? { hasAppSecret: Boolean(appSecret) } : {}),
     ...(secret !== undefined ? { hasSecret: Boolean(secret) } : {})
   };
@@ -108,14 +112,29 @@ function getChannelSettings(req, res) {
   });
 }
 
+function preserveMaskedSecrets(channelPatch, currentChannel = {}) {
+  if (!channelPatch || typeof channelPatch !== 'object') return channelPatch;
+  const next = { ...channelPatch };
+  for (const secretKey of ['accessToken', 'refreshToken', 'appSecret']) {
+    if ((secretKey in next || secretKey === 'accessToken') && isMaskedOrEmptyToken(next[secretKey])) {
+      if (currentChannel[secretKey] !== undefined) {
+        next[secretKey] = currentChannel[secretKey];
+      } else {
+        delete next[secretKey];
+      }
+    }
+  }
+  return next;
+}
+
 function updateChannelSettings(req, res) {
   const current = getChannelCredentials();
   const patch = { ...req.body };
-  if (patch.facebook && isMaskedOrEmptyToken(patch.facebook.accessToken)) {
-    patch.facebook = { ...patch.facebook, accessToken: current.facebook.accessToken };
+  if (patch.facebook) {
+    patch.facebook = preserveMaskedSecrets(patch.facebook, current.facebook);
   }
-  if (patch.zalo && isMaskedOrEmptyToken(patch.zalo.accessToken)) {
-    patch.zalo = { ...patch.zalo, accessToken: current.zalo.accessToken };
+  if (patch.zalo) {
+    patch.zalo = preserveMaskedSecrets(patch.zalo, current.zalo);
   }
   const updated = saveChannelCredentials(patch);
   res.json({
@@ -136,6 +155,9 @@ async function saveAccount(req, res) {
     if (!channel || !account) {
       return res.status(400).json({ success: false, error: 'Thiếu channel hoặc thông tin account' });
     }
+    if (!['facebook', 'zalo'].includes(channel)) {
+      return res.status(400).json({ success: false, error: 'Kênh không hợp lệ. Chỉ chấp nhận facebook hoặc zalo.' });
+    }
     const existingList = getChannelAccounts()[channel] || [];
     const existing = account.id ? existingList.find((a) => a.id === account.id) : null;
     const accToSave = { ...account };
@@ -144,6 +166,8 @@ async function saveAccount(req, res) {
     delete accToSave.hasToken;
     delete accToSave.tokenPreview;
     delete accToSave.hasUserToken;
+    delete accToSave.hasRefreshToken;
+    delete accToSave.refreshTokenPreview;
     delete accToSave.hasAppSecret;
     delete accToSave.hasSecret;
 
@@ -156,11 +180,27 @@ async function saveAccount(req, res) {
       }
     }
 
+    if (isMaskedOrEmptyToken(accToSave.refreshToken)) {
+      if (existing) {
+        delete accToSave.refreshToken;
+      } else if (accToSave.refreshToken !== undefined) {
+        delete accToSave.refreshToken;
+      }
+    }
+
     if (isMaskedOrEmptyToken(accToSave.userToken)) {
       if (existing) {
         delete accToSave.userToken;
       } else if (accToSave.userToken !== undefined) {
         delete accToSave.userToken;
+      }
+    }
+
+    if (isMaskedOrEmptyToken(accToSave.appSecret)) {
+      if (existing) {
+        delete accToSave.appSecret;
+      } else if (accToSave.appSecret !== undefined) {
+        delete accToSave.appSecret;
       }
     }
 
@@ -243,46 +283,134 @@ async function testConnection(req, res) {
   }
 }
 
-// 2. Xuất bản trực tiếp Facebook & Zalo
-async function publishFacebookDirect(req, res) {
+function hasControlChars(str) {
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+function validateZaloGroupLink(rawLink) {
+  if (typeof rawLink !== 'string') {
+    return { valid: false, error: 'Liên kết nhóm Zalo phải là chuỗi hợp lệ.' };
+  }
+  const cleanLink = rawLink.trim();
+  if (!cleanLink) {
+    return { valid: false, error: 'Vui lòng nhập liên kết nhóm Zalo.' };
+  }
+  if (cleanLink.length > 500 || hasControlChars(cleanLink)) {
+    return { valid: false, error: 'Liên kết nhóm Zalo chứa ký tự không hợp lệ hoặc quá dài.' };
+  }
+  let parsed;
   try {
-    const result = await publishToFacebook(req.body);
-    res.json({
+    parsed = new URL(cleanLink);
+  } catch {
+    return { valid: false, error: 'Liên kết nhóm Zalo phải là URL HTTPS hợp lệ (ví dụ: https://zalo.me/g/...).' };
+  }
+  if (parsed.protocol !== 'https:' || !parsed.hostname) {
+    return { valid: false, error: 'Chỉ chấp nhận liên kết nhóm Zalo sử dụng giao thức HTTPS hợp lệ.' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host !== 'zalo.me' && !host.endsWith('.zalo.me')) {
+    return { valid: false, error: 'Liên kết nhóm Zalo phải thuộc tên miền zalo.me (ví dụ: https://zalo.me/g/... hoặc https://chat.zalo.me/...).' };
+  }
+  return { valid: true, value: cleanLink };
+}
+
+async function updateZaloGroupLink(req, res) {
+  try {
+    const check = validateZaloGroupLink(req.body?.groupLink);
+    if (!check.valid) {
+      return res.status(400).json({ success: false, error: check.error });
+    }
+
+    const zaloAccounts = getChannelAccounts().zalo || [];
+    const requestedId = typeof req.body?.accountId === 'string' ? req.body.accountId.trim() : '';
+    let target = null;
+    if (requestedId) {
+      target = zaloAccounts.find((a) => a.id === requestedId) || null;
+      if (!target) {
+        return res.status(404).json({ success: false, error: `Không tìm thấy tài khoản Zalo "${requestedId}".` });
+      }
+    } else {
+      target = zaloAccounts.find((a) => a.isDefault) || zaloAccounts[0] || null;
+    }
+
+    if (!target || !target.id) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy tài khoản Zalo để cập nhật liên kết nhóm.' });
+    }
+
+    const patch = {
+      id: target.id,
+      groupLink: check.value
+    };
+    if (typeof req.body?.groupName === 'string') {
+      patch.groupName = req.body.groupName.trim().slice(0, 200);
+    }
+
+    const updatedList = saveChannelAccount({ channel: 'zalo', account: patch });
+
+    await writeAuditLog({
+      entityType: 'channel_account',
+      entityId: String(target.id),
+      action: 'update_zalo_group_link',
+      actorUser: req.user || null,
+      ipAddress: req.ip || null,
+      beforeData: {
+        groupLink: target.groupLink || '',
+        groupName: target.groupName || ''
+      },
+      afterData: {
+        groupLink: patch.groupLink,
+        groupName: patch.groupName !== undefined ? patch.groupName : (target.groupName || '')
+      }
+    });
+
+    return res.json({
       success: true,
-      message: result.message || 'Đã đăng bài lên Fanpage Facebook thành công!',
-      data: result
+      message: 'Đã cập nhật liên kết nhóm Zalo thành công.',
+      data: sanitizeAccountsMap(updatedList)
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return res.status(500).json({ success: false, error: err.message });
   }
 }
 
+// 2. Xuất bản trực tiếp Zalo
+
 async function publishZaloDirect(req, res) {
   try {
+    await assertArticleApprovedForPublish(req.body?.articleId, ['zalo']);
     const result = await publishToZaloOA(req.body);
-    res.json({
-      success: true,
-      message: result.message || 'Đã gửi bản tin qua Zalo thành công!',
+    res.status(result.success ? 200 : 400).json({
+      success: Boolean(result.success),
+      message: result.message || (result.success ? 'Đã gửi bản tin qua Zalo thành công!' : 'Gửi bản tin qua Zalo thất bại.'),
+      ...(result.success ? {} : { error: result.error || result.message }),
       data: result
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, code: err.code || undefined, error: err.message });
   }
 }
 
 async function publishZaloGroup(req, res) {
   try {
+    await assertArticleApprovedForPublish(req.body?.articleId, ['zalo']);
     const result = await dichVuZaloBot.sendToGroup(req.body);
     res.json({ success: true, message: result.message, data: result });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, code: err.code || undefined, error: err.message });
   }
 }
 
 // 3. Xuất bản đồng thời đa kênh (Omnichannel)
 async function publishOmnichannelNow(req, res) {
   try {
-    const { articleId, channels, facebook, zalo, web, scheduledAt } = req.body;
+    const {
+      articleId, channels, facebook, zalo, web, scheduledAt,
+      facebookAccountId, zaloAccountId
+    } = req.body || {};
     const result = await publishMultiChannel({
       channels: channels || ['web'],
       articleId,
@@ -293,11 +421,14 @@ async function publishOmnichannelNow(req, res) {
       fbPhotos: facebook?.photos || (facebook?.imageUrl ? [facebook.imageUrl] : []),
       zaloText: zalo?.content,
       zaloPhoto: zalo?.imageUrl,
-      scheduledAt
+      facebookAccountId: facebookAccountId || null,
+      zaloAccountId: zaloAccountId || null,
+      scheduledAt,
+      actorUser: req.user || null
     });
     res.json({ success: true, message: 'Phát hành đa kênh hoàn tất', data: result });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, code: err.code || undefined, error: err.message });
   }
 }
 
@@ -313,10 +444,10 @@ async function getSchedules(req, res) {
 
 async function createSchedule(req, res) {
   try {
-    const item = await createScheduledPost(req.body);
+    const item = await createScheduledPost({ ...req.body, actorUser: req.user || null });
     res.json({ success: true, message: 'Đã lên lịch thành công', data: item });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, code: err.code || undefined, error: err.message });
   }
 }
 
@@ -324,6 +455,12 @@ async function cancelSchedule(req, res) {
   try {
     const ok = await cancelScheduledPost(req.params.id);
     if (!ok) return res.status(404).json({ success: false, message: 'Không tìm thấy lịch hẹn' });
+    await writeAuditLog({
+      entityType: 'publish_job',
+      entityId: String(req.params.id),
+      action: 'schedule_cancelled',
+      actorUser: req.user || null
+    });
     res.json({ success: true, message: 'Đã hủy lịch hẹn thành công' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -336,8 +473,8 @@ module.exports = {
   getAccounts,
   saveAccount,
   deleteAccount,
+  updateZaloGroupLink,
   testConnection,
-  publishFacebookDirect,
   publishZaloDirect,
   publishZaloGroup,
   publishOmnichannelNow,

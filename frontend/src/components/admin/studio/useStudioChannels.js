@@ -4,12 +4,21 @@ import { notify, confirmAction } from '../../../utils/dialog';
 const EMPTY_ACCOUNT = {
   id: '',
   name: '',
-  type: 'personal',
+  type: 'oa',
   oaId: '',
+  oaName: '',
+  appId: '',
   accessToken: '',
+  refreshToken: '',
+  hasToken: false,
+  tokenPreview: '',
+  hasRefreshToken: false,
+  refreshTokenPreview: '',
   pageId: '',
   pageName: '',
-  oaName: '',
+  groupName: '',
+  groupLink: '',
+  groupId: '',
   senderPhone: '',
   recipientPhone: '',
   recipientUserId: '',
@@ -66,7 +75,8 @@ export default function useStudioChannels({ enabled, onToast }) {
     setEditingChannel(channel);
     setEditingAccountData({
       ...EMPTY_ACCOUNT,
-      name: channel === 'zalo' ? 'Zalo Cá Nhân (Gửi giữa 2 SĐT)' : 'Trang Facebook Công đoàn'
+      type: channel === 'zalo' ? 'oa' : 'page',
+      name: channel === 'zalo' ? 'Zalo OA Công đoàn TDMU' : 'Trang Facebook Công đoàn'
     });
     setAccountModalOpen(true);
   }, []);
@@ -77,16 +87,23 @@ export default function useStudioChannels({ enabled, onToast }) {
     setEditingChannel(channel);
     setEditingAccountData({
       id: found.id || accId || (channel === 'facebook' ? 'fb-default' : 'zalo-default'),
-      name: found.name || (channel === 'zalo' ? 'Zalo Cá Nhân (Gửi giữa 2 SĐT)' : 'Fanpage Công đoàn (Mặc định)'),
-      type: found.type || (channel === 'facebook' ? 'page' : 'personal'),
+      name: found.name || (channel === 'zalo' ? 'Zalo OA Công đoàn TDMU' : 'Fanpage Công đoàn (Mặc định)'),
+      type: found.type || (channel === 'facebook' ? 'page' : 'group'),
       oaId: found.oaId || '',
+      oaName: found.oaName || '',
+      appId: found.appId || '',
       accessToken: '',
+      refreshToken: '',
       hasToken: Boolean(found.hasToken || found.accessToken),
       tokenPreview: found.tokenPreview || '',
+      hasRefreshToken: Boolean(found.hasRefreshToken),
+      refreshTokenPreview: found.refreshTokenPreview || '',
       hasUserToken: Boolean(found.hasUserToken),
       pageId: found.pageId || '',
       pageName: found.pageName || (channel === 'facebook' ? 'Công đoàn' : ''),
-      oaName: found.oaName || '',
+      groupName: found.groupName || '',
+      groupLink: found.groupLink || '',
+      groupId: found.groupId || '',
       senderPhone: found.senderPhone || senderPhoneInput || '',
       recipientPhone: found.recipientPhone || recipientPhoneInput || '',
       recipientUserId: found.recipientUserId || '',
@@ -104,8 +121,15 @@ export default function useStudioChannels({ enabled, onToast }) {
       ...editingAccountData,
       name: editingAccountData.name.trim(),
       accessToken: (editingAccountData.accessToken || '').trim(),
+      refreshToken: (editingAccountData.refreshToken || '').trim(),
       pageId: (editingAccountData.pageId || '').trim(),
       oaId: (editingAccountData.oaId || '').trim(),
+      oaName: (editingAccountData.oaName || '').trim(),
+      appId: (editingAccountData.appId || '').trim(),
+      recipientUserId: (editingAccountData.recipientUserId || '').trim(),
+      groupName: (editingAccountData.groupName || '').trim(),
+      groupLink: (editingAccountData.groupLink || '').trim(),
+      groupId: (editingAccountData.groupId || '').trim(),
       senderPhone: (editingAccountData.senderPhone || '').trim(),
       recipientPhone: (editingAccountData.recipientPhone || '').trim()
     };
@@ -169,6 +193,36 @@ export default function useStudioChannels({ enabled, onToast }) {
     }
   }, [fetchSchedulesList]);
 
+  const saveZaloGroupLink = useCallback(async (groupLink) => {
+    const cleanLink = String(groupLink || '').trim();
+    if (!cleanLink) {
+      notify('Vui lòng nhập liên kết nhóm Zalo trước khi lưu.');
+      return false;
+    }
+    try {
+      const res = await fetch('/api/publish/zalo/group-link', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountId: selectedZaloAccId,
+          groupLink: cleanLink
+        })
+      }).then((r) => r.json());
+      if (res.success) {
+        if (res.data) setChannelAccounts(res.data);
+        await fetchChannelAccounts();
+        try { localStorage.setItem('tdmu_zalo_group_link', cleanLink); } catch {}
+        onToast?.(res.message || 'Đã lưu liên kết nhóm Zalo vào máy chủ.');
+        return true;
+      }
+      notify('Không thể lưu liên kết nhóm: ' + (res.error || res.message || 'Lỗi máy chủ'));
+      return false;
+    } catch (e) {
+      notify('Lỗi kết nối khi lưu liên kết nhóm: ' + e.message);
+      return false;
+    }
+  }, [selectedZaloAccId, fetchChannelAccounts, onToast]);
+
   return {
     schedulesList,
     fetchSchedulesList,
@@ -188,6 +242,7 @@ export default function useStudioChannels({ enabled, onToast }) {
     openEditAccountModal,
     handleSaveAccount,
     handleDeleteAccount,
+    saveZaloGroupLink,
     testChannelConnection,
     handleCancelSchedule
   };

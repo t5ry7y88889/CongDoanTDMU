@@ -6,21 +6,22 @@
 
 const { getMssqlPool, isMssqlConnected } = require('../../mssql_db');
 const { SOURCE_LABELS } = require('./textUtils');
-const { getMemoryChunks, setMemoryChunks, getLastSyncStats } = require('./cacheState');
+const { getMemoryChunks, setMemoryChunks, areEmbeddingsLoaded, getLastSyncStats } = require('./cacheState');
 
-async function loadChunksFromMssql() {
+async function loadChunksFromMssql({ includeEmbeddings = true } = {}) {
   const pool = getMssqlPool();
   if (!isMssqlConnected() || !pool) return null;
   try {
+    const embeddingCol = includeEmbeddings ? ', EmbeddingJson' : '';
     const res = await pool.request().query(`
       SELECT ChunkId, SourceType, SourceId, ChunkIndex, Title, SectionHeader,
              ContentText, NormalizedText, EffectiveStatus, PublishedDate,
-             MetadataJson, ContentHash, EmbeddingModel, EmbeddingJson, UpdatedAt
+             MetadataJson, ContentHash, EmbeddingModel, UpdatedAt${embeddingCol}
       FROM dbo.KNOWLEDGE_CHUNKS
     `);
     const rows = (res.recordset || []).map((r) => {
       let embedding = null;
-      if (r.EmbeddingJson) {
+      if (includeEmbeddings && r.EmbeddingJson) {
         try {
           embedding = JSON.parse(r.EmbeddingJson);
         } catch {}
@@ -49,7 +50,7 @@ async function loadChunksFromMssql() {
         updatedAt: r.UpdatedAt
       };
     });
-    setMemoryChunks(rows);
+    setMemoryChunks(rows, { hasEmbeddings: includeEmbeddings });
     return rows;
   } catch (err) {
     console.warn('[KnowledgeBase] Cannot read dbo.KNOWLEDGE_CHUNKS:', err.message);
@@ -58,8 +59,8 @@ async function loadChunksFromMssql() {
 }
 
 async function getKnowledgeBaseStatus() {
-  if (!getMemoryChunks().length) {
-    await loadChunksFromMssql();
+  if (!getMemoryChunks().length || !areEmbeddingsLoaded()) {
+    await loadChunksFromMssql({ includeEmbeddings: true });
   }
   const bySource = {};
   let withVector = 0;

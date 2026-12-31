@@ -21,7 +21,9 @@ let ephemeralServer = null;
 test.before(async () => {
   try {
     const probe = await fetch(`${BASE}/api/healthz`);
-    if (probe.ok) return;
+    const ok = probe.ok;
+    await probe.text().catch(() => {});
+    if (ok) return;
   } catch {
     // No external server running on TEST_BASE_URL; boot ephemeral in-process server.
   }
@@ -37,8 +39,19 @@ test.before(async () => {
 
 test.after(async () => {
   if (ephemeralServer) {
+    ephemeralServer.closeAllConnections?.();
     await new Promise((resolve) => ephemeralServer.close(resolve));
   }
+  try {
+    const connPath = require.resolve('../repositories/connection');
+    if (require.cache[connPath]) {
+      const { getMssqlPool } = require(connPath);
+      const pool = getMssqlPool?.();
+      if (pool && pool.connected) {
+        await pool.close();
+      }
+    }
+  } catch {}
 });
 
 async function loginAs(email, password = DEV_PWD) {
@@ -232,10 +245,16 @@ test('Article Draft Visibility & Contributor Publish RBAC', async () => {
   assert.equal(updatePubRes.status, 403, 'Contributor trying to self-publish via PUT must receive 403');
 
   const admin = await loginAs('admin@tdmu.edu.vn');
-  await fetch(`${BASE}/api/articles/${createdId}`, {
+  const softDel = await fetch(`${BASE}/api/articles/${createdId}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${admin.data.token}` }
   });
+  await softDel.text();
+  const permDel = await fetch(`${BASE}/api/articles/${createdId}?permanent=1`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${admin.data.token}` }
+  });
+  await permDel.text();
 });
 
 test('Live MSSQL Readiness, Migrations, AI_RUNS, MEDIA_ASSETS & Unified AUDIT_LOGS', async (t) => {

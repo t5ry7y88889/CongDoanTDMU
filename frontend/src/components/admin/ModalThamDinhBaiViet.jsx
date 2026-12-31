@@ -728,7 +728,40 @@ export default function ModalThamDinhBaiViet({
                 </div>
               </div>
 
-              {/* Khối 1b: Kiểm chứng thông tin tự động so với CSDL TDMU */}
+              {/* Khối 1b: Đối chiếu tư liệu gốc & nhật ký tự nắn sửa AI */}
+              {(() => {
+                let parsedPkg = null;
+                try {
+                  parsedPkg = typeof article.packageData === 'string'
+                    ? JSON.parse(article.packageData)
+                    : (article.packageData || null);
+                } catch {}
+                const autoFix = parsedPkg?.autoFix || null;
+                const sourceNotes = String(article.aiPrompt || article.AiPrompt || '').trim();
+                if (!sourceNotes && !autoFix?.attempted) return null;
+                return (
+                  <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E7EE', flexShrink: 0, background: '#F8FAFC' }}>
+                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <i className="fa-solid fa-code-compare" style={{ color: '#0B4F9C' }} /> Đối chiếu nguồn gốc &amp; Tự nắn sửa AI
+                    </div>
+                    {sourceNotes && (
+                      <div style={{ fontSize: '12px', color: '#334155', background: '#FFFFFF', border: '1px solid #E2E7EE', borderRadius: '6px', padding: '8px 10px', lineHeight: 1.45, maxHeight: '110px', overflowY: 'auto', whiteSpace: 'pre-wrap', marginBottom: autoFix?.attempted ? '8px' : 0 }}>
+                        {sourceNotes}
+                      </div>
+                    )}
+                    {autoFix?.attempted && (
+                      <div style={{ fontSize: '12px', padding: '7px 10px', borderRadius: '6px', background: autoFix.accepted ? '#F0FDF4' : '#FFFBEB', border: `1px solid ${autoFix.accepted ? '#BBF7D0' : '#FDE68A'}`, color: autoFix.accepted ? '#166534' : '#92400E', lineHeight: 1.45 }}>
+                        <strong>Tự nắn sửa vòng {autoFix.passes}/{autoFix.maxPasses}:</strong>{' '}
+                        {autoFix.accepted
+                          ? `Đã giảm ${autoFix.beforeBlockingCount} → ${autoFix.afterBlockingCount} lỗi chặn (độ tin cậy ${autoFix.beforeTrustScore} → ${autoFix.afterTrustScore}/100).`
+                          : 'Chưa thể tự sửa triệt để — vui lòng kiểm tra và chỉnh tay.'}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Khối 1c: Kiểm chứng thông tin tự động so với CSDL TDMU */}
               <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E7EE', flexShrink: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <div style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>

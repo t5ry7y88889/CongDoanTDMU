@@ -26,7 +26,7 @@ export default function StudioMasterSidebar({
   }
 
   const expanded = isMobile ? true : (!sidebarCollapsed || sidebarHovered);
-  const allowedIds = ROLE_PERMISSIONS[currentUser?.role?.toLowerCase()] || ROLE_PERMISSIONS.admin;
+  const allowedIds = ROLE_PERMISSIONS[currentUser?.role?.toLowerCase()] || ROLE_PERMISSIONS.contributor;
 
   const visibleSections = navSections
     .map((sec) => ({

@@ -5,6 +5,7 @@
  */
 
 const { resolveThumbUrl } = require('../utils/thumbResolver.util');
+const { writeAuditLog } = require('../services/auditLog.service');
 const {
   getArticlesFromDb,
   getArticleByIdFromDb,
@@ -205,13 +206,18 @@ async function updateArticle(req, res) {
     }
 
     const userRole = String(req.user?.role || '').toLowerCase();
-    if (RESTRICTED_AUTHOR_ROLES.has(userRole) && ['published', 'approved'].includes(filteredData.status)) {
+    const nextStatus = filteredData.status !== undefined ? String(filteredData.status).trim().toLowerCase() : undefined;
+    if (nextStatus !== undefined) {
+      filteredData.status = nextStatus;
+    }
+    if (RESTRICTED_AUTHOR_ROLES.has(userRole) && nextStatus !== undefined && !['draft', 'pending_review'].includes(nextStatus)) {
       return res.status(403).json({
         success: false,
-        error: 'Cộng tác viên chỉ được lưu nháp hoặc gửi duyệt, không có quyền tự xuất bản.'
+        error: 'Cộng tác viên chỉ được lưu nháp hoặc gửi duyệt, không có quyền tự xuất bản hoặc hẹn lịch.'
       });
     }
 
+    filteredData.reviewerId = req.user?.id || null;
     const updated = await updateArticleInDb(req.params.id, filteredData);
     if (!updated) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết để cập nhật' });
     res.json({ success: true, data: updated });
@@ -227,18 +233,32 @@ async function reviewArticle(req, res) {
   try {
     const { id } = req.params;
     const { action, reviewNotes } = req.body || {};
+    const cleanNotes = String(reviewNotes || '').trim();
+
     let targetStatus = 'approved';
     if (action === 'request_revision' || action === 'reject') {
+      if (!cleanNotes) {
+        return res.status(400).json({
+          success: false,
+          code: 'REVISION_REASON_REQUIRED',
+          error: 'Bắt buộc nhập lý do / nhận xét yêu cầu chỉnh sửa trước khi trả bài về tác giả.'
+        });
+      }
       targetStatus = 'requires_revision';
     } else if (action === 'publish') {
       targetStatus = 'published';
     } else if (action === 'approved' || action === 'approve') {
       targetStatus = 'approved';
+    } else if (action) {
+      return res.status(400).json({ success: false, error: `Hành động thẩm định không hợp lệ: ${action}` });
     }
+
+    const before = await getArticleByIdFromDb(id).catch(() => null);
+    const finalNotes = cleanNotes || (targetStatus === 'approved' ? 'Bài viết đã được Ban Biên tập phê duyệt' : 'Bài viết đã được phê duyệt và xuất bản');
 
     const updated = await updateArticleInDb(id, {
       status: targetStatus,
-      reviewNotes: reviewNotes || (targetStatus === 'approved' ? 'Bài viết đã được duyệt phê duyệt' : 'Yêu cầu chỉnh sửa bài viết'),
+      reviewNotes: finalNotes,
       reviewerId: req.user?.id || null
     });
 
@@ -246,11 +266,20 @@ async function reviewArticle(req, res) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết để thẩm định' });
     }
 
+    await writeAuditLog({
+      entityType: 'article',
+      entityId: id,
+      action: targetStatus === 'approved' ? 'review_approved' : (targetStatus === 'requires_revision' ? 'review_revision_requested' : 'review_published'),
+      actorUser: req.user || null,
+      beforeData: { status: before?.status || null, title: before?.title || null },
+      afterData: { status: targetStatus, reviewNotes: finalNotes, title: updated.title || before?.title || null }
+    });
+
     res.json({
       success: true,
       message: targetStatus === 'approved' ? 'Đã duyệt bài viết thành công' : (targetStatus === 'requires_revision' ? 'Đã trả bài và gửi yêu cầu chỉnh sửa đến cán bộ' : 'Đã xuất bản bài viết thành công'),
       status: targetStatus,
-      reviewNotes
+      reviewNotes: finalNotes
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

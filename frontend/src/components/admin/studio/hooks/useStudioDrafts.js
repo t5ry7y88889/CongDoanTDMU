@@ -142,7 +142,7 @@ export default function useStudioDraftActions({ activeArticleId, bodyHtml, curre
       if (res.success) {
         setActiveArticleStatus('draft');
         fetchDrafts();
-        setLastSaveTime('Đã lưu ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        setLastSaveTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       } else throw new Error(res.error || res.message || 'Lỗi lưu');
     } catch (err) { notify('Lỗi: ' + err.message); }
     finally { setIsSaving(false); }

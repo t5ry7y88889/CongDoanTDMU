@@ -87,7 +87,7 @@ function createResearchTools({
       }),
       execute: async ({ query, topK = 5 }) => {
         if (onToolStatus) onToolStatus('search_knowledge_base', `Đang tìm trong Kho Tri Thức TDMU: "${query.slice(0, 40)}"...`);
-        return await searchKnowledgeBase(query, { topK: Math.min(10, topK || 5) });
+        return await searchKnowledgeBase(query, { topK: Math.min(10, topK || 5), apiKey: resolvedGeminiKey });
       }
     }),
 
@@ -212,7 +212,7 @@ function createResearchTools({
 
         // Tìm trong kho tư liệu mẫu nếu không thấy trong tệp đính kèm
         if (matches.length === 0) {
-          const demoDir = path.join(__dirname, '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
+          const demoDir = path.join(__dirname, '..', '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
           if (fs.existsSync(demoDir)) {
             const entries = fs.readdirSync(demoDir, { withFileTypes: true });
             for (const entry of entries) {
@@ -257,7 +257,7 @@ function createResearchTools({
 
         // Tìm trong kho tư liệu mẫu trên đĩa (chống path traversal bằng basename)
         const safeName = path.basename(String(fileName || ''));
-        const demoRoot = path.join(__dirname, '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
+        const demoRoot = path.join(__dirname, '..', '..', '..', 'public', 'Ho_So_Mau_Tu_Lieu');
         let foundPath = null;
         if (safeName && fs.existsSync(demoRoot)) {
           const direct = path.join(demoRoot, safeName);

@@ -157,7 +157,7 @@ async function syncKnowledgeBaseFromDb({ apiKey = '', withEmbeddings = true, max
 
     await loadChunksFromMssql();
   } else {
-    setMemoryChunks(builtChunks.map((c, idx) => ({ ...c, chunkId: idx + 1, embedding: null })));
+    setMemoryChunks(builtChunks.map((c, idx) => ({ ...c, chunkId: idx + 1, embedding: null })), { hasEmbeddings: false });
     inserted = builtChunks.length;
   }
 

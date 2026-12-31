@@ -63,7 +63,7 @@ export default function AdminStudio() {
   const [zaloText, setZaloText] = useState('');
   const [zaloPhoto, setZaloPhoto] = useState(null);
   const [zaloTargetMode] = useState('group');
-  const [zaloGroupLink, setZaloGroupLink] = useState('');
+  const [zaloGroupLinkDraft, setZaloGroupLinkDraft] = useState(null);
 
   // ── Schedule ──────────────────────────────────────────────────────────────────
   const [scheduledAt, setScheduledAt] = useState('');
@@ -312,9 +312,20 @@ export default function AdminStudio() {
     openEditAccountModal,
     handleSaveAccount,
     handleDeleteAccount,
+    saveZaloGroupLink,
     testChannelConnection,
     handleCancelSchedule
   } = useStudioChannels({ enabled: studioReady, onToast: showRollbackToast });
+
+  const activeZaloAccount = channelAccounts.zalo?.find((a) => a.id === selectedZaloAccId) || channelAccounts.zalo?.[0];
+  const zaloGroupLink = zaloGroupLinkDraft !== null && zaloGroupLinkDraft.accId === selectedZaloAccId
+    ? zaloGroupLinkDraft.value
+    : (activeZaloAccount?.groupLink || (() => {
+      try { return localStorage.getItem('tdmu_zalo_group_link') || ''; } catch { return ''; }
+    })());
+  const setZaloGroupLink = useCallback((val) => {
+    setZaloGroupLinkDraft({ accId: selectedZaloAccId, value: val });
+  }, [selectedZaloAccId]);
 
   const {
     activeNav,
@@ -401,7 +412,7 @@ export default function AdminStudio() {
     sendZaloMessage,
     syncFbFromWeb,
     syncZaloFromWeb
-  } = useStudioPublishing({ activeArticleId, attachedFiles, bodyHtml, editorRef, eventPhotos, fbCaption, fbSelectedPhotos, fetchDrafts, fetchSchedulesList, omniChannels, recipientPhoneInput, runAi, sapo, scheduleChannels, scheduledAt, selectedFbAccId, selectedZaloAccId, senderPhoneInput, setActiveArticleId, setActiveChannel, setFbCaption, setFbSelectedPhotos, setIsPublishingNow, setPublishResult, setZaloPhoto, setZaloText, showRollbackToast, title, zaloBotStatus, zaloGroupLink, zaloPhoto, zaloTargetMode, zaloText });
+  } = useStudioPublishing({ activeArticleId, attachedFiles, bodyHtml, channelAccounts, editorRef, eventPhotos, fbCaption, fbSelectedPhotos, fetchDrafts, fetchSchedulesList, omniChannels, recipientPhoneInput, runAi, sapo, scheduleChannels, scheduledAt, selectedFbAccId, selectedZaloAccId, senderPhoneInput, setActiveArticleId, setActiveChannel, setFbCaption, setFbSelectedPhotos, setIsPublishingNow, setPublishResult, setZaloPhoto, setZaloText, showRollbackToast, title, zaloBotStatus, zaloGroupLink, zaloPhoto, zaloTargetMode, zaloText });
 
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -645,6 +656,13 @@ export default function AdminStudio() {
                 activeArticleId={activeArticleId}
                 attachedFiles={attachedFiles}
                 eventPhotos={eventPhotos}
+                channelAccounts={channelAccounts}
+                selectedZaloAccId={selectedZaloAccId}
+                setSelectedZaloAccId={setSelectedZaloAccId}
+                openEditAccountModal={openEditAccountModal}
+                openNewAccountModal={openNewAccountModal}
+                testChannelConnection={testChannelConnection}
+                onSaveZaloGroupLink={saveZaloGroupLink}
                 zaloBotStatus={zaloBotStatus}
                 logoutZaloBot={logoutZaloBot}
                 startBotQrLogin={startBotQrLogin}

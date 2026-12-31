@@ -65,8 +65,12 @@ function getChannelCredentials() {
     },
     zalo: {
       oaId: process.env.ZALO_OA_ID || '',
-      accessToken: process.env.ZALO_ACCESS_TOKEN || '',
       oaName: process.env.ZALO_OA_NAME || 'Công Đoàn TDMU Official Account',
+      appId: process.env.ZALO_APP_ID || '',
+      appSecret: process.env.ZALO_APP_SECRET || '',
+      accessToken: process.env.ZALO_ACCESS_TOKEN || '',
+      refreshToken: process.env.ZALO_REFRESH_TOKEN || '',
+      recipientUserId: process.env.ZALO_RECIPIENT_USER_ID || '',
       enabled: true
     },
     web: {

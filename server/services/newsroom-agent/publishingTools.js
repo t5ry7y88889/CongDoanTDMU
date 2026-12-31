@@ -171,6 +171,7 @@ function createPublishingTools({
           title: article.title || 'Bản thảo mới',
           summary: article.sapo || '',
           content: article.bodyHtml || '',
+          ...(article.image ? { image: article.image } : {}),
           status: article.status || 'draft'
         };
         let savedId = article.id || null;

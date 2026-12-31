@@ -454,10 +454,11 @@ router.post('/users', requireAdmin, async (req, res) => {
     db.users.push(newUser);
     saveDB(db);
 
+    const { password: _hiddenHash, ...safeUser } = newUser;
     res.json({
       success: true,
       message: 'Tạo tài khoản và phân quyền cán bộ thành công!',
-      data: newUser
+      data: safeUser
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

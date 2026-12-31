@@ -7,23 +7,23 @@
 const { normalizeVietnamese } = require('../knowledgeBase.service');
 
 const ROLE_PATTERNS = [
-  { key: 'chu tich cong doan', label: 'Chủ tịch Công đoàn', regex: /(?<!phó\s)chủ\s+tịch\s+công\s+đoàn/gi },
-  { key: 'pho chu tich cong doan', label: 'Phó Chủ tịch Công đoàn', regex: /phó\s+chủ\s+tịch\s+công\s+đoàn/gi },
-  { key: 'chu nhiem ubkt', label: 'Chủ nhiệm Ủy ban Kiểm tra', regex: /chủ\s+nhiệm\s+(?:ubkt|ủy\s+ban\s+kiểm\s+tra)/gi },
-  { key: 'pho chu nhiem ubkt', label: 'Phó Chủ nhiệm Ủy ban Kiểm tra', regex: /phó\s+chủ\s+nhiệm\s+(?:ubkt|ủy\s+ban\s+kiểm\s+tra)/gi },
-  { key: 'uy vien ban thuong vu', label: 'Ủy viên Ban Thường vụ', regex: /ủy\s+viên\s+(?:ban\s+thường\s+vụ|btv\b)/gi },
-  { key: 'uy vien ban chap hanh', label: 'Ủy viên Ban Chấp hành', regex: /ủy\s+viên\s+(?:ban\s+chấp\s+hành|bch\b)/gi }
+  { key: 'chu tich cong doan', label: 'Chủ tịch Công đoàn', regex: /(?<!phó\s)chủ\s+tịch\s+công\s+đoàn/i },
+  { key: 'pho chu tich cong doan', label: 'Phó Chủ tịch Công đoàn', regex: /phó\s+chủ\s+tịch\s+công\s+đoàn/i },
+  { key: 'chu nhiem ubkt', label: 'Chủ nhiệm Ủy ban Kiểm tra', regex: /chủ\s+nhiệm\s+(?:ubkt|ủy\s+ban\s+kiểm\s+tra)/i },
+  { key: 'pho chu nhiem ubkt', label: 'Phó Chủ nhiệm Ủy ban Kiểm tra', regex: /phó\s+chủ\s+nhiệm\s+(?:ubkt|ủy\s+ban\s+kiểm\s+tra)/i },
+  { key: 'uy vien ban thuong vu', label: 'Ủy viên Ban Thường vụ', regex: /ủy\s+viên\s+(?:ban\s+thường\s+vụ|btv\b)/i },
+  { key: 'uy vien ban chap hanh', label: 'Ủy viên Ban Chấp hành', regex: /ủy\s+viên\s+(?:ban\s+chấp\s+hành|bch\b)/i }
 ];
 
 const SPECIALIZED_BOARD_KEYWORDS = [
-  { key: 'nu cong', label: 'Ban Nữ công - Đời sống', regex: /ban\s+nữ\s+công(?:\s*[-–]\s*đời\s+sống)?/gi },
-  { key: 'tuyen giao', label: 'Ban Tuyên giáo', regex: /ban\s+tuyên\s+giáo(?:\s*[-–]\s*văn\s+thể)?/gi },
-  { key: 'tai chinh', label: 'Ban Tài chính', regex: /ban\s+tài\s+chính/gi },
-  { key: 'thi dua', label: 'Ban Thi đua - Khen thưởng', regex: /ban\s+thi\s+đua(?:\s*[-–]\s*khen\s+thưởng)?/gi },
-  { key: 'hanh chinh', label: 'Ban Hành chính - Hậu cần', regex: /ban\s+hành\s+chính(?:\s*[-–]\s*hậu\s+cần)?/gi },
-  { key: 'kiem tra', label: 'Ủy ban Kiểm tra', regex: /(?:ủy\s+ban\s+kiểm\s+tra|ubkt)/gi },
-  { key: 'to chuc', label: 'Ban Tổ chức', regex: /ban\s+tổ\s+chức(?:\s*[-–]\s*chính\s+sách)?/gi },
-  { key: 'van the', label: 'Ban Văn thể', regex: /ban\s+văn\s+thể/gi }
+  { key: 'nu cong', label: 'Ban Nữ công - Đời sống', regex: /ban\s+nữ\s+công(?:\s*[-–]\s*đời\s+sống)?/i },
+  { key: 'tuyen giao', label: 'Ban Tuyên giáo', regex: /ban\s+tuyên\s+giáo(?:\s*[-–]\s*văn\s+thể)?/i },
+  { key: 'tai chinh', label: 'Ban Tài chính', regex: /ban\s+tài\s+chính/i },
+  { key: 'thi dua', label: 'Ban Thi đua - Khen thưởng', regex: /ban\s+thi\s+đua(?:\s*[-–]\s*khen\s+thưởng)?/i },
+  { key: 'hanh chinh', label: 'Ban Hành chính - Hậu cần', regex: /ban\s+hành\s+chính(?:\s*[-–]\s*hậu\s+cần)?/i },
+  { key: 'kiem tra', label: 'Ủy ban Kiểm tra', regex: /(?:ủy\s+ban\s+kiểm\s+tra|ubkt)/i },
+  { key: 'to chuc', label: 'Ban Tổ chức', regex: /ban\s+tổ\s+chức(?:\s*[-–]\s*chính\s+sách)?/i },
+  { key: 'van the', label: 'Ban Văn thể', regex: /ban\s+văn\s+thể/i }
 ];
 
 const DEGREE_PREFIX_RE = /^(PGS\.?\s*TS\.?|GS\.?\s*TS\.?|TS\.?|ThS\.?|CN\.?|KS\.?|Đ\/c|Đồng\s+chí|Ông|Bà|Cô|Thầy)\s+/i;
@@ -31,10 +31,50 @@ const DEGREE_PREFIX_RE = /^(PGS\.?\s*TS\.?|GS\.?\s*TS\.?|TS\.?|ThS\.?|CN\.?|KS\.
 const VN_UPPER = 'A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐEÉÈẺẼẸÊẾỀỂỄỆIÍÌỈĨỊOÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢUÚÙỦŨỤƯỨỪỬỮỰYÝỲỶỸỴ';
 const VN_LOWER = 'a-zàáảãạăắằẳẵặâấầẩẫậđeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵ';
 
-const HONORIFIC_PERSON_RE = new RegExp(
-  `(?:PGS\\.?\\s*TS\\.?|GS\\.?\\s*TS\\.?|TS\\.|ThS\\.|CN\\.|KS\\.|Ông|Bà|Đ\\/c|Đồng\\s+chí|Cô|Thầy)\\s+([${VN_UPPER}][${VN_LOWER}]+(?:\\s+[${VN_UPPER}][${VN_LOWER}]+){1,4})`,
-  'g'
-);
+const HONORIFIC_PERSON_SOURCE = `(?:PGS\\.?\\s*TS\\.?|GS\\.?\\s*TS\\.?|TS\\.|ThS\\.|CN\\.|KS\\.|Ông|Bà|Đ\\/c|Đồng\\s+chí|Cô|Thầy)\\s+([${VN_UPPER}][${VN_LOWER}]+(?:\\s+[${VN_UPPER}][${VN_LOWER}]+){1,4})`;
+
+function createHonorificPersonRe() {
+  return new RegExp(HONORIFIC_PERSON_SOURCE, 'g');
+}
+
+// Known non-hyphenated Vietnamese legislative / agency / document-type suffixes
+// (explicitly excludes room numbers like 101/A1, 202/B2 and units like 100/GB, 50/KM)
+const DOC_CODE_KNOWN_SUFFIXES = [
+  'QH\\d+',
+  'UBTVQH\\d*',
+  'LĐLĐ',
+  'TLĐ',
+  'CĐĐHTDM',
+  'CĐCS',
+  'BGDĐT',
+  'BLĐTBXH',
+  'UBND',
+  'HĐND',
+  'ĐHTDM',
+  'BTC',
+  'TW',
+  'CP',
+  'TTr',
+  'CTr',
+  'NĐ',
+  'QĐ',
+  'KH',
+  'CV',
+  'HD',
+  'NQ',
+  'TB'
+].join('|');
+
+// Matches either:
+//   (a) hyphenated Vietnamese document code with optional mixed-case type prefix & uppercase agency
+//       e.g. 12/TTr-CĐCS, 05/TB-CĐCS, 82/QĐ-LĐLĐ, 08/QĐ-CĐĐHTDM, 85/2015/NĐ-CP, 59/CĐCS-ĐHTDM, 999/CV-FAKE
+//   (b) non-hyphenated code with a known legislative/agency suffix
+//       e.g. 12/2012/QH13, 90/LĐLĐ
+const DOC_CODE_PATTERN = `(?<![A-Za-z0-9À-ỹĐđ/])((?:\\d{1,5}\\/)?\\d{1,5}\\/(?:[${VN_UPPER}][${VN_UPPER}a-zđ]{0,9}-[${VN_UPPER}][${VN_UPPER}0-9]{1,12}(?:[-/][${VN_UPPER}0-9]{1,12}){0,2}|(?:${DOC_CODE_KNOWN_SUFFIXES})))(?=$|[\\s,.;:)!?"'\\]»”’–—])`;
+
+function createDocCodeRe() {
+  return new RegExp(DOC_CODE_PATTERN, 'g');
+}
 
 const NON_PERSON_TITLE_PHRASES = new Set([
   'chu tich', 'pho chu tich', 'truong ban', 'pho ban', 'hieu truong', 'pho hieu truong',
@@ -219,7 +259,11 @@ function dateMatchesSource(dateObj, sourceText) {
   return false;
 }
 
-const CLAUSE_HONORIFIC_RE = /(?:^|[\s,(–—-])(?:PGS\.?\s*TS\.?|GS\.?\s*TS\.?|TS\.|ThS\.|CN\.|KS\.|Đ\/c|Đồng\s+chí|Ông|Bà)\s+/gi;
+const CLAUSE_HONORIFIC_PATTERN = '(?:^|[\\s,(–—-])(?:PGS\\.?\\s*TS\\.?|GS\\.?\\s*TS\\.?|TS\\.|ThS\\.|CN\\.|KS\\.|Đ\\/c|Đồng\\s+chí|Ông|Bà)\\s+';
+
+function createClauseHonorificRe() {
+  return new RegExp(CLAUSE_HONORIFIC_PATTERN, 'gi');
+}
 
 /**
  * Trich xuat menh de cuc bo chat che cho 1 nhan su duy nhat (KHONG vuot qua dong/dau ;/. hay nhan su ke ben)
@@ -274,9 +318,9 @@ function extractStrictLeaderClause(fullText, matchIndex, matchLength, currentCor
 
   // Previous honorific inside lookbehind (ignore an honorific immediately adjacent to matchedFull like "Đ/c ")
   seg = rawBefore.slice(beforeCut);
-  CLAUSE_HONORIFIC_RE.lastIndex = 0;
+  const prevHonorificRe = createClauseHonorificRe();
   let hm;
-  while ((hm = CLAUSE_HONORIFIC_RE.exec(seg)) !== null) {
+  while ((hm = prevHonorificRe.exec(seg)) !== null) {
     const afterHon = seg.slice(hm.index + hm[0].length).trim();
     if (afterHon.length > 0) {
       const lastComma = seg.lastIndexOf(',');
@@ -328,8 +372,8 @@ function extractStrictLeaderClause(fullText, matchIndex, matchLength, currentCor
   if (fwdConj) applyCut(fwdConj.index);
 
   // Next honorific (e.g. ", TS. ...", " - ThS. ...", " Ông ...")
-  CLAUSE_HONORIFIC_RE.lastIndex = 0;
-  const nextHon = CLAUSE_HONORIFIC_RE.exec(rawAfter);
+  const nextHonorificRe = createClauseHonorificRe();
+  const nextHon = nextHonorificRe.exec(rawAfter);
   if (nextHon) applyCut(nextHon.index);
 
   // Next known leader name
@@ -360,7 +404,9 @@ module.exports = {
   ROLE_PATTERNS,
   SPECIALIZED_BOARD_KEYWORDS,
   DEGREE_PREFIX_RE,
-  HONORIFIC_PERSON_RE,
+  HONORIFIC_PERSON_SOURCE,
+  createHonorificPersonRe,
+  createDocCodeRe,
   NON_PERSON_TITLE_PHRASES,
   extractCorePersonName,
   extractDegreePrefix,

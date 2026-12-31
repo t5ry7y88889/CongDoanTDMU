@@ -277,7 +277,7 @@ export default function useStudioAgentChat({ activeArticleId, activeChannel, act
                   showRollbackToast('Đã tạo ảnh AI (FLUX) và đưa vào kho ảnh sự kiện.');
                 } else if (ev.result.action === 'draft_saved') {
                   fetchDrafts();
-                  setLastSaveTime('Đã lưu ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                  setLastSaveTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
                 }
               }
             } else if (ev.type === 'finish') {
@@ -1028,6 +1028,17 @@ export default function useStudioAgentChat({ activeArticleId, activeChannel, act
               // Cập nhật state bài viết đồng bộ liên tục
               setBodyHtml(webHtml);
               setEditorContent(editorRef.current, webHtml);
+            } else if (evt.step === 'web_auto_fixed') {
+              webHtml = evt.webContent || webHtml;
+              setBodyHtml(webHtml);
+              setEditorContent(editorRef.current, webHtml);
+              setChatMessages(p => p.map(m => m.id === progressMsgId ? {
+                ...m,
+                steps: [
+                  ...m.steps.map(s => s.status === 'running' ? { ...s, status: 'done' } : s),
+                  { id: 'autofix', text: evt.message || 'Đã tự nắn sửa vòng 1/1 và đối chiếu lại dữ kiện.', status: 'done' }
+                ]
+              } : m));
             } else if (evt.step === 'social_done') {
               fbCap = evt.facebook?.caption || '';
               zaloMsg = evt.zalo?.message || '';
@@ -1058,11 +1069,14 @@ export default function useStudioAgentChat({ activeArticleId, activeChannel, act
               const trustNote = typeof evt.factCheck?.trustScore === 'number'
                 ? ` (Kiểm chứng tự động: ${evt.factCheck.trustScore}/100)`
                 : '';
+              const autoFixNote = evt.autoFix?.accepted
+                ? ` · Đã tự nắn sửa 1/1 vòng (${evt.autoFix.beforeBlockingCount}→${evt.autoFix.afterBlockingCount} lỗi)`
+                : '';
               setChatMessages(p => p.map(m => m.id === progressMsgId ? {
                 ...m,
                 steps: [
                   ...m.steps.map(s => ({ ...s, status: 'done' })),
-                  { id: 'done', text: `Đã hoàn tất bài viết và lưu vào cơ sở dữ liệu${trustNote}.`, status: 'done' }
+                  { id: 'done', text: `Đã hoàn tất bài viết và lưu vào cơ sở dữ liệu${trustNote}${autoFixNote}.`, status: 'done' }
                 ]
               } : m));
             }

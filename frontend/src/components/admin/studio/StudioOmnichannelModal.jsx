@@ -38,6 +38,13 @@ export default function StudioOmnichannelModal({
             {sapo && <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{sapo}</div>}
           </div>
 
+          <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: '8px', padding: '8px 12px', fontSize: '12px', lineHeight: 1.45, display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+            <i className="fa-solid fa-lock" style={{ marginTop: '2px' }} aria-hidden="true" />
+            <span>
+              <strong>Chốt chặn kiểm duyệt máy chủ:</strong> Chỉ bài viết đã được Ban Biên tập phê duyệt mới được phát hành ra Website, Facebook hoặc Zalo. Bản nháp chưa duyệt sẽ bị từ chối (HTTP 403).
+            </span>
+          </div>
+
           <div>
             <label style={{ fontSize: '12.5px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '8px' }}>
               CHỌN CÁC KÊNH PHÁT HÀNH ĐỒNG LOẠT:

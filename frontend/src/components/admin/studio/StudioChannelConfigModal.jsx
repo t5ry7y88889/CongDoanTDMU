@@ -61,88 +61,148 @@ export default function StudioChannelConfigModal({
             </select>
           </div>
 
-          {editingChannel === 'zalo' && (
-            <>
-              <div style={{ background: '#F8FAFC', border: '1.5px solid #CBD3DE', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {editingChannel === 'zalo' && editingAccountData.type !== 'oa' && (
+            <div style={{ background: '#F8FAFC', border: '1.5px solid #CBD3DE', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <i className="fa-solid fa-users" /> TÊN NHÓM ZALO TIẾP NHẬN BẢN TIN: *
+                </label>
+                <input
+                  type="text"
+                  value={editingAccountData.groupName || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, groupName: e.target.value }))}
+                  placeholder="Tên nhóm Zalo tiếp nhận bản tin"
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box', fontWeight: '600', color: '#182230' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <i className="fa-solid fa-link" /> LINK NHÓM ZALO CÔNG ĐOÀN:
+                </label>
+                <input
+                  type="text"
+                  value={editingAccountData.groupLink || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, groupLink: e.target.value }))}
+                  placeholder="https://zalo.me/g/..."
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#065F46', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                  <i className="fa-solid fa-hashtag" /> MÃ NHẬN DIỆN NHÓM (GROUP ID):
+                </label>
+                <input
+                  type="text"
+                  value={editingAccountData.groupId || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, groupId: e.target.value }))}
+                  placeholder="Nhập mã định danh nhóm (tuỳ chọn nếu đã có link)"
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box', fontWeight: '600' }}
+                />
+              </div>
+
+              <div style={{ fontSize: '12px', color: '#0B4F9C', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
+                <strong>Nhóm Zalo nội bộ:</strong> Quét QR để gửi tự động qua bot, hoặc dùng nút <strong>Sao chép Clipboard</strong> để dán thủ công vào nhóm.
+              </div>
+            </div>
+          )}
+
+          {editingChannel === 'zalo' && editingAccountData.type === 'oa' && (
+            <div style={{ background: '#F8FAFC', border: '1.5px solid #BFDBFE', padding: '14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                    <i className="fa-solid fa-users" /> TÊN NHÓM ZALO TIẾP NHẬN BẢN TIN: *
+                  <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                    ZALO OA ID: *
                   </label>
                   <input
                     type="text"
-                    value={editingAccountData.groupName || ''}
-                    onChange={e => setEditingAccountData(p => ({ ...p, groupName: e.target.value }))}
-                    placeholder="Tên nhóm Zalo tiếp nhận bản tin"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px',  boxSizing: 'border-box', fontWeight: '600', color: '#182230' }}
+                    value={editingAccountData.oaId || ''}
+                    onChange={e => setEditingAccountData(p => ({ ...p, oaId: e.target.value }))}
+                    placeholder="VD: 1234567890123456789"
+                    style={{ width: '100%', padding: '9px 10px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
                   />
                 </div>
-
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                    <i className="fa-solid fa-link" /> LINK NHÓM ZALO CÔNG ĐOÀN:
+                  <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                    ZALO APP ID:
                   </label>
                   <input
                     type="text"
-                    value={editingAccountData.groupLink || ''}
-                    onChange={e => setEditingAccountData(p => ({ ...p, groupLink: e.target.value }))}
-                    placeholder="https://zalo.me/g/..."
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
+                    value={editingAccountData.appId || ''}
+                    onChange={e => setEditingAccountData(p => ({ ...p, appId: e.target.value }))}
+                    placeholder="App ID tại developers.zalo.me"
+                    style={{ width: '100%', padding: '9px 10px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
                   />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '600', color: '#065F46', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                    <i className="fa-solid fa-hashtag" /> MÃ NHẬN DIỆN NHÓM (GROUP ID):
-                  </label>
-                  <input
-                    type="text"
-                    value={editingAccountData.groupId || ''}
-                    onChange={e => setEditingAccountData(p => ({ ...p, groupId: e.target.value }))}
-                    placeholder="Nhập mã định danh nhóm"
-                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box', fontWeight: '600' }}
-                  />
-                </div>
-
-                <div style={{ fontSize: '12px', color: '#0B4F9C', lineHeight: '1.5', background: '#F1F5F9', padding: '8px 12px', borderRadius: '6px' }}>
-                  <strong>Kênh phát hành nội bộ:</strong> Tin bài duyệt xuất bản sẽ được Bot Công Đoàn tự động phát tới các Cán bộ, Giảng viên trong Nhóm Zalo Công đoàn đã chọn.
                 </div>
               </div>
 
-              {editingAccountData.type === 'oa' && (
-                <>
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
-                      ZALO OA ID:
-                    </label>
-                    <input
-                      type="text"
-                      value={editingAccountData.oaId || ''}
-                      onChange={e => setEditingAccountData(p => ({ ...p, oaId: e.target.value }))}
-                      placeholder="Nhập Zalo OA ID"
-                      style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px',  boxSizing: 'border-box' }}
-                    />
-                  </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                  TÊN ZALO OFFICIAL ACCOUNT:
+                </label>
+                <input
+                  type="text"
+                  value={editingAccountData.oaName || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, oaName: e.target.value }))}
+                  placeholder="Công Đoàn Trường Đại học Thủ Dầu Một"
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
+                />
+              </div>
 
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
-                      ACCESS TOKEN ZALO OA:
-                    </label>
-                    <input
-                      type="password"
-                      value={editingAccountData.accessToken || ''}
-                      onChange={e => setEditingAccountData(p => ({ ...p, accessToken: e.target.value }))}
-                      placeholder={editingAccountData.hasToken ? 'Đã lưu token (để trống để giữ nguyên)' : 'Nhập Access Token Zalo OA thật'}
-                      style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
-                    />
-                    {editingAccountData.hasToken && (
-                      <div style={{ fontSize: '12px', color: '#15803D', marginTop: '4px', lineHeight: '1.4' }}>
-                        Đã lưu token bảo mật{editingAccountData.tokenPreview ? ` (${editingAccountData.tokenPreview})` : ''}. Để trống ô này nếu muốn giữ nguyên.
-                      </div>
-                    )}
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                  ACCESS TOKEN ZALO OA (Open API v3.0): *
+                </label>
+                <input
+                  type="password"
+                  value={editingAccountData.accessToken || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, accessToken: e.target.value }))}
+                  placeholder={editingAccountData.hasToken ? 'Đã lưu token (để trống để giữ nguyên)' : 'Dán OA Access Token thật'}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box', fontFamily: 'monospace' }}
+                />
+                {editingAccountData.hasToken && (
+                  <div style={{ fontSize: '12px', color: '#15803D', marginTop: '4px', lineHeight: '1.4' }}>
+                    Đã lưu Access Token bảo mật{editingAccountData.tokenPreview ? ` (${editingAccountData.tokenPreview})` : ''}. Để trống để giữ nguyên.
                   </div>
-                </>
-              )}
-            </>
+                )}
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                  REFRESH TOKEN ZALO OA (tùy chọn):
+                </label>
+                <input
+                  type="password"
+                  value={editingAccountData.refreshToken || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, refreshToken: e.target.value }))}
+                  placeholder={editingAccountData.hasRefreshToken ? 'Đã lưu refresh token (để trống để giữ nguyên)' : 'Dán OA Refresh Token (gia hạn mỗi 25 giờ)'}
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box', fontFamily: 'monospace' }}
+                />
+                {editingAccountData.hasRefreshToken && (
+                  <div style={{ fontSize: '12px', color: '#15803D', marginTop: '4px', lineHeight: '1.4' }}>
+                    Đã lưu Refresh Token bảo mật{editingAccountData.refreshTokenPreview ? ` (${editingAccountData.refreshTokenPreview})` : ''}.
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '600', color: '#0B4F9C', display: 'block', marginBottom: '4px' }}>
+                  USER ID NGƯỜI NHẬN MẶC ĐỊNH (recipientUserId): *
+                </label>
+                <input
+                  type="text"
+                  value={editingAccountData.recipientUserId || ''}
+                  onChange={e => setEditingAccountData(p => ({ ...p, recipientUserId: e.target.value }))}
+                  placeholder="ID người dùng đã quan tâm OA (bắt buộc cho message/cs v3.0)"
+                  style={{ width: '100%', padding: '9px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '12.5px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ fontSize: '12px', color: '#1E3A5F', lineHeight: '1.5', background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '8px 12px', borderRadius: '6px' }}>
+                <strong>Cách lấy thông tin thật:</strong> Đăng nhập <strong>developers.zalo.me</strong> → Tạo ứng dụng → Liên kết <strong>Zalo OA đã xác thực</strong> → Bật quyền gửi tin OA → Sao chép <em>Access Token</em>, <em>OA ID</em> và <em>User ID</em> của người quan tâm dán vào đây. Toàn bộ token được che tự động trên giao diện và lưu trong file cấu hình nội bộ (không đẩy lên Git).
+              </div>
+            </div>
           )}
 
           {editingChannel === 'facebook' && (

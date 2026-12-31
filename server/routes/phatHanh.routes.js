@@ -22,7 +22,8 @@ router.delete('/accounts/:channel/:id', requireAdmin, kenhTruyenThongController.
 router.post('/test-connection', requirePublisher, kenhTruyenThongController.testConnection);
 router.get('/test-connection', requirePublisher, kenhTruyenThongController.testConnection);
 
-// 2. Xuất bản trực tiếp Zalo (chỉ Admin / Biên tập viên)
+// 2. Xuất bản trực tiếp Zalo & cập nhật liên kết nhóm (chỉ Admin / Biên tập viên)
+router.patch('/zalo/group-link', requirePublisher, kenhTruyenThongController.updateZaloGroupLink);
 router.post('/zalo', requirePublisher, kenhTruyenThongController.publishZaloDirect);
 router.post('/zalo/send-group', requirePublisher, kenhTruyenThongController.publishZaloGroup);
 

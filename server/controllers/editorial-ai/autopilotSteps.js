@@ -13,7 +13,207 @@ const {
   isMachineGeneratedCaption,
   resolveJournalisticPhotoCaption
 } = require('../../utils/noiDungBaoChi.util');
+const { verifyArticleFacts } = require('../../services/factVerification.service');
 const { ensureSelectedPhotosInHtml, sseWrite } = require('./helpers');
+
+const MAX_AUTO_FIX_PASSES = 1;
+const BLOCKING_STATUSES = new Set(['CONTRADICTED', 'OUTDATED']);
+
+function getBlockingFindings(factReport) {
+  return (factReport?.findings || []).filter((f) => BLOCKING_STATUSES.has(String(f.status || '').toUpperCase()));
+}
+
+function buildAutoFixPrompt({ html, blockingFindings, officialSnapshot, sourceBlock }) {
+  const issueLines = blockingFindings
+    .map((f, idx) => `${idx + 1}. [${f.status}] Nội dung nghi sai: "${f.claim || ''}" | Căn cứ chuẩn: ${f.evidence || f.detail || f.suggestion || 'Đối chiếu tài liệu gốc & CSDL TDMU'}`)
+    .join('\n');
+
+  const officialOffice = officialSnapshot?.settings || {};
+  const officialAddress = officialOffice.address || 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh';
+  const officialHotline = officialOffice.hotline || '(0274) 3.815.184';
+  const officialEmail = officialOffice.email || 'congdoan@tdmu.edu.vn';
+
+  return `Bạn là Biên tập viên kiểm chứng của Công đoàn Trường Đại học Thủ Dầu Một.
+NHIỆM VỤ DUY NHẤT (vòng tự nắn sửa 1/1):
+Chỉnh sửa chính xác các chi tiết sai lệch / lỗi thời liệt kê dưới đây trong bài báo HTML.
+QUY TẮC BẮT BUỘC:
+- CHỈ sửa đúng câu/cụm chứa sai lệch; GIỮ NGUYÊN bố cục HTML (<h1>, <p class="sapo">, <h2>, <figure class="image">, <img>, <figcaption>, chữ ký BBT), độ dài và toàn bộ ảnh.
+- TUYỆT ĐỐI không bịa thêm tên người, số liệu, trích dẫn, số hiệu văn bản hay dấu "..." cắt cụt.
+- Trả về 100% HTML RAW (không bọc \`\`\`html, không lời giải thích).
+
+THÔNG TIN CHÍNH THỨC CSDL TDMU:
+- Địa chỉ: ${officialAddress}
+- Điện thoại văn phòng: ${officialHotline}
+- Email: ${officialEmail}
+
+DANH SÁCH CHI TIẾT CẦN SỬA (${blockingFindings.length} lỗi):
+${issueLines}
+
+${sourceBlock ? `TRÍCH ĐOẠN TƯ LIỆU GỐC (để đối chiếu):\n${String(sourceBlock).slice(0, 2800)}` : ''}
+
+BÀI BÁO HTML CẦN NẮN SỬA:
+${html}`;
+}
+
+async function runBoundedAutoFixPass({
+  res,
+  html,
+  factReport,
+  title,
+  sapo,
+  attachedFiles,
+  sourceText,
+  officialSnapshot,
+  cleanPhotos,
+  hasPhotos,
+  timeline,
+  activeKey,
+  activeGroq,
+  emitStatus = true
+}) {
+  const beforeBlocking = getBlockingFindings(factReport);
+  const beforeTrustScore = Number(factReport?.trustScore ?? 100);
+
+  if (beforeBlocking.length === 0 || (!activeKey && !activeGroq)) {
+    return {
+      html,
+      factReport,
+      autoFix: {
+        attempted: false,
+        passes: 0,
+        maxPasses: MAX_AUTO_FIX_PASSES,
+        accepted: false,
+        beforeBlockingCount: beforeBlocking.length,
+        afterBlockingCount: beforeBlocking.length,
+        beforeTrustScore,
+        afterTrustScore: beforeTrustScore,
+        provider: null,
+        fixedSummary: []
+      }
+    };
+  }
+
+  if (emitStatus && res) {
+    sseWrite(res, {
+      step: 'status',
+      message: `🔍 Phát hiện ${beforeBlocking.length} chi tiết sai lệch — đang tự nắn sửa có kiểm soát (vòng 1/${MAX_AUTO_FIX_PASSES})...`
+    });
+  }
+
+  const prompt = buildAutoFixPrompt({
+    html,
+    blockingFindings: beforeBlocking,
+    officialSnapshot,
+    sourceBlock: sourceText
+  });
+
+  let candidateRaw = '';
+  let usedProvider = null;
+
+  if (activeKey) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: activeKey });
+      const resp = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: { temperature: 0.15 }
+      });
+      if (resp?.text && resp.text.trim().length > 100) {
+        candidateRaw = resp.text.replace(/```html|```/gi, '').trim();
+        usedProvider = 'gemini';
+      }
+    } catch (e) {
+      console.warn('[AutoFix Gemini warning]:', e.message);
+    }
+  }
+
+  if (!candidateRaw && activeGroq) {
+    try {
+      const groqResp = await callGroqAPI(
+        prompt,
+        'Bạn là biên tập viên kiểm chứng HTML chính xác. Trả về đúng HTML RAW đã sửa lỗi, không thêm bớt nội dung khác.',
+        activeGroq,
+        { requireJson: false }
+      );
+      if (groqResp && groqResp.trim().length > 100) {
+        candidateRaw = groqResp.replace(/```html|```/gi, '').trim();
+        usedProvider = 'groq';
+      }
+    } catch (ge) {
+      console.warn('[AutoFix Groq warning]:', ge.message);
+    }
+  }
+
+  if (!candidateRaw) {
+    return {
+      html,
+      factReport,
+      autoFix: {
+        attempted: true,
+        passes: 1,
+        maxPasses: MAX_AUTO_FIX_PASSES,
+        accepted: false,
+        reason: 'llm_unavailable',
+        beforeBlockingCount: beforeBlocking.length,
+        afterBlockingCount: beforeBlocking.length,
+        beforeTrustScore,
+        afterTrustScore: beforeTrustScore,
+        provider: null,
+        fixedSummary: []
+      }
+    };
+  }
+
+  const candidateHtml = finalizeWebContent({
+    webContent: fixVietnameseFont(candidateRaw),
+    cleanPhotos: cleanPhotos || [],
+    hasPhotos: Boolean(hasPhotos),
+    timeline: timeline || []
+  });
+
+  const origPlainLen = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
+  const candPlainLen = candidateHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
+  const isLengthSafe = origPlainLen === 0 || candPlainLen >= Math.floor(origPlainLen * 0.65);
+
+  const candTitleMatch = candidateHtml.match(/<h1[^>]*>(.*?)<\/h1>/i);
+  const candSapoMatch = candidateHtml.match(/<p class="sapo"[^>]*>.*?<strong>(.*?)<\/strong>/i) || candidateHtml.match(/<p class="sapo"[^>]*>(.*?)<\/p>/i);
+  const candTitle = candTitleMatch ? candTitleMatch[1].replace(/<[^>]*>/g, '').trim() : title;
+  const candSapo = candSapoMatch ? candSapoMatch[1].replace(/<[^>]*>/g, '').trim() : sapo;
+
+  const afterReport = await verifyArticleFacts({
+    title: candTitle,
+    sapo: candSapo,
+    bodyHtml: candidateHtml,
+    attachedFiles: attachedFiles || [],
+    sourceText: sourceText || '',
+    useLlm: false
+  });
+
+  const afterBlocking = getBlockingFindings(afterReport);
+  const afterTrustScore = Number(afterReport?.trustScore ?? beforeTrustScore);
+  const improved = afterBlocking.length < beforeBlocking.length ||
+    (afterBlocking.length === beforeBlocking.length && afterTrustScore > beforeTrustScore);
+  const accepted = isLengthSafe && improved;
+
+  return {
+    html: accepted ? candidateHtml : html,
+    factReport: accepted ? afterReport : factReport,
+    autoFix: {
+      attempted: true,
+      passes: 1,
+      maxPasses: MAX_AUTO_FIX_PASSES,
+      accepted,
+      reason: accepted ? 'improved' : (!isLengthSafe ? 'length_shrink_guard' : 'no_improvement'),
+      provider: usedProvider,
+      beforeBlockingCount: beforeBlocking.length,
+      afterBlockingCount: accepted ? afterBlocking.length : beforeBlocking.length,
+      candidateBlockingCount: afterBlocking.length,
+      beforeTrustScore,
+      afterTrustScore: accepted ? afterTrustScore : beforeTrustScore,
+      fixedSummary: accepted ? beforeBlocking.map((f) => String(f.claim || '').slice(0, 120)).filter(Boolean) : []
+    }
+  };
+}
 
 const GROQ_STREAM_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
@@ -284,9 +484,11 @@ ${cleanPlainText}`;
 }
 
 module.exports = {
+  MAX_AUTO_FIX_PASSES,
   prepareAutopilotPhotos,
   buildHtmlFormatRules,
   streamWebArticle,
   finalizeWebContent,
+  runBoundedAutoFixPass,
   adaptSocialContent
 };

@@ -9,7 +9,7 @@ const { normalizeVietnamese } = require('../knowledgeBase.service');
 const {
   ROLE_PATTERNS,
   SPECIALIZED_BOARD_KEYWORDS,
-  HONORIFIC_PERSON_RE,
+  createHonorificPersonRe,
   extractCorePersonName,
   extractDegreePrefix,
   escapeRegExp,
@@ -106,8 +106,8 @@ function runLeaderAndUnitRules({ snap, fullPlain, knownDirectoryNamesNorm, hasSo
       const officialDutiesNorm = normalizeVietnamese(`${leader.duties || ''} ${leader.group || ''} ${leader.role || ''}`);
 
       for (const rp of ROLE_PATTERNS) {
-        rp.regex.lastIndex = 0;
-        const rm = rp.regex.exec(windowText);
+        const roleRe = new RegExp(rp.regex.source, rp.regex.flags.replace('g', ''));
+        const rm = roleRe.exec(windowText);
         if (!rm) continue;
         anyRoleOrDegreeChecked = true;
         const foundRoleText = rm[0];
@@ -164,8 +164,8 @@ function runLeaderAndUnitRules({ snap, fullPlain, knownDirectoryNamesNorm, hasSo
         const assignmentContextRe = /(?:phụ\s+trách|trưởng\s+ban|phó\s+ban|phó\s+trưởng\s+ban)/i;
         if (assignmentContextRe.test(windowText)) {
           for (const sb of SPECIALIZED_BOARD_KEYWORDS) {
-            sb.regex.lastIndex = 0;
-            const bm = sb.regex.exec(windowText);
+            const boardRe = new RegExp(sb.regex.source, sb.regex.flags.replace('g', ''));
+            const bm = boardRe.exec(windowText);
             if (!bm) continue;
             anyRoleOrDegreeChecked = true;
             const mentionedBoardText = bm[0];
@@ -224,9 +224,9 @@ function runLeaderAndUnitRules({ snap, fullPlain, knownDirectoryNamesNorm, hasSo
     const unitWindow = fullPlain.slice(Math.max(0, um.index - 80), Math.min(fullPlain.length, um.index + um[0].length + 140));
     const unitLeadMentionRe = /(?:tổ\s+trưởng|chủ\s+tịch\s+cđbp|chủ\s+tịch\s+công\s+đoàn\s+bộ\s+phận|tổ\s+phó)/i;
     if (unitLeadMentionRe.test(unitWindow)) {
-      HONORIFIC_PERSON_RE.lastIndex = 0;
+      const unitPersonRe = createHonorificPersonRe();
       let pm;
-      while ((pm = HONORIFIC_PERSON_RE.exec(unitWindow)) !== null) {
+      while ((pm = unitPersonRe.exec(unitWindow)) !== null) {
         const mentionedCore = normalizeVietnamese(extractCorePersonName(pm[1]));
         if (!isLikelyPersonName(pm[1])) continue;
         const officialUnitOfficers = normalizeVietnamese(`${unit.leader || ''} ${unit.deputy || ''} ${unit.banChapHanhText || ''}`);
@@ -260,9 +260,9 @@ function runLeaderAndUnitRules({ snap, fullPlain, knownDirectoryNamesNorm, hasSo
   // =========================================================================
   // 1e. PHAT HIEN TEN NHAN VAT LA / NGHI BI BIA DAT (KHONG_CO_TRONG_NGUON)
   // =========================================================================
-  HONORIFIC_PERSON_RE.lastIndex = 0;
+  const unknownPersonRe = createHonorificPersonRe();
   let personMatch;
-  while ((personMatch = HONORIFIC_PERSON_RE.exec(fullPlain)) !== null) {
+  while ((personMatch = unknownPersonRe.exec(fullPlain)) !== null) {
     const fullMatchedPerson = personMatch[0].trim();
     const rawCore = personMatch[1].trim();
     if (!isLikelyPersonName(rawCore)) continue;

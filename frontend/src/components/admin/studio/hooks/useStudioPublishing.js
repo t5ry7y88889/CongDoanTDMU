@@ -1,7 +1,7 @@
 import { buildArticleLinkSnippet, buildDocLinksSnippet, buildFacebookPost, buildPhotoLinksSnippet, getPublicArticleUrl as buildPublicArticleUrl, buildZaloMessage, getDocumentFiles } from '../studioChannelText';
 import { notify } from '../../../../utils/dialog';
 
-export default function useStudioPublishing({ activeArticleId, attachedFiles, bodyHtml, editorRef, eventPhotos, fbCaption, fbSelectedPhotos, fetchDrafts, fetchSchedulesList, omniChannels, recipientPhoneInput, runAi, sapo, scheduleChannels, scheduledAt, selectedFbAccId, selectedZaloAccId, senderPhoneInput, setActiveArticleId, setActiveChannel, setFbCaption, setFbSelectedPhotos, setIsPublishingNow, setPublishResult, setZaloPhoto, setZaloText, showRollbackToast, title, zaloBotStatus, zaloGroupLink, zaloPhoto, zaloTargetMode, zaloText }) {
+export default function useStudioPublishing({ activeArticleId, attachedFiles, bodyHtml, channelAccounts, editorRef, eventPhotos, fbCaption, fbSelectedPhotos, fetchDrafts, fetchSchedulesList, omniChannels, recipientPhoneInput, runAi, sapo, scheduleChannels, scheduledAt, selectedFbAccId, selectedZaloAccId, senderPhoneInput, setActiveArticleId, setActiveChannel, setFbCaption, setFbSelectedPhotos, setIsPublishingNow, setPublishResult, setZaloPhoto, setZaloText, showRollbackToast, title, zaloBotStatus, zaloGroupLink, zaloPhoto, zaloTargetMode, zaloText }) {
   const insertFbEmoji = (emoji) => setFbCaption((prev) => prev + emoji);
   const insertFbHashtag = (tag) => setFbCaption((prev) => (prev.includes(tag) ? prev : `${prev.trim()}\n\n${tag}`));
   const getPublicArticleUrl = () => buildPublicArticleUrl(activeArticleId);
@@ -95,7 +95,46 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
   const sendZaloMessage = async () => {
     const fullContent = (zaloText || `[CÔNG ĐOÀN TDMU] ${title || 'Bản tin'}\n\n${sapo || ''}`).trim();
     const linkUrl = getPublicArticleUrl();
-    const finalMsg = `${fullContent}\n\nXem chi tiết: ${linkUrl}`;
+    const finalMsg = linkUrl && !fullContent.includes(linkUrl)
+      ? `${fullContent}\n\nXem chi tiết: ${linkUrl}`
+      : fullContent;
+
+    const activeZaloAcc = channelAccounts?.zalo?.find((a) => a.id === selectedZaloAccId) || channelAccounts?.zalo?.[0];
+
+    // CHẾ ĐỘ ZALO OFFICIAL ACCOUNT (OPEN API v3.0)
+    if (activeZaloAcc?.type === 'oa') {
+      setIsPublishingNow(true);
+      try {
+        const res = await fetch('/api/publish/zalo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content: finalMsg,
+            title: title || 'Bản tin Zalo OA',
+            articleId: activeArticleId || undefined,
+            accountId: activeZaloAcc.id,
+            recipientUserId: activeZaloAcc.recipientUserId || '',
+            imageUrl: zaloPhoto || ''
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          notify(`Đã gửi bản tin qua Zalo Official Account thành công!\n\nTài khoản: ${json.data?.accountName || activeZaloAcc.name}\nMessage ID: ${json.data?.messageId || '—'}`);
+          showRollbackToast('Đã gửi bản tin qua Zalo OA thành công!');
+        } else if (json.code === 'ARTICLE_NOT_APPROVED') {
+          notify(json.error || 'Bài viết chưa được duyệt nên bị chặn gửi qua Zalo OA (HTTP 403).');
+          showRollbackToast('Bị chặn gửi: Bài viết chưa được duyệt.');
+        } else {
+          notify(`Chưa gửi được qua Zalo OA:\n${json.error || json.message || 'Lỗi không xác định'}\n\nBạn có thể nhấn nút "Sao chép Clipboard" để gửi thủ công hoặc mở "Cấu hình Zalo OA" để kiểm tra lại Token & User ID.`);
+          showRollbackToast('Gửi Zalo OA thất bại — xem hướng dẫn.');
+        }
+      } catch (err) {
+        notify(`Lỗi kết nối khi gửi Zalo OA: ${err.message}`);
+      } finally {
+        setIsPublishingNow(false);
+      }
+      return;
+    }
 
     // NẾU LÀ CHẾ ĐỘ GỬI VÀO NHÓM ZALO
     if (zaloTargetMode === 'group') {
@@ -125,9 +164,13 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
             notify(`Bot đã gửi tin vào nhóm Zalo thành công.\n\nTài khoản Bot: "${json.data?.botName || zaloBotStatus.botInfo?.name}"\nNhóm nhận: ${targetLink}\nThời gian: ${new Date().toLocaleTimeString('vi-VN')}`);
             showRollbackToast('Đã gửi bài viết vào Nhóm Zalo qua Bot tự động.');
             return;
-          } else {
-            throw new Error(json.error || 'Không thể gửi tin');
           }
+          if (json.code === 'ARTICLE_NOT_APPROVED') {
+            notify(json.error || 'Bài viết chưa được duyệt nên bị chặn gửi vào nhóm Zalo (HTTP 403).');
+            showRollbackToast('Bị chặn gửi: Bài viết chưa được duyệt.');
+            return;
+          }
+          throw new Error(json.error || 'Không thể gửi tin');
         } catch (err) {
           notify(`Bot chưa gửi được vào nhóm: ${err.message}\n\nHệ thống sẽ chuyển sang chế độ mở nhóm 1-chạm giúp bạn gửi ngay!`);
         } finally {
@@ -140,7 +183,7 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         try { await navigator.clipboard.writeText(finalMsg); } catch {}
       }
       showRollbackToast(`Đã copy nội dung gửi vào Nhóm Zalo!`);
-      window.open(targetLink, '_blank');
+      window.open(targetLink, '_blank', 'noopener,noreferrer');
       notify(`ĐÃ CHUẨN BỊ GỬI VÀO NHÓM ZALO!\n\n1. Toàn bộ nội dung bài viết và đường link đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Nhóm Zalo đang được mở trên trình duyệt/ứng dụng của bạn.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi ngay vào nhóm!\n\nMẸO: Bạn có thể bấm nút "Quét Mã QR Kết Nối Bot" để từ lần sau Bot tự động gửi ngầm 100% không cần làm thủ công.`);
       return;
     }
@@ -167,7 +210,7 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         body: JSON.stringify({
           content: finalMsg,
           title: title || 'Bản tin Zalo',
-          articleId: activeArticleId || 1,
+          articleId: activeArticleId || undefined,
           recipientPhone: rPhone,
           senderPhone: sPhone,
           imageUrl: zaloPhoto || ''
@@ -179,7 +222,7 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
       setIsPublishingNow(false);
     }
 
-    window.open(`https://zalo.me/${phoneClean}`, '_blank');
+    window.open(`https://zalo.me/${phoneClean}`, '_blank', 'noopener,noreferrer');
     const senderLabel = sPhone ? `TỪ SĐT [${sPhone}] ` : '';
     notify(`ĐÃ CHUẨN BỊ GỬI TIN ${senderLabel}SANG [${rPhone}]!\n\n1. Toàn bộ nội dung tin nhắn và liên kết bài viết đã được tự động copy vào bộ nhớ đệm (Clipboard).\n2. Cửa sổ chat Zalo với số ${rPhone} đang được mở.\n\nBạn chỉ cần nhấn tổ hợp phím "Ctrl + V" (Dán) rồi bấm "Enter" là tin nhắn được gửi thật 100%!`);
   };
@@ -225,7 +268,9 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         notify(`${res.message}`);
         fetchSchedulesList();
       } else {
-        notify('Lỗi hẹn lịch: ' + res.error);
+        notify(res.code === 'ARTICLE_NOT_APPROVED'
+          ? res.error
+          : 'Lỗi hẹn lịch: ' + (res.error || res.message || 'Không xác định'));
       }
     } catch (e) {
       notify('Lỗi hẹn lịch: ' + e.message);
@@ -274,7 +319,7 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         body: JSON.stringify({
           articleId: artId,
           channels: chs,
-          web: { title, summary: sapo, content: currentHtml, image: (eventPhotos[0]?.url) || '/images/banner.jpg' },
+          web: { title, summary: sapo, content: currentHtml, image: eventPhotos[0]?.url || '' },
           facebook: { 
             caption: fbCaption || `${title}\n\n${sapo}\n\n#CongDoanTDMU #TDMU`, 
             imageUrl: allFbPhotos[0] || (eventPhotos[0]?.url) || '',
@@ -290,7 +335,9 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         setPublishResult(res.data);
         fetchDrafts();
       } else {
-        notify('Lỗi xuất bản: ' + res.error);
+        notify(res.code === 'ARTICLE_NOT_APPROVED'
+          ? res.error
+          : 'Lỗi xuất bản: ' + (res.error || res.message || 'Không xác định'));
       }
     } catch (e) {
       notify('Lỗi: ' + e.message);

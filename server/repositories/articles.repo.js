@@ -411,7 +411,7 @@ async function updateArticleInDb(id, data) {
       // Đảm bảo ArticleId đã tồn tại an toàn trong dbo.ARTICLES, tránh lỗi FK_Audits_Articles
       const reqA = new sql.Request(transaction);
       reqA.input('entityId', sql.VarChar(64), String(numericId));
-      reqA.input('userId', sql.Int, data.authorId || 1);
+      reqA.input('userId', sql.Int, data.reviewerId || data.actorUserId || data.authorId || 1);
       reqA.input('hanhDong', sql.VarChar(60), hanhDong);
       reqA.input('afterJson', sql.NVarChar(sql.MAX), JSON.stringify({ note: ghiChuAudit.slice(0, 450) }));
 

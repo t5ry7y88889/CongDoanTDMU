@@ -9,6 +9,7 @@
 
 const { normalizeVietnamese } = require('../knowledgeBase.service');
 const {
+  createDocCodeRe,
   escapeRegExp,
   hasExactNumberInSource,
   extractDatesFromText,
@@ -26,18 +27,29 @@ function runOfficialInfoAndNumberRules({ snap, fullPlain, combinedSource, hasSou
   // =========================================================================
   const officialAddress = snap.siteSettings?.address || 'Lầu 1, Dãy A, Cổng 1, Số 06, Trần Văn Ơn, Phường Phú Lợi, TP Hồ Chí Minh';
   const officialHotline = snap.siteSettings?.hotline || '(0274) 3.815.184';
+  const officialEmail = String(snap.siteSettings?.email || 'congdoan@tdmu.edu.vn').trim();
 
   const oldAddrRe = /(?:(?:Phường|P\.?)\s*Phú\s*Hòa(?:\s*,\s*(?:(?:TP\.?|thành\s+phố)\s*)?Thủ\s*Dầu\s*Một(?:,\s*(?:tỉnh\s*)?Bình\s*Dương)?)?|(?:TP\.?|thành\s+phố)\s*Thủ\s*Dầu\s*Một\s*,\s*(?:tỉnh\s*)?Bình\s*Dương|\bPhú\s*Hòa\b(?=\s*[,.-]|[^\n]{0,40}(?:Trần\s+Văn\s+Ơn|Thủ\s+Dầu\s+Một|Bình\s+Dương|Số\s*06|địa\s+chỉ)))/gi;
-  const historicalPre2025Re = /(?:trước\s+năm\s+2025|trước\s+sáp\s+nhập|\b202[0-4]\b)/i;
+  const historicalPre2025Re = /(?:trước\s+(?:năm\s+)?2025|trước\s+sáp\s+nhập|trước\s+khi\s+sắp\s+xếp[^.\n]{0,40}2025|\b(?:19\d{2}|20[01]\d|202[0-4])\b)/i;
   for (const addrMatch of fullPlain.matchAll(oldAddrRe)) {
     const mIdx = addrMatch.index ?? 0;
     const mText = addrMatch[0];
-    // Extract local sentence/line context to allow legitimate historical pre-2025 references
+    // Extract local sentence/line context (400-char lookbehind, bounded by previous sentence break)
     const lineStart = Math.max(0, fullPlain.lastIndexOf('\n', mIdx) + 1);
     const nextNl = fullPlain.indexOf('\n', mIdx + mText.length);
     const lineEnd = nextNl === -1 ? fullPlain.length : nextNl;
-    const localCtxStart = Math.max(lineStart, mIdx - 80);
-    const localCtxEnd = Math.min(lineEnd, mIdx + mText.length + 80);
+    const rawBeforeStart = Math.max(lineStart, mIdx - 400);
+    const rawBefore = fullPlain.slice(rawBeforeStart, mIdx);
+    const sentBreakRe = /(?<!\bTP)(?<!\bP)(?<!\bTS)(?<!\bThS)(?<!\bGS)(?<!\bPGS)[.!?]\s+/gi;
+    let sentOffset = 0;
+    let sbMatch;
+    while ((sbMatch = sentBreakRe.exec(rawBefore)) !== null) {
+      sentOffset = sbMatch.index + sbMatch[0].length;
+    }
+    const localCtxStart = rawBeforeStart + sentOffset;
+    const rawAfter = fullPlain.slice(mIdx + mText.length, Math.min(lineEnd, mIdx + mText.length + 200));
+    const afterSentBreak = /(?<!\bTP)(?<!\bP)(?<!\bTS)(?<!\bThS)(?<!\bGS)(?<!\bPGS)[.!?](?:\s|$)/i.exec(rawAfter);
+    const localCtxEnd = mIdx + mText.length + (afterSentBreak ? afterSentBreak.index + 1 : rawAfter.length);
     const localCtx = fullPlain.slice(localCtxStart, localCtxEnd);
     if (historicalPre2025Re.test(localCtx)) continue;
 
@@ -77,10 +89,86 @@ function runOfficialInfoAndNumberRules({ snap, fullPlain, combinedSource, hasSou
     });
   }
 
+  // 2b. Kiem tra email chinh thuc / ten mien gia mao (congdoan / tdmu)
+  const officialDomain = (officialEmail.split('@')[1] || 'tdmu.edu.vn').toLowerCase();
+  const allowedOfficialEmails = new Set(
+    [
+      officialEmail,
+      `vpcongdoan@${officialDomain}`,
+      snap.siteSettings?.officeEmail,
+      ...(snap.leaders || []).map((l) => l.email),
+      ...(snap.units || []).map((u) => u.email)
+    ]
+      .map((e) => String(e || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const personalWebmailDomains = new Set(['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com']);
+  const emailRe = /\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/g;
+  const matchedEmails = [...new Set([...fullPlain.matchAll(emailRe)].map((m) => m[1].trim()))];
+  const combinedSourceLower = String(combinedSource || '').toLowerCase();
+
+  for (const email of matchedEmails) {
+    const emailLower = email.toLowerCase();
+    if (!/(?:congdoan|tdmu)/i.test(emailLower)) continue;
+    const [localPart = '', domainPart = ''] = emailLower.split('@');
+
+    if (allowedOfficialEmails.has(emailLower)) {
+      pushFinding({
+        status: 'VERIFIED',
+        rubricLevel: 'KHOP_NGUON',
+        severity: 'pass',
+        category: 'Thông tin liên hệ',
+        claim: `Email "${email}"`,
+        evidence: `Khớp địa chỉ thư điện tử chính thức trong CSDL Công đoàn TDMU (${officialEmail}).`,
+        sourceRef: 'Thông tin chính thức · SITE_SETTINGS',
+        suggestedFix: null
+      });
+      continue;
+    }
+
+    // Allow valid university subdomains (e.g. congdoan@cntt.tdmu.edu.vn)
+    if (domainPart.endsWith(`.${officialDomain}`)) {
+      continue;
+    }
+
+    // Allow legitimate partner/higher-level government & union org domains (e.g. congdoan@tphcm.gov.vn)
+    // unless the domain itself looks like a spoofed TDMU domain
+    if ((domainPart.endsWith('.gov.vn') || domainPart.endsWith('.org.vn')) && !domainPart.includes('tdmu')) {
+      continue;
+    }
+
+    // Allow club/personal webmail when local-part does NOT impersonate the official union
+    const compactLocal = localPart.replace(/[._-]+/g, '');
+    const isImpersonatingUnion = /(?:vp)?congdoan|congdoantdm/i.test(compactLocal);
+    if (personalWebmailDomains.has(domainPart) && !isImpersonatingUnion) {
+      continue;
+    }
+
+    const isWrongDomain = domainPart !== officialDomain;
+    const isUnknownCongdoanMailbox = domainPart === officialDomain && localPart.includes('congdoan');
+    const inSourceDossier = hasSourceDossier && combinedSourceLower.includes(emailLower);
+
+    if ((isWrongDomain || isUnknownCongdoanMailbox) && !inSourceDossier) {
+      pushFinding({
+        status: 'CONTRADICTED',
+        rubricLevel: 'TRAI_NGUON',
+        severity: 'critical',
+        category: 'Thông tin liên hệ',
+        claim: `Email "${email}"`,
+        evidence: `Địa chỉ email không khớp tên miền/hộp thư chính thức của Công đoàn TDMU (${officialEmail}).`,
+        sourceRef: 'Thông tin chính thức · SITE_SETTINGS',
+        suggestedFix: {
+          findText: email,
+          replaceWith: officialEmail
+        }
+      });
+    }
+  }
+
   // =========================================================================
   // 3. DOI CHIEU SO HIEU VAN BAN & PHUC LOI (DOCUMENTS & WELFARE_PROGRAMS)
   // =========================================================================
-  const docCodeRe = /\b(\d{1,4}\/[A-ZĐ]{1,6}(?:-[A-ZĐ0-9]{1,10}){0,3})\b/g;
+  const docCodeRe = createDocCodeRe();
   const matchedCodes = [...new Set([...fullPlain.matchAll(docCodeRe)].map((m) => m[1]))];
   const allOfficialDocs = [
     ...snap.documents.map((d) => ({

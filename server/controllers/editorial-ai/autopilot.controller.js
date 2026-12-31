@@ -17,12 +17,13 @@ const {
   resolveGenreHashtag,
   sseWrite
 } = require('./helpers');
-const { normalizeGenreKey } = require('./genres');
+const { normalizeGenreKey, GENRE_DEFINITIONS } = require('./genres');
 const {
   prepareAutopilotPhotos,
   buildHtmlFormatRules,
   streamWebArticle,
   finalizeWebContent,
+  runBoundedAutoFixPass,
   adaptSocialContent
 } = require('./autopilotSteps');
 
@@ -84,7 +85,7 @@ async function autopilotGenerateArticle(req, res) {
   });
 
   const genreHashtag = resolveGenreHashtag(genre);
-  const genreName = String(genre || '').trim() || 'Tin Hoạt Động';
+  const genreName = GENRE_DEFINITIONS[genre]?.name || 'Tin Hoạt Động & Sự Kiện Phong Trào';
   const hasPhotos = cleanPhotos.length > 0;
   const fileTexts = buildFileTexts(allFiles);
   const photoList = hasPhotos ? buildPhotoList(cleanPhotos) : '';
@@ -131,36 +132,26 @@ async function autopilotGenerateArticle(req, res) {
     });
 
     const webContent = await streamWebArticle({ res, activeKey, activeGroq, webSystemPrompt });
-    const cleanWebContent = finalizeWebContent({
+    let cleanWebContent = finalizeWebContent({
       webContent,
       cleanPhotos,
       hasPhotos,
       timeline: normalizedBrief?.timeline
     });
 
+    const extractHeaderFields = (htmlStr) => {
+      const tMatch = htmlStr.match(/<h1[^>]*>(.*?)<\/h1>/i);
+      const sMatch = htmlStr.match(/<p class="sapo"[^>]*>.*?<strong>(.*?)<\/strong>/i) || htmlStr.match(/<p class="sapo"[^>]*>(.*?)<\/p>/i);
+      return {
+        extractedTitle: preserveVietnameseAcronymsInTitle(
+          fixVietnameseFont(tMatch ? tMatch[1].replace(/<[^>]*>/g, '').trim() : (normalizedBrief?.eventName || (userPrompt ? userPrompt.slice(0, 100) : 'Bài Báo Mới')))
+        ),
+        extractedSummary: fixVietnameseFont(sMatch ? sMatch[1].replace(/<[^>]*>/g, '').trim() : htmlStr.replace(/<[^>]*>/g, '').slice(0, 200))
+      };
+    };
+
     sseWrite(res, { step: 'web_done' });
-    sseWrite(res, { step: 'status', message: 'Bước 2/3: AI đang chuyển thể sang Fanpage Facebook & Zalo OA...' });
-
-    const socialParsed = await adaptSocialContent({ cleanWebContent, genreHashtag, activeKey, activeGroq });
-    const facebookContent = fixVietnameseFont(socialParsed.facebook || '');
-    const zaloContent = fixVietnameseFont(socialParsed.zalo || '');
-    const videoContent = fixVietnameseFont(socialParsed.video || '');
-
-    sseWrite(res, {
-      step: 'social_done',
-      facebook: { caption: facebookContent, photos: cleanPhotos.slice(0, 3) },
-      zalo: { message: zaloContent, shareLink: '' },
-      video: { script: videoContent }
-    });
-
-    sseWrite(res, { step: 'status', message: 'Bước 3/3: Đang kiểm chứng dữ kiện thực tế & lưu bản nháp vào hệ thống...' });
-
-    const titleMatch = cleanWebContent.match(/<h1[^>]*>(.*?)<\/h1>/i);
-    const sapoMatch = cleanWebContent.match(/<p class="sapo"[^>]*>.*?<strong>(.*?)<\/strong>/i) || cleanWebContent.match(/<p class="sapo"[^>]*>(.*?)<\/p>/i);
-    const extractedTitle = preserveVietnameseAcronymsInTitle(
-      fixVietnameseFont(titleMatch ? titleMatch[1].replace(/<[^>]*>/g, '').trim() : (normalizedBrief?.eventName || (userPrompt ? userPrompt.slice(0, 100) : 'Bài Báo Mới')))
-    );
-    const extractedSummary = fixVietnameseFont(sapoMatch ? sapoMatch[1].replace(/<[^>]*>/g, '').trim() : cleanWebContent.replace(/<[^>]*>/g, '').slice(0, 200));
+    sseWrite(res, { step: 'status', message: 'Bước 2/4: Đang kiểm chứng dữ kiện thực tế với tài liệu gốc & CSDL TDMU...' });
 
     const mergedSourceForAudit = [
       sourceText || '',
@@ -168,7 +159,8 @@ async function autopilotGenerateArticle(req, res) {
       normalizedBrief ? buildEditorialBriefText(normalizedBrief) : ''
     ].filter(Boolean).join('\n\n');
 
-    const factReport = await verifyArticleFacts({
+    let { extractedTitle, extractedSummary } = extractHeaderFields(cleanWebContent);
+    let factReport = await verifyArticleFacts({
       title: extractedTitle,
       sapo: extractedSummary,
       bodyHtml: cleanWebContent,
@@ -176,6 +168,50 @@ async function autopilotGenerateArticle(req, res) {
       sourceText: mergedSourceForAudit,
       useLlm: false
     });
+
+    // NCKH 1-pass bounded self-correction (max 1 pass to protect API quota) BEFORE adapting social channels
+    const fixOutcome = await runBoundedAutoFixPass({
+      res,
+      html: cleanWebContent,
+      factReport,
+      title: extractedTitle,
+      sapo: extractedSummary,
+      attachedFiles: allFiles,
+      sourceText: mergedSourceForAudit,
+      officialSnapshot,
+      cleanPhotos,
+      hasPhotos,
+      timeline: normalizedBrief?.timeline,
+      activeKey,
+      activeGroq
+    });
+
+    cleanWebContent = fixOutcome.html;
+    factReport = fixOutcome.factReport;
+    const autoFixMeta = fixOutcome.autoFix;
+    if (autoFixMeta.accepted) {
+      ({ extractedTitle, extractedSummary } = extractHeaderFields(cleanWebContent));
+      sseWrite(res, {
+        step: 'web_auto_fixed',
+        webContent: cleanWebContent,
+        autoFix: autoFixMeta,
+        message: `Đã tự nắn sửa ${autoFixMeta.beforeBlockingCount - autoFixMeta.afterBlockingCount}/${autoFixMeta.beforeBlockingCount} lỗi sai lệch (vòng 1/1).`
+      });
+    }
+
+    sseWrite(res, { step: 'status', message: 'Bước 3/4: AI đang chuyển thể từ bài báo đã kiểm chứng sang Fanpage Facebook & Zalo OA...' });
+
+    const socialParsed = await adaptSocialContent({ cleanWebContent, genreHashtag, activeKey, activeGroq });
+    const facebookContent = fixVietnameseFont(socialParsed.facebook || '');
+    const zaloContent = fixVietnameseFont(socialParsed.zalo || '');
+
+    sseWrite(res, {
+      step: 'social_done',
+      facebook: { caption: facebookContent, photos: cleanPhotos.slice(0, 3) },
+      zalo: { message: zaloContent, shareLink: '' }
+    });
+
+    sseWrite(res, { step: 'status', message: 'Bước 4/4: Đang lưu bản nháp đã kiểm chứng vào hệ thống...' });
 
     const featuredPhoto = cleanPhotos.find((p) => p.isFeatured) || cleanPhotos[0];
 
@@ -196,7 +232,8 @@ async function autopilotGenerateArticle(req, res) {
       genre: genre || 'tin_hoat_dong',
       packageData: {
         facebook: { caption: facebookContent, photos: cleanPhotos.slice(0, 3) },
-        zalo: { message: zaloContent }
+        zalo: { message: zaloContent },
+        autoFix: autoFixMeta
       },
       photos: cleanPhotos
     };
@@ -211,10 +248,13 @@ async function autopilotGenerateArticle(req, res) {
       summary: extractedSummary,
       webContent: cleanWebContent,
       factCheck: factReport,
+      autoFix: autoFixMeta,
       slopScore: factReport.slopScore,
       styleIssues: factReport.styleIssues,
       styleExemplarsUsed: styleExemplars,
-      message: 'Hoàn tất! Bài báo đã được AI sáng tác, đối chiếu sự thật và lưu vào hệ thống.'
+      message: autoFixMeta.accepted
+        ? 'Hoàn tất! AI đã tạo bài, tự nắn sửa vòng 1/1 và đối chiếu lại trước khi lưu bản nháp.'
+        : 'Hoàn tất! Bài báo đã được AI sáng tác, đối chiếu sự thật và lưu vào hệ thống.'
     });
 
     return res.end();
