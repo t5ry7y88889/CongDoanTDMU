@@ -1,45 +1,91 @@
 import React from 'react';
-import { STATUS_META, monoStyle } from './dashboardLabels';
+import { AdminStatusBadge } from '../common';
+import { STATUS_META, formatShortDate, monoStyle } from './dashboardLabels';
 
-export default function RecentArticlesCard({ recentArticles, onOpenSection }) {
+export default function RecentArticlesCard({ recentArticles = [], onOpenSection }) {
   return (
-    <section className="admin-panel">
+    <section className="admin-panel" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className="admin-panel-head">
-        <h2 className="admin-panel-title">Tin bài cập nhật gần đây</h2>
+        <h2 className="admin-panel-title" style={{ margin: 0 }}>Tin bài cập nhật gần đây</h2>
         <button
           type="button"
           onClick={() => onOpenSection('articles')}
-          style={{ background: 'none', border: 'none', color: '#165699', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer' }}
+          className="admin-btn admin-btn--ghost admin-btn--sm"
+          style={{ color: '#154E8A' }}
         >
-          Xem tất cả →
+          Xem tất cả
         </button>
       </div>
       {recentArticles.length === 0 ? (
         <div style={{ padding: '28px 18px', textAlign: 'center', color: '#475569', fontSize: '13px' }}>
-          Chưa có bài viết nào. Bấm &quot;Soạn tin bài mới&quot; để khởi tạo.
+          Chưa có bài viết nào. Bấm &quot;Soạn bài mới&quot; để khởi tạo.
         </div>
       ) : (
         <div>
-          {recentArticles.map((art) => {
-            const meta = STATUS_META[art.status] || STATUS_META.published;
+          {recentArticles.map((art, index) => {
+            const artStatus = art.status || 'published';
+            const meta = STATUS_META[artStatus] || STATUS_META.published;
+            const isPublished = artStatus === 'published';
+            const isLast = index === recentArticles.length - 1;
+            const dateText = formatShortDate(art.updatedAt || art.createdAt);
+
             return (
-              <div key={art.id} style={{ padding: '12px 18px', borderBottom: '1px solid #EDF2F7', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-                <div style={{ minWidth: 0 }}>
-                  <a
-                    href={`/bai-viet?id=${art.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: '#182230', fontWeight: '600', fontSize: '13.5px', textDecoration: 'none', display: 'block', lineHeight: 1.4 }}
-                  >
-                    {art.title}
-                  </a>
-                  <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px' }}>
-                    {art.categoryName || 'Tin hoạt động'} · <span style={monoStyle}>{(art.createdAt || '').slice(0, 10)}</span>
+              <div
+                key={art.id}
+                style={{
+                  padding: '12px 18px',
+                  borderBottom: isLast ? 'none' : '1px solid #DCE6F2',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  gap: '12px'
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  {isPublished ? (
+                    <a
+                      href={`/bai-viet?id=${art.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: '#1E293B', fontWeight: '600', fontSize: '13.5px', textDecoration: 'none', display: 'block', lineHeight: 1.4 }}
+                    >
+                      {art.title}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSection(artStatus === 'pending_review' ? 'articles?status=pending_review' : 'articles')}
+                      style={{
+                        color: '#154E8A',
+                        fontWeight: '600',
+                        fontSize: '13.5px',
+                        textDecoration: 'none',
+                        display: 'block',
+                        lineHeight: 1.4,
+                        background: 'transparent',
+                        border: 'none',
+                        padding: 0,
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit'
+                      }}
+                    >
+                      {art.title}
+                    </button>
+                  )}
+                  <div style={{ fontSize: '12px', color: '#526277', marginTop: '3px' }}>
+                    {art.categoryName || 'Tin hoạt động'}
+                    {dateText ? (
+                      <>
+                        {' · '}
+                        <span style={monoStyle}>{dateText}</span>
+                      </>
+                    ) : null}
                   </div>
                 </div>
-                <span style={{ background: meta.bg, color: meta.color, fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '3px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <AdminStatusBadge tone={meta.tone}>
                   {meta.label}
-                </span>
+                </AdminStatusBadge>
               </div>
             );
           })}

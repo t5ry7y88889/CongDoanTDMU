@@ -92,7 +92,7 @@ export default function BriefStep1Source({
             style={{ width: '100%', marginTop: '10px' }}
           >
             <i className={`fa-solid ${extractingDoc ? 'fa-circle-notch fa-spin' : 'fa-file-import'}`} aria-hidden="true" />
-            <span>{extractingDoc ? 'Đang móc nội dung & ảnh...' : 'Móc nội dung & ảnh từ công văn'}</span>
+            <span>{extractingDoc ? 'Đang trích xuất nội dung & ảnh...' : 'Trích xuất nội dung & ảnh từ công văn'}</span>
           </button>
 
           {extractMessage && (
@@ -178,7 +178,7 @@ export default function BriefStep1Source({
             style={{ width: '100%', padding: isWorkspace ? '11px 16px' : '8px 12px', fontSize: isWorkspace ? '13.5px' : '12px' }}
           >
             <i className={`fa-solid ${preparingBrief ? 'fa-circle-notch fa-spin' : 'fa-clipboard-list'}`} aria-hidden="true" />
-            <span>{preparingBrief ? 'Đang móc dữ kiện & lập phiếu...' : 'Móc dữ kiện & lập Phiếu Tóm Tắt'}</span>
+            <span>{preparingBrief ? 'Đang tổng hợp dữ kiện & lập phiếu...' : 'Tổng hợp dữ kiện & lập Phiếu tóm tắt'}</span>
           </button>
         </div>
       </div>

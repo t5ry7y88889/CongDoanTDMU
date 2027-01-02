@@ -124,21 +124,36 @@ export async function getFilesFromDataTransferItems(items) {
   return fileList;
 }
 
+export const ROLE_LABELS = {
+  admin: 'Quản trị viên',
+  editor: 'Biên tập viên',
+  moderator: 'Kiểm duyệt viên',
+  branch_leader: 'Tổ trưởng Công đoàn',
+  contributor: 'Cộng tác viên'
+};
+
+export function getRoleLabel(role, fallback = 'Cộng tác viên') {
+  const key = String(role || '').trim().toLowerCase();
+  return ROLE_LABELS[key] || fallback;
+}
+
 export const ROLE_PERMISSIONS = {
   admin: ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'organization', 'feedback', 'welfare', 'users', 'audits', 'banners', 'settings'],
   editor: ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'feedback', 'welfare', 'settings'],
+  moderator: ['dashboard', 'articles', 'ai-creator', 'schedule', 'documents', 'templates', 'feedback', 'welfare'],
+  branch_leader: ['dashboard', 'articles', 'ai-creator', 'documents', 'templates', 'feedback', 'welfare'],
   contributor: ['dashboard', 'articles', 'ai-creator', 'documents', 'templates']
 };
 
 export const navSections = [
   {
-    label: 'TỔNG QUAN',
+    label: 'Tổng quan',
     items: [
       { id: 'dashboard', label: 'Bảng điều hành', icon: 'fa-solid fa-gauge-high' }
     ]
   },
   {
-    label: 'TRUYỀN THÔNG & NỘI DUNG',
+    label: 'Truyền thông & Nội dung',
     items: [
       { id: 'articles', label: 'Tin tức & lịch đăng', icon: 'fa-solid fa-newspaper' },
       { id: 'ai-creator', label: 'Soạn thảo & biên tập', icon: 'fa-solid fa-pen-nib' },
@@ -146,7 +161,7 @@ export const navSections = [
     ]
   },
   {
-    label: 'NGHIỆP VỤ CÔNG ĐOÀN',
+    label: 'Nghiệp vụ Công đoàn',
     items: [
       { id: 'organization', label: 'Cơ cấu tổ chức', icon: 'fa-solid fa-sitemap' },
       { id: 'feedback', label: 'Hòm thư góp ý', icon: 'fa-solid fa-envelope-open-text' },
@@ -154,7 +169,7 @@ export const navSections = [
     ]
   },
   {
-    label: 'QUẢN TRỊ HỆ THỐNG',
+    label: 'Quản trị hệ thống',
     items: [
       { id: 'settings', label: 'Trang chủ & cấu hình', icon: 'fa-solid fa-sliders' },
       { id: 'users', label: 'Tài khoản & nhật ký', icon: 'fa-solid fa-users-gear' }

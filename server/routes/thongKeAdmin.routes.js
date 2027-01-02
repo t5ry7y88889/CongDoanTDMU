@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { loadDB } = require('../db');
 const { requireStaff } = require('../middleware/auth.middleware');
-const { getRecentAuditLogs } = require('../services/auditLog.service');
+const { getRecentAuditLogs, formatAuditEntry, parseDateBoundary, expandAuditActionFilter } = require('../services/auditLog.service');
 const { getAiTelemetrySummary } = require('../services/aiTelemetry.service');
 const { getArticleStatsFromDb, getMssqlPool, isMssqlConnected } = require('../mssql_db');
 const { fetchFacebookPostInsights, fetchFacebookPageSummary } = require('../services/dichVuFacebook.service');
@@ -153,25 +153,64 @@ async function getCachedFacebookInsights(pool) {
 
 async function handleUnifiedAudits(req, res) {
   try {
-    const sqlLogs = await getRecentAuditLogs(req.query.limit || 80, req.query.entityType || null);
-    if (sqlLogs && sqlLogs.length > 0) {
-      const mapped = sqlLogs.map((l) => {
-        let parsed = {};
-        try { parsed = l.AfterJson ? JSON.parse(l.AfterJson) : {}; } catch {}
-        return {
-          id: Number(l.AuditLogId),
-          created_at: l.CreatedAt,
-          user_name: l.ActorName || 'Cán bộ Công đoàn',
-          user_email: l.ActorEmail || 'system@tdmu.edu.vn',
-          action: String(l.Action || '').toUpperCase(),
-          target: parsed.title || `${l.EntityType} #${l.EntityId || ''}`.trim(),
-          details: parsed.note || (l.AfterJson ? String(l.AfterJson).slice(0, 200) : '')
-        };
-      });
+    const safeLimit = Math.min(300, Math.max(1, parseInt(req.query.limit, 10) || 100));
+    const entityType = req.query.entityType ? String(req.query.entityType).trim() : null;
+    const action = req.query.action ? String(req.query.action).trim() : null;
+    const q = req.query.q ? String(req.query.q).trim() : null;
+    const from = req.query.from ? String(req.query.from).trim() : null;
+    const to = req.query.to ? String(req.query.to).trim() : null;
+
+    if (isMssqlConnected()) {
+      const sqlLogs = await getRecentAuditLogs({ limit: safeLimit, entityType, action, q, from, to });
+      const mapped = (sqlLogs || []).map((l) => formatAuditEntry(l));
       return res.json({ success: true, count: mapped.length, data: mapped });
     }
+
     const db = loadDB();
-    return res.json({ success: true, count: (db.article_audits || []).length, data: db.article_audits || [] });
+    let fallbackList = (db.article_audits || []).map((l) => formatAuditEntry({
+      AuditLogId: l.id,
+      EntityType: l.entityType || 'article',
+      EntityId: l.entityId ?? l.article_id ?? null,
+      Action: l.action || 'update',
+      ActorName: l.actorName || l.user_name || 'Cán bộ Công đoàn',
+      ActorEmail: l.actorEmail || l.user_email || 'system@tdmu.edu.vn',
+      IpAddress: l.ipAddress || null,
+      BeforeJson: l.beforeJson || null,
+      AfterJson: l.afterJson || (l.details || l.target ? JSON.stringify({ title: l.target, note: l.details }) : null),
+      CreatedAt: l.createdAt || l.created_at || null
+    }));
+
+    if (entityType && entityType.toLowerCase() !== 'all') {
+      const etLower = entityType.toLowerCase();
+      fallbackList = fallbackList.filter((item) => item.entityType.toLowerCase() === etLower);
+    }
+    if (action && action.toLowerCase() !== 'all') {
+      const allowedActions = expandAuditActionFilter(action);
+      fallbackList = fallbackList.filter((item) => allowedActions.includes(item.action.toLowerCase()));
+    }
+    if (q) {
+      const qLower = q.toLowerCase();
+      fallbackList = fallbackList.filter((item) =>
+        String(item.actorName || '').toLowerCase().includes(qLower) ||
+        String(item.actorEmail || '').toLowerCase().includes(qLower) ||
+        String(item.entityType || '').toLowerCase().includes(qLower) ||
+        String(item.entityId || '').toLowerCase().includes(qLower) ||
+        String(item.action || '').toLowerCase().includes(qLower) ||
+        String(item.summary || '').toLowerCase().includes(qLower) ||
+        String(item.afterJson || '').toLowerCase().includes(qLower)
+      );
+    }
+    const fromDate = parseDateBoundary(from, false);
+    if (fromDate) {
+      fallbackList = fallbackList.filter((item) => item.createdAt && new Date(item.createdAt) >= fromDate);
+    }
+    const toDate = parseDateBoundary(to, true);
+    if (toDate) {
+      fallbackList = fallbackList.filter((item) => item.createdAt && new Date(item.createdAt) <= toDate);
+    }
+
+    fallbackList = fallbackList.slice(0, safeLimit);
+    return res.json({ success: true, count: fallbackList.length, data: fallbackList });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }

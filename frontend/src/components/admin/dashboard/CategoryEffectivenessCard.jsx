@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatNumber } from './dashboardLabels';
 
-export default function CategoryEffectivenessCard({ byCategory, hasFacebookInsights }) {
+export default function CategoryEffectivenessCard({ byCategory = [] }) {
   const maxCategoryViews = byCategory.reduce(
     (m, item) => Math.max(m, Number(item.views) || 0),
     0
@@ -12,10 +12,10 @@ export default function CategoryEffectivenessCard({ byCategory, hasFacebookInsig
   );
 
   return (
-    <div className="admin-panel" style={{ flex: hasFacebookInsights ? '0 0 auto' : 1, display: 'flex', flexDirection: 'column' }}>
+    <section className="admin-panel" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className="admin-panel-head">
-        <h3 className="admin-panel-title">Hiệu quả theo chuyên mục</h3>
-        <span style={{ fontSize: '12px', color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+        <h2 className="admin-panel-title" style={{ margin: 0 }}>Hiệu quả theo chuyên mục</h2>
+        <span style={{ fontSize: '12px', color: '#526277', fontVariantNumeric: 'tabular-nums' }}>
           {byCategory.length} chuyên mục
         </span>
       </div>
@@ -34,21 +34,21 @@ export default function CategoryEffectivenessCard({ byCategory, hasFacebookInsig
               return (
                 <div key={cat.id || cat.name}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: '600', color: '#182230', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '13px', fontWeight: '600', color: '#1E293B', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {cat.name || 'Chưa phân loại'}
                     </span>
-                    <span style={{ fontSize: '12px', color: '#475569', whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                      <strong style={{ color: '#0D3B6E', fontWeight: '600' }}>{formatNumber(cat.views)}</strong> xem · {formatNumber(cat.articles)} bài · {formatNumber(cat.likes)} thích
+                    <span style={{ fontSize: '12px', color: '#526277', whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                      <strong style={{ color: '#0F3D6E', fontWeight: '600' }}>{formatNumber(cat.views)}</strong> xem · {formatNumber(cat.articles)} bài
                     </span>
                   </div>
                   <div style={{ height: '7px', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, background: '#0D3B6E', borderRadius: '4px', transition: 'width 0.25s ease' }} />
+                    <div style={{ height: '100%', width: `${pct}%`, background: '#0F3D6E', borderRadius: '4px', transition: 'width 0.2s ease' }} />
                   </div>
                 </div>
               );
             })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

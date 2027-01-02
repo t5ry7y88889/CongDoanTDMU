@@ -15,7 +15,7 @@
     "lint": "node frontend/node_modules/oxlint/bin/oxlint server frontend/src tools",
     "migrate": "node server/db/migrator.js",
     "db:audit": "node tools/db-audit.js",
-    "test": "node --test server/tests/*.test.js",
+    "test": "node --test --test-concurrency=1 server/tests/*.test.js",
     "test:e2e": "playwright test",
     "perf:load": "node tools/perf-load.js",
     "perf:lighthouse": "node tools/perf-lighthouse.js",

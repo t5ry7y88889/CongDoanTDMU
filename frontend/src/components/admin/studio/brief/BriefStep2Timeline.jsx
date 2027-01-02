@@ -28,7 +28,7 @@ export default function BriefStep2Timeline({
             <div className="brief-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
                 <span className="brief-label" style={{ marginBottom: 0 }}>
-                  <i className="fa-solid fa-shield-halved" style={{ marginRight: '5px', color: '#0D3B6E' }} aria-hidden="true" />
+                  <i className="fa-solid fa-shield-halved" style={{ marginRight: '5px', color: '#0F3D6E' }} aria-hidden="true" />
                   Cảnh báo kiểm chứng sớm
                 </span>
                 {typeof brief.preWriteChecks.trustScore === 'number' && (
@@ -258,7 +258,7 @@ export default function BriefStep2Timeline({
                                 className={`brief-photo-pill ${linked ? 'is-linked' : ''}`}
                                 title={ph.caption || ph.fileName || `Ảnh ${pIdx + 1}`}
                               >
-                                <img src={ph.url} alt="" className="brief-photo-pill-thumb" />
+                                <img width="20" height="20" src={ph.url} alt="" className="brief-photo-pill-thumb" />
                                 <span>Ảnh {pIdx + 1}</span>
                               </button>
                             );

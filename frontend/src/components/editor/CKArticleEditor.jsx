@@ -38,16 +38,13 @@ import {
 import 'ckeditor5/ckeditor5.css';
 
 /**
- * CKArticleEditor - Component soạn thảo báo chí chuyên nghiệp TDMU
- * Đóng gói toàn bộ Document Model Engine của CKEditor 5
- * Tích hợp Floating AI Bubble Menu (Groq Qwen3.8-27B) khi bôi đen văn bản
+ * CKArticleEditor - Component soạn thảo báo chí Công đoàn TDMU
+ * Đóng gói Document Model Engine của CKEditor 5
  */
 const CKArticleEditor = forwardRef(({
   value = '',
   onChange,
   onSelectionChange,
-  onAiInlineEdit: _onAiInlineEdit,
-  aiLoading: _aiLoading = false,
   onBlur,
   onFocus,
   placeholder = 'Nội dung bài báo viết văn xuôi chính luận, không gạch đầu dòng...',
@@ -320,35 +317,31 @@ const CKArticleEditor = forwardRef(({
       supportAllValues: true
     },
     fontColor: {
-      columns: 4,
+      columns: 3,
       colors: [
-        { color: '#0B4F9C', label: 'Xanh TDMU' },
-        { color: '#0284C7', label: 'Xanh Lam' },
-        { color: '#16A34A', label: 'Xanh Lá' },
-        { color: '#DC2626', label: 'Đỏ Đậm' },
-        { color: '#EA580C', label: 'Cam' },
-        { color: '#7C3AED', label: 'Tím' },
-        { color: '#182230', label: 'Đen Đậm' },
-        { color: '#64748B', label: 'Xám Ghi' }
+        { color: '#1E293B', label: 'Chữ chính' },
+        { color: '#0F3D6E', label: 'Xanh đậm TDMU' },
+        { color: '#154E8A', label: 'Xanh TDMU' },
+        { color: '#B91C1C', label: 'Đỏ nhấn mạnh' },
+        { color: '#15803D', label: 'Xanh lá đạt chuẩn' },
+        { color: '#475569', label: 'Xám ghi chú' }
       ]
     },
     fontBackgroundColor: {
-      columns: 4,
+      columns: 3,
       colors: [
-        { color: '#FEF08A', label: 'Vàng Nhạt' },
-        { color: '#BAE6FD', label: 'Lam Nhạt' },
-        { color: '#BBF7D0', label: 'Lá Nhạt' },
-        { color: '#FECDD3', label: 'Hồng Nhạt' },
-        { color: '#E9D5FF', label: 'Tím Nhạt' },
-        { color: '#F1F5F9', label: 'Xám Nhạt' }
+        { color: '#EAF2FB', label: 'Nền xanh TDMU nhạt' },
+        { color: '#F4F7FB', label: 'Nền lam nhạt' },
+        { color: '#F0FDF4', label: 'Nền xanh lá nhạt' },
+        { color: '#FEF2F2', label: 'Nền đỏ nhạt' },
+        { color: '#F1F5F9', label: 'Nền xám nhạt' }
       ]
     },
     highlight: {
       options: [
-        { model: 'yellowMarker', class: 'marker-yellow', title: 'Bút dạ vàng', color: '#FEF08A', type: 'marker' },
-        { model: 'greenMarker', class: 'marker-green', title: 'Bút dạ xanh lá', color: '#BBF7D0', type: 'marker' },
-        { model: 'pinkMarker', class: 'marker-pink', title: 'Bút dạ hồng', color: '#FECDD3', type: 'marker' },
-        { model: 'blueMarker', class: 'marker-blue', title: 'Bút dạ xanh biển', color: '#BAE6FD', type: 'marker' }
+        { model: 'blueMarker', class: 'marker-blue', title: 'Đánh dấu xanh TDMU', color: '#EAF2FB', type: 'marker' },
+        { model: 'greenMarker', class: 'marker-green', title: 'Đánh dấu xanh lá', color: '#F0FDF4', type: 'marker' },
+        { model: 'slateMarker', class: 'marker-slate', title: 'Đánh dấu xám nhạt', color: '#F1F5F9', type: 'marker' }
       ]
     },
     table: {
@@ -529,8 +522,8 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h1,
         .ckeditor-tdmu-wrapper .ck-content h1.article-title {
           font-size: 24px !important;
-          font-weight: 800 !important;
-          color: #0B4F9C !important;
+          font-weight: 700 !important;
+          color: #0F3D6E !important;
           margin-top: 8px !important;
           margin-bottom: 16px !important;
           line-height: 1.35 !important;
@@ -540,16 +533,16 @@ const CKArticleEditor = forwardRef(({
           font-size: 15px !important;
           line-height: 1.7 !important;
           color: #1E293B !important;
-          background: #F7F8FA !important;
-          border: 1px solid #E2E7EE !important;
+          background: #F4F7FB !important;
+          border: 1px solid #DCE6F2 !important;
           padding: 12px 16px !important;
           border-radius: 8px !important;
           margin-bottom: 20px !important;
         }
         .ckeditor-tdmu-wrapper .ck-content h2 {
           font-size: 20px !important;
-          font-weight: 800 !important;
-          color: #0B4F9C !important;
+          font-weight: 700 !important;
+          color: #0F3D6E !important;
           margin-top: 24px !important;
           margin-bottom: 12px !important;
           line-height: 1.4 !important;
@@ -557,7 +550,7 @@ const CKArticleEditor = forwardRef(({
         .ckeditor-tdmu-wrapper .ck-content h3 {
           font-size: 17px !important;
           font-weight: 700 !important;
-          color: #0B4F9C !important;
+          color: #154E8A !important;
           margin-top: 18px !important;
           margin-bottom: 10px !important;
         }
@@ -566,9 +559,9 @@ const CKArticleEditor = forwardRef(({
           text-align: justify !important;
         }
         .ckeditor-tdmu-wrapper .ck-content blockquote {
-          border: 1px solid #E2E7EE !important;
-          border-top: 2px solid #9A4A12 !important;
-          background: #F7F8FA !important;
+          border: 1px solid #DCE6F2 !important;
+          border-top: 2px solid #154E8A !important;
+          background: #F4F7FB !important;
           padding: 12px 18px !important;
           border-radius: 8px !important;
           font-style: italic !important;
@@ -581,13 +574,13 @@ const CKArticleEditor = forwardRef(({
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image img {
           border-radius: 8px !important;
-          border: 1px solid #E2E7EE !important;
+          border: 1px solid #DCE6F2 !important;
           max-width: 100% !important;
         }
         .ckeditor-tdmu-wrapper .ck-content figure.image figcaption {
           font-size: 13px !important;
           font-style: italic !important;
-          color: #64748B !important;
+          color: #526277 !important;
           margin-top: 8px !important;
           text-align: center !important;
         }
@@ -598,11 +591,11 @@ const CKArticleEditor = forwardRef(({
         }
         .ckeditor-tdmu-wrapper .ck-content table td,
         .ckeditor-tdmu-wrapper .ck-content table th {
-          border: 1px solid #CBD3DE !important;
+          border: 1px solid #94A3B8 !important;
           padding: 8px 12px !important;
         }
         .ckeditor-tdmu-wrapper .ck-content table th {
-          background: #0B4F9C !important;
+          background: #0F3D6E !important;
           color: #FFFFFF !important;
           font-weight: 700 !important;
         }

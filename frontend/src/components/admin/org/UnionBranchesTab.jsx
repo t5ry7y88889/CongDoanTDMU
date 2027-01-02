@@ -1,7 +1,12 @@
 import { useState, useImperativeHandle } from 'react';
 import RowActionMenu from '../../common/RowActionMenu';
+import {
+  AdminModal,
+  AdminLoadingState,
+  AdminEmptyState,
+  AdminStatusBadge
+} from '../common';
 import { notify, confirmAction } from '../../../utils/dialog';
-import { MODAL_FIELD_STYLE, MODAL_LABEL_STYLE } from './orgShared';
 
 const parseBanChapHanhBoPhan = (raw) => {
   let list = [];
@@ -27,7 +32,7 @@ const normalizeLoaiTo = (val) => {
   return (s === 'CĐBP' || s === 'CDBP') ? 'CĐBP' : 'TCD';
 };
 
-export default function UnionBranchesTab({ ref, units, onReload }) {
+export default function UnionBranchesTab({ ref, units, allUnitsCount, loading = false, onReload }) {
   const [editingUnit, setEditingUnit] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,7 +50,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
   });
 
   const openAddUnitModal = () => {
-    const nextNum = units.length + 1;
+    const nextNum = (allUnitsCount ?? units.length) + 1;
     setFormUnit({
       code: 'TCD_' + String(nextNum).padStart(2, '0'),
       name: '',
@@ -78,7 +83,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
   };
 
   const handleAddBchMember = () => {
-    setFormUnit(prev => ({
+    setFormUnit((prev) => ({
       ...prev,
       BanChapHanhBoPhan: [
         ...(prev.BanChapHanhBoPhan || []),
@@ -88,7 +93,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
   };
 
   const handleUpdateBchMember = (idx, field, value) => {
-    setFormUnit(prev => ({
+    setFormUnit((prev) => ({
       ...prev,
       BanChapHanhBoPhan: (prev.BanChapHanhBoPhan || []).map((row, i) =>
         i === idx ? { ...row, [field]: value } : row
@@ -97,7 +102,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
   };
 
   const handleRemoveBchMember = (idx) => {
-    setFormUnit(prev => ({
+    setFormUnit((prev) => ({
       ...prev,
       BanChapHanhBoPhan: (prev.BanChapHanhBoPhan || []).filter((_, i) => i !== idx)
     }));
@@ -106,7 +111,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
   const handleSaveUnit = async (e) => {
     e.preventDefault();
     if (!formUnit.name.trim()) {
-      notify('Vui lòng nhập Tên Tổ Công Đoàn / Công đoàn bộ phận!');
+      notify('Vui lòng nhập tên Tổ Công đoàn hoặc Công đoàn bộ phận!');
       return;
     }
     setSaving(true);
@@ -118,12 +123,12 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
 
       const cleanedBch = formUnit.LoaiTo === 'CĐBP'
         ? (formUnit.BanChapHanhBoPhan || [])
-            .map(row => ({
+            .map((row) => ({
               hoTen: String(row.hoTen || '').trim(),
               chucVu: String(row.chucVu || '').trim(),
               soDienThoai: String(row.soDienThoai || '').trim()
             }))
-            .filter(row => row.hoTen || row.chucVu || row.soDienThoai)
+            .filter((row) => row.hoTen || row.chucVu || row.soDienThoai)
         : [];
 
       const payload = {
@@ -138,7 +143,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      }).then(r => r.json());
+      }).then((r) => r.json());
 
       if (res.success) {
         notify(`${res.message || 'Đã lưu thông tin đơn vị Công đoàn thành công!'}`);
@@ -159,7 +164,7 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
       return;
     }
     try {
-      const res = await fetch(`/api/to-cong-doan/${id}`, { method: 'DELETE' }).then(r => r.json());
+      const res = await fetch(`/api/to-cong-doan/${id}`, { method: 'DELETE' }).then((r) => r.json());
       if (res.success) {
         notify('Đã xóa Tổ Công đoàn thành công!');
         await onReload();
@@ -175,370 +180,363 @@ export default function UnionBranchesTab({ ref, units, onReload }) {
     openAdd: openAddUnitModal
   }));
 
+  const isEditMode = Boolean(editingUnit && (editingUnit.id || editingUnit.MaToCongDoan));
+
   return (
     <>
-      <div style={{ background: '#FFF', borderRadius: '12px', border: '1px solid #E2E7EE', overflowX: 'auto', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-        <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E7EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ fontWeight: '600', color: '#0B4F9C', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <i className="fa-solid fa-users-rectangle" style={{ color: '#0B4F9C' }} aria-hidden="true" />
-            Danh sách Công đoàn bộ phận &amp; Tổ Công đoàn cơ sở
+      <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #DCE6F2', overflowX: 'auto' }}>
+        <div style={{ padding: '14px 18px', background: '#F4F7FB', borderBottom: '1px solid #DCE6F2', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ fontWeight: '600', color: '#0F3D6E', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <i className="fa-solid fa-users-rectangle" style={{ color: '#154E8A' }} aria-hidden="true" />
+            <span>Danh sách Công đoàn bộ phận và Tổ Công đoàn cơ sở</span>
           </div>
-          <button
-            type="button"
-            onClick={openAddUnitModal}
-            style={{ background: '#0B4F9C', color: 'white', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12.5px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
-            <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm Tổ Công đoàn
-          </button>
+          <span style={{ fontSize: '12px', color: '#526277', fontVariantNumeric: 'tabular-nums' }}>
+            Hiển thị {units.length} đơn vị
+          </span>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
-          <thead>
-            <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E7EE', color: '#475569', fontWeight: '600' }}>
-              <th style={{ padding: '14px 16px', width: '105px', textAlign: 'center' }}>Mã &amp; Cấp</th>
-              <th style={{ padding: '14px 16px', minWidth: '240px' }}>Tên đơn vị &amp; Bộ phận thành phần</th>
-              <th style={{ padding: '14px 16px', width: '240px' }}>Tổ trưởng / Tổ phó</th>
-              <th style={{ padding: '14px 16px', width: '210px' }}>Email Liên Hệ</th>
-              <th style={{ padding: '14px 16px', width: '150px' }}>Số Điện Thoại</th>
-              <th style={{ padding: '14px 16px', width: '100px', textAlign: 'center' }}>Thao Tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {units.map((u, index) => {
-              const loaiTo = normalizeLoaiTo(u.LoaiTo || u.loaiTo);
-              const isCdbp = loaiTo === 'CĐBP';
-              const bchList = parseBanChapHanhBoPhan(u.BanChapHanhBoPhan);
-              const toPho = u.ToPho || u.toPho || '';
-              const donViThanhPhan = u.DonViThanhPhan || u.donViThanhPhan || u.units || '';
 
-              return (
-                <tr
-                  key={u.id || u.MaToCongDoan || index}
-                  style={{ borderBottom: '1px solid #F1F5F9', transition: 'background 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
-                  onMouseLeave={e => e.currentTarget.style.background = '#FFF'}
-                >
-                  <td style={{ padding: '14px 16px', textAlign: 'center', verticalAlign: 'top' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: '600', color: '#0B4F9C', background: '#EEF4FB', padding: '2px 7px', borderRadius: '4px', fontSize: '12px', border: '1px solid #D4E3F5' }}>
-                        {u.code || u.MaDinhDanh || `TCD_${String(index + 1).padStart(2, '0')}`}
-                      </span>
-                      <span
-                        style={{
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          fontWeight: '600',
-                          background: isCdbp ? '#FEF3C7' : '#F1F5F9',
-                          color: isCdbp ? '#9A4A12' : '#475569',
-                          border: isCdbp ? '1px solid #FDE68A' : '1px solid #E2E7EE',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {isCdbp ? 'CĐBP' : 'Tổ CĐ'}
-                      </span>
-                    </div>
-                  </td>
-                  <td style={{ padding: '14px 16px', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: '600', color: '#182230', fontSize: '13.5px', lineHeight: 1.35 }}>
-                      {u.name || u.TenToCongDoan}
-                    </div>
-                    {donViThanhPhan && (
-                      <div style={{ fontSize: '12px', color: '#52627A', marginTop: '4px', lineHeight: 1.4 }}>
-                        {donViThanhPhan}
+        {loading ? (
+          <div style={{ padding: '20px' }}>
+            <AdminLoadingState message="Đang tải danh sách Tổ Công đoàn cơ sở..." rows={5} />
+          </div>
+        ) : units.length === 0 ? (
+          <div style={{ padding: '20px' }}>
+            <AdminEmptyState
+              title="Không tìm thấy Tổ Công đoàn nào"
+              description="Chưa có đơn vị nào phù hợp với cấp đơn vị hoặc từ khóa tìm kiếm hiện tại."
+              actionLabel={(allUnitsCount ?? 0) === 0 ? 'Thêm Tổ Công đoàn' : undefined}
+              onAction={(allUnitsCount ?? 0) === 0 ? openAddUnitModal : undefined}
+            />
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
+            <thead>
+              <tr style={{ background: '#F4F7FB', borderBottom: '1px solid #DCE6F2', color: '#475569', fontSize: '12.5px', fontWeight: '600' }}>
+                <th style={{ padding: '12px 16px', width: '110px', textAlign: 'center' }}>Mã và cấp</th>
+                <th style={{ padding: '12px 16px', minWidth: '240px' }}>Tên đơn vị và bộ phận thành phần</th>
+                <th style={{ padding: '12px 16px', width: '230px' }}>Tổ trưởng / Tổ phó</th>
+                <th style={{ padding: '12px 16px', width: '210px' }}>Email liên hệ</th>
+                <th style={{ padding: '12px 16px', width: '150px' }}>Số điện thoại</th>
+                <th style={{ padding: '12px 16px', width: '90px', textAlign: 'center' }}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {units.map((u, index) => {
+                const loaiTo = normalizeLoaiTo(u.LoaiTo || u.loaiTo);
+                const isCdbp = loaiTo === 'CĐBP';
+                const bchList = parseBanChapHanhBoPhan(u.BanChapHanhBoPhan);
+                const toPho = u.ToPho || u.toPho || '';
+                const donViThanhPhan = u.DonViThanhPhan || u.donViThanhPhan || u.units || '';
+                const rawMemberCount = u.TongDoanVien ?? u.member_count ?? u.members;
+                const memberCount = rawMemberCount !== undefined && rawMemberCount !== null && rawMemberCount !== ''
+                  ? Number(rawMemberCount)
+                  : null;
+
+                return (
+                  <tr
+                    key={u.id || u.MaToCongDoan || index}
+                    style={{ borderBottom: '1px solid #DCE6F2', transition: 'background 0.12s' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = '#F4F7FB'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
+                  >
+                    <td style={{ padding: '13px 16px', textAlign: 'center', verticalAlign: 'top' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontWeight: '600', color: '#154E8A', background: '#EAF2FB', padding: '2px 7px', borderRadius: '4px', fontSize: '12px', border: '1px solid #BFDBFE' }}>
+                          {u.code || u.MaDinhDanh || `TCD_${String(index + 1).padStart(2, '0')}`}
+                        </span>
+                        <AdminStatusBadge tone={isCdbp ? 'info' : 'neutral'}>
+                          {isCdbp ? 'CĐBP' : 'Tổ CĐ'}
+                        </AdminStatusBadge>
                       </div>
-                    )}
-                    {isCdbp && bchList.length > 0 && (
-                      <div style={{ fontSize: '12px', color: '#0B4F9C', marginTop: '4px', fontWeight: '600' }}>
-                        BCH bộ phận: {bchList.length} ủy viên
+                    </td>
+                    <td style={{ padding: '13px 16px', verticalAlign: 'top' }}>
+                      <div style={{ fontWeight: '600', color: '#1E293B', fontSize: '13.5px', lineHeight: 1.35 }}>
+                        {u.name || u.TenToCongDoan}
                       </div>
-                    )}
-                  </td>
-                  <td style={{ padding: '14px 16px', color: '#182230', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: '600', fontSize: '13px' }}>{u.leader || u.ToTruong || 'Ban Chấp Hành Tổ'}</div>
-                    {toPho && (
-                      <div style={{ fontSize: '12px', color: '#52627A', marginTop: '3px' }}>
-                        Phó: {toPho}
+                      {donViThanhPhan && (
+                        <div style={{ fontSize: '12px', color: '#526277', marginTop: '4px', lineHeight: 1.4 }}>
+                          {donViThanhPhan}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '5px' }}>
+                        {Number.isFinite(memberCount) && memberCount > 0 && (
+                          <AdminStatusBadge tone="success">
+                            {memberCount} đoàn viên
+                          </AdminStatusBadge>
+                        )}
+                        {isCdbp && bchList.length > 0 && (
+                          <span style={{ fontSize: '12px', color: '#154E8A', fontWeight: '600' }}>
+                            BCH bộ phận: {bchList.length} ủy viên
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </td>
-                  <td style={{ padding: '14px 16px', color: '#0B4F9C', fontSize: '12.5px', verticalAlign: 'top' }}>
-                    <i className="fa-solid fa-envelope me-1" style={{ color: '#52627A' }} aria-hidden="true" /> {u.email || u.EmailLienHe || 'Chưa cập nhật'}
-                  </td>
-                  <td style={{ padding: '14px 16px', color: '#475569', fontSize: '12.5px', verticalAlign: 'top' }}>
-                    <i className="fa-solid fa-phone me-1" style={{ color: '#15803D' }} aria-hidden="true" /> {u.phone || u.SoDienThoai || 'Chưa cập nhật'}
-                  </td>
-                  <td style={{ padding: '14px 16px', textAlign: 'center', verticalAlign: 'top' }}>
-                    <RowActionMenu
-                      label={`Tác vụ tổ ${u.name || u.TenToCongDoan}`}
-                      items={[
-                        {
-                          label: 'Chỉnh sửa đơn vị',
-                          icon: 'fa-solid fa-pen-to-square',
-                          onClick: () => openEditUnitModal(u)
-                        },
-                        { divider: true },
-                        {
-                          label: 'Xóa Tổ Công đoàn',
-                          icon: 'fa-solid fa-trash',
-                          danger: true,
-                          onClick: () => handleDeleteUnit(u.id || u.MaToCongDoan, u.name || u.TenToCongDoan)
-                        }
-                      ]}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td style={{ padding: '13px 16px', color: '#1E293B', verticalAlign: 'top' }}>
+                      <div style={{ fontWeight: '600', fontSize: '13px' }}>{u.leader || u.ToTruong || 'Ban Chấp hành Tổ'}</div>
+                      {toPho && (
+                        <div style={{ fontSize: '12px', color: '#526277', marginTop: '3px' }}>
+                          Phó: {toPho}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '13px 16px', color: '#154E8A', fontSize: '12.5px', verticalAlign: 'top' }}>
+                      <i className="fa-solid fa-envelope me-1" style={{ color: '#526277' }} aria-hidden="true" />
+                      <span>{u.email || u.EmailLienHe || 'Chưa cập nhật'}</span>
+                    </td>
+                    <td style={{ padding: '13px 16px', color: '#475569', fontSize: '12.5px', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums' }}>
+                      <i className="fa-solid fa-phone me-1" style={{ color: '#15803D' }} aria-hidden="true" />
+                      <span>{u.phone || u.SoDienThoai || 'Chưa cập nhật'}</span>
+                    </td>
+                    <td style={{ padding: '13px 16px', textAlign: 'center', verticalAlign: 'top' }}>
+                      <RowActionMenu
+                        label={`Tác vụ tổ ${u.name || u.TenToCongDoan}`}
+                        items={[
+                          {
+                            label: 'Chỉnh sửa đơn vị',
+                            icon: 'fa-solid fa-pen-to-square',
+                            onClick: () => openEditUnitModal(u)
+                          },
+                          { divider: true },
+                          {
+                            label: 'Xóa Tổ Công đoàn',
+                            icon: 'fa-solid fa-trash',
+                            danger: true,
+                            onClick: () => handleDeleteUnit(u.id || u.MaToCongDoan, u.name || u.TenToCongDoan)
+                          }
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      {editingUnit && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '660px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
-            <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '16px', fontWeight: '600' }}>
-                <i className="fa-solid fa-users-rectangle me-2" aria-hidden="true" />
-                {editingUnit.id || editingUnit.MaToCongDoan ? `Cập Nhật Đơn Vị: ${formUnit.name}` : 'Thêm Tổ Công Đoàn / Công Đoàn Bộ Phận'}
-              </div>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingUnit(null)} style={{ background: 'none', border: 'none', color: '#E2E7EE', fontSize: '18px', cursor: 'pointer', padding: '4px 6px' }}>
-                <i className="fa-solid fa-xmark" aria-hidden="true" />
-              </button>
+      <AdminModal
+        isOpen={Boolean(editingUnit)}
+        onClose={() => setEditingUnit(null)}
+        title={isEditMode ? `Cập nhật đơn vị: ${formUnit.name}` : 'Thêm Tổ Công đoàn / Công đoàn bộ phận'}
+        subtitle="Cập nhật mã định danh, cấp tổ chức, người phụ trách và danh sách BCH bộ phận."
+        width={680}
+        footer={(
+          <>
+            <button type="button" onClick={() => setEditingUnit(null)} className="admin-btn admin-btn--secondary">
+              Hủy bỏ
+            </button>
+            <button type="submit" form="unit-editor-form" disabled={saving} className="admin-btn admin-btn--primary">
+              {saving ? 'Đang lưu...' : (isEditMode ? 'Lưu thay đổi' : 'Thêm đơn vị mới')}
+            </button>
+          </>
+        )}
+      >
+        <form id="unit-editor-form" onSubmit={handleSaveUnit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="admin-form-grid-2">
+            <div className="admin-field">
+              <label htmlFor="unit-code" className="admin-label">Mã tổ (*)</label>
+              <input
+                id="unit-code"
+                type="text"
+                required
+                value={formUnit.code}
+                onChange={(e) => setFormUnit({ ...formUnit, code: e.target.value })}
+                placeholder="TCD_01"
+                className="admin-input"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              />
             </div>
+            <div className="admin-field">
+              <label htmlFor="unit-type" className="admin-label">Phân loại đơn vị (*)</label>
+              <select
+                id="unit-type"
+                value={formUnit.LoaiTo}
+                onChange={(e) => setFormUnit({ ...formUnit, LoaiTo: e.target.value })}
+                className="admin-select"
+              >
+                <option value="TCD">Tổ Công đoàn trực thuộc</option>
+                <option value="CĐBP">Công đoàn bộ phận</option>
+              </select>
+            </div>
+          </div>
 
-            <form onSubmit={handleSaveUnit} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '78vh', overflowY: 'auto' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '12px' }}>
+          <div className="admin-field">
+            <label htmlFor="unit-name" className="admin-label">
+              {formUnit.LoaiTo === 'CĐBP' ? 'Tên Công đoàn bộ phận (*)' : 'Tên Tổ Công đoàn (*)'}
+            </label>
+            <input
+              id="unit-name"
+              type="text"
+              required
+              value={formUnit.name}
+              onChange={(e) => setFormUnit({ ...formUnit, name: e.target.value })}
+              placeholder={formUnit.LoaiTo === 'CĐBP' ? 'Ví dụ: Công đoàn bộ phận Trường Kinh tế Tài chính' : 'Nhập tên Tổ Công đoàn'}
+              className="admin-input"
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="unit-components" className="admin-label">Các khoa / phòng / bộ môn thành phần</label>
+            <input
+              id="unit-components"
+              type="text"
+              value={formUnit.DonViThanhPhan}
+              onChange={(e) => setFormUnit({ ...formUnit, DonViThanhPhan: e.target.value })}
+              placeholder="Liệt kê các khoa, phòng, trung tâm hoặc bộ môn thành phần..."
+              className="admin-input"
+            />
+          </div>
+
+          <div className="admin-form-grid-2">
+            <div className="admin-field">
+              <label htmlFor="unit-leader" className="admin-label">
+                {formUnit.LoaiTo === 'CĐBP' ? 'Chủ tịch CĐBP / Người phụ trách' : 'Tổ trưởng / Người phụ trách'}
+              </label>
+              <input
+                id="unit-leader"
+                type="text"
+                value={formUnit.leader}
+                onChange={(e) => setFormUnit({ ...formUnit, leader: e.target.value })}
+                placeholder="Nhập họ và tên người phụ trách"
+                className="admin-input"
+              />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="unit-deputy" className="admin-label">Tổ phó và số điện thoại (nếu có)</label>
+              <input
+                id="unit-deputy"
+                type="text"
+                value={formUnit.ToPho}
+                onChange={(e) => setFormUnit({ ...formUnit, ToPho: e.target.value })}
+                placeholder="Ví dụ: Nguyễn Văn A (090x xxx xxx)"
+                className="admin-input"
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-grid-2">
+            <div className="admin-field">
+              <label htmlFor="unit-email" className="admin-label">Email liên hệ</label>
+              <input
+                id="unit-email"
+                type="email"
+                value={formUnit.email}
+                onChange={(e) => setFormUnit({ ...formUnit, email: e.target.value })}
+                placeholder="tcd01@tdmu.edu.vn"
+                className="admin-input"
+              />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="unit-phone" className="admin-label">Số điện thoại</label>
+              <input
+                id="unit-phone"
+                type="text"
+                value={formUnit.phone}
+                onChange={(e) => setFormUnit({ ...formUnit, phone: e.target.value })}
+                placeholder="(0274) 3.815.184"
+                className="admin-input"
+              />
+            </div>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="unit-office" className="admin-label">Văn phòng / địa điểm sinh hoạt</label>
+            <input
+              id="unit-office"
+              type="text"
+              value={formUnit.office}
+              onChange={(e) => setFormUnit({ ...formUnit, office: e.target.value })}
+              placeholder="Ví dụ: Phòng A1.204, Khu hiệu bộ TDMU"
+              className="admin-input"
+            />
+          </div>
+
+          {formUnit.LoaiTo === 'CĐBP' && (
+            <div style={{ background: '#F4F7FB', border: '1px solid #DCE6F2', borderRadius: '8px', padding: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
-                  <label style={MODAL_LABEL_STYLE}>Mã Tổ (*):</label>
-                  <input
-                    type="text"
-                    required
-                    value={formUnit.code}
-                    onChange={e => setFormUnit({ ...formUnit, code: e.target.value })}
-                    placeholder="TCD_01"
-                    style={{ ...MODAL_FIELD_STYLE, fontFamily: 'monospace' }}
-                  />
-                </div>
-                <div>
-                  <label style={MODAL_LABEL_STYLE}>Phân Loại Đơn Vị (*):</label>
-                  <select
-                    value={formUnit.LoaiTo}
-                    onChange={e => setFormUnit({ ...formUnit, LoaiTo: e.target.value })}
-                    style={MODAL_FIELD_STYLE}
-                  >
-                    <option value="TCD">Tổ Công đoàn trực thuộc</option>
-                    <option value="CĐBP">Công đoàn bộ phận</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={MODAL_LABEL_STYLE}>
-                  {formUnit.LoaiTo === 'CĐBP' ? 'Tên Công Đoàn Bộ Phận (*):' : 'Tên Tổ Công Đoàn (*):'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formUnit.name}
-                  onChange={e => setFormUnit({ ...formUnit, name: e.target.value })}
-                  placeholder={formUnit.LoaiTo === 'CĐBP' ? 'Ví dụ: Công đoàn bộ phận Trường Kinh tế Tài chính' : 'Nhập tên tổ công đoàn'}
-                  style={MODAL_FIELD_STYLE}
-                />
-              </div>
-
-              <div>
-                <label style={MODAL_LABEL_STYLE}>Các khoa / phòng / bộ môn thành phần:</label>
-                <input
-                  type="text"
-                  value={formUnit.DonViThanhPhan}
-                  onChange={e => setFormUnit({ ...formUnit, DonViThanhPhan: e.target.value })}
-                  placeholder="Liệt kê các khoa, phòng, trung tâm hoặc bộ môn thành phần..."
-                  style={MODAL_FIELD_STYLE}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={MODAL_LABEL_STYLE}>
-                    {formUnit.LoaiTo === 'CĐBP' ? 'Chủ Tịch CĐBP / Người Phụ Trách:' : 'Tổ Trưởng / Người Phụ Trách:'}
-                  </label>
-                  <input
-                    type="text"
-                    value={formUnit.leader}
-                    onChange={e => setFormUnit({ ...formUnit, leader: e.target.value })}
-                    placeholder="Nhập họ và tên người phụ trách"
-                    style={MODAL_FIELD_STYLE}
-                  />
-                </div>
-                <div>
-                  <label style={MODAL_LABEL_STYLE}>Tổ phó &amp; số điện thoại (nếu có):</label>
-                  <input
-                    type="text"
-                    value={formUnit.ToPho}
-                    onChange={e => setFormUnit({ ...formUnit, ToPho: e.target.value })}
-                    placeholder="Ví dụ: Nguyễn Văn A (090x xxx xxx)"
-                    style={MODAL_FIELD_STYLE}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={MODAL_LABEL_STYLE}>Email Liên Hệ:</label>
-                  <input
-                    type="email"
-                    value={formUnit.email}
-                    onChange={e => setFormUnit({ ...formUnit, email: e.target.value })}
-                    placeholder="tcd01@tdmu.edu.vn"
-                    style={MODAL_FIELD_STYLE}
-                  />
-                </div>
-                <div>
-                  <label style={MODAL_LABEL_STYLE}>Số Điện Thoại:</label>
-                  <input
-                    type="text"
-                    value={formUnit.phone}
-                    onChange={e => setFormUnit({ ...formUnit, phone: e.target.value })}
-                    placeholder="(0274) 3.815.184"
-                    style={MODAL_FIELD_STYLE}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={MODAL_LABEL_STYLE}>Văn Phòng / Địa Điểm Sinh Hoạt:</label>
-                <input
-                  type="text"
-                  value={formUnit.office}
-                  onChange={e => setFormUnit({ ...formUnit, office: e.target.value })}
-                  placeholder="Phòng A1.204, Khu hiệu bộ TDMU"
-                  style={MODAL_FIELD_STYLE}
-                />
-              </div>
-
-              {formUnit.LoaiTo === 'CĐBP' && (
-                <div style={{ background: '#F8FAFC', border: '1px solid #E2E7EE', borderRadius: '8px', padding: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: '600', color: '#182230' }}>
-                        Ban Chấp hành Công đoàn bộ phận
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#52627A' }}>
-                        Danh sách Chủ tịch, Phó Chủ tịch và các Ủy viên BCH bộ phận.
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddBchMember}
-                      style={{
-                        background: '#FFFFFF',
-                        border: '1px solid #0B4F9C',
-                        color: '#0B4F9C',
-                        borderRadius: '6px',
-                        padding: '6px 11px',
-                        fontSize: '12px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px'
-                      }}
-                    >
-                      <i className="fa-solid fa-plus" aria-hidden="true" />
-                      <span>Thêm ủy viên</span>
-                    </button>
+                  <div style={{ fontSize: '13px', fontWeight: '600', color: '#1E293B' }}>
+                    Ban Chấp hành Công đoàn bộ phận
                   </div>
-
-                  {(formUnit.BanChapHanhBoPhan || []).length === 0 ? (
-                    <div style={{ padding: '14px', textAlign: 'center', fontSize: '12.5px', color: '#52627A', background: '#FFFFFF', border: '1px dashed #CBD3DE', borderRadius: '6px' }}>
-                      Chưa có ủy viên nào. Nhấn &ldquo;Thêm ủy viên&rdquo; để bổ sung Ban Chấp hành bộ phận.
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {(formUnit.BanChapHanhBoPhan || []).map((member, idx) => (
-                        <div
-                          key={`bch-row-${idx}`}
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.9fr) auto',
-                            gap: '8px',
-                            alignItems: 'center',
-                            background: '#FFFFFF',
-                            border: '1px solid #E2E7EE',
-                            borderRadius: '6px',
-                            padding: '8px'
-                          }}
-                        >
-                          <input
-                            type="text"
-                            aria-label={`Họ tên ủy viên ${idx + 1}`}
-                            value={member.hoTen}
-                            onChange={e => handleUpdateBchMember(idx, 'hoTen', e.target.value)}
-                            placeholder="Họ và tên"
-                            style={{ ...MODAL_FIELD_STYLE, padding: '6px 9px', fontSize: '12.5px' }}
-                          />
-                          <input
-                            type="text"
-                            aria-label={`Chức vụ ủy viên ${idx + 1}`}
-                            value={member.chucVu}
-                            onChange={e => handleUpdateBchMember(idx, 'chucVu', e.target.value)}
-                            placeholder="Chức vụ"
-                            style={{ ...MODAL_FIELD_STYLE, padding: '6px 9px', fontSize: '12.5px' }}
-                          />
-                          <input
-                            type="text"
-                            aria-label={`Số điện thoại ủy viên ${idx + 1}`}
-                            value={member.soDienThoai}
-                            onChange={e => handleUpdateBchMember(idx, 'soDienThoai', e.target.value)}
-                            placeholder="Số điện thoại"
-                            style={{ ...MODAL_FIELD_STYLE, padding: '6px 9px', fontSize: '12.5px' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveBchMember(idx)}
-                            title="Xóa dòng"
-                            aria-label={`Xóa dòng ủy viên ${idx + 1}`}
-                            style={{
-                              background: '#FFFFFF',
-                              border: '1px solid #FECACA',
-                              color: '#B91C1C',
-                              borderRadius: '6px',
-                              padding: '6px 9px',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              cursor: 'pointer',
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            Xóa dòng
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div style={{ fontSize: '12px', color: '#526277' }}>
+                    Danh sách Chủ tịch, Phó Chủ tịch và các Ủy viên BCH bộ phận.
+                  </div>
                 </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button
                   type="button"
-                  onClick={() => setEditingUnit(null)}
-                  style={{ padding: '8px 16px', border: '1px solid #CBD3DE', borderRadius: '6px', background: 'white', color: '#475569', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
+                  onClick={handleAddBchMember}
+                  className="admin-btn admin-btn--secondary admin-btn--sm"
                 >
-                  Hủy Bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', background: '#0B4F9C', color: 'white', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
-                >
-                  {saving ? 'Đang lưu...' : (editingUnit.id || editingUnit.MaToCongDoan ? 'Lưu Thay Đổi' : 'Thêm Đơn Vị Mới')}
+                  <i className="fa-solid fa-plus" aria-hidden="true" />
+                  <span>Thêm ủy viên</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              {(formUnit.BanChapHanhBoPhan || []).length === 0 ? (
+                <div style={{ padding: '14px', textAlign: 'center', fontSize: '12.5px', color: '#526277', background: '#FFFFFF', border: '1px dashed #94A3B8', borderRadius: '6px' }}>
+                  Chưa có ủy viên nào. Nhấn &ldquo;Thêm ủy viên&rdquo; để bổ sung Ban Chấp hành bộ phận.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {(formUnit.BanChapHanhBoPhan || []).map((member, idx) => (
+                    <div
+                      key={`bch-row-${idx}`}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+                        gap: '8px',
+                        alignItems: 'center',
+                        background: '#FFFFFF',
+                        border: '1px solid #DCE6F2',
+                        borderRadius: '6px',
+                        padding: '8px'
+                      }}
+                    >
+                      <input
+                        type="text"
+                        aria-label={`Họ tên ủy viên ${idx + 1}`}
+                        value={member.hoTen}
+                        onChange={(e) => handleUpdateBchMember(idx, 'hoTen', e.target.value)}
+                        placeholder="Họ và tên"
+                        className="admin-input"
+                        style={{ minHeight: '34px', padding: '6px 9px', fontSize: '12.5px' }}
+                      />
+                      <input
+                        type="text"
+                        aria-label={`Chức vụ ủy viên ${idx + 1}`}
+                        value={member.chucVu}
+                        onChange={(e) => handleUpdateBchMember(idx, 'chucVu', e.target.value)}
+                        placeholder="Chức vụ"
+                        className="admin-input"
+                        style={{ minHeight: '34px', padding: '6px 9px', fontSize: '12.5px' }}
+                      />
+                      <input
+                        type="text"
+                        aria-label={`Số điện thoại ủy viên ${idx + 1}`}
+                        value={member.soDienThoai}
+                        onChange={(e) => handleUpdateBchMember(idx, 'soDienThoai', e.target.value)}
+                        placeholder="Số điện thoại"
+                        className="admin-input"
+                        style={{ minHeight: '34px', padding: '6px 9px', fontSize: '12.5px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBchMember(idx)}
+                        title="Xóa dòng"
+                        aria-label={`Xóa dòng ủy viên ${idx + 1}`}
+                        className="admin-btn admin-btn--danger admin-btn--sm"
+                        style={{ minHeight: '34px', justifyContent: 'center' }}
+                      >
+                        Xóa dòng
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </form>
+      </AdminModal>
     </>
   );
 }

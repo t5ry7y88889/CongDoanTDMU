@@ -5,8 +5,10 @@ const path = require('path');
 const { loadDB, saveDB } = require('../db');
 const { sendFeedbackReplyEmail, sendNewFeedbackAlertEmail } = require('../services/dichVuEmail.service');
 const { requireAuth, requireStaff } = require('../middleware/auth.middleware');
+const { writeAuditLog, safeParseAuditJson } = require('../services/auditLog.service');
 const {
   isMssqlConnected,
+  getMssqlPool,
   getFeedbackFromDb,
   insertFeedbackToDb,
   updateFeedbackInDb,
@@ -18,7 +20,8 @@ const userFeedbackSubmissions = new Map();
 const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
 const FEEDBACK_MAX_PER_WINDOW = 3;
-const PUBLIC_MODERATED_STATUSES = new Set(['approved', 'replied', 'resolved']);
+const PUBLIC_MODERATED_STATUSES = new Set(['approved', 'resolved']);
+const VALID_FEEDBACK_STATUSES = new Set(['pending', 'in_progress', 'resolved_internal', 'resolved', 'approved']);
 const MAX_FEEDBACK_LENGTHS = {
   title: 200,
   content: 4000,
@@ -30,6 +33,70 @@ const MAX_FEEDBACK_LENGTHS = {
 function stripVietnamese(str) {
   if (!str) return '';
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+}
+
+function parseOptionalBoolean(val) {
+  if (val === undefined || val === null) return undefined;
+  if (typeof val === 'boolean') return val;
+  if (val === 1 || val === '1' || String(val).toLowerCase() === 'true') return true;
+  if (val === 0 || val === '0' || String(val).toLowerCase() === 'false') return false;
+  return undefined;
+}
+
+async function loadFeedbackResolutionMetaMap() {
+  const metaMap = new Map();
+  try {
+    const db = loadDB();
+    for (const item of db.inbox_feedback || []) {
+      if (!item || item.id == null) continue;
+      const resolvedBy = item.resolvedBy || item.resolved_by || null;
+      const resolvedAt = item.resolvedAt || item.resolved_at || null;
+      if (resolvedBy || resolvedAt) {
+        metaMap.set(String(item.id), { resolvedBy, resolvedAt });
+      }
+    }
+  } catch {}
+
+  try {
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (isMssqlConnected() && pool && pool.connected) {
+      const res = await pool.request().query(`
+        SELECT l.EntityId, l.AfterJson, l.CreatedAt, COALESCE(u.HoTen, l.ActorEmail) AS ActorName
+        FROM dbo.AUDIT_LOGS l
+        LEFT JOIN dbo.USERS u ON l.ActorUserId = u.UserId
+        WHERE l.EntityType = 'feedback' AND l.Action = 'reply'
+        ORDER BY l.CreatedAt DESC, l.AuditLogId DESC
+      `);
+      for (const row of res.recordset || []) {
+        const key = String(row.EntityId || '');
+        if (!key || metaMap.has(key)) continue;
+        const parsed = safeParseAuditJson(row.AfterJson) || {};
+        metaMap.set(key, {
+          resolvedBy: parsed.resolvedBy || row.ActorName || null,
+          resolvedAt: parsed.resolvedAt || row.CreatedAt || null
+        });
+      }
+    }
+  } catch {}
+
+  return metaMap;
+}
+
+function attachResolutionFields(item, metaMap) {
+  if (!item || typeof item !== 'object') return item;
+  const meta = metaMap?.get(String(item.id)) || {};
+  const statusNorm = String(item.status || item.TrangThai || 'pending').trim().toLowerCase();
+  const resolvedBy = item.resolvedBy || item.resolved_by || meta.resolvedBy || null;
+  const resolvedAt = item.resolvedAt || item.resolved_at || meta.resolvedAt || null;
+  return {
+    ...item,
+    status: statusNorm,
+    isPublic: PUBLIC_MODERATED_STATUSES.has(statusNorm),
+    resolvedBy,
+    resolvedAt,
+    resolved_by: resolvedBy,
+    resolved_at: resolvedAt
+  };
 }
 
 // =========================================================================
@@ -77,10 +144,12 @@ router.get('/feedback/public', async (_req, res) => {
 
 router.get('/feedback', requireStaff, async (req, res) => {
   const { status, search } = req.query;
+  const metaMap = await loadFeedbackResolutionMetaMap();
   try {
     const list = await getFeedbackFromDb(status, search);
     if (Array.isArray(list)) {
-      return res.json({ success: true, count: list.length, data: list });
+      const enriched = list.map((f) => attachResolutionFields(f, metaMap));
+      return res.json({ success: true, count: enriched.length, data: enriched });
     }
   } catch (err) {
     console.error('MSSQL Feedback Get Error:', err.message);
@@ -89,7 +158,7 @@ router.get('/feedback', requireStaff, async (req, res) => {
   const db = loadDB();
   let list = db.inbox_feedback || [];
   if (status && status !== 'all') {
-    list = list.filter((f) => f.status === status);
+    list = list.filter((f) => String(f.status || '').toLowerCase() === String(status).toLowerCase());
   }
   if (search) {
     const q = stripVietnamese(search.trim());
@@ -102,7 +171,8 @@ router.get('/feedback', requireStaff, async (req, res) => {
         stripVietnamese(f.category).includes(q)
     );
   }
-  return res.json({ success: true, count: list.length, data: list });
+  const enriched = list.map((f) => attachResolutionFields(f, metaMap));
+  return res.json({ success: true, count: enriched.length, data: enriched });
 });
 
 router.post('/feedback/send-email', requireStaff, async (req, res) => {
@@ -145,16 +215,17 @@ router.get(['/feedback/outbox', '/feedback-outbox'], requireStaff, (_req, res) =
 
 router.get('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id, 10);
+  const metaMap = await loadFeedbackResolutionMetaMap();
   try {
     const list = await getFeedbackFromDb('all', '');
     const found = (list || []).find((f) => f.id === id);
-    if (found) return res.json({ success: true, data: found });
+    if (found) return res.json({ success: true, data: attachResolutionFields(found, metaMap) });
   } catch {}
 
   const db = loadDB();
   const item = (db.inbox_feedback || []).find((f) => f.id === id);
   if (!item) return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý!' });
-  return res.json({ success: true, data: item });
+  return res.json({ success: true, data: attachResolutionFields(item, metaMap) });
 });
 
 router.post('/feedback', requireAuth, async (req, res) => {
@@ -283,15 +354,66 @@ router.post('/feedback', requireAuth, async (req, res) => {
   });
 });
 
-router.put('/feedback/:id', requireStaff, async (req, res) => {
+async function handleFeedbackUpdateOrReply(req, res) {
   const id = parseInt(req.params.id, 10);
-  const { status, response, reply, resolved_by, send_email, email_subject } = req.body;
-  const replyContent = (response !== undefined ? response : reply !== undefined ? reply : '').trim();
+  if (!Number.isFinite(id) || id <= 0) {
+    return res.status(400).json({ success: false, error: 'ID góp ý không hợp lệ.' });
+  }
+
+  const {
+    status,
+    isPublic,
+    is_public,
+    response,
+    reply,
+    resolved_by,
+    resolvedBy,
+    send_email,
+    email_subject
+  } = req.body || {};
+
+  const replyContent = String(response !== undefined ? response : (reply !== undefined ? reply : '')).trim();
+  const requestedStatus = status !== undefined && status !== null && String(status).trim() !== ''
+    ? String(status).trim().toLowerCase()
+    : null;
+
+  if (requestedStatus && !VALID_FEEDBACK_STATUSES.has(requestedStatus)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Trạng thái góp ý không hợp lệ (chỉ chấp nhận: pending, in_progress, resolved_internal, resolved, approved).'
+    });
+  }
+
+  const publicFlag = parseOptionalBoolean(isPublic !== undefined ? isPublic : is_public);
+  let effectiveStatus = requestedStatus;
+
+  if (publicFlag === false) {
+    if (!effectiveStatus || effectiveStatus === 'resolved' || effectiveStatus === 'approved') {
+      effectiveStatus = 'resolved_internal';
+    }
+  } else if (publicFlag === true) {
+    if (!effectiveStatus || effectiveStatus === 'resolved_internal') {
+      effectiveStatus = 'resolved';
+    }
+  } else if (!effectiveStatus && replyContent) {
+    // Privacy-safe default when neither status nor isPublic is explicitly supplied
+    effectiveStatus = 'resolved_internal';
+  }
+
+  const actorName = String(
+    resolvedBy || resolved_by || req.user?.ho_ten || req.user?.name || req.user?.email || 'Ban Thường vụ Công đoàn'
+  ).trim();
+  const nowIso = new Date().toISOString();
+  const isResolvingStatus = effectiveStatus === 'resolved' || effectiveStatus === 'resolved_internal' || effectiveStatus === 'approved';
 
   let feedbackItem = null;
   if (isMssqlConnected()) {
     try {
-      await updateFeedbackInDb(id, { status, response: replyContent, resolved_by });
+      await updateFeedbackInDb(id, {
+        status: effectiveStatus,
+        response: replyContent || undefined,
+        resolved_by: actorName
+      });
       const list = await getFeedbackFromDb('all', '');
       feedbackItem = (list || []).find((f) => f.id === id) || null;
     } catch (e) {
@@ -307,11 +429,15 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
     const idx = db.inbox_feedback.findIndex((f) => f.id === id);
 
     if (idx !== -1) {
-      if (status) db.inbox_feedback[idx].status = status;
+      if (effectiveStatus) db.inbox_feedback[idx].status = effectiveStatus;
       if (replyContent) db.inbox_feedback[idx].response = replyContent;
-      if (resolved_by) db.inbox_feedback[idx].resolved_by = resolved_by;
-      if (status === 'resolved' && !db.inbox_feedback[idx].resolved_at) {
-        db.inbox_feedback[idx].resolved_at = new Date().toISOString();
+      if (actorName && (replyContent || isResolvingStatus)) {
+        db.inbox_feedback[idx].resolved_by = actorName;
+        db.inbox_feedback[idx].resolvedBy = actorName;
+      }
+      if (isResolvingStatus && !db.inbox_feedback[idx].resolved_at) {
+        db.inbox_feedback[idx].resolved_at = nowIso;
+        db.inbox_feedback[idx].resolvedAt = nowIso;
       }
       saveDB(db);
       feedbackItem = db.inbox_feedback[idx];
@@ -319,6 +445,36 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
       return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý cần cập nhật!' });
     }
   }
+
+  const finalStatus = String(feedbackItem.status || effectiveStatus || 'pending').trim().toLowerCase();
+  const isNowPublic = PUBLIC_MODERATED_STATUSES.has(finalStatus);
+  const resolvedAtValue = feedbackItem.resolvedAt || feedbackItem.resolved_at || (isResolvingStatus ? nowIso : null);
+  const resolvedByValue = feedbackItem.resolvedBy || feedbackItem.resolved_by || (isResolvingStatus || replyContent ? actorName : null);
+
+  feedbackItem = {
+    ...feedbackItem,
+    status: finalStatus,
+    isPublic: isNowPublic,
+    resolvedBy: resolvedByValue,
+    resolvedAt: resolvedAtValue,
+    resolved_by: resolvedByValue,
+    resolved_at: resolvedAtValue
+  };
+
+  writeAuditLog({
+    entityType: 'feedback',
+    entityId: id,
+    action: 'reply',
+    actorUser: req.user,
+    ipAddress: req.ip,
+    afterData: {
+      title: feedbackItem.title || '',
+      status: finalStatus,
+      isPublic: isNowPublic,
+      resolvedBy: resolvedByValue,
+      resolvedAt: resolvedAtValue
+    }
+  }).catch(() => {});
 
   let emailResult = null;
   const recipientEmail = (feedbackItem.email || '').trim();
@@ -331,18 +487,19 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
         recipientName: feedbackItem.sender_name || 'Đoàn viên công đoàn',
         feedbackTitle: email_subject || feedbackItem.title || 'Ý kiến đóng góp công đoàn',
         replyContent,
-        responderName: resolved_by || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một'
+        responderName: resolvedByValue || 'Ban Thường Vụ Công Đoàn Trường Đại học Thủ Dầu Một'
       });
     } catch (eMail) {
       console.warn('Lỗi gửi email phản hồi:', eMail.message);
     }
   }
 
+  const visibilityLabel = isNowPublic ? 'và hiển thị công khai' : '(lưu nội bộ, không hiển thị công khai)';
   const successMsg = emailResult?.success
-    ? `Đã lưu phản hồi vào CSDL và gửi email chính thức tới ${recipientEmail}.`
+    ? `Đã lưu phản hồi vào CSDL ${visibilityLabel} và gửi email chính thức tới ${recipientEmail}.`
     : (shouldSend && replyContent
-      ? 'Đã lưu phản hồi vào CSDL và hiển thị công khai (chưa gửi được email do chưa cấu hình SMTP).'
-      : 'Đã lưu phản hồi vào CSDL và cập nhật trạng thái thành công.');
+      ? `Đã lưu phản hồi vào CSDL ${visibilityLabel} (chưa gửi được email do chưa cấu hình SMTP).`
+      : `Đã lưu phản hồi vào CSDL ${visibilityLabel} thành công.`);
 
   return res.json({
     success: true,
@@ -351,7 +508,11 @@ router.put('/feedback/:id', requireStaff, async (req, res) => {
     emailSent: Boolean(emailResult?.success),
     message: successMsg
   });
-});
+}
+
+router.put('/feedback/:id', requireStaff, handleFeedbackUpdateOrReply);
+router.put('/feedback/:id/reply', requireStaff, handleFeedbackUpdateOrReply);
+router.post('/feedback/:id/reply', requireStaff, handleFeedbackUpdateOrReply);
 
 router.delete('/feedback/:id', requireStaff, async (req, res) => {
   const id = parseInt(req.params.id, 10);
@@ -359,6 +520,13 @@ router.delete('/feedback/:id', requireStaff, async (req, res) => {
     try {
       const deletedFromSql = await deleteFeedbackFromDb(id);
       if (deletedFromSql) {
+        writeAuditLog({
+          entityType: 'feedback',
+          entityId: id,
+          action: 'delete',
+          actorUser: req.user,
+          ipAddress: req.ip
+        }).catch(() => {});
         return res.json({ success: true, message: 'Đã xóa ý kiến góp ý thành công!' });
       }
       return res.status(404).json({ success: false, error: 'Không tìm thấy ý kiến góp ý!' });
@@ -374,6 +542,13 @@ router.delete('/feedback/:id', requireStaff, async (req, res) => {
   if (idx >= 0) {
     db.inbox_feedback.splice(idx, 1);
     saveDB(db);
+    writeAuditLog({
+      entityType: 'feedback',
+      entityId: id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip
+    }).catch(() => {});
     return res.json({ success: true, message: 'Đã xóa ý kiến góp ý thành công!' });
   }
 
@@ -381,18 +556,21 @@ router.delete('/feedback/:id', requireStaff, async (req, res) => {
 });
 
 router.get('/inbox-feedback', requireStaff, async (_req, res) => {
+  const metaMap = await loadFeedbackResolutionMetaMap();
   if (isMssqlConnected()) {
     try {
       const list = await getFeedbackFromDb('all', '');
       if (Array.isArray(list)) {
-        return res.json({ success: true, count: list.length, data: list });
+        const enriched = list.map((f) => attachResolutionFields(f, metaMap));
+        return res.json({ success: true, count: enriched.length, data: enriched });
       }
     } catch (err) {
       console.error('MSSQL Inbox Feedback Get Error:', err.message);
     }
   }
   const db = loadDB();
-  return res.json({ success: true, count: (db.inbox_feedback || []).length, data: db.inbox_feedback || [] });
+  const enriched = (db.inbox_feedback || []).map((f) => attachResolutionFields(f, metaMap));
+  return res.json({ success: true, count: enriched.length, data: enriched });
 });
 
 module.exports = router;

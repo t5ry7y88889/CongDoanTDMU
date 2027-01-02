@@ -280,14 +280,76 @@ router.get('/users', requireAdmin, async (req, res) => {
   }
 });
 
-// CẬP NHẬT PHÂN QUYỀN VAI TRÒ CÁN BỘ (ADMIN / EDITOR / CONTRIBUTOR)
+const ALLOWED_USER_ROLES = new Set(['admin', 'editor', 'contributor', 'member']);
+
+function isUserActiveRecord(u) {
+  if (!u || typeof u !== 'object') return false;
+  const raw = u.active !== undefined ? u.active : (u.is_active !== undefined ? u.is_active : u.TrangThai);
+  if (raw === undefined || raw === null) return true;
+  if (typeof raw === 'boolean') return raw;
+  return Number(raw) !== 0;
+}
+
+function generateTemporaryPassword() {
+  return `Tdmu@${crypto.randomBytes(6).toString('base64url')}`;
+}
+
+function formatRoleDisplay(role) {
+  const clean = normalizeRole(role);
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+async function getUserGovernanceContext(targetId) {
+  const users = (await getUsersFromDb()) || [];
+  const numericId = Number(targetId);
+  const target = users.find((u) => Number(u.id) === numericId) || null;
+  const activeAdmins = users.filter(
+    (u) => normalizeRole(u.role) === 'admin' && isUserActiveRecord(u)
+  ).length;
+  return { users, target, activeAdmins };
+}
+
+// CẬP NHẬT PHÂN QUYỀN VAI TRÒ CÁN BỘ (ADMIN / EDITOR / CONTRIBUTOR / MEMBER)
 router.put('/users/:id/role', requireAdmin, async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    const { role } = req.body;
-    if (!role) return res.status(400).json({ success: false, message: 'Vui lòng cung cấp vai trò cần cấp quyền!' });
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+    }
+    if (Number(id) === Number(req.user?.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Không thể tự thay đổi vai trò của tài khoản đang đăng nhập.'
+      });
+    }
 
-    const normalizedRole = role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
+    const { role } = req.body || {};
+    if (!role || typeof role !== 'string') {
+      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp vai trò cần cấp quyền!' });
+    }
+
+    const lowerRole = String(role).trim().toLowerCase();
+    if (!ALLOWED_USER_ROLES.has(lowerRole)) {
+      return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
+    }
+    const normalizedRole = formatRoleDisplay(lowerRole);
+
+    const { target, activeAdmins } = await getUserGovernanceContext(id);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản cần phân quyền.' });
+    }
+
+    if (
+      normalizeRole(target.role) === 'admin' &&
+      isUserActiveRecord(target) &&
+      normalizeRole(normalizedRole) !== 'admin' &&
+      activeAdmins <= 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Hệ thống phải có ít nhất 1 Quản trị viên đang hoạt động.'
+      });
+    }
 
     // 1. Cập nhật trực tiếp vào Microsoft SQL Server dbo.USERS
     const { getMssqlPool } = require('../mssql_db');
@@ -299,14 +361,6 @@ router.put('/users/:id/role', requireAdmin, async (req, res) => {
         reqSql.input('id', sql.Int, id);
         reqSql.input('role', sql.NVarChar, normalizedRole);
         await reqSql.query('UPDATE dbo.USERS SET VaiTro = @role WHERE UserId = @id');
-        writeAuditLog({
-          entityType: 'user',
-          entityId: id,
-          action: 'change_role',
-          actorUser: req.user,
-          ipAddress: req.ip,
-          afterData: { role: normalizedRole }
-        }).catch(() => {});
       } catch (sqlErr) {
         console.error('Lỗi cập nhật vai trò MSSQL:', sqlErr.message);
       }
@@ -316,29 +370,67 @@ router.put('/users/:id/role', requireAdmin, async (req, res) => {
     const { loadDB, saveDB } = require('../db');
     const db = loadDB();
     if (db.users) {
-      const u = db.users.find(x => x.id === id);
+      const u = db.users.find((x) => Number(x.id) === id);
       if (u) {
         u.role = normalizedRole;
         saveDB(db);
       }
     }
 
-    res.json({
+    writeAuditLog({
+      entityType: 'user',
+      entityId: id,
+      action: 'change_role',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      beforeData: { role: target.role, email: target.email, fullName: target.ho_ten || target.name },
+      afterData: { role: normalizedRole, email: target.email, fullName: target.ho_ten || target.name }
+    }).catch(() => {});
+
+    return res.json({
       success: true,
       message: `Cập nhật phân quyền thành công! Vai trò mới: ${normalizedRole}`,
       data: { id, role: normalizedRole }
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // BẬT / TẮT (KÍCH HOẠT HOẶC KHÓA) TÀI KHOẢN CÁN BỘ (KHÔNG XÓA DỮ LIỆU)
 router.put('/users/:id/status', requireAdmin, async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    let { active, is_active } = req.body;
-    const newStatus = (active !== undefined ? active : (is_active !== undefined ? is_active : 1)) ? 1 : 0;
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+    }
+    if (Number(id) === Number(req.user?.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Không thể tự khóa tài khoản đang đăng nhập.'
+      });
+    }
+
+    const { active, is_active } = req.body || {};
+    const rawFlag = active !== undefined ? active : (is_active !== undefined ? is_active : 1);
+    const newStatus = (rawFlag === true || rawFlag === 1 || rawFlag === '1' || rawFlag === 'true') ? 1 : 0;
+
+    const { target, activeAdmins } = await getUserGovernanceContext(id);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+    }
+
+    if (
+      newStatus === 0 &&
+      normalizeRole(target.role) === 'admin' &&
+      isUserActiveRecord(target) &&
+      activeAdmins <= 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Hệ thống phải có ít nhất 1 Quản trị viên đang hoạt động.'
+      });
+    }
 
     // 1. Cập nhật Microsoft SQL Server
     const { getMssqlPool } = require('../mssql_db');
@@ -359,7 +451,7 @@ router.put('/users/:id/status', requireAdmin, async (req, res) => {
     const { loadDB, saveDB } = require('../db');
     const db = loadDB();
     if (db.users) {
-      const u = db.users.find(x => x.id === id);
+      const u = db.users.find((x) => Number(x.id) === id);
       if (u) {
         u.active = newStatus;
         u.is_active = newStatus;
@@ -368,36 +460,273 @@ router.put('/users/:id/status', requireAdmin, async (req, res) => {
       }
     }
 
-    res.json({
+    writeAuditLog({
+      entityType: 'user',
+      entityId: id,
+      action: newStatus === 1 ? 'unlock' : 'lock',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      beforeData: { active: isUserActiveRecord(target) ? 1 : 0, email: target.email, fullName: target.ho_ten || target.name },
+      afterData: { active: newStatus, email: target.email, fullName: target.ho_ten || target.name }
+    }).catch(() => {});
+
+    return res.json({
       success: true,
       message: newStatus === 1 ? 'Đã kích hoạt mở lại tài khoản thành công!' : 'Đã tạm khóa vô hiệu hóa tài khoản thành công!',
       active: newStatus,
       is_active: newStatus
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// CẬP NHẬT HỒ SƠ TÀI KHOẢN CÁN BỘ (ADMIN)
+router.put('/users/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+    }
+
+    const { target } = await getUserGovernanceContext(id);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản cần cập nhật.' });
+    }
+
+    const body = req.body || {};
+    const rawName = body.fullName !== undefined ? body.fullName : (body.ho_ten !== undefined ? body.ho_ten : body.name);
+    const rawUnit = body.unit !== undefined ? body.unit : (body.department !== undefined ? body.department : body.don_vi);
+    const rawPos = body.position !== undefined ? body.position : body.chuc_vu;
+    const rawPhone = body.phone !== undefined ? body.phone : body.so_dien_thoai;
+    const rawAvatar = body.avatarUrl !== undefined ? body.avatarUrl : body.avatar;
+
+    const nextFullName = rawName !== undefined ? String(rawName).trim() : (target.ho_ten || target.name || '');
+    if (!nextFullName) {
+      return res.status(400).json({ success: false, message: 'Họ tên không được để trống.' });
+    }
+    const nextUnit = rawUnit !== undefined ? String(rawUnit).trim() : (target.unit || 'Đại học Thủ Dầu Một');
+    const nextPosition = rawPos !== undefined ? String(rawPos).trim() : (target.position || 'Cán bộ Công đoàn');
+    const nextPhone = rawPhone !== undefined ? (rawPhone === null ? '' : String(rawPhone).trim()) : (target.phone || '');
+    const nextAvatar = rawAvatar !== undefined
+      ? (rawAvatar && String(rawAvatar).trim() ? String(rawAvatar).trim() : null)
+      : (target.avatar || null);
+
+    // 1. Cập nhật MSSQL dbo.USERS
+    const { getMssqlPool } = require('../mssql_db');
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (pool && pool.connected) {
+      try {
+        const sql = require('mssql');
+        const reqSql = pool.request();
+        reqSql.input('id', sql.Int, id);
+        reqSql.input('fullName', sql.NVarChar, nextFullName);
+        reqSql.input('unit', sql.NVarChar, nextUnit);
+        reqSql.input('position', sql.NVarChar, nextPosition);
+        reqSql.input('phone', sql.NVarChar, nextPhone || null);
+        reqSql.input('avatarUrl', sql.NVarChar, nextAvatar);
+        await reqSql.query(`
+          UPDATE dbo.USERS
+          SET HoTen = @fullName,
+              DonVi = @unit,
+              ChucVu = @position,
+              SoDienThoai = @phone,
+              AvatarUrl = @avatarUrl
+          WHERE UserId = @id
+        `);
+      } catch (sqlErr) {
+        console.error('Lỗi cập nhật hồ sơ tài khoản MSSQL:', sqlErr.message);
+      }
+    }
+
+    // 2. Cập nhật JSON backup
+    const { loadDB, saveDB } = require('../db');
+    const db = loadDB();
+    if (db.users) {
+      const u = db.users.find((x) => Number(x.id) === id);
+      if (u) {
+        u.name = nextFullName;
+        u.ho_ten = nextFullName;
+        u.unit = nextUnit;
+        u.position = nextPosition;
+        u.phone = nextPhone;
+        u.avatar = nextAvatar;
+        saveDB(db);
+      }
+    }
+
+    writeAuditLog({
+      entityType: 'user',
+      entityId: id,
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      beforeData: {
+        email: target.email,
+        fullName: target.ho_ten || target.name || '',
+        unit: target.unit || '',
+        position: target.position || '',
+        phone: target.phone || ''
+      },
+      afterData: {
+        email: target.email,
+        fullName: nextFullName,
+        unit: nextUnit,
+        position: nextPosition,
+        phone: nextPhone
+      }
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      message: 'Đã cập nhật thông tin tài khoản thành công.',
+      data: {
+        id,
+        email: target.email,
+        name: nextFullName,
+        ho_ten: nextFullName,
+        fullName: nextFullName,
+        unit: nextUnit,
+        position: nextPosition,
+        phone: nextPhone,
+        avatar: nextAvatar,
+        avatarUrl: nextAvatar,
+        role: target.role,
+        active: isUserActiveRecord(target) ? 1 : 0,
+        is_active: isUserActiveRecord(target) ? 1 : 0
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ĐẶT LẠI MẬT KHẨU TÀI KHOẢN (ADMIN)
+router.post('/users/:id/reset-password', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+    }
+
+    const { target } = await getUserGovernanceContext(id);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+    }
+
+    const providedPassword = req.body?.password;
+    let rawPassword;
+    let temporaryPassword = null;
+
+    if (providedPassword !== undefined && providedPassword !== null && String(providedPassword).trim() !== '') {
+      rawPassword = String(providedPassword);
+      if (rawPassword.length < 8) {
+        return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có ít nhất 8 ký tự.' });
+      }
+    } else {
+      temporaryPassword = generateTemporaryPassword();
+      rawPassword = temporaryPassword;
+    }
+
+    const passwordHash = await hashPassword(rawPassword);
+
+    // 1. Cập nhật MSSQL dbo.USERS (PasswordHash)
+    const { getMssqlPool } = require('../mssql_db');
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (pool && pool.connected) {
+      try {
+        const sql = require('mssql');
+        const reqSql = pool.request();
+        reqSql.input('id', sql.Int, id);
+        reqSql.input('pwdHash', sql.VarChar, passwordHash);
+        await reqSql.query('UPDATE dbo.USERS SET PasswordHash = @pwdHash WHERE UserId = @id');
+      } catch (sqlErr) {
+        console.error('Lỗi đặt lại mật khẩu MSSQL:', sqlErr.message);
+      }
+    }
+
+    // 2. Cập nhật JSON backup
+    const { loadDB, saveDB } = require('../db');
+    const db = loadDB();
+    if (db.users) {
+      const u = db.users.find((x) => Number(x.id) === id);
+      if (u) {
+        u.password = passwordHash;
+        saveDB(db);
+      }
+    }
+
+    writeAuditLog({
+      entityType: 'user',
+      entityId: id,
+      action: 'reset_password',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: { email: target.email, fullName: target.ho_ten || target.name }
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      temporaryPassword,
+      message: 'Đã đặt lại mật khẩu thành công.'
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // TẠO MỚI TÀI KHOẢN CÁN BỘ & GÁN VAI TRÒ VÀO CSDL
 router.post('/users', requireAdmin, async (req, res) => {
   try {
-    const { name, ho_ten, email, password, department, unit, role, roleId, phone, avatar, position } = req.body;
-    const fullName = (ho_ten || name || '').trim();
-    const normEmail = (email || '').trim().toLowerCase();
-    const userUnit = (unit || department || 'Đại học Thủ Dầu Một').trim();
-    const userPos = (position || 'Cán bộ Công đoàn').trim();
-    const userAvatar = (avatar && String(avatar).trim()) || null;
+    const {
+      name,
+      ho_ten,
+      fullName: rawFullName,
+      email,
+      password,
+      department,
+      unit,
+      role,
+      roleId,
+      phone,
+      avatar,
+      avatarUrl,
+      position
+    } = req.body || {};
+    const fullName = String(rawFullName || ho_ten || name || '').trim();
+    const normEmail = String(email || '').trim().toLowerCase();
+    const userUnit = String(unit || department || 'Đại học Thủ Dầu Một').trim();
+    const userPos = String(position || 'Cán bộ Công đoàn').trim();
+    const userPhone = phone !== undefined && phone !== null ? String(phone).trim() : '';
+    const rawAvatarVal = avatarUrl !== undefined ? avatarUrl : avatar;
+    const userAvatar = (rawAvatarVal && String(rawAvatarVal).trim()) || null;
     const roleStr = role || (roleId === 1 ? 'Admin' : roleId === 2 ? 'Editor' : 'Contributor');
-    const normalizedRole = roleStr.charAt(0).toUpperCase() + roleStr.slice(1).toLowerCase();
+    const lowerRole = String(roleStr).trim().toLowerCase();
+    if (!ALLOWED_USER_ROLES.has(lowerRole)) {
+      return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
+    }
+    const normalizedRole = formatRoleDisplay(lowerRole);
 
-    if (!fullName || !normEmail) {
-      return res.status(400).json({ success: false, message: 'Họ tên và email công vụ là bắt buộc!' });
+    if (!fullName || !normEmail || !normEmail.includes('@')) {
+      return res.status(400).json({ success: false, message: 'Họ tên và email công vụ hợp lệ là bắt buộc!' });
     }
 
-    const rawPassword = (password && String(password).length >= 6)
-      ? String(password)
-      : crypto.randomBytes(12).toString('base64url');
+    const existingUsers = (await getUsersFromDb()) || [];
+    if (existingUsers.some((u) => String(u.email || '').trim().toLowerCase() === normEmail)) {
+      return res.status(409).json({ success: false, message: 'Email này đã tồn tại trong hệ thống.' });
+    }
+
+    let rawPassword;
+    let temporaryPassword = null;
+    if (password !== undefined && password !== null && String(password).trim() !== '') {
+      rawPassword = String(password);
+      if (rawPassword.length < 8) {
+        return res.status(400).json({ success: false, message: 'Mật khẩu phải có ít nhất 8 ký tự.' });
+      }
+    } else {
+      temporaryPassword = generateTemporaryPassword();
+      rawPassword = temporaryPassword;
+    }
     const passwordHash = await hashPassword(rawPassword);
 
     let newId = Date.now();
@@ -415,7 +744,7 @@ router.post('/users', requireAdmin, async (req, res) => {
         reqSql.input('role', sql.NVarChar, normalizedRole);
         reqSql.input('unit', sql.NVarChar, userUnit);
         reqSql.input('pos', sql.NVarChar, userPos);
-        reqSql.input('phone', sql.VarChar, phone || '0274.3815.184');
+        reqSql.input('phone', sql.VarChar, userPhone || null);
         reqSql.input('avatar', sql.NVarChar, userAvatar);
 
         const ins = await reqSql.query(`
@@ -441,7 +770,7 @@ router.post('/users', requireAdmin, async (req, res) => {
       position: userPos,
       role: normalizedRole,
       avatar: userAvatar,
-      phone: phone || '0274.3815.184',
+      phone: userPhone,
       active: 1,
       is_active: 1,
       created_at: new Date().toISOString()
@@ -454,38 +783,88 @@ router.post('/users', requireAdmin, async (req, res) => {
     db.users.push(newUser);
     saveDB(db);
 
+    writeAuditLog({
+      entityType: 'user',
+      entityId: newId,
+      action: 'create',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: { email: normEmail, fullName, role: normalizedRole, unit: userUnit }
+    }).catch(() => {});
+
     const { password: _hiddenHash, ...safeUser } = newUser;
-    res.json({
+    return res.json({
       success: true,
       message: 'Tạo tài khoản và phân quyền cán bộ thành công!',
-      data: safeUser
+      data: safeUser,
+      temporaryPassword
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // XÓA TÀI KHOẢN (NGHIÊM CẤM HARD-DELETE -> CHUYỂN SANG KHÓA TÀI KHOẢN)
 router.delete('/users/:id', requireAdmin, async (req, res) => {
-  // Thay vì xóa dữ liệu gốc làm mất tính toàn vẹn vết kiểm duyệt, ta khóa tài khoản (TrangThai = 0)
-  const id = parseInt(req.params.id);
-  const { getMssqlPool } = require('../mssql_db');
-  const pool = getMssqlPool ? getMssqlPool() : null;
-  if (pool && pool.connected) {
-    try {
-      const sql = require('mssql');
-      const reqSql = pool.request();
-      reqSql.input('id', sql.Int, id);
-      await reqSql.query('UPDATE dbo.USERS SET TrangThai = 0 WHERE UserId = @id');
-    } catch {}
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+    }
+    if (Number(id) === Number(req.user?.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Không thể tự khóa tài khoản đang đăng nhập.'
+      });
+    }
+
+    const { target, activeAdmins } = await getUserGovernanceContext(id);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+    }
+    if (
+      normalizeRole(target.role) === 'admin' &&
+      isUserActiveRecord(target) &&
+      activeAdmins <= 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Hệ thống phải có ít nhất 1 Quản trị viên đang hoạt động.'
+      });
+    }
+
+    // Thay vì xóa dữ liệu gốc làm mất tính toàn vẹn vết kiểm duyệt, ta khóa tài khoản (TrangThai = 0)
+    const { getMssqlPool } = require('../mssql_db');
+    const pool = getMssqlPool ? getMssqlPool() : null;
+    if (pool && pool.connected) {
+      try {
+        const sql = require('mssql');
+        const reqSql = pool.request();
+        reqSql.input('id', sql.Int, id);
+        await reqSql.query('UPDATE dbo.USERS SET TrangThai = 0 WHERE UserId = @id');
+      } catch {}
+    }
+    const { loadDB, saveDB } = require('../db');
+    const db = loadDB();
+    if (db.users) {
+      const u = db.users.find((x) => Number(x.id) === id);
+      if (u) { u.active = 0; u.is_active = 0; u.TrangThai = 0; saveDB(db); }
+    }
+
+    writeAuditLog({
+      entityType: 'user',
+      entityId: id,
+      action: 'lock',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      beforeData: { active: isUserActiveRecord(target) ? 1 : 0, email: target.email, fullName: target.ho_ten || target.name },
+      afterData: { active: 0, email: target.email, fullName: target.ho_ten || target.name }
+    }).catch(() => {});
+
+    return res.json({ success: true, message: 'Đã khóa vô hiệu hóa tài khoản cán bộ thành công (bảo toàn vết kiểm duyệt lịch sử)!' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
-  const { loadDB, saveDB } = require('../db');
-  const db = loadDB();
-  if (db.users) {
-    const u = db.users.find(x => x.id === id);
-    if (u) { u.active = 0; u.is_active = 0; u.TrangThai = 0; saveDB(db); }
-  }
-  res.json({ success: true, message: 'Đã khóa vô hiệu hóa tài khoản cán bộ thành công (bảo toàn vết kiểm duyệt lịch sử)!' });
 });
 
 

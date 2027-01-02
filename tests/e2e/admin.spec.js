@@ -23,17 +23,17 @@ test.describe('Admin No-Code CMS E2E', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/admin#settings', { waitUntil: 'networkidle' });
 
-    await expect(page.getByRole('button', { name: /Trang Giới thiệu/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Thư viện Media/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Cấu hình chung/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Trang Giới thiệu/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Thư viện Media/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Cấu hình chung/i })).toBeVisible();
 
-    await page.getByRole('button', { name: /Thư viện Media/i }).click();
+    await page.getByRole('tab', { name: /Thư viện Media/i }).click();
     await expect(page.locator('body')).toContainText('Thư viện hình ảnh');
 
-    await page.getByRole('button', { name: /Trang Giới thiệu/i }).click();
+    await page.getByRole('tab', { name: /Trang Giới thiệu/i }).click();
     await expect(page.locator('body')).toContainText('Biên tập nội dung Trang Giới thiệu');
 
-    await page.getByRole('button', { name: /Cấu hình chung/i }).click();
+    await page.getByRole('tab', { name: /Cấu hình chung/i }).click();
     await expect(page.locator('body')).toContainText('Cấu hình thông tin chung');
 
     expect(errors).toEqual([]);

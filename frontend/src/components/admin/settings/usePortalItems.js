@@ -19,14 +19,14 @@ export default function usePortalItems() {
   // Loaders
   const loadNotices = useCallback(async () => {
     try {
-      const res = await fetch('/api/quick-notices').then(r => r.json());
+      const res = await fetch('/api/quick-notices?all=true').then(r => r.json());
       if (res.success && Array.isArray(res.data)) setNotices(res.data);
     } catch (e) { console.error('Lỗi nạp notices:', e); }
   }, []);
 
   const loadLinks = useCallback(async () => {
     try {
-      const res = await fetch('/api/external-links').then(r => r.json());
+      const res = await fetch('/api/external-links?all=true').then(r => r.json());
       if (res.success && Array.isArray(res.data)) setLinks(res.data);
     } catch (e) { console.error('Lỗi nạp links:', e); }
   }, []);
@@ -75,7 +75,7 @@ export default function usePortalItems() {
         notify(isEdit ? 'Đã cập nhật thông báo nhanh!' : 'Đã thêm thông báo nhanh mới!');
         setModalItem(null);
         loadNotices();
-      } else notify('Lỗi: ' + res.error);
+      } else notify('Lỗi: ' + (res.error || 'Không thể lưu thông báo nhanh'));
     } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
@@ -87,6 +87,8 @@ export default function usePortalItems() {
       if (res.success) {
         setNotices(prev => prev.filter(n => n.id !== id));
         notify('Đã xóa thông báo nhanh');
+      } else {
+        notify('Lỗi: ' + (res.error || 'Không thể xóa thông báo nhanh'));
       }
     } catch (e) { notify('Lỗi: ' + e.message); }
   };
@@ -119,7 +121,7 @@ export default function usePortalItems() {
         notify(isEdit ? 'Đã cập nhật liên kết!' : 'Đã thêm liên kết ngoài!');
         setModalItem(null);
         loadLinks();
-      } else notify('Lỗi: ' + res.error);
+      } else notify('Lỗi: ' + (res.error || 'Không thể lưu liên kết ngoài'));
     } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
@@ -131,6 +133,8 @@ export default function usePortalItems() {
       if (res.success) {
         setLinks(prev => prev.filter(l => l.id !== id));
         notify('Đã xóa liên kết ngoài');
+      } else {
+        notify('Lỗi: ' + (res.error || 'Không thể xóa liên kết ngoài'));
       }
     } catch (e) { notify('Lỗi: ' + e.message); }
   };
@@ -163,7 +167,7 @@ export default function usePortalItems() {
         notify(isEdit ? 'Đã cập nhật chuyên mục.' : 'Đã thêm chuyên mục mới.');
         setModalItem(null);
         loadCategories();
-      } else notify('Lỗi: ' + res.error);
+      } else notify('Lỗi: ' + (res.error || 'Không thể lưu chuyên mục'));
     } catch (err) { notify('Lỗi kết nối: ' + err.message); }
     finally { setSaving(false); }
   };
@@ -175,6 +179,8 @@ export default function usePortalItems() {
       if (res.success) {
         setCategories(prev => prev.filter(c => c.id !== id));
         notify('Đã xóa chuyên mục.');
+      } else {
+        notify('Lỗi: ' + (res.error || 'Không thể xóa chuyên mục'));
       }
     } catch (e) { notify('Lỗi: ' + e.message); }
   };

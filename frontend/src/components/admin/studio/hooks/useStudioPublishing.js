@@ -119,14 +119,14 @@ export default function useStudioPublishing({ activeArticleId, attachedFiles, bo
         });
         const json = await res.json();
         if (json.success) {
-          notify(`Đã gửi bản tin qua Zalo Official Account thành công!\n\nTài khoản: ${json.data?.accountName || activeZaloAcc.name}\nMessage ID: ${json.data?.messageId || '—'}`);
+          notify(`Đã gửi bản tin qua Zalo Official Account thành công!\n\nTài khoản: ${json.data?.accountName || activeZaloAcc.name}\nMessage ID: ${json.data?.messageId || '-'}`);
           showRollbackToast('Đã gửi bản tin qua Zalo OA thành công!');
         } else if (json.code === 'ARTICLE_NOT_APPROVED') {
           notify(json.error || 'Bài viết chưa được duyệt nên bị chặn gửi qua Zalo OA (HTTP 403).');
           showRollbackToast('Bị chặn gửi: Bài viết chưa được duyệt.');
         } else {
           notify(`Chưa gửi được qua Zalo OA:\n${json.error || json.message || 'Lỗi không xác định'}\n\nBạn có thể nhấn nút "Sao chép Clipboard" để gửi thủ công hoặc mở "Cấu hình Zalo OA" để kiểm tra lại Token & User ID.`);
-          showRollbackToast('Gửi Zalo OA thất bại — xem hướng dẫn.');
+          showRollbackToast('Gửi Zalo OA thất bại. Xem hướng dẫn cấu hình.');
         }
       } catch (err) {
         notify(`Lỗi kết nối khi gửi Zalo OA: ${err.message}`);

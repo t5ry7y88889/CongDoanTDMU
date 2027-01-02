@@ -10,8 +10,15 @@ const fs = require('fs');
 const path = require('path');
 const sql = require('mssql');
 const { getMssqlPool } = require('../mssql_db');
+const { loadDB } = require('../db');
 
 const UPLOADS_ROOT = path.resolve(__dirname, '../../public/uploads');
+const USAGE_CACHE_TTL_MS = 15 * 1000;
+let usageIndexCache = { fetchedAt: 0, resolver: null };
+
+function invalidateMediaUsageCache() {
+  usageIndexCache = { fetchedAt: 0, resolver: null };
+}
 
 function computeSha256(buffer) {
   if (!buffer) return null;
@@ -151,12 +158,180 @@ async function saveMediaAssetAiCaption({
   }
 }
 
-async function listMediaAssets(limit = 60, search = '') {
-  const pool = getMssqlPool ? getMssqlPool() : null;
-  if (!pool || !pool.connected) return [];
+const UPLOAD_PATH_RE = /\/?uploads\/[a-zA-Z0-9_./-]+/gi;
 
+function normalizeMediaRefPath(raw) {
+  const s = String(raw || '').trim().replace(/\\/g, '/').toLowerCase();
+  if (!s) return '';
+  return s.startsWith('/') ? s : `/${s}`;
+}
+
+function buildUsageIndexFromRows({ articles = [], members = [], banners = [], settings = [] }) {
+  const refMap = new Map();
+  const fallbackSources = [];
+
+  const indexSource = (type, id, title, text) => {
+    const rawText = String(text || '');
+    if (!rawText) return;
+    const lowerText = rawText.toLowerCase();
+    fallbackSources.push({ type, id, title, lowerText });
+
+    const seenInRow = new Set();
+    const matches = rawText.match(UPLOAD_PATH_RE);
+    if (matches) {
+      for (const m of matches) {
+        const norm = normalizeMediaRefPath(m);
+        if (!norm || seenInRow.has(norm)) continue;
+        seenInRow.add(norm);
+        const bucket = refMap.get(norm);
+        const refEntry = { type, id, title };
+        if (bucket) bucket.push(refEntry);
+        else refMap.set(norm, [refEntry]);
+      }
+    }
+  };
+
+  for (const a of articles) {
+    indexSource('article', a.id, String(a.title || `Bài viết #${a.id}`), `${a.cover || ''}\n${a.content || ''}`);
+  }
+  for (const m of members) {
+    indexSource('member', m.id, String(m.title || `Cán bộ #${m.id}`), m.url || '');
+  }
+  for (const b of banners) {
+    indexSource('banner', b.id, String(b.title || `Banner #${b.id}`), b.url || '');
+  }
+  for (const s of settings) {
+    indexSource('setting', s.id, String(s.title || s.id || 'Cấu hình'), s.val || '');
+  }
+
+  return function resolveAssetUsage(objectKey) {
+    const rawKey = String(objectKey || '').trim().toLowerCase();
+    if (!rawKey) return { usageCount: 0, usedIn: [] };
+
+    const normKey = normalizeMediaRefPath(rawKey);
+    if (normKey.startsWith('/uploads/') && !/\s/.test(normKey)) {
+      const refs = refMap.get(normKey) || [];
+      return {
+        usageCount: refs.length,
+        usedIn: refs.slice(0, 10)
+      };
+    }
+
+    const altKey = rawKey.startsWith('/') ? rawKey.slice(1) : `/${rawKey}`;
+    let usageCount = 0;
+    const usedIn = [];
+    for (const src of fallbackSources) {
+      if (src.lowerText.includes(rawKey) || (altKey && src.lowerText.includes(altKey))) {
+        usageCount += 1;
+        if (usedIn.length < 10) {
+          usedIn.push({ type: src.type, id: src.id, title: src.title });
+        }
+      }
+    }
+
+    return { usageCount, usedIn };
+  };
+}
+
+async function getCachedMssqlUsageResolver(pool) {
+  const now = Date.now();
+  if (usageIndexCache.resolver && (now - usageIndexCache.fetchedAt) < USAGE_CACHE_TTL_MS) {
+    return usageIndexCache.resolver;
+  }
+  const usageSources = await loadMssqlUsageSources(pool);
+  const resolver = buildUsageIndexFromRows(usageSources);
+  usageIndexCache = { fetchedAt: Date.now(), resolver };
+  return resolver;
+}
+
+async function loadMssqlUsageSources(pool) {
+  const [articlesRes, membersRes, bannersRes, settingsRes] = await Promise.all([
+    pool.request().query(`
+      SELECT ArticleId AS id, TieuDe AS title, HinhAnhDaiDien AS cover, NoiDung AS content
+      FROM dbo.ARTICLES
+      WHERE DeletedAt IS NULL
+        AND (HinhAnhDaiDien IS NOT NULL OR NoiDung IS NOT NULL)
+    `).catch(() => ({ recordset: [] })),
+    pool.request().query(`
+      SELECT MaNhanSu AS id, HoVaTen AS title, AvatarUrl AS url
+      FROM dbo.MEMBERS
+      WHERE AvatarUrl IS NOT NULL AND LTRIM(RTRIM(AvatarUrl)) <> ''
+    `).catch(() => ({ recordset: [] })),
+    pool.request().query(`
+      SELECT BannerId AS id, TieuDe AS title, HinhAnhUrl AS url
+      FROM dbo.BANNERS
+      WHERE HinhAnhUrl IS NOT NULL AND LTRIM(RTRIM(HinhAnhUrl)) <> ''
+    `).catch(() => ({ recordset: [] })),
+    pool.request().query(`
+      SELECT SettingKey AS id, SettingKey AS title, SettingValue AS val
+      FROM dbo.SITE_SETTINGS
+      WHERE SettingValue IS NOT NULL AND LTRIM(RTRIM(SettingValue)) <> ''
+    `).catch(() => ({ recordset: [] }))
+  ]);
+
+  return {
+    articles: articlesRes.recordset || [],
+    members: membersRes.recordset || [],
+    banners: bannersRes.recordset || [],
+    settings: settingsRes.recordset || []
+  };
+}
+
+function loadFallbackUsageSources(db) {
+  const articles = (db.articles || [])
+    .filter((a) => !a.deletedAt && !a.DeletedAt)
+    .map((a) => ({
+      id: a.id ?? a.ArticleId,
+      title: a.title || a.TieuDe || '',
+      cover: a.thumbnail || a.image || a.HinhAnhDaiDien || '',
+      content: a.content || a.NoiDung || ''
+    }));
+  const rawMembers = db.members || db.cadres || [];
+  const members = rawMembers.map((m) => ({
+    id: m.id ?? m.MaNhanSu,
+    title: m.name || m.HoVaTen || '',
+    url: m.photo || m.avatar || m.AvatarUrl || ''
+  }));
+  const banners = (db.banners || []).map((b) => ({
+    id: b.id ?? b.BannerId,
+    title: b.title || b.TieuDe || '',
+    url: b.image || b.HinhAnhUrl || ''
+  }));
+  const settingsObj = db.site_settings && typeof db.site_settings === 'object' ? db.site_settings : {};
+  const settings = Object.entries(settingsObj).map(([k, v]) => ({
+    id: k,
+    title: k,
+    val: v !== null && v !== undefined ? String(v) : ''
+  }));
+  return { articles, members, banners, settings };
+}
+
+async function listMediaAssets(limit = 60, search = '') {
   const safeLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 60));
   const trimmedSearch = typeof search === 'string' ? search.trim() : '';
+
+  const pool = getMssqlPool ? getMssqlPool() : null;
+  if (!pool || !pool.connected) {
+    const db = loadDB();
+    let fallbackAssets = Array.isArray(db.media_assets) ? db.media_assets.slice() : [];
+    if (trimmedSearch) {
+      const q = trimmedSearch.toLowerCase();
+      fallbackAssets = fallbackAssets.filter((a) =>
+        String(a.FileName || a.fileName || '').toLowerCase().includes(q) ||
+        String(a.AiCaption || a.aiCaption || '').toLowerCase().includes(q) ||
+        String(a.AltText || a.altText || '').toLowerCase().includes(q) ||
+        String(a.ObjectKey || a.objectKey || '').toLowerCase().includes(q)
+      );
+    }
+    fallbackAssets = fallbackAssets.slice(0, safeLimit);
+    if (fallbackAssets.length === 0) return [];
+    const resolveUsage = buildUsageIndexFromRows(loadFallbackUsageSources(db));
+    return fallbackAssets.map((asset) => {
+      const { usageCount, usedIn } = resolveUsage(asset.ObjectKey || asset.objectKey || '');
+      return { ...asset, usageCount, usedIn };
+    });
+  }
+
   const req = pool.request().input('limit', sql.Int, safeLimit);
 
   let whereSql = '';
@@ -165,15 +340,29 @@ async function listMediaAssets(limit = 60, search = '') {
     whereSql = 'WHERE FileName LIKE @q OR AiCaption LIKE @q OR AltText LIKE @q OR ObjectKey LIKE @q';
   }
 
-  const res = await req.query(`
-    SELECT TOP (@limit)
-      AssetId, StorageProvider, FileName, ObjectKey, ThumbKey,
-      MimeType, SizeBytes, Sha256Hash, AltText, AiCaption, UploadedBy, CreatedAt
-    FROM dbo.MEDIA_ASSETS
-    ${whereSql}
-    ORDER BY CreatedAt DESC, AssetId DESC
-  `);
-  return res.recordset || [];
+  const [assetsRes, resolveUsage] = await Promise.all([
+    req.query(`
+      SELECT TOP (@limit)
+        AssetId, StorageProvider, FileName, ObjectKey, ThumbKey,
+        MimeType, SizeBytes, Sha256Hash, AltText, AiCaption, UploadedBy, CreatedAt
+      FROM dbo.MEDIA_ASSETS
+      ${whereSql}
+      ORDER BY CreatedAt DESC, AssetId DESC
+    `),
+    getCachedMssqlUsageResolver(pool)
+  ]);
+
+  const assets = assetsRes.recordset || [];
+  if (assets.length === 0) return [];
+
+  return assets.map((asset) => {
+    const { usageCount, usedIn } = resolveUsage(asset.ObjectKey || '');
+    return {
+      ...asset,
+      usageCount,
+      usedIn
+    };
+  });
 }
 
 function safeUnlinkLocalUpload(objectKey) {
@@ -271,6 +460,7 @@ async function deleteMediaAsset(assetId) {
     .query('DELETE FROM dbo.MEDIA_ASSETS WHERE AssetId = @id');
 
   safeUnlinkLocalUpload(objectKey);
+  invalidateMediaUsageCache();
   return { deleted: true, asset };
 }
 

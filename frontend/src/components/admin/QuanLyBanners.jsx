@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import RowActionMenu from '../common/RowActionMenu';
 import { notify, confirmAction } from '../../utils/dialog';
 
-export default function QuanLyBanners({ embedded = false }) {
+export default function QuanLyBanners() {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [search, setSearch] = useState('');
   const [editingBanner, setEditingBanner] = useState(null); // null = closed, {} = new, { id... } = edit
   const [saving, setSaving] = useState(false);
@@ -21,13 +22,21 @@ export default function QuanLyBanners({ embedded = false }) {
   });
 
   const fetchBanners = async () => {
+    setFetchError('');
     try {
-      const res = await fetch('/api/banners?all=1').then(r => r.json());
+      const response = await fetch('/api/banners?all=true');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const res = await response.json();
       if (res.success && Array.isArray(res.data)) {
         setBanners(res.data);
+      } else {
+        setFetchError(res.error || 'Không thể tải danh sách banner.');
       }
     } catch (err) {
       console.error('Lỗi nạp banners:', err);
+      setFetchError('Không thể kết nối máy chủ để tải danh sách banner.');
     } finally {
       setLoading(false);
     }
@@ -42,6 +51,15 @@ export default function QuanLyBanners({ embedded = false }) {
     const t = setTimeout(() => { fetchBanners(); }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!editingBanner) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setEditingBanner(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingBanner]);
 
   const openAddModal = () => {
     setForm({
@@ -114,12 +132,17 @@ export default function QuanLyBanners({ embedded = false }) {
     }
   };
 
-    const handleUploadImage = async (e) => {
+  const handleUploadImage = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setUploadingImg(true);
     try {
       const reader = new FileReader();
+      reader.onerror = () => {
+        notify('Không thể đọc tệp ảnh đã chọn.');
+        setUploadingImg(false);
+      };
       reader.onload = async (ev) => {
         try {
           const base64 = ev.target.result;
@@ -131,7 +154,7 @@ export default function QuanLyBanners({ embedded = false }) {
           if (res.success && res.url) {
             setForm(prev => ({ ...prev, image: res.url }));
           } else {
-            notify(res.message || 'Lỗi tải ảnh lên máy chủ!');
+            notify(res.message || res.error || 'Lỗi tải ảnh lên máy chủ!');
           }
         } catch (fetchErr) {
           notify('Lỗi kết nối upload: ' + fetchErr.message);
@@ -149,16 +172,19 @@ export default function QuanLyBanners({ embedded = false }) {
   const toggleActive = async (b) => {
     const newStatus = !(b.isActive !== undefined ? b.isActive : b.IsActive);
     try {
-      const res = await fetch(`/api/banners/${b.id}`, {
+      const response = await fetch(`/api/banners/${b.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...b, isActive: newStatus })
-      }).then(r => r.json());
-      if (res.success) {
+      });
+      const res = await response.json();
+      if (response.ok && res.success) {
         setBanners(prev => prev.map(item => item.id === b.id ? { ...item, isActive: newStatus, IsActive: newStatus } : item));
+      } else {
+        notify('Lỗi: ' + (res.error || 'Không thể cập nhật trạng thái hiển thị banner'));
       }
     } catch (err) {
-      console.error('Lỗi đổi trạng thái banner:', err);
+      notify('Lỗi kết nối khi đổi trạng thái banner: ' + err.message);
     }
   };
 
@@ -171,61 +197,31 @@ export default function QuanLyBanners({ embedded = false }) {
   });
 
   return (
-    <div className={embedded ? '' : 'admin-page'}>
-      {embedded ? (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-          <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#182230', margin: 0 }}>
-              Danh sách banner chiến dịch trang chủ
-            </h3>
-            <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
-              Quản lý hình ảnh và khẩu hiệu tuyên truyền hiển thị tại Dải Banner chiến dịch trên Trang chủ.
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" onClick={loadBanners} className="action-btn studio-btn-secondary">
-              <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
-            </button>
-            <button type="button" onClick={openAddModal} className="action-btn studio-btn-primary">
-              <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm banner mới
-            </button>
-          </div>
-        </div>
-      ) : (
-      <header className="admin-gazette-header">
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
         <div>
-          <h1 style={{ fontSize: '21px', fontWeight: 600, color: '#182230', margin: '0 0 4px 0' }}>
-            Quản trị banner chiến dịch trang chủ
-          </h1>
-          <p style={{ fontSize: '13px', color: '#52627A', margin: 0 }}>
+          <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#182230', margin: 0 }}>
+            Danh sách banner chiến dịch trang chủ
+          </h3>
+          <p style={{ fontSize: '12.5px', color: '#52627A', margin: '4px 0 0 0' }}>
             Quản lý hình ảnh và khẩu hiệu tuyên truyền hiển thị tại Dải Banner chiến dịch trên Trang chủ.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={loadBanners}
-            className="action-btn studio-btn-secondary"
-          >
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={loadBanners} className="action-btn studio-btn-secondary">
             <i className="fa-solid fa-rotate" aria-hidden="true" /> Làm mới
           </button>
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="action-btn studio-btn-primary"
-          >
+          <button type="button" onClick={openAddModal} className="action-btn studio-btn-primary">
             <i className="fa-solid fa-plus" aria-hidden="true" /> Thêm banner mới
           </button>
         </div>
-      </header>
-      )}
+      </div>
 
       <div
         role="note"
         style={{
           background: '#F8FAFC',
           border: '1px solid #E2E7EE',
-          borderLeft: '3px solid #0B4F9C',
           borderRadius: '6px',
           padding: '10px 14px',
           marginBottom: '16px',
@@ -267,9 +263,9 @@ export default function QuanLyBanners({ embedded = false }) {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tiêu đề, khẩu hiệu..."
-            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '8px 12px 8px 34px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
           />
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', fontSize: '12px' }} />
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#475569', fontSize: '12px' }} />
         </div>
         <span style={{ fontSize: '12.5px', color: '#475569' }}>
           Hiển thị <strong>{filteredBanners.length}</strong> / {banners.length} banner
@@ -279,12 +275,19 @@ export default function QuanLyBanners({ embedded = false }) {
       {/* Banner Cards Grid */}
       {loading ? (
         <div style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
-          <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '28px', color: '#0B4F9C', marginBottom: '12px' }} />
+          <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" style={{ fontSize: '28px', color: '#0B4F9C', marginBottom: '12px' }} />
           <div>Đang nạp danh sách banner...</div>
         </div>
+      ) : fetchError ? (
+        <div role="alert" style={{ padding: '36px 24px', textAlign: 'center', color: '#991B1B', background: '#FEF2F2', borderRadius: '10px', border: '1px solid #FECACA' }}>
+          <div style={{ fontWeight: 600, marginBottom: '8px' }}>{fetchError}</div>
+          <button type="button" onClick={loadBanners} className="action-btn studio-btn-secondary">
+            <i className="fa-solid fa-rotate" aria-hidden="true" /> Thử tải lại
+          </button>
+        </div>
       ) : filteredBanners.length === 0 ? (
-        <div style={{ padding: '60px', textAlign: 'center', color: '#64748B', background: '#FFF', borderRadius: '10px', border: '1px solid #E2E7EE' }}>
-          <i className="fa-regular fa-image" style={{ fontSize: '36px', color: '#CBD3DE', marginBottom: '10px' }} />
+        <div style={{ padding: '60px', textAlign: 'center', color: '#475569', background: '#FFF', borderRadius: '10px', border: '1px solid #E2E7EE' }}>
+          <i className="fa-regular fa-image" aria-hidden="true" style={{ fontSize: '36px', color: '#94A3B8', marginBottom: '10px' }} />
           <div>Không tìm thấy banner nào phù hợp</div>
         </div>
       ) : (
@@ -305,7 +308,6 @@ export default function QuanLyBanners({ embedded = false }) {
                   borderRadius: '12px',
                   border: '1px solid #E2E7EE',
                   overflow: 'hidden',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
                   display: 'flex',
                   flexDirection: 'column'
                 }}
@@ -357,7 +359,7 @@ export default function QuanLyBanners({ embedded = false }) {
 
                   {/* Actions: 1 primary edit + overflow menu */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #F1F5F9' }}>
-                    <span style={{ fontSize: '12px', fontWeight: '600', color: active ? '#15803D' : '#64748B' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '600', color: active ? '#15803D' : '#475569' }}>
                       {active ? 'Đang hiển thị' : 'Đang ẩn'}
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -366,7 +368,7 @@ export default function QuanLyBanners({ embedded = false }) {
                         onClick={() => openEditModal(b)}
                         style={{
                           background: '#FFFFFF',
-                          border: '1px solid #CBD3DE',
+                          border: '1px solid #94A3B8',
                           color: '#0B4F9C',
                           padding: '5px 11px',
                           borderRadius: '6px',
@@ -405,83 +407,108 @@ export default function QuanLyBanners({ embedded = false }) {
 
       {/* ADD / EDIT MODAL */}
       {editingBanner && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '560px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', overflow: 'hidden', border: '1px solid #E2E7EE' }}>
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setEditingBanner(null); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="banner-modal-title"
+            style={{ background: '#FFFFFF', borderRadius: '12px', width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid #E2E7EE' }}
+          >
             <div style={{ padding: '16px 20px', background: '#0B4F9C', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-images" style={{ color: '#CBD3DE' }} aria-hidden="true" />
+              <div id="banner-modal-title" style={{ fontSize: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-images" style={{ color: '#EAF2FB' }} aria-hidden="true" />
                 <span>{editingBanner.id ? 'Chỉnh sửa banner chiến dịch' : 'Thêm banner chiến dịch mới'}</span>
               </div>
-              <button type="button" aria-label="Đóng hộp thoại" onClick={() => setEditingBanner(null)} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}>
+              <button
+                type="button"
+                aria-label="Đóng hộp thoại"
+                onClick={() => setEditingBanner(null)}
+                style={{ background: 'none', border: 'none', color: '#FFFFFF', fontSize: '18px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '6px' }}
+              >
                 <i className="fa-solid fa-xmark" aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={handleSave} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                <label htmlFor="banner-title" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                   Tiêu đề banner (*):
                 </label>
                 <input
+                  id="banner-title"
                   type="text"
                   required
                   value={form.title}
                   onChange={e => setForm({ ...form, title: e.target.value })}
                   placeholder="Nhập tiêu đề banner"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                <label htmlFor="banner-subtitle" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                   Khẩu hiệu / Phụ đề:
                 </label>
                 <input
+                  id="banner-subtitle"
                   type="text"
                   value={form.subtitle}
                   onChange={e => setForm({ ...form, subtitle: e.target.value })}
                   placeholder="Nhập khẩu hiệu hoặc mô tả ngắn"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                <label htmlFor="banner-image-url" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
                   Hình ảnh banner (chọn từ máy tính hoặc dán URL):
                 </label>
-                
-                {/* Chọn ảnh trực tiếp từ máy tính */}
+
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap' }}>
-                  <label style={{
-                    background: '#0B4F9C',
-                    color: '#FFF',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    cursor: uploadingImg ? 'wait' : 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}>
-                    <i className={uploadingImg ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-cloud-arrow-up"} aria-hidden="true" />
+                  <label
+                    htmlFor="banner-image-file"
+                    style={{
+                      background: '#0B4F9C',
+                      color: '#FFF',
+                      padding: '8px 16px',
+                      borderRadius: '6px',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      cursor: uploadingImg ? 'wait' : 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <i className={uploadingImg ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'} aria-hidden="true" />
                     <span>{uploadingImg ? 'Đang tải ảnh lên...' : 'Chọn ảnh từ máy tính'}</span>
-                    <input type="file" accept="image/*" onChange={handleUploadImage} disabled={uploadingImg} style={{ display: 'none' }} />
+                    <input
+                      id="banner-image-file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadImage}
+                      disabled={uploadingImg}
+                      className="sr-only"
+                    />
                   </label>
                   <span style={{ fontSize: '12px', color: '#475569' }}>hoặc dán đường dẫn ảnh bên dưới:</span>
                 </div>
 
                 <input
+                  id="banner-image-url"
                   type="text"
                   required
                   value={form.image}
                   onChange={e => setForm({ ...form, image: e.target.value })}
                   placeholder="/uploads/banner.jpg hoặc /images/banner.jpg"
-                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                 />
 
                 {form.image && (
-                  <div style={{ marginTop: '8px', height: '120px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #CBD3DE', position: 'relative', background: '#182230' }}>
+                  <div style={{ marginTop: '8px', height: '120px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #94A3B8', position: 'relative', background: '#182230' }}>
                     <img
                       src={form.image}
                       alt="Xem trước banner"
@@ -499,27 +526,29 @@ export default function QuanLyBanners({ embedded = false }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                  <label htmlFor="banner-link-url" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                     Đường dẫn khi bấm vào:
                   </label>
                   <input
+                    id="banner-link-url"
                     type="text"
                     value={form.linkUrl}
                     onChange={e => setForm({ ...form, linkUrl: e.target.value })}
                     placeholder="/gioi-thieu"
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                  <label htmlFor="banner-order" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                     Thứ tự hiển thị:
                   </label>
                   <input
+                    id="banner-order"
                     type="number"
                     min="1"
                     value={form.orderIndex}
                     onChange={e => setForm({ ...form, orderIndex: parseInt(e.target.value, 10) || 1 })}
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #CBD3DE', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #94A3B8', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -541,7 +570,7 @@ export default function QuanLyBanners({ embedded = false }) {
                 <button
                   type="button"
                   onClick={() => setEditingBanner(null)}
-                  style={{ background: '#F8FAFC', border: '1px solid #CBD3DE', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: '#F8FAFC', border: '1px solid #94A3B8', color: '#334155', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
                 >
                   Hủy bỏ
                 </button>

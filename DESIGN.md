@@ -33,3 +33,26 @@
 - **Dải tiêu đề chung `SubpageHeader`:** Nền `#EEF4FA`, viền dưới `#DCE6F2`, `container` `1200px`, breadcrumb + `<h1>` `26px` + mô tả 1 dòng + slot bên phải (`rightSlot`).
 - **Khuôn A (`8:4` + `.portal-sidebar-card`):** `GioiThieu`, `PhucLoiDoanVien`, `LienHe`, `BaiViet`.
 - **Khuôn B (Kho dữ liệu `1200px`):** `CoCauToChuc` (thẻ Chủ tịch 2 cột có nhiệm vụ phân công thật), `TinTuc`, `VanBan`, `BieuMau` (lưới 2 cột thẻ nghiệp vụ).
+
+## 6. Không gian Quản trị & Phòng Biên Tập (`ADMIN_WORKSPACE`)
+- **Dial thiết kế:** **ENERGY 1 / RHYTHM 2 / MOTION 1** (ưu tiên sự tĩnh tại, độ tin cậy dữ liệu và hiệu năng thao tác của cán bộ Công đoàn).
+- **Hệ màu TDMU khóa chuẩn (đồng bộ 100% với Cổng công khai, 0% vàng / cam / nâu / tím / hồng):**
+  - Thương hiệu & Tương tác chính: `--tdmu-navy: #0F3D6E` (Thanh điều hướng, tiêu đề nhấn, trạng thái chọn), `--tdmu-blue: #154E8A` (Nút hành động chính, tab đang chọn, vòng focus `:focus-visible`, tương phản `8.4:1` trên trắng), `--tdmu-blue-hover: #103F70`.
+  - Nền & Nhãn nhẹ: `--tdmu-tint: #F4F7FB` (nền canvas quản trị và footer modal), `--tdmu-badge-bg: #EAF2FB` (nền nhãn thông tin và vùng chọn nhẹ), `--bg-paper: #FFFFFF` (thẻ dữ liệu, bảng, khung soạn thảo).
+  - Chữ đọc (Slate dịu mắt): `--ink-primary: #1E293B` (`14.6:1`), `--ink-secondary: #475569` (`7.6:1`), `--ink-muted: #526277` (`5.5:1` đến `6.2:1`, đạt WCAG AA trên trắng và `#F4F7FB`/`#EAF2FB`).
+  - Đường kẻ & Viền điều khiển: `--line-subtle: #DCE6F2` (khung thẻ, ranh giới bảng), `--line-control: #94A3B8` (viền input, select, textarea và nút phụ rõ nét trên nền trắng, đạt chuẩn độ tương phản điều khiển).
+- **Trạng thái ngữ nghĩa (mọi cặp màu chữ/nền đều đạt WCAG AA >= 4.5:1):**
+  - Thành công (`success`): Chữ `#15803D` / Nền `#F0FDF4` / Viền `#BBF7D0`.
+  - Cảnh báo nghiêm trọng / Xóa (`danger`): Chữ `#B91C1C` / Nền `#FEF2F2` / Viền `#FECACA`.
+  - Thông tin / Chờ xử lý (`info`): Chữ `#154E8A` / Nền `#EAF2FB` / Viền `#BFDBFE`.
+  - Trung tính / Bản nháp (`neutral`): Chữ `#334155` / Nền `#F1F5F9` / Viền `#CBD5E1`.
+- **Kiểu chữ & Văn bản:**
+  - Font chính duy nhất: `Be Vietnam Pro` (`400 / 500 / 600 / 700`), không dùng `800 / 900`, không dùng `Plus Jakarta Sans`. Cỡ chữ tối thiểu `12px` trên toàn bộ giao diện quản trị.
+  - Font số liệu: `JetBrains Mono` (`tabular-nums`) chỉ dùng cho mã định danh, số hiệu văn bản, ngày giờ và bộ đếm thống kê.
+  - Quy chuẩn viết: Sentence Case cho tiêu đề trang, tiêu đề bảng và nút bấm; không dùng kicker chữ in hoa cỡ nhỏ dưới `12px`; tuyệt đối không dùng ký tự gạch ngang dài (em dash) trong bất kỳ văn bản giao diện nào.
+- **Bo góc & Độ nổi (Elevation):**
+  - Bo góc cố định theo cấp bậc: `4px` (`--radius-badge`) cho badge trạng thái và mã số; `6px` (`--radius-control`) cho nút bấm, ô nhập và tab; `8px` (`--radius-card`, `--radius-modal`) cho thẻ dữ liệu, bảng và hộp thoại. Không dùng nút/badge dạng viên thuốc (`999px`).
+  - Thẻ dữ liệu phẳng (`border: 1px solid #DCE6F2`, `box-shadow: none`); đổ bóng chỉ dành riêng cho lớp phủ nổi (modal, popover, menu thả xuống).
+- **Bộ thành phần dùng chung (`frontend/src/components/admin/common/`):**
+  - `AdminPageHeader`, `AdminModal`, `AdminDataState` (`AdminLoadingState`, `AdminErrorState`, `AdminEmptyState`), `AdminStatusBadge`, `AdminImageField`.
+  - Khả năng tiếp cận & di động: vòng focus `:focus-visible` (`2px solid #154E8A; outline-offset: 2px`) trên mọi thành phần tương tác kể cả vùng soạn thảo CKEditor; `cursor: pointer` khi khả dụng và `cursor: not-allowed` khi vô hiệu; vùng chạm tối thiểu `44px x 44px` trên màn hình `<= 768px`; tắt toàn bộ chuyển động và icon xoay dưới `prefers-reduced-motion: reduce`.

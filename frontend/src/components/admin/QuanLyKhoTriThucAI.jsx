@@ -3,13 +3,26 @@ import { notify } from '../../utils/dialog';
 
 const STATUS_BADGE = {
   active: { label: 'Còn hiệu lực', bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
-  expired: { label: 'Hết hạn', bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
+  expired: { label: 'Hết hiệu lực', bg: '#EAF2FB', color: '#154E8A', border: '#BFDBFE' },
   superseded: { label: 'Đã thay thế', bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' }
 };
+
+function getStoredGeminiApiKey() {
+  return localStorage.getItem('gemini_custom_api_key') || localStorage.getItem('tdmu_gemini_api_key') || '';
+}
+
+function formatRetrievalMode(mode) {
+  const m = String(mode || '').toLowerCase();
+  if (m.includes('hybrid')) return 'Đối chiếu từ khóa và ngữ nghĩa';
+  if (m.includes('vector') || m.includes('semantic')) return 'Đối chiếu theo ngữ nghĩa';
+  if (m.includes('lexical') || m.includes('keyword')) return 'Đối chiếu theo từ khóa';
+  return mode || 'Đối chiếu thông minh';
+}
 
 export default function QuanLyKhoTriThucAI() {
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [statusError, setStatusError] = useState('');
   const [reindexing, setReindexing] = useState(false);
   const [withEmbeddings, setWithEmbeddings] = useState(true);
 
@@ -19,11 +32,22 @@ export default function QuanLyKhoTriThucAI() {
 
   const loadStatus = async () => {
     setLoading(true);
+    setStatusError('');
     try {
-      const res = await fetch('/api/ai/knowledge/status').then((r) => r.json());
-      if (res.success && res.data) setStatus(res.data);
+      const response = await fetch('/api/ai/knowledge/status');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const res = await response.json();
+      if (res.success && res.data) {
+        setStatus(res.data);
+      } else {
+        setStatus(null);
+        setStatusError(res.error || 'Không thể nạp trạng thái chỉ mục tra cứu nội bộ.');
+      }
     } catch {
-      notify('Không thể nạp trạng thái kho tri thức AI.');
+      setStatus(null);
+      setStatusError('Không thể kết nối máy chủ để nạp trạng thái chỉ mục tra cứu nội bộ.');
     } finally {
       setLoading(false);
     }
@@ -42,11 +66,11 @@ export default function QuanLyKhoTriThucAI() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           withEmbeddings,
-          apiKey: localStorage.getItem('tdmu_gemini_api_key') || ''
+          apiKey: getStoredGeminiApiKey()
         })
       }).then((r) => r.json());
       if (res.success && res.data) {
-        notify(`Đã đồng bộ ${res.data.totalChunks} đoạn tri thức (${res.data.inserted} mới, ${res.data.updated} cập nhật, ${res.data.embeddedCount} vector).`);
+        notify(`Đã đồng bộ ${res.data.totalChunks} đoạn tri thức (${res.data.inserted} mới, ${res.data.updated} cập nhật, ${res.data.embeddedCount} chỉ mục ngữ nghĩa).`);
         await loadStatus();
       } else {
         notify(res.error || 'Đồng bộ kho tri thức thất bại.');
@@ -69,7 +93,7 @@ export default function QuanLyKhoTriThucAI() {
         body: JSON.stringify({
           query: query.trim(),
           topK: 6,
-          apiKey: localStorage.getItem('tdmu_gemini_api_key') || ''
+          apiKey: getStoredGeminiApiKey()
         })
       }).then((r) => r.json());
       if (res.success && res.data) {
@@ -92,20 +116,21 @@ export default function QuanLyKhoTriThucAI() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#182230', margin: 0 }}>
-              Kho tri thức AI &amp; chỉ mục đối chiếu sự thật (Hybrid RAG)
+              Kho tri thức AI &amp; Chỉ mục tra cứu nội bộ
             </h3>
             <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0 0' }}>
-              Đồng bộ Cơ cấu tổ chức, 16 Tổ Công đoàn, Văn bản, Phúc lợi và Tin bài đã xuất bản vào bảng dbo.KNOWLEDGE_CHUNKS để Agent tra cứu và kiểm chứng đúng/sai.
+              Đồng bộ Cơ cấu tổ chức, 16 Tổ Công đoàn, Văn bản, Phúc lợi và Tin bài đã xuất bản vào Chỉ mục tra cứu nội bộ để trợ lý AI kiểm chứng thông tin chính xác.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: '#334155', cursor: 'pointer' }}>
+            <label htmlFor="ai-kb-embeddings" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: '#334155', cursor: 'pointer' }}>
               <input
+                id="ai-kb-embeddings"
                 type="checkbox"
                 checked={withEmbeddings}
                 onChange={(e) => setWithEmbeddings(e.target.checked)}
               />
-              <span>Tạo vector ngữ nghĩa (Gemini)</span>
+              <span>Lập chỉ mục ngữ nghĩa (Gemini)</span>
             </label>
             <button
               type="button"
@@ -121,25 +146,32 @@ export default function QuanLyKhoTriThucAI() {
 
         {loading ? (
           <div style={{ padding: '24px 0', color: '#475569', fontSize: '13px' }}>Đang nạp chỉ số kho tri thức...</div>
+        ) : statusError ? (
+          <div role="alert" style={{ padding: '18px 20px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <span style={{ fontSize: '13px', fontWeight: '600', color: '#991B1B' }}>{statusError}</span>
+            <button type="button" onClick={loadStatus} className="action-btn studio-btn-secondary">
+              <i className="fa-solid fa-rotate" aria-hidden="true" /> Thử tải lại
+            </button>
+          </div>
         ) : (
           <>
             <div className="admin-ledger-strip" style={{ marginBottom: '14px' }}>
               <div className="admin-ledger-cell">
                 <span className="admin-ledger-label">Tổng đoạn tri thức</span>
-                <span className="admin-ledger-value">{status?.totalChunks || 0}</span>
+                <span className="admin-ledger-value">{status?.totalChunks ?? 0}</span>
               </div>
               <div className="admin-ledger-cell">
-                <span className="admin-ledger-label">Đoạn có vector</span>
-                <span className="admin-ledger-value">{status?.withVector || 0}</span>
+                <span className="admin-ledger-label">Đoạn có chỉ mục ngữ nghĩa</span>
+                <span className="admin-ledger-value">{status?.withVector ?? 0}</span>
               </div>
               <div className="admin-ledger-cell">
                 <span className="admin-ledger-label">Còn hiệu lực</span>
-                <span className="admin-ledger-value" style={{ color: '#15803D' }}>{status?.activeCount || 0}</span>
+                <span className="admin-ledger-value" style={{ color: '#15803D' }}>{status?.activeCount ?? 0}</span>
               </div>
               <div className="admin-ledger-cell">
-                <span className="admin-ledger-label">Hết hạn / cũ</span>
-                <span className="admin-ledger-value" style={{ color: status?.expiredCount ? '#B45309' : '#475569' }}>
-                  {status?.expiredCount || 0}
+                <span className="admin-ledger-label">Hết hiệu lực / cũ</span>
+                <span className="admin-ledger-value" style={{ color: status?.expiredCount ? '#154E8A' : '#475569' }}>
+                  {status?.expiredCount ?? 0}
                 </span>
               </div>
             </div>
@@ -170,11 +202,16 @@ export default function QuanLyKhoTriThucAI() {
 
       <div style={{ background: '#FFF', borderRadius: '10px', border: '1px solid #E2E7EE', padding: '20px 22px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#182230', margin: '0 0 10px 0' }}>
-          Kiểm tra truy xuất Hybrid RAG (Từ khóa + Vector)
+          Tìm kiếm đối chiếu thông minh
         </h3>
         <form onSubmit={handleSearch} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+          <label htmlFor="ai-knowledge-search" className="sr-only">
+            Câu hỏi tra cứu kho tri thức nội bộ
+          </label>
           <input
+            id="ai-knowledge-search"
             type="text"
+            aria-label="Câu hỏi tra cứu kho tri thức nội bộ"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Nhập câu hỏi tra cứu (chức vụ lãnh đạo, chính sách phúc lợi, số hiệu văn bản, địa chỉ văn phòng...)"
@@ -182,7 +219,7 @@ export default function QuanLyKhoTriThucAI() {
               flex: '1 1 320px',
               padding: '9px 12px',
               borderRadius: '6px',
-              border: '1px solid #CBD3DE',
+              border: '1px solid #94A3B8',
               fontSize: '13px'
             }}
           />
@@ -195,7 +232,7 @@ export default function QuanLyKhoTriThucAI() {
         {searchResult && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ fontSize: '12px', color: '#475569' }}>
-              Chế độ truy xuất: <strong style={{ color: '#0B4F9C' }}>{searchResult.retrievalMode}</strong> · Tổng chỉ mục: <strong>{searchResult.totalIndexed}</strong>
+              Chế độ tìm kiếm: <strong style={{ color: '#0B4F9C' }}>{formatRetrievalMode(searchResult.retrievalMode)}</strong> · Tổng mục tra cứu: <strong>{searchResult.totalIndexed}</strong>
             </div>
             {(searchResult.results || []).length === 0 ? (
               <div style={{ padding: '16px', background: '#F8FAFC', border: '1px solid #E2E7EE', borderRadius: '6px', fontSize: '13px', color: '#475569' }}>
@@ -221,7 +258,7 @@ export default function QuanLyKhoTriThucAI() {
                           {badge.label}
                         </span>
                         <span style={{ fontSize: '12px', color: '#475569', fontFamily: 'monospace' }}>
-                          RRF {item.score}
+                          Độ phù hợp: {item.score}
                         </span>
                       </div>
                     </div>

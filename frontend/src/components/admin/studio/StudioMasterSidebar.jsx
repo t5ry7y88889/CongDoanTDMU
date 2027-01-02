@@ -3,8 +3,7 @@ import { ROLE_PERMISSIONS, navSections } from './studioHelpers';
 
 export default function StudioMasterSidebar({
   sidebarCollapsed,
-  sidebarHovered,
-  onHoverChange,
+  onToggleCollapse,
   activeNav,
   onNavClick,
   currentUser,
@@ -25,7 +24,7 @@ export default function StudioMasterSidebar({
     return null;
   }
 
-  const expanded = isMobile ? true : (!sidebarCollapsed || sidebarHovered);
+  const expanded = isMobile ? true : !sidebarCollapsed;
   const allowedIds = ROLE_PERMISSIONS[currentUser?.role?.toLowerCase()] || ROLE_PERMISSIONS.contributor;
 
   const visibleSections = navSections
@@ -46,22 +45,30 @@ export default function StudioMasterSidebar({
       aria-modal={isMobile ? 'true' : undefined}
       aria-label="Điều hướng quản trị Công đoàn TDMU"
       className={isMobile ? 'admin-sidebar-mobile' : undefined}
-      onMouseEnter={!isMobile ? () => onHoverChange(true) : undefined}
-      onMouseLeave={!isMobile ? () => onHoverChange(false) : undefined}
       style={{
-        width: expanded ? '238px' : '64px',
-        background: '#0F253E',
+        width: expanded ? '240px' : '64px',
+        background: '#0F3D6E',
         color: '#F8FAFC',
         transition: 'width 0.18s ease',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid rgba(147, 197, 253, 0.16)',
+        borderRight: '1px solid rgba(255, 255, 255, 0.12)',
         zIndex: 100,
         flexShrink: 0,
         overflow: 'hidden'
       }}
     >
-      <div style={{ height: '54px', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+      <div
+        style={{
+          height: '56px',
+          padding: expanded ? '0 12px 0 14px' : '0 10px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: expanded ? 'space-between' : 'center',
+          gap: '8px',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.12)'
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <img
             src="/images/logo_cong_doan.png"
@@ -73,39 +80,81 @@ export default function StudioMasterSidebar({
           />
           {expanded && (
             <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              <div style={{ fontSize: '13px', fontWeight: '600', color: '#FFFFFF', letterSpacing: '0.2px' }}>CÔNG ĐOÀN TDMU</div>
-              <div style={{ fontSize: '12px', color: '#CBD3DE' }}>Hệ thống Truyền thông</div>
+              <div style={{ fontSize: '13.5px', fontWeight: '700', color: '#FFFFFF', letterSpacing: '0.01em' }}>
+                Công đoàn TDMU
+              </div>
+              <div style={{ fontSize: '12px', color: '#C7D9EE' }}>
+                Hệ thống Truyền thông
+              </div>
             </div>
           )}
         </div>
-        {isMobile && (
+
+        {isMobile ? (
           <button
             type="button"
             onClick={onCloseMobile}
             aria-label="Đóng menu điều hướng"
             style={{
-              background: 'rgba(255,255,255,0.12)',
-              border: 'none',
+              background: 'rgba(255, 255, 255, 0.14)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
               color: '#FFFFFF',
               borderRadius: '6px',
-              width: '36px',
-              height: '36px',
+              width: '44px',
+              height: '44px',
+              minWidth: '44px',
+              minHeight: '44px',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              flexShrink: 0
             }}
           >
             <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
+        ) : (
+          expanded && typeof onToggleCollapse === 'function' && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={expanded}
+              aria-label="Thu gọn thanh điều hướng"
+              title="Thu gọn thanh điều hướng"
+              style={{
+                background: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.16)',
+                color: '#E2EDF9',
+                borderRadius: '6px',
+                width: '30px',
+                height: '30px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0
+              }}
+            >
+              <i className="fa-solid fa-angles-left" style={{ fontSize: '12px' }} aria-hidden="true" />
+            </button>
+          )
         )}
       </div>
 
       <nav style={{ flex: 1, overflowY: 'auto', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
         {visibleSections.map((sec, si) => (
-          <div key={si} style={{ marginBottom: '4px' }}>
+          <div key={si} style={{ marginBottom: '6px' }}>
             {expanded && (
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: '500', color: '#94A3B8', letterSpacing: '0.07em', padding: '10px 10px 4px' }}>
+              <div
+                style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  color: '#B6CEE8',
+                  padding: '8px 10px 4px',
+                  lineHeight: 1.3
+                }}
+              >
                 {sec.label}
               </div>
             )}
@@ -139,7 +188,7 @@ export default function StudioMasterSidebar({
                     className={item.icon}
                     aria-hidden="true"
                     style={{
-                      color: isActive ? '#A5C9F2' : '#94A3B8',
+                      color: isActive ? '#A5C9F2' : '#B6CEE8',
                       fontSize: collapsed ? '15px' : '13.5px',
                       width: collapsed ? '100%' : '18px',
                       textAlign: 'center',
@@ -147,7 +196,9 @@ export default function StudioMasterSidebar({
                     }}
                   />
                   {expanded && (
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {item.label}
+                    </span>
                   )}
                 </button>
               );
@@ -156,8 +207,47 @@ export default function StudioMasterSidebar({
         ))}
       </nav>
 
-      <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: '#CBD3DE', display: 'flex', justifyContent: expanded ? 'flex-start' : 'center', alignItems: 'center' }}>
-        <span>{expanded ? 'TDMU CMS · v2.0' : 'v2'}</span>
+      <div
+        style={{
+          padding: expanded ? '10px 14px' : '8px 6px',
+          borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+          fontSize: '12px',
+          color: '#C7D9EE',
+          display: 'flex',
+          justifyContent: expanded ? 'flex-start' : 'center',
+          alignItems: 'center',
+          gap: '8px'
+        }}
+      >
+        {expanded ? (
+          <span>Công đoàn ĐH Thủ Dầu Một</span>
+        ) : (
+          typeof onToggleCollapse === 'function' ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={expanded}
+              aria-label="Mở rộng thanh điều hướng"
+              title="Mở rộng thanh điều hướng"
+              style={{
+                background: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.16)',
+                color: '#E2EDF9',
+                borderRadius: '6px',
+                width: '36px',
+                height: '36px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer'
+              }}
+            >
+              <i className="fa-solid fa-angles-right" style={{ fontSize: '12px' }} aria-hidden="true" />
+            </button>
+          ) : (
+            <span>TDMU</span>
+          )
+        )}
       </div>
     </aside>
   );

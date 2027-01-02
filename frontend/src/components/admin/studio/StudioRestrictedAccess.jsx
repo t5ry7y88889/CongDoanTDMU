@@ -1,13 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import HopThoaiDangNhap from '../HopThoaiDangNhap.modal';
+import { getRoleLabel } from './studioHelpers';
 
 export default function StudioRestrictedAccess({
   currentUser,
   authModalOpen,
   setAuthModalOpen,
-  onLoginSuccess
+  onLoginSuccess,
+  onLogout
 }) {
+  const roleDisplay = getRoleLabel(currentUser?.role, currentUser?.role || 'Đoàn viên cơ sở');
+
   return (
     <main
       style={{
@@ -17,7 +21,7 @@ export default function StudioRestrictedAccess({
         justifyContent: 'center',
         background: '#F7F8FA',
         padding: '24px',
-        fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)"
+        fontFamily: "var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif)"
       }}
     >
       <div
@@ -49,7 +53,7 @@ export default function StudioRestrictedAccess({
         </div>
         <h1
           style={{
-            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', sans-serif)",
+            fontFamily: "var(--font-editorial, 'Be Vietnam Pro', system-ui, sans-serif)",
             fontSize: '20px',
             fontWeight: '700',
             color: '#182230',
@@ -61,8 +65,8 @@ export default function StudioRestrictedAccess({
         <div
           style={{
             display: 'inline-block',
-            background: '#F1F5F9',
-            color: '#475569',
+            background: '#EAF2FB',
+            color: '#154E8A',
             padding: '4px 12px',
             borderRadius: '4px',
             fontSize: '12px',
@@ -70,7 +74,7 @@ export default function StudioRestrictedAccess({
             marginBottom: '14px'
           }}
         >
-          Vai trò hiện tại: {currentUser?.role || 'Đoàn viên cơ sở'}
+          Vai trò hiện tại: {roleDisplay}
         </div>
         <p style={{ fontSize: '13.5px', color: '#475569', lineHeight: '1.6', margin: '0 0 22px 0' }}>
           Tài khoản <strong>{currentUser?.ho_ten || currentUser?.email || 'Đoàn viên'}</strong> không có quyền quản trị hoặc biên tập trong Phòng Biên tập Studio. Vui lòng quay lại Cổng thông tin đoàn viên hoặc đăng nhập bằng tài khoản Cán bộ có thẩm quyền.
@@ -98,6 +102,7 @@ export default function StudioRestrictedAccess({
           onClose={() => setAuthModalOpen(false)}
           currentUser={currentUser}
           onLoginSuccess={onLoginSuccess}
+          onLogout={onLogout}
         />
       )}
     </main>

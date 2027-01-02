@@ -32,7 +32,7 @@ const {
 } = require('../mssql_db');
 const { resolveThumbUrl } = require('../utils/thumbResolver.util');
 const { getJwtSecret, requireStaff, requireAdmin, requireRole } = require('../middleware/auth.middleware');
-const { writeAuditLog, getRecentAuditLogs } = require('../services/auditLog.service');
+const { writeAuditLog, getRecentAuditLogs, formatAuditEntry } = require('../services/auditLog.service');
 const { registerMediaAsset, listMediaAssets, deleteMediaAsset } = require('../services/mediaAssets.service');
 const { getMssqlPool } = require('../mssql_db');
 
@@ -142,7 +142,18 @@ router.get('/readyz', async (_req, res) => {
 
 router.get('/audit-logs', requireAdmin, async (req, res) => {
   try {
-    const logs = await getRecentAuditLogs(req.query.limit || 50, req.query.entityType || null);
+    const rawLogs = await getRecentAuditLogs({
+      limit: req.query.limit || 100,
+      entityType: req.query.entityType || null,
+      action: req.query.action || null,
+      q: req.query.q || null,
+      from: req.query.from || null,
+      to: req.query.to || null
+    });
+    const logs = rawLogs.map((l) => ({
+      ...l,
+      ...formatAuditEntry(l)
+    }));
     res.json({ success: true, count: logs.length, data: logs });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -263,12 +274,16 @@ router.post('/stats/ping', (req, res) => {
   res.json({ success: true, online: getLiveOnlineCount() });
 });
 
+function isAllRequested(req) {
+  return req.query.all === 'true' || req.query.all === '1';
+}
+
 // =========================================================================
 // 2. BANNERS CRUD
 // =========================================================================
 router.get('/banners', async (req, res) => {
   try {
-    const onlyActive = req.query.all !== 'true';
+    const onlyActive = !isAllRequested(req);
     const list = await getBannersFromDb(onlyActive);
     const enriched = list.map((b) => {
       const img = b.image || b.HinhAnhUrl;
@@ -285,6 +300,19 @@ router.post('/banners', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertBannerToDb({ ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'banner',
+      entityId: item?.id ?? null,
+      action: 'create',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: item?.title || req.body?.title || '',
+        linkUrl: item?.linkUrl || req.body?.linkUrl || '',
+        orderIndex: item?.orderIndex ?? req.body?.orderIndex ?? 1,
+        isActive: item?.isActive !== undefined ? Boolean(item.isActive) : true
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã thêm banner thành công', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -295,6 +323,19 @@ router.put('/banners/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateBannerInDb(req.params.id, { ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'banner',
+      entityId: req.params.id,
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: updated?.title || req.body?.title || '',
+        linkUrl: updated?.linkUrl || req.body?.linkUrl || '',
+        orderIndex: updated?.orderIndex ?? req.body?.orderIndex,
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : updated?.isActive
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã cập nhật banner', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -304,6 +345,13 @@ router.put('/banners/:id', requireStaff, async (req, res) => {
 router.delete('/banners/:id', requireStaff, async (req, res) => {
   try {
     await deleteBannerFromDb(req.params.id);
+    writeAuditLog({
+      entityType: 'banner',
+      entityId: req.params.id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã xóa banner' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -358,7 +406,7 @@ router.put('/settings', requireAdmin, async (req, res) => {
 // =========================================================================
 router.get('/quick-notices', async (req, res) => {
   try {
-    const onlyActive = req.query.all !== 'true';
+    const onlyActive = !isAllRequested(req);
     const list = await getQuickNoticesFromDb(onlyActive);
     res.json({ success: true, count: list.length, data: list });
   } catch (err) {
@@ -370,6 +418,19 @@ router.post('/quick-notices', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertQuickNoticeToDb({ ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'quick_notice',
+      entityId: item?.id ?? null,
+      action: 'create',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: item?.title || req.body?.title || '',
+        linkUrl: item?.linkUrl || req.body?.linkUrl || '',
+        orderIndex: item?.orderIndex ?? req.body?.orderIndex ?? 1,
+        isActive: item?.isActive !== undefined ? Boolean(item.isActive) : true
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã thêm thông báo nhanh', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -380,6 +441,19 @@ router.put('/quick-notices/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateQuickNoticeInDb(req.params.id, { ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'quick_notice',
+      entityId: req.params.id,
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: updated?.title || req.body?.title || '',
+        linkUrl: updated?.linkUrl || req.body?.linkUrl || '',
+        orderIndex: updated?.orderIndex ?? req.body?.orderIndex,
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : updated?.isActive
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã cập nhật thông báo nhanh', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -389,6 +463,13 @@ router.put('/quick-notices/:id', requireStaff, async (req, res) => {
 router.delete('/quick-notices/:id', requireStaff, async (req, res) => {
   try {
     await deleteQuickNoticeFromDb(req.params.id);
+    writeAuditLog({
+      entityType: 'quick_notice',
+      entityId: req.params.id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã xóa thông báo nhanh' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -400,7 +481,7 @@ router.delete('/quick-notices/:id', requireStaff, async (req, res) => {
 // =========================================================================
 router.get('/external-links', async (req, res) => {
   try {
-    const onlyActive = req.query.all !== 'true';
+    const onlyActive = !isAllRequested(req);
     const list = await getExternalLinksFromDb(onlyActive);
     res.json({ success: true, count: list.length, data: list });
   } catch (err) {
@@ -412,6 +493,19 @@ router.post('/external-links', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const item = await insertExternalLinkToDb({ ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'external_link',
+      entityId: item?.id ?? null,
+      action: 'create',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: item?.title || req.body?.title || '',
+        url: item?.url || req.body?.url || '',
+        orderIndex: item?.orderIndex ?? req.body?.orderIndex ?? 1,
+        isActive: item?.isActive !== undefined ? Boolean(item.isActive) : true
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã thêm liên kết website', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -422,6 +516,19 @@ router.put('/external-links/:id', requireStaff, async (req, res) => {
   try {
     const updatedBy = resolveOptionalUserId(req);
     const updated = await updateExternalLinkInDb(req.params.id, { ...req.body, updatedBy });
+    writeAuditLog({
+      entityType: 'external_link',
+      entityId: req.params.id,
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        title: updated?.title || req.body?.title || '',
+        url: updated?.url || req.body?.url || '',
+        orderIndex: updated?.orderIndex ?? req.body?.orderIndex,
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : updated?.isActive
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã cập nhật liên kết', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -431,6 +538,13 @@ router.put('/external-links/:id', requireStaff, async (req, res) => {
 router.delete('/external-links/:id', requireStaff, async (req, res) => {
   try {
     await deleteExternalLinkFromDb(req.params.id);
+    writeAuditLog({
+      entityType: 'external_link',
+      entityId: req.params.id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã xóa liên kết' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -452,6 +566,17 @@ router.get('/categories', async (req, res) => {
 router.post('/categories', requireStaff, async (req, res) => {
   try {
     const item = await insertCategoryToDb(req.body);
+    writeAuditLog({
+      entityType: 'category',
+      entityId: item?.id ?? null,
+      action: 'create',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        name: item?.name || req.body?.name || '',
+        slug: item?.slug || req.body?.slug || ''
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã tạo chuyên mục mới', data: item });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -461,6 +586,17 @@ router.post('/categories', requireStaff, async (req, res) => {
 router.put('/categories/:id', requireStaff, async (req, res) => {
   try {
     const updated = await updateCategoryInDb(req.params.id, req.body);
+    writeAuditLog({
+      entityType: 'category',
+      entityId: req.params.id,
+      action: 'update',
+      actorUser: req.user,
+      ipAddress: req.ip,
+      afterData: {
+        name: updated?.name || req.body?.name || '',
+        slug: updated?.slug || req.body?.slug || ''
+      }
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã cập nhật chuyên mục', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -470,6 +606,13 @@ router.put('/categories/:id', requireStaff, async (req, res) => {
 router.delete('/categories/:id', requireStaff, async (req, res) => {
   try {
     await deleteCategoryFromDb(req.params.id);
+    writeAuditLog({
+      entityType: 'category',
+      entityId: req.params.id,
+      action: 'delete',
+      actorUser: req.user,
+      ipAddress: req.ip
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã xóa chuyên mục' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

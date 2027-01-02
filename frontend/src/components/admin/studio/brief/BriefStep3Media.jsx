@@ -58,7 +58,7 @@ export default function BriefStep3Media({
           onClick={openFluxGenerator}
           className={activePhotoTool === 'flux' ? 'brief-btn-primary' : 'brief-btn-secondary'}
         >
-          <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+          <i className="fa-solid fa-image" aria-hidden="true" />
           <span>Tạo ảnh AI (FLUX)</span>
         </button>
         {isWorkspace && (
@@ -104,7 +104,13 @@ export default function BriefStep3Media({
                 const alreadyAdded = eventPhotos.some((p) => p.url === (item.url || item.thumbUrl));
                 return (
                   <div key={item.assetId || idx} className="brief-media-card">
-                    <img src={item.thumbUrl || item.url} alt={item.aiCaption || item.caption || item.articleTitle || 'Ảnh tư liệu TDMU'} className={`brief-media-thumb ${isWorkspace ? 'is-workspace' : ''}`} />
+                    <img
+                      width={isWorkspace ? 240 : 160}
+                      height={isWorkspace ? 118 : 74}
+                      src={item.thumbUrl || item.url}
+                      alt={item.aiCaption || item.caption || item.articleTitle || 'Ảnh tư liệu TDMU'}
+                      className={`brief-media-thumb ${isWorkspace ? 'is-workspace' : ''}`}
+                    />
                     <div className="brief-media-caption" title={item.aiCaption || item.caption || item.articleTitle || item.title || 'Ảnh tư liệu TDMU'}>
                       {item.aiCaption || item.caption || item.articleTitle || item.title || 'Ảnh tư liệu Công đoàn TDMU'}
                     </div>
@@ -218,14 +224,14 @@ export default function BriefStep3Media({
               return (
                 <div key={`${p.url}_${idx}`} className={`brief-photo-card-ws ${isChecked ? '' : 'is-unselected'}`}>
                   <div className="brief-photo-card-ws-media">
-                    <img src={p.url} alt={p.caption || ''} className="brief-photo-card-ws-img" />
+                    <img width="320" height="146" src={p.url} alt={p.caption || ''} className="brief-photo-card-ws-img" />
                     <label className="brief-photo-card-ws-check">
                       <input
                         type="checkbox"
                         aria-label={`Chọn ảnh ${idx + 1} đưa vào bài`}
                         checked={isChecked}
                         onChange={() => onTogglePhotoSelected?.(idx)}
-                        style={{ accentColor: '#0D3B6E', cursor: 'pointer' }}
+                        style={{ accentColor: '#0F3D6E', cursor: 'pointer' }}
                       />
                       <span>Ảnh {idx + 1}</span>
                     </label>
@@ -250,6 +256,7 @@ export default function BriefStep3Media({
                       <button
                         type="button"
                         disabled={idx === 0}
+                        aria-label={`Đưa ảnh ${idx + 1} lên trước`}
                         onClick={() => onMovePhoto?.(idx, -1)}
                         className="brief-btn-mini"
                         title="Đưa lên trước"
@@ -259,6 +266,7 @@ export default function BriefStep3Media({
                       <button
                         type="button"
                         disabled={idx === eventPhotos.length - 1}
+                        aria-label={`Đưa ảnh ${idx + 1} xuống sau`}
                         onClick={() => onMovePhoto?.(idx, 1)}
                         className="brief-btn-mini"
                         title="Đưa xuống sau"
@@ -277,6 +285,7 @@ export default function BriefStep3Media({
                       </button>
                       <button
                         type="button"
+                        aria-label={`Xóa ảnh ${idx + 1}`}
                         onClick={() => onRemovePhoto?.(idx)}
                         className="brief-icon-danger"
                         title="Xóa ảnh"
@@ -302,9 +311,9 @@ export default function BriefStep3Media({
                       aria-label={`Chọn ảnh ${idx + 1} đưa vào bài`}
                       checked={isChecked}
                       onChange={() => onTogglePhotoSelected?.(idx)}
-                      style={{ marginTop: '4px', accentColor: '#0D3B6E', cursor: 'pointer' }}
+                      style={{ marginTop: '4px', accentColor: '#0F3D6E', cursor: 'pointer' }}
                     />
-                    <img src={p.url} alt={p.caption || ''} className="brief-photo-row-thumb" />
+                    <img width="56" height="44" src={p.url} alt={p.caption || ''} className="brief-photo-row-thumb" />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <input
                         type="text"
@@ -325,6 +334,7 @@ export default function BriefStep3Media({
                     <button
                       type="button"
                       disabled={idx === 0}
+                      aria-label={`Đưa ảnh ${idx + 1} lên trước`}
                       onClick={() => onMovePhoto?.(idx, -1)}
                       className="brief-btn-mini"
                       title="Đưa lên trước"
@@ -334,6 +344,7 @@ export default function BriefStep3Media({
                     <button
                       type="button"
                       disabled={idx === eventPhotos.length - 1}
+                      aria-label={`Đưa ảnh ${idx + 1} xuống sau`}
                       onClick={() => onMovePhoto?.(idx, 1)}
                       className="brief-btn-mini"
                       title="Đưa xuống sau"
@@ -350,6 +361,7 @@ export default function BriefStep3Media({
                     </button>
                     <button
                       type="button"
+                      aria-label={`Xóa ảnh ${idx + 1}`}
                       onClick={() => onRemovePhoto?.(idx)}
                       className="brief-icon-danger"
                       title="Xóa ảnh"

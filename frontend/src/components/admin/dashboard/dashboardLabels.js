@@ -1,9 +1,9 @@
 export const STATUS_META = {
-  published: { label: 'Đã xuất bản', color: '#15803D', bg: '#F0FDF4' },
-  approved: { label: 'Đã duyệt', color: '#0D3B6E', bg: '#F1F5F9' },
-  pending_review: { label: 'Chờ duyệt', color: '#165699', bg: '#EDF4FC' },
-  requires_revision: { label: 'Cần sửa', color: '#B91C1C', bg: '#FEF2F2' },
-  draft: { label: 'Bản nháp', color: '#475569', bg: '#F1F5F9' }
+  published: { label: 'Đã xuất bản', tone: 'success', color: '#15803D', bg: '#F0FDF4' },
+  approved: { label: 'Đã duyệt', tone: 'info', color: '#0F3D6E', bg: '#EAF2FB' },
+  pending_review: { label: 'Chờ duyệt', tone: 'info', color: '#154E8A', bg: '#EAF2FB' },
+  requires_revision: { label: 'Cần sửa', tone: 'danger', color: '#B91C1C', bg: '#FEF2F2' },
+  draft: { label: 'Bản nháp', tone: 'neutral', color: '#334155', bg: '#F1F5F9' }
 };
 
 const AUDIT_ACTION_LABELS = {
@@ -153,6 +153,14 @@ export const formatAuditTime = (raw) => {
   if (Number.isNaN(d.getTime())) return String(raw).slice(0, 16);
   const pad = (n) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+export const formatShortDate = (raw) => {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
 
 export const formatNumber = (n) => (Number(n) || 0).toLocaleString('vi-VN');
